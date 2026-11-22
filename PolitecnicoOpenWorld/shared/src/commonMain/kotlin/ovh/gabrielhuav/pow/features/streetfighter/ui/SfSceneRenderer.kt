@@ -696,7 +696,9 @@ fun SfFpsOverlay(modifier: Modifier = Modifier) {
 @Composable
 fun SfLoadingOverlay(
     theme: SfTheme,
-    arcadeText: String = "CARGANDO",   // glifos A-Z 0-9 (fuente del HUD)
+    // Glifos A-Z 0-9 (fuente del HUD): "CARGANDO" / "LOADING" caben. Antes iba fijo en español y
+    // salía "CARGANDO" con la app en inglés.
+    arcadeText: String = stringResource(Res.string.sf_loading),
     fallbackText: String = stringResource(Res.string.sf_loading),
     subtitle: String = stringResource(Res.string.sf_loading_sub),
 ) {

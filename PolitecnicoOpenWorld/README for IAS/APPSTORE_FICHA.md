@@ -1,0 +1,114 @@
+# 🍏 Ficha de la App Store — Titulación por Combate (borrador listo para pegar)
+
+> Preparado el 2026-11-22 para la primera versión de iOS (**1.0 (1)**, bundle `ovh.gabrielhuav.POW`).
+> Todo lo de aquí se pega en App Store Connect cuando exista la cuenta de pago; nada se ha subido.
+> Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
+> resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
+
+## Datos de la app
+
+| Campo | Valor | Límite |
+|---|---|---|
+| Nombre | **POW: Titulación por Combate** (si está tomado: "POW – Titulación por Combate"; bajo el ícono sigue diciendo POW) | 27/30 |
+| Subtítulo (ES) | Leyendas de México, a golpes | 28/30 |
+| Subtítulo (EN) | Mexican legends, arcade fights | 30/30 |
+| Categoría | Juegos → **Acción** (secundaria opcional: Juegos → Casual) | — |
+| Precio | Gratis, sin compras dentro de la app | — |
+| Idiomas | Español (principal) e inglés | — |
+| Dispositivos | iPhone y iPad (pantalla completa en iPad) | — |
+| Copyright | © 2026 *nombre del titular de la cuenta* | — |
+| URL de soporte | 🟡 propuesta: la página de *Issues* del repositorio público, o una página de soporte en gh-pages | obligatoria |
+| URL de privacidad | `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_en_es.html` 🟡 hoy no menciona iOS (texto propuesto en el resultado, hallazgo 4) | obligatoria |
+
+## Texto promocional (se puede cambiar sin nueva versión)
+
+- **ES (154/170):** Elige entre 20 peleadores —La Llorona, El Charro Negro, estudiantes, policías y
+  más— y pelea en 18 escenarios de día, de noche y en su versión más oscura.
+- **EN (162/170):** Pick from 20 fighters —La Llorona, El Charro Negro, students, police officers and
+  more— and battle across 18 stages by day, by night and in their darkest version.
+
+## Palabras clave (sin marcas ajenas: nada de "street fighter" ni nombres de universidades)
+
+- **ES (99/100):** `pelea,peleas,arcade,lucha,combate,leyendas,méxico,llorona,charro,retro,pixel,2d,versus,karate,combo`
+- **EN (97/100):** `fighting,fighter,arcade,brawler,versus,mexico,legends,llorona,retro,pixel,2d,martial,combo,karate`
+
+## Descripción (ES)
+
+```text
+Titulación por Combate es un juego de peleas arcade 1 contra 1 donde leyendas mexicanas, estudiantes e íconos de la ciudad se juegan el título a golpes.
+
+• 20 peleadores: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, policías, paparazzi, el Señor de la Tienda y más.
+• 18 escenarios inspirados en campus y lugares de México —de la Isla de las Muñecas al Mictlán—, cada uno de día, de noche y en una versión nocturna aún más oscura.
+• Controles táctiles con joystick y botones arcade: combos en cadena, dash, parry, agarres, contraataques, burlas, poderes especiales y Super Arts.
+• Arcade: sube una escalera de hasta 16 peleas, vence a los jefes y desbloquea peleadores y escenarios.
+• Práctica: elige peleador, rival, dificultad y escenario.
+• Combos y Tutorial: lecciones paso a paso de cada control y de cada combo.
+• Examen Extraordinario: practica los remates sin límite de tiempo.
+• IA contra IA, y récords de victorias y derrotas de cada peleador.
+• Coleccionables: la galería de todos los peleadores y escenarios, fotograma por fotograma.
+• Voces grabadas con subtítulos opcionales. En español e inglés.
+• Sin cuentas, sin anuncios, sin compras y sin internet: todo se juega en tu iPhone o iPad.
+
+POW es un proyecto independiente de parodia. Los personajes inspirados en figuras públicas son caricaturas de ficción y no implican respaldo ni relación con ninguna persona o institución.
+```
+
+## Description (EN)
+
+```text
+Titulación por Combate is a 1v1 arcade fighting game where Mexican legends, students and city icons settle the score.
+
+• 20 fighters: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, police officers, paparazzi, the corner-store owner and more.
+• 18 stages inspired by Mexican campuses and landmarks —from the Island of the Dolls to the Mictlán—, each by day, by night and in an even darker night version.
+• Touch controls with a joystick and arcade buttons: chain combos, dashes, parries, throws, counters, taunts, special moves and Super Arts.
+• Arcade: climb a ladder of up to 16 fights, beat the bosses and unlock fighters and stages.
+• Practice: pick your fighter, rival, difficulty and stage.
+• Combos & Tutorial: step-by-step lessons for every control and every combo.
+• Examen Extraordinario: practice the finishing moves with no time limit.
+• AI vs AI, plus win/loss records for every fighter.
+• Collectibles: a gallery of every fighter and stage, frame by frame.
+• Recorded voice lines with optional subtitles. In Spanish and English.
+• No accounts, no ads, no purchases and no internet needed: everything plays on your iPhone or iPad.
+
+POW is an independent parody project. Characters inspired by public figures are fictional caricatures and imply no endorsement by, or affiliation with, any person or institution.
+```
+
+## Privacidad, exportación y edad
+
+- **Privacidad de la app:** "No se recopilan datos" (coincide con `PrivacyInfo.xcprivacy`: sin rastreo,
+  sin datos recopilados; solo razones de API: UserDefaults, FileTimestamp, DiskSpace).
+- **Cifrado / exportación:** ya respondido por `ITSAppUsesNonExemptEncryption = NO` en el `Info.plist`.
+- **Cuestionario de edad** (respuestas propuestas; la clasificación la calcula Apple, probablemente 9+ o 13+):
+  - Violencia de caricatura o fantasía: **frecuente/intensa** (es un juego de peleas).
+  - Violencia realista: ninguna. Sangre o violencia gráfica: ninguna.
+  - Temas de terror o miedo: **poco frecuentes/leves** (La Llorona, El Charro Negro, La Tzitzimime, Mictlán).
+  - 🟡 Groserías o humor vulgar en las voces: revisar las frases; si hay alguna, "poco frecuente/leve".
+  - 🟡 Alcohol, tabaco o drogas: revisar Rey Grupero y el escenario de agave; si hay referencias, "poco frecuentes/leves".
+  - Contenido sexual, desnudos, apuestas, concursos: ninguno. Acceso libre a la web, chat o contenido de
+    otros usuarios: no (en iOS no hay multijugador).
+- **Contenido de terceros** (App Store Connect lo pregunta): 🟡 el juego muestra caricaturas de personas
+  reales, edificios y letreros de universidades reales y el emblema de la Cruz Roja. El dueño tiene que
+  responder si tiene los derechos; es el principal riesgo de rechazo (Guideline 5.2), junto con la
+  parodia política (la nota al revisor lo explica).
+
+## Disponibilidad
+
+- 🟡 **Mac con Apple silicon y Apple Vision Pro:** el proyecto deja la app como "Designed for iPad" en
+  esas plataformas y App Store Connect la ofrecerá ahí si no se desmarca. No se ha probado en ninguna de
+  las dos (los controles son táctiles): recomendación, **desmarcarlas** en *Precios y disponibilidad*.
+- Países: todos, o México y los de habla hispana primero; decide el dueño.
+
+## Capturas (en `pr-screenshots/appstore-final-2026-11/tienda/`)
+
+- **iPhone 6,9″ (2868×1320):** `iphone69-01` … `iphone69-06`.
+- **iPad 13″ (2752×2064):** `ipad13-01` … `ipad13-06`.
+- Orden sugerido: 01 (Llorona vs Charro, Isla de noche), 06 (Tzitzimime vs Yoalli), 04 (Policía vs La
+  Presidenta), y luego las de golpes (02, 05, 03). Apple acepta hasta 10 por tamaño.
+- **Video de vista previa:** opcional; esta versión puede salir sin él.
+
+## Nota para App Review (EN, para pegar)
+
+```text
+No account or sign-in is needed, and the app works fully offline. On launch, tap "TITULACIÓN POR COMBATE" to play. "Otros modos" opens Practice, Combos & Tutorial, Examen Extraordinario, AI vs AI and Records. Some fighters and stages unlock by winning Arcade fights; all modes are available from the start.
+
+POW – Titulación por Combate is a parody fighting game set in Mexico City universities and landmarks. Some characters are satirical caricatures of public figures (e.g., "La Presidenta"); they are fictional parodies, not endorsements, and the app is not affiliated with any person or institution shown. No data collection, no ads, no in-app purchases.
+```

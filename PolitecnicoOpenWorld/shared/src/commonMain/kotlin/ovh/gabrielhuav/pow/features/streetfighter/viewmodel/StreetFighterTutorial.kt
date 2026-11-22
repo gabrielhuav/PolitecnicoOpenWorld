@@ -70,43 +70,13 @@ internal fun StreetFighterViewModel.loadTutorialLesson(index: Int, langTag: Stri
     }
 }
 
-/** Etiqueta corta y legible de cada acción (la pinta la hoja de combos y el tutorial). */
-// 🆕 (2026-07-22, pedido del dueño) Etiquetas referidas a los CONTROLES ACTUALES:
-// cada paso nombra el BOTÓN físico (X/Y/B/A/P/G/T/S) y/o el gesto de joystick exacto.
-// ⚠️ Los substrings "PUÑO LIGERO/MEDIO/FUERTE", "PATADA", "PARRY", "AGARRE", "SÚPER",
-// "BURLA" y "FATALITY" los usan chipColor (color del chip) y sfButtonForLabel (glow
-// del botón) — no los rompas al reformular.
-internal fun StreetFighterViewModel.actionLabel(action: SfComboAction): String = when (action) {
-    SfComboAction.LIGHT_PUNCH -> "PUÑO LIGERO (X)"
-    SfComboAction.MEDIUM_PUNCH -> "PUÑO MEDIO (Y)"
-    SfComboAction.HEAVY_PUNCH -> "PUÑO FUERTE (B)"
-    SfComboAction.LIGHT_KICK -> "PATADA LIGERA (A)"
-    SfComboAction.MEDIUM_KICK -> "PATADA MEDIA (→ + A)"
-    SfComboAction.HEAVY_KICK -> "PATADA FUERTE (← + A)"
-    SfComboAction.CROUCH_PUNCH -> "↓ + PUÑO (X)"
-    SfComboAction.CROUCH_KICK -> "↓ + PATADA (A)"
-    SfComboAction.CROUCH_HEAVY_PUNCH -> "↓ + PUÑO FUERTE (B)"
-    SfComboAction.SWEEP -> "BARRIDA: ↓ ← + PATADA (A)"
-    SfComboAction.LONG_KICK -> "→ + PATADA FUERTE"
-    SfComboAction.OVERHEAD -> "→ + PUÑO MEDIO (Y)"
-    SfComboAction.AIR_PUNCH -> "SALTA Y PUÑO (X)"
-    SfComboAction.AIR_KICK -> "SALTA Y PATADA (A)"
-    SfComboAction.DASH_FORWARD -> "DOBLE TOQUE →"
-    SfComboAction.DASH_BACKWARD -> "DOBLE TOQUE ←"
-    SfComboAction.PARRY -> "PARRY (L1)"
-    SfComboAction.GRAB -> "AGARRE (R1, PEGADO)"
-    SfComboAction.TAUNT -> "BURLA (L2)"
-    SfComboAction.COUNTER -> "CONTRAATAQUE (L3)"
-    SfComboAction.POWER_THROW -> "DERRIBO CON PODER (R3, MEDIDOR)"
-    SfComboAction.SPECIAL -> "↓ ↘ → + PUÑO"
-    SfComboAction.SUPER_ART -> "SÚPER (R2, MEDIDOR LLENO)"
-    SfComboAction.JUMP -> "SALTAR (JOYSTICK ↑)"
-    SfComboAction.CROUCH -> "AGACHARSE (JOYSTICK ↓)"
-    SfComboAction.WALK_FORWARD -> "CAMINAR ADELANTE (JOYSTICK →)"
-    SfComboAction.RUN -> "TRAS EL DASH, SOSTÉN → (CORRER)"
-    SfComboAction.BLOCK_HIGH -> "MANTENER ATRÁS (CUBRIRSE)"
-    SfComboAction.FATALITY -> "FATALITY: CORRE Y PULSA R2"
-}
+/**
+ * Etiqueta corta y legible de cada acción (la pinta la hoja de combos y el tutorial), en el idioma
+ * del juego. Las etiquetas viven en `SfEtiquetasDeAccion.kt` (español e inglés): ⚠️ de sus palabras
+ * salen el color del chip y el botón que se ilumina, así que no se reformulan a la ligera.
+ */
+internal fun StreetFighterViewModel.actionLabel(action: SfComboAction): String =
+    etiquetaDeAccion(action, environment.languageTag)
 
 /**
  * Valida el paso en curso: se llama cada tick con el estado real del jugador. Si entró

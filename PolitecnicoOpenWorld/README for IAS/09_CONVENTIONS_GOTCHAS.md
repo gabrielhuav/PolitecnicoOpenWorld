@@ -1585,7 +1585,7 @@ el simulador**. Compilar no es verificar.
 - **🆕 iPad:** `UIRequiresFullScreen = true` en el `Info.plist`. Sin eso iPadOS ignora el bloqueo de
   orientación y Titulación por Combate se queda en vertical (escenario recortado).
 
-### 🍏 Tres trampas medidas en la prueba final de iOS (2026-11-21)
+### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
 
 1. **`linkReleaseFramework*` con el heap por defecto de Gradle (2 GB) muere con `OutOfMemoryError`.**
    Pásale `'-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'` en esa invocación (como el CI de Android
@@ -1595,6 +1595,16 @@ el simulador**. Compilar no es verificar.
 3. **`NSLog("%@", textoKotlin)` revienta en Kotlin/Native** (SIGSEGV): los argumentos variádicos no
    convierten un `String` de Kotlin en `NSString` y NSLog lee el texto como puntero. Pasa el texto como
    formato con los `%` escapados (ver `platform/log/FallosIos.kt`).
+4. **(2026-11-22) Texto que no sale de Compose Resources = texto que no se traduce solo.** El modo
+   pelea saca combos, tutorial, remates y subtítulos de sus **datos** con
+   `StreetFighterEnvironment.languageTag`, cuyo valor por defecto es "es": el entorno de iOS no lo
+   sobrescribía y la app en inglés mezclaba idiomas. Ahora usa `idiomaDelJuego()` (misma regla que los
+   recursos). Lo mismo pasaba con etiquetas escritas a mano en Kotlin ("CARGANDO", los pasos de combo):
+   si un texto visible no es un `stringResource`, necesita su rama en inglés y su test.
+5. **(2026-11-22) El Debug de Xcode no reconstruye el framework de Kotlin.** Enlaza lo que haya en
+   `shared/build/bin/iosSimulatorArm64/debugFramework`: sin `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
+   antes, la app sale con el código viejo y los assets nuevos (que sí copia la fase de Xcode). Antes de
+   probar un cambio en el simulador, comprobar con `nm …/POW.debug.dylib | grep <función nueva>`.
 
 ### Excluir de un cupo exige un tope propio (2026-11-16)
 Si un tipo de NPC se excluye de `maxActiveNpcs`/`maxTotalNpcs` (como los `CAMPUS_PED_*` o los estacionados), debe tener SU PROPIO tope y su recorte: sin él, la condición de spawn `... < maxTotalNpcs` pasa siempre y se acumulan sin límite (llegaron a ~200 y hundieron el WebView, 1 GB de RAM). Ver `domain/models/ai/CampusPedestrianCap.kt` y `MUNDO/04_MAP_EXTERIOR.md`.

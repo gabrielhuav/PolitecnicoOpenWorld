@@ -108,6 +108,8 @@ import ovh.gabrielhuav.pow.platform.imagen.PowImagen
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfTheme
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SfOnlineStatus
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.botonDeEtiqueta
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.gestoDeEtiqueta
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SF_STOP_SPECIALS_EVENT
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterState
 import ovh.gabrielhuav.pow.shared.recursos.*
@@ -1839,55 +1841,16 @@ private fun SfTutorialButtonGlow(active: Boolean, content: @Composable () -> Uni
 }
 
 /**
- * 🆕 (2026-07-22) Botón físico que corresponde a la etiqueta de un paso del tutorial
- * (mismo truco de substring que chipColor en SfTutorialOverlay). null = va con el joystick.
+ * 🆕 (2026-07-22) Botón físico que corresponde a la etiqueta de un paso del tutorial, en español o
+ * en inglés (ver `botonDeEtiqueta` en SfEtiquetasDeAccion.kt). null = va con el joystick.
  */
-private fun sfButtonForLabel(label: String): String? = when {
-    label.contains("FATALITY") || label.contains("SÚPER") -> "R2"
-    label.contains("PARRY") -> "L1"
-    label.contains("AGARRE") -> "R1"
-    label.contains("BURLA") -> "L2"
-    label.contains("CONTRAATAQUE") -> "L3"
-    label.contains("DERRIBO") -> "R3"
-    label.contains("PUÑO LIGERO") -> "X"
-    label.contains("PUÑO MEDIO") -> "Y"
-    label.contains("PUÑO FUERTE") -> "B"
-    label.contains("PUÑO") -> "X" // ↓ + puño / puño en el aire / especial (remate con puño)
-    label.contains("PATADA") -> "A"
-    else -> null
-}
+private fun sfButtonForLabel(label: String): String? = botonDeEtiqueta(label)
 
 /**
  * 🆕 (2026-07-22) Gesto de JOYSTICK del paso del tutorial (para EXPLICAR el combo, no solo el
  * botón). null = el paso no lleva joystick. Se deduce de la etiqueta (que ya trae las flechas).
  */
-private fun sfJoystickHintForLabel(label: String): String? {
-    // Gestos completos primero.
-    when {
-        label.contains("↓ ↘ →") -> return "↓ ↘ →"                            // especial (hadouken)
-        label.contains("DOBLE TOQUE →") -> return "→ →"                        // dash
-        label.contains("DOBLE TOQUE ←") -> return "← ←"                        // backdash
-        label.contains("SOSTÉN →") || label.contains("CORRE") -> return "→ →"  // correr / fatality
-        label.contains("SALTA") || label.contains("SALTAR") -> return "↑"
-    }
-    val down = label.contains("↓")
-    // Dirección horizontal: la EXPLÍCITA de la etiqueta manda. Si no hay flecha, la fuerza de la
-    // PATADA la da el joystick (fuerte = ATRÁS ←, media = ADELANTE →), porque el botón es uno solo
-    // → así la BARRIDA (↓ + patada fuerte) se muestra como ↓ ← y no como un simple ↓.
-    val horiz = when {
-        label.contains("→") -> "→"
-        label.contains("←") || label.contains("ATRÁS") -> "←"
-        label.contains("PATADA FUERTE") -> "←"
-        label.contains("PATADA MEDIA") -> "→"
-        else -> null
-    }
-    return when {
-        down && horiz != null -> "↓ $horiz"
-        down -> "↓"
-        label.contains("↑") -> "↑"
-        else -> horiz
-    }
-}
+private fun sfJoystickHintForLabel(label: String): String? = gestoDeEtiqueta(label)
 
 /**
  * 🆕 (2026-07-22) Indicador de JOYSTICK del tutorial: la dirección/gesto a marcar, en una burbuja

@@ -43,20 +43,23 @@ import ovh.gabrielhuav.pow.ui.components.PowButton
 /**
  * Color del BOTÓN real que hay que pulsar, deducido de la etiqueta del paso. Es el
  * identificador visual: el jugador asocia el chip con el botón que ve en pantalla.
+ * Reconoce las etiquetas en español y en inglés (`SfEtiquetasDeAccion.kt`).
  */
 private fun chipColor(label: String): Color = when {
-    label.contains("PUÑO LIGERO") -> Color(0xFF3498DB)   // X
-    label.contains("PUÑO MEDIO") -> Color(0xFFF1C40F)    // Y
-    label.contains("PUÑO FUERTE") -> Color(0xFFE74C3C)   // B
-    label.contains("PATADA") -> Color(0xFF2ECC71)        // A
+    label.contains("PUÑO LIGERO") || label.contains("LIGHT PUNCH") -> Color(0xFF3498DB)   // X
+    label.contains("PUÑO MEDIO") || label.contains("MEDIUM PUNCH") -> Color(0xFFF1C40F)    // Y
+    label.contains("PUÑO FUERTE") || label.contains("HEAVY PUNCH") -> Color(0xFFE74C3C)   // B
+    label.contains("PATADA") || label.contains("KICK") -> Color(0xFF2ECC71)               // A
     label.contains("PARRY") -> Color(0xFF00F2FE)         // L1 (cian neón)
-    label.contains("AGARRE") -> Color(0xFF7928CA)        // R1 (violeta neón)
-    label.contains("SÚPER") || label.contains("FATALITY") -> Color(0xFFFF7B00) // R2 (naranja neón)
-    label.contains("BURLA") -> Color(0xFFFF007F)         // L2 (rosa neón)
     // 🆕 (2026-08-29) CONTRAATAQUE + DERRIBO CON PODER: misma paleta reservada que
     // StreetFighterScreen.FighterShoulderButtons (Esmeralda/Rubí).
-    label.contains("CONTRAATAQUE") -> Color(0xFF2D6A4F)  // L3 (esmeralda)
-    label.contains("DERRIBO") -> Color(0xFF9B2226)       // R3 (rubí)
+    // R3 antes que R1: "POWER THROW" contiene "THROW".
+    label.contains("DERRIBO") || label.contains("POWER THROW") -> Color(0xFF9B2226)      // R3 (rubí)
+    label.contains("AGARRE") || label.contains("THROW") -> Color(0xFF7928CA)             // R1 (violeta neón)
+    label.contains("SÚPER") || label.contains("SUPER") || label.contains("FATALITY") ->
+        Color(0xFFFF7B00)                                                                  // R2 (naranja neón)
+    label.contains("BURLA") || label.contains("TAUNT") -> Color(0xFFFF007F)               // L2 (rosa neón)
+    label.contains("CONTRAATAQUE") || label.contains("COUNTER") -> Color(0xFF2D6A4F)     // L3 (esmeralda)
     else -> Color(0xFF5B6ACD)                            // joystick / direcciones
 }
 

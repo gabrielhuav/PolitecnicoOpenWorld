@@ -10,14 +10,61 @@
 
 ## ¿Lista para subir? **NO, todavía** — el código sí; faltan cosas que no son de código
 
-- ✅ **Código y bundle listos:** tests en verde (**362** iOS + **362** JVM + **164** app), Release compila
-  para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones del dueño
-  aplicadas y verificadas en el build final, y **12 capturas de tienda** (6 de iPhone 6,9″ y 6 de iPad 13″).
+- ✅ **Código y bundle listos:** tests en verde (**372** iOS + **372** JVM + **164** app, 2026-11-22),
+  Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
+  del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **12 capturas de
+  tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 - ❌ **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive → Validate,
   TestFlight ni subida.
 - ⚠️ **Política de privacidad** (gh-pages): no menciona iOS. La decide el dueño (no se toca sin él).
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
+
+## Continuación 2026-11-22 — iPhone al 100 % y todo listo salvo el pago
+
+El dueño pidió: "primero tenerlo al 100 % para iPhone y, cuando solo quede pagar, subimos; dejar todo lo
+demás listo (capturas, video si hace falta…)".
+
+- **Reinstalar en el iPhone 15:** el perfil gratuito caducó (17:32 UTC) y Xcode ya no tenía ninguna
+  cuenta (`DVTDeveloperAccountManagerAppleIDLists` vacío → `xcodebuild` falla con "No Accounts"). Se
+  abrió el proyecto y se dejó lista la hoja "Sign in to your Apple Account" (Signing & Capabilities →
+  Add Account…); **el dueño escribió su Apple ID y contraseña**. El equipo NO se guardó en el proyecto
+  (Team = None; se firma pasando `DEVELOPMENT_TEAM` solo en la línea de `xcodebuild`).
+- **Arreglos para el iPhone** (los hallazgos que quedaban de la prueba anterior):
+  1. **Idioma de los datos del modo pelea en iOS.** `IosStreetFighterEnvironment` no sobrescribía
+     `languageTag` y valía siempre "es": con la app en inglés el tutorial decía "LESSON 1 / 38" encima de
+     "Mueve el joystick…", y combos, remates, rangos del Extraordinario y subtítulos de voz salían en
+     español. Nuevo `idiomaDelJuego()` (`domain/platform/IdiomaDelJuego.kt`, misma regla que los
+     recursos: Ajustes → idioma del sistema → solo "en" da inglés) + `IdiomaDelJuegoTest` (4 tests).
+  2. **"CARGANDO" fijo:** `SfLoadingOverlay` dibujaba "CARGANDO" en la fuente arcade aunque la app
+     estuviera en inglés; ahora usa `sf_loading` ("CARGANDO" / "LOADING", solo letras A-Z).
+  3. **Acentos en `combos.json`:** 44 textos en español sin tildes ("Puno", "Boton", "dano", "atras",
+     "aerea"…). Corregidos solo `es`/`hintEs`, con un guion que comprueba que ids, pasos e inglés no
+     cambian. ⚠️ El archivo vive en `app/src/main/assets/`: el arreglo también llegará a Android en su
+     próxima versión (no se tocó la versión de Android).
+  4. **Hoja de combos bajo la Dynamic Island** (`03k`): `SfComboSheetOverlay` aparta el contenido con
+     `WindowInsets.safeDrawing` horizontal, como los demás menús del modo pelea.
+  5. **Diálogo de Coleccionables cortado en horizontal** (`04b`, "Cerrar" fuera de la vista): la imagen
+     del detalle ya no mide 220 dp fijos; cede alto según el espacio (96–220 dp) para que todo quepa
+     (verificado: `11a`).
+  6. **Pasos de los combos en inglés.** Arreglado el punto 1, los nombres y pistas ya salían en inglés
+     pero los pasos seguían fijos en español ("PUÑO LIGERO (X)", "DOBLE TOQUE →") dentro de
+     `actionLabel()`, y tres funciones leían esas palabras para el color del chip, el botón que se
+     ilumina y el gesto del joystick. Nuevo `SfEtiquetasDeAccion.kt` con las etiquetas en los dos
+     idiomas + `botonDeEtiqueta()` y `gestoDeEtiqueta()` bilingües; el español queda idéntico.
+     `SfEtiquetasDeAccionTest` (6 tests) comprueba que en los dos idiomas cada paso ilumina el mismo
+     botón y pide el mismo gesto. También llega a Android cuando la app está en inglés.
+- **Verificado en el simulador (iPhone 18 Pro Max, app en inglés):** hoja de combos entera en inglés
+  (nombres, pistas y pasos) y fuera de la Dynamic Island (`11b`); tutorial guiado en inglés con su chip y
+  la pista del joystick (`11c`, compárese con `03l`); diálogo de Coleccionables completo en horizontal
+  (`11a`). Tests de la corrida final: **372 iOS + 372 JVM + 164 app**, 0 fallos; el Release firmado lleva
+  las etiquetas en inglés (buscadas en el binario) y el guardián del manifiesto sale en verde. ⚠️ Trampa medida: el Debug de Xcode **no
+  reconstruye** el framework de Kotlin; si no se corre antes `linkDebugFrameworkIosSimulatorArm64`, la
+  app sale con el código de ayer aunque los assets sí estén al día (doc 14 / `iosApp/README.md`).
+- **Ficha de la App Store lista para pegar:** [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md) — nombre,
+  subtítulo, texto promocional, palabras clave y descripción en ES/EN (longitudes medidas), categoría,
+  privacidad, cuestionario de edad, disponibilidad (desmarcar Mac/Vision Pro), orden de capturas y nota
+  al revisor. Lo que solo puede decidir el dueño va marcado 🟡.
 
 ## Tests y compilación (comandos y salidas clave)
 

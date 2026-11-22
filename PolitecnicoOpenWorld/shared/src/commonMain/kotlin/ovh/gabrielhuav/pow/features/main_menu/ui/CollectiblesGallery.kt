@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -123,44 +124,59 @@ private fun GalleryDetail(item: GalleryItem, loader: GalleryImageLoader, onDismi
         return
     }
     Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 620.dp).clip(GalleryShape).background(Color(0xFF1A1016))
-                .border(2.dp, GalleryGold, GalleryShape).verticalScroll(rememberScrollState()).padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(item.title, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-            Text(item.subtitle(), color = GalleryGold, textAlign = TextAlign.Center)
-            key(image) {
-                GalleryAssetImage(
-                    image, item.title, loader,
-                    Modifier.fillMaxWidth().height(220.dp).clickable { showViewer = true },
-                )
-            }
-            TextButton(onClick = { showViewer = true }) {
-                Text(
-                    stringResource(if (item.category == GalleryCategory.FIGHTERS) Res.string.gallery_sheet else Res.string.gallery_zoom_open),
-                    color = GalleryGold,
-                )
-            }
-            if (item.images.size > 1) {
-                Text(stringResource(Res.string.gallery_image_count, index + 1, item.images.size), color = Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { index-- }, enabled = index > 0, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.gallery_previous))
-                    }
-                    TextButton(onClick = { index++ }, enabled = index < item.images.lastIndex, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.gallery_next))
+        BoxWithConstraints {
+            // 🍏 En horizontal (iPhone: ~400 dp de alto) la imagen fija de 220 dp empujaba "Cerrar"
+            // fuera de la vista y el diálogo parecía cortado (medido 2026-11-21). La imagen cede alto
+            // para que título, botones y "Cerrar" quepan sin desplazar; el scroll queda solo como red.
+            val reserva = if (item.images.size > 1) DETALLE_RESERVA_CON_PAGINAS else DETALLE_RESERVA
+            val altoImagen = (maxHeight - reserva).coerceIn(DETALLE_IMAGEN_MIN, DETALLE_IMAGEN_MAX)
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 620.dp).clip(GalleryShape).background(Color(0xFF1A1016))
+                    .border(2.dp, GalleryGold, GalleryShape).verticalScroll(rememberScrollState()).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(item.title, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(item.subtitle(), color = GalleryGold, textAlign = TextAlign.Center)
+                key(image) {
+                    GalleryAssetImage(
+                        image, item.title, loader,
+                        Modifier.fillMaxWidth().height(altoImagen).clickable { showViewer = true },
+                    )
+                }
+                TextButton(onClick = { showViewer = true }) {
+                    Text(
+                        stringResource(if (item.category == GalleryCategory.FIGHTERS) Res.string.gallery_sheet else Res.string.gallery_zoom_open),
+                        color = GalleryGold,
+                    )
+                }
+                if (item.images.size > 1) {
+                    Text(stringResource(Res.string.gallery_image_count, index + 1, item.images.size), color = Color.White)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { index-- }, enabled = index > 0, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.gallery_previous))
+                        }
+                        TextButton(onClick = { index++ }, enabled = index < item.images.lastIndex, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.gallery_next))
+                        }
                     }
                 }
+                Button(
+                    onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shape = GalleryShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B1C3A), contentColor = Color.White),
+                ) { Text(stringResource(Res.string.gallery_close)) }
             }
-            Button(
-                onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shape = GalleryShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B1C3A), contentColor = Color.White),
-            ) { Text(stringResource(Res.string.gallery_close)) }
         }
     }
 }
+
+/** Alto del detalle sin la imagen: márgenes, título, subtítulo, enlace, "Cerrar" y separaciones. */
+private val DETALLE_RESERVA = 250.dp
+
+/** Lo mismo cuando hay varias imágenes: suma el contador y la fila Anterior/Siguiente. */
+private val DETALLE_RESERVA_CON_PAGINAS = 330.dp
+private val DETALLE_IMAGEN_MIN = 96.dp
+private val DETALLE_IMAGEN_MAX = 220.dp
 
 @Composable
 private fun GalleryAssetImage(image: GalleryImage, description: String, loader: GalleryImageLoader, modifier: Modifier) {

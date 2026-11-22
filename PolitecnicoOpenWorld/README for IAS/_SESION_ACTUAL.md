@@ -62,6 +62,12 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - Cierre visto UNA vez (SIGABRT en `SurfaceMetalRedrawer.draw` tras Pausa → Salir → Cambiar personaje en
   Práctica); no se reprodujo en 5 intentos más (3 en iPhone, 2 en iPad con el build final). Nuevo gancho
   `FallosIos.kt`: la próxima vez el registro trae la excepción de Kotlin (marca `POW-CRASH`).
+- **2026-11-22 (iPhone al 100 %):** reinstalado en el iPhone 15 (perfil gratuito nuevo hasta el
+  29-nov; el dueño inició sesión en Xcode, el equipo no se guarda en el proyecto). Arreglado: combos,
+  tutorial, remates y subtítulos en inglés en iOS (`idiomaDelJuego()`, antes fijo en "es"); pasos de
+  combo bilingües (`SfEtiquetasDeAccion.kt`); "CARGANDO" traducido; 44 acentos en `combos.json`
+  (llega también a Android); hoja de combos fuera de la Dynamic Island; diálogo de Coleccionables que
+  cabe en horizontal. Ficha de la tienda lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 
 ## Siguiente
 
@@ -69,4 +75,5 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 2. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
    Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
-3. Política de privacidad (gh-pages): no menciona iOS; decide el dueño (no tocarla sin él).
+3. Política de privacidad (gh-pages): no menciona iOS; decide el dueño (no tocarla sin él). También
+   decide: URL de soporte, Cruz Roja y las respuestas 🟡 de `APPSTORE_FICHA.md`.
