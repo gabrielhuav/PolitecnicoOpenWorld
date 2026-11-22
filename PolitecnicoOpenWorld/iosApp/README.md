@@ -14,6 +14,12 @@ multijugador. No es que falte tiempo — está explicado en
 nada en obras (`MODOS_EN_OBRAS_VISIBLES = false`) y el botón MULTIJUGADOR del modo pelea tampoco se
 pinta en iOS (`sfMultijugadorDisponible()`). Lo exclusivo de Android sigue en el código.
 
+**Prueba final en la Mac (2026-11-21, rama `ios/appstore-final`):** tests de `:shared` en iOS y JVM en
+verde, builds Release de simulador e iPhone, bundle comprobado (ícono, manifiesto, cifrado, sin SDKs de
+analítica) y recorrido en simulador de iPhone, iPad y un iPhone 15 real. En **Release** ya no existe el
+Modo Desarrollador ni los avisos "ALPHA"/"próximamente"; el iPad va a pantalla completa. Detalle,
+pendientes y capturas: [`RESULTADO_MAC_appstore_final.md`](../README%20for%20IAS/RESULTADO_MAC_appstore_final.md).
+
 ---
 
 ## Cómo compilarlo
@@ -149,15 +155,17 @@ El día que el mundo abierto llegue a iOS, esto se engancha desde `PowAppIos.kt`
 
 1. **El framework no se construye solo.** Falta una fase de script que llame a Gradle desde Xcode;
    hoy hay que acordarse a mano.
-2. **Sin firma ni App Store.** No hay cuenta de Apple Developer todavía. Cuando la haya, ojo con el
-   límite de **200 MB por datos móviles**: el bundle ya va por 196 MB solo con SF. Lo que pide la
-   tienda y Android no ya está en el proyecto desde el PR #189, **sin compilar todavía**:
-   - `POW/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`: 1024×1024 sin transparencia, el logo
-     del launcher de Android sobre negro. Antes el set estaba vacío.
-   - `POW/PrivacyInfo.xcprivacy`: manifiesto de privacidad (UserDefaults, razón `CA92.1`; sin rastreo
-     ni datos recolectados).
-   - `ITSAppUsesNonExemptEncryption = NO` en `Info.plist`.
+2. **Sin cuenta de pago todavía** (Apple Developer Program, 99 USD/año): sin ella no hay Archive
+   validado, TestFlight ni App Store. Ojo con el límite de **200 MB por datos móviles** (aviso, no
+   bloqueo): el `.app` de Release pesa 179 MB. Lo que pide la tienda y Android no ya está **y se
+   comprobó en el bundle de Release** (2026-11-21):
+   - `POW/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`: 1024×1024 sin transparencia.
+   - `POW/PrivacyInfo.xcprivacy`: UserDefaults `CA92.1`, FileTimestamp `C617.1` y DiskSpace `E174.1`
+     (medidos con `nm` sobre el binario; ver `tools/check_ios_required_reason_apis.sh`); sin rastreo
+     ni datos recolectados.
+   - `ITSAppUsesNonExemptEncryption = NO` y `UIRequiresFullScreen = YES` (iPad) en `Info.plist`.
 
-   La prueba final y la subida se hacen siguiendo `../README for IAS/PROMPT_MAC_appstore_final.md`.
+   Cómo compilar Release (heap de 6 GB para Kotlin y `ARCHS=arm64` en el simulador): doc 14 §11.
+   Pasos de App Store Connect y pendientes: `../README for IAS/RESULTADO_MAC_appstore_final.md`.
 3. **~12 literales en español** en la UI compartida de SF no pasan por `composeResources`: con la
    app en inglés, el diálogo "Continuar pelea" sale en español.

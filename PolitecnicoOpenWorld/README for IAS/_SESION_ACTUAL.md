@@ -1,7 +1,7 @@
 # Memoria compartida — estado vivo
 
-Actualizado: **2026-11-21 · PR #188 (unido) y PR #189 · prioridad: lanzar Titulación por Combate en
-la App Store**.
+Actualizado: **2026-11-22 (madrugada) · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
+prioridad: lanzar Titulación por Combate en la App Store**.
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
 
@@ -41,14 +41,32 @@ Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2
 - Purga de docs: 30 archivos ejecutados o sin referencias fuera de `README for IAS` (prompts de traspaso,
   checkpoints, historiales, QA viejas, maquetas HTML); 0 enlaces rotos en 62 docs. Siguen en git.
 - App Store: ícono 1024, `PrivacyInfo.xcprivacy` e `ITSAppUsesNonExemptEncryption` en `iosApp/`, y
-  traspaso [`PROMPT_MAC_appstore_final.md`](PROMPT_MAC_appstore_final.md).
+  traspaso `PROMPT_MAC_appstore_final.md` (ejecutado en la Mac y retirado; ver abajo).
 
-## Siguiente (necesita Mac) → seguir `PROMPT_MAC_appstore_final.md`
+## Hecho en la Mac (2026-11-21/22, rama `ios/appstore-final`, sobre la cabeza del PR #189)
 
-1. Compilar ambos frameworks y correr los tests iOS de `:shared` (ahora deben ser **358**).
-2. Recorrido en simulador e iPhone: ícono, menú con solo TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES,
-   sin MULTIJUGADOR en el modo pelea; comprobar que el manifiesto y el ícono entran al bundle.
-3. Decisiones del dueño: Modo Desarrollador en Release, iPad sí/no, peleadores que retratan personas
-   reales (La Presidenta).
-4. App Store: cuenta Apple Developer (99 USD/año; aún no existe, ver doc 14), TestFlight, ficha, capturas
-   de pantalla grande, privacidad y URL de política (revisar si la de Play cubre iOS).
+Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md). El traspaso
+`PROMPT_MAC_appstore_final.md` quedó ejecutado y se retiró.
+
+- Tests: **362** `:shared` en iOS + **362** en JVM + **164** `:app`, todos en verde. Frameworks Debug y
+  Release de simulador e iPhone. ⚠️ `linkRelease*` necesita `-Xmx6g` (con 2 GB: OutOfMemoryError).
+- Recorrido en simulador de iPhone y de iPad y en un iPhone 15 real; **12 capturas de tienda** (iPhone
+  6,9″ y iPad 13″, las tres escenas del README) en `pr-screenshots/appstore-final-2026-11/tienda/`.
+- Decisiones del dueño aplicadas: Modo Desarrollador **solo en Debug** de iOS
+  (`modoDesarrolladorDisponible()`), leyenda ALPHA y "recompensas próximamente" ocultas en iOS
+  (`avisosDeDesarrolloVisibles()`), iPad con `UIRequiresFullScreen`, personas reales se quedan (nota al
+  revisor redactada), ícono y nombre "POW" sin cambios.
+- Manifiesto de privacidad ampliado y **medido** con `nm` (FileTimestamp y DiskSpace, por SQLite/Skia/ICU
+  dentro del framework estático) + guardián `tools/check_ios_required_reason_apis.sh`.
+- Arreglado "Zoom: 400%%" (Compose Resources no desescapa `%%`).
+- Cierre visto UNA vez (SIGABRT en `SurfaceMetalRedrawer.draw` tras Pausa → Salir → Cambiar personaje en
+  Práctica); no se reprodujo en 5 intentos más (3 en iPhone, 2 en iPad con el build final). Nuevo gancho
+  `FallosIos.kt`: la próxima vez el registro trae la excepción de Kotlin (marca `POW-CRASH`).
+
+## Siguiente
+
+1. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
+2. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
+   TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
+   Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
+3. Política de privacidad (gh-pages): no menciona iOS; decide el dueño (no tocarla sin él).

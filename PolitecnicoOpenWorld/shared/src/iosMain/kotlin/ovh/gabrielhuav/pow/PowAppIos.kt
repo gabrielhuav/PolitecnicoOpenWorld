@@ -24,6 +24,7 @@ import ovh.gabrielhuav.pow.features.streetfighter.ui.OfflineStreetFighterControl
 import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreenCommon
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.IosStreetFighterEnvironment
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
+import ovh.gabrielhuav.pow.platform.log.instalarRegistroDeFallosIos
 import ovh.gabrielhuav.pow.platform.orientacion.ForzarHorizontal
 import platform.UIKit.UIViewController
 
@@ -47,7 +48,12 @@ import platform.UIKit.UIViewController
  * TITULACIÓN POR COMBATE; Mundo Libre, Modo Historia y Multijugador ni se pintan. Si algún día uno de esos
  * modos llega a iOS, se cambia el catálogo (y su test), no esta navegación.
  */
-fun crearAppIos(): UIViewController = ComposeUIViewController { PowAppIos() }
+fun crearAppIos(): UIViewController {
+    // Antes que nada: si una excepción de Kotlin cierra la app, que el registro del sistema diga
+    // cuál fue (marca POW-CRASH) y el informe de fallo traiga su pila. Ver FallosIos.kt.
+    instalarRegistroDeFallosIos()
+    return ComposeUIViewController { PowAppIos() }
+}
 
 /** Las pantallas que iOS puede mostrar hoy. */
 private enum class Pantalla { MENU, AJUSTES, COLECCIONABLES, PELEA, MAPA }

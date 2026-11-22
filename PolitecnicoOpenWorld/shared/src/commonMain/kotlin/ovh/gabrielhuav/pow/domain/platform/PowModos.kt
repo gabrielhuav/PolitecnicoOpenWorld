@@ -80,6 +80,21 @@ fun sfMultijugadorDisponible(plataforma: PowPlataforma = plataformaActual): Bool
     plataforma == PowPlataforma.ANDROID
 
 /**
+ * ¿Se pintan avisos de **"en desarrollo"** o **"próximamente"** en [plataforma]? Hoy son dos: la
+ * leyenda "ALPHA = peleador de POW en desarrollo (poses aproximadas)" del selector y el
+ * "recompensas próximamente" de la dificultad DIFÍCIL del Arcade.
+ *
+ * - **Android: sí**, como hasta hoy.
+ * - **iOS: no.** La App Store rechaza lo que se anuncia como sin terminar (Guideline 2.1) y la regla
+ *   del dueño (`09` § "Qué puede enseñar iOS") prohíbe cualquier "próximamente" allí. Decisión del
+ *   dueño (2026-11-21): ocultarlos solo en iOS.
+ *
+ * Si se añade otro aviso de ese tipo a una pantalla compartida, que pregunte aquí.
+ */
+fun avisosDeDesarrolloVisibles(plataforma: PowPlataforma = plataformaActual): Boolean =
+    plataforma == PowPlataforma.ANDROID
+
+/**
  * ¿Este binario es un binario **Debug de iOS**? Lo da Kotlin/Native (`Platform.isDebugBinary`):
  * `true` con el `debugFramework` (lo que se instala desde Xcode o Android Studio para probar) y
  * `false` con el `releaseFramework`, que es el que enlaza la configuración Release de Xcode, o sea

@@ -1,94 +1,113 @@
-# 🍏 RESULTADO MAC — prueba final de iOS para la App Store (2026-11-21)
+# 🍏 RESULTADO MAC — prueba final de iOS para la App Store (2026-11-21/22)
 
-> Ejecutado por Claude Code en la Mac del dueño siguiendo `PROMPT_MAC_appstore_final.md`.
-> **Trabajo INCOMPLETO**: se cortó por límite de uso. El prompt NO se borra todavía.
-> Rama `ios/appstore-final` (commit local, **sin push**), creada sobre la cabeza del **PR #189**
-> (`2f436a70`), porque el PR #189 **aún no está unido** a `main` (`origin/main` = `5ef825c7`, que es
-> ancestro de `2f436a70`). Se probó la rama del PR, no `main`. Los borradores sin commitear que había
-> en `pr/184` quedaron en `git stash` ("borradores docs 2026-11-15…"); todos estaban ya en #188/#189.
+> Ejecutado por Claude Code en la Mac del dueño siguiendo `PROMPT_MAC_appstore_final.md` (ya retirado;
+> su §7, los pasos de App Store Connect, está copiada al final de este documento).
+> Rama `ios/appstore-final` (commits locales, **sin push**: el dueño publica con GitHub Desktop), creada
+> sobre la cabeza del **PR #189** (`2f436a70`) porque el PR #189 **aún no estaba unido** a `main`. Se
+> probó la rama del PR, no `main`. El PR de esta rama conviene abrirlo cuando #189 esté unido.
+> Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
+> 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **NO** (todavía)
+## ¿Lista para subir? **NO, todavía** — el código sí; faltan cosas que no son de código
 
-1. **Cierre real encontrado (SIGABRT)** en el simulador (Debug, iPhone 18 Pro Max, iOS 27.0):
-   Práctica (La Llorona vs El Charro Negro, Isla de las Muñecas) → Pausa → Salir al menú →
-   **"Cambiar personaje"** → la app se cierra. Excepción de Kotlin no capturada dentro de
-   `androidx.compose.ui.window.SurfaceMetalRedrawer.draw` (bucle de dibujo de Compose).
-   Informe: `~/Library/Logs/DiagnosticReports/POW-2026-11-21-212304.ips` (sin mensaje de la
-   excepción). **Siguiente paso:** reproducir con `xcrun simctl launch --console-pty <sim>
-   ovh.gabrielhuav.POW` para leer el mensaje, arreglar y añadir test. En Arcade, "Salir" sí funcionó.
-2. **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive validado,
-   TestFlight ni subida.
-3. Decisiones pendientes del dueño (abajo): iPad, textos "próximamente"/ALPHA, política de privacidad.
+- ✅ **Código y bundle listos:** tests en verde (**362** iOS + **362** JVM + **164** app), Release compila
+  para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones del dueño
+  aplicadas y verificadas en el build final, y **12 capturas de tienda** (6 de iPhone 6,9″ y 6 de iPad 13″).
+- ❌ **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive → Validate,
+  TestFlight ni subida.
+- ⚠️ **Política de privacidad** (gh-pages): no menciona iOS. La decide el dueño (no se toca sin él).
+- ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
+  excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
 
 ## Tests y compilación (comandos y salidas clave)
 
 | Qué | Resultado |
 |---|---|
-| `./gradlew :shared:iosSimulatorArm64Test :shared:linkDebugFramework…` (PR 189 tal cual) | BUILD SUCCESSFUL 1m32s · **358/358** tests iOS, 0 fallos |
-| Igual, con los cambios de esta rama | BUILD SUCCESSFUL 1m48s · **361/361** (+3 de `PowModosTest`) |
-| `:shared:testAndroidHostTest :app:testDebugUnitTest` | **361/361** JVM + **164/164** app, 0 fallos |
-| `bash tools/check_kmp_test_names.sh` | ✅ |
-| `:shared:linkReleaseFramework*` con el heap por defecto (2 GB) | ❌ `OutOfMemoryError: Java heap space` |
-| Lo mismo con `'-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'` | ✅ BUILD SUCCESSFUL 11m17s (como el CI de Android usa `-Xmx4g`) |
-| `xcodebuild … -configuration Release -destination 'generic/platform=iOS Simulator'` | ❌ enlaza también x86_64; hace falta **`ARCHS=arm64`** (el framework es solo arm64). La build de tienda (iphoneos) no se ve afectada |
-| Release dispositivo sin firmar / firmado (Personal Team FRNJ5FXYDY) | ✅ BUILD SUCCEEDED; `.app` 179 MB |
+| `./gradlew :shared:iosSimulatorArm64Test :shared:linkDebugFramework…` (PR 189 tal cual) | BUILD SUCCESSFUL 1m32s · **358/358** tests iOS |
+| **Corrida final** (todos los cambios): `bash tools/check_kmp_test_names.sh && plutil -lint iosApp/Info.plist && ./gradlew :shared:iosSimulatorArm64Test :shared:testAndroidHostTest :app:testDebugUnitTest :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkDebugFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 :shared:linkReleaseFrameworkIosArm64 --continue '-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'` | ✅ nombres de test · `Info.plist: OK` · BUILD SUCCESSFUL **12m40s** · **362/362 iOS**, **362/362 JVM**, **164/164 app**, 0 fallos · los 4 frameworks (Debug/Release × simulador/iPhone) |
+| `:shared:linkReleaseFramework*` con el heap del proyecto (`-Xmx2048m`) | ❌ `OutOfMemoryError: Java heap space` → con `-Xmx6g` ✅ (doc 14 §11) |
+| `xcodebuild … -configuration Release -destination 'generic/platform=iOS Simulator'` | ❌ enlaza también x86_64; hace falta **`ARCHS=arm64`** (el framework es solo arm64). La build de iPhone no se ve afectada |
+| **Build final** Debug simulador (`ARCHS=arm64`) y Release iPhone (`CODE_SIGNING_ALLOWED=NO`) | ✅ BUILD SUCCEEDED las dos · versión **1.0 (1)** · `.app` Release **179 MB** |
+| Release iPhone firmado con el Personal Team del dueño (prueba en el iPhone 15) | ✅ instalado con `devicectl` (el equipo NO se guarda en el proyecto) |
 
-Avisos: 30 `w:` de Kotlin (deprecaciones, ninguno `e:`); `ld: warning … libicu.icudtl_dat.o built for
-newer iOS-simulator 18.5` solo en simulador.
+Avisos de Kotlin: 45 `w:` en la corrida final (deprecaciones y código viejo), **0** en los archivos que
+toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` solo en simulador.
 
-## Sección 5 — bundle Release
+## Sección 5 — bundle Release (build final)
 
-- `POW.app/PrivacyInfo.xcprivacy` ✅ · `ITSAppUsesNonExemptEncryption = false` ✅ · versión **1.0 (1)** ✅
+- `POW.app/PrivacyInfo.xcprivacy` ✅ · `ITSAppUsesNonExemptEncryption = false` ✅ ·
+  `UIRequiresFullScreen = true` ✅ · versión **1.0 (1)** ✅
 - `assetutil`: `AppIcon` / `AppIcon-1024.png` compilado ✅ · `otool -L`: solo frameworks del sistema,
   sin SDKs de analítica ✅ · ninguna `NS*UsageDescription` ✅
-- **Escaneo `nm -u` del binario de dispositivo:** usa `stat/fstat/lstat` (SQLite de Room, Skia, ICU) y
+- **Escaneo `nm -u` del binario de iPhone:** usa `stat/fstat/lstat` (SQLite de Room, Skia, ICU) y
   `statfs/fstatfs` (SQLite). El manifiesto del PR 189 solo declaraba UserDefaults → habría salido
   **ITMS-91053**. **Manifiesto ampliado:** FileTimestamp `C617.1` + DiskSpace `E174.1`.
-- Nuevo guardián `tools/check_ios_required_reason_apis.sh <POW.app>`: con el manifiesto viejo sale 1,
-  con el nuevo sale 0 (medido).
+- Guardián nuevo `tools/check_ios_required_reason_apis.sh <POW.app>`: con el manifiesto viejo sale 1;
+  sobre el **Release final** sale 0 ("✅ FileTimestamp / DiskSpace / UserDefaults declaradas").
+- El gancho de fallos (`instalarRegistroDeFallosIos`) está en los dos binarios finales (`nm`).
 - Archive → Validate / Privacy Report: **no hecho** (requiere la cuenta de pago).
 
 ## Sección 4 — recorrido (capturas en `pr-screenshots/appstore-final-2026-11/`)
 
-| Punto | Simulador iPhone 18 Pro Max (6,9″) | iPhone 15 real (iOS 26.7.1) |
+| Punto | Simulador iPhone 18 Pro Max (6,9″) / iPad Pro 13″ | iPhone 15 real (iOS 26.7.1) |
 |---|---|---|
-| 1 Ícono | ✅ escudo POW (`01-…`) | ✅ confirmado por el dueño |
+| 1 Ícono | ✅ escudo POW (`01-…`, `09-ipad-icono`) | ✅ confirmado por el dueño |
 | 2 Menú | ✅ solo AJUSTES/COLECCIONABLES/TITULACIÓN, sin insignias ni versión (`02-…`) | ✅ (`02b-…`) |
-| 3 Modo pelea | ✅ horizontal, **sin MULTIJUGADOR** (`03b/03c`); Arcade completo (perdí 0–2, sin cierre); Práctica, Combos/Tutorial, Examen Extraordinario, IA vs IA, Récords abren; IA vs IA 310 s sin cierre, KO final a media pantalla (compatible con proyectil, muestreo 1 s) | ✅ el dueño jugó Arcade rematando con especial, sin cierres; voces Charro/Tzitzimime **confirmadas por el dueño** (mis capturas de ese rato solo muestran el menú) |
-| 4 Coleccionables | ✅ galería, detalle y zoom (`04*`) — bug "Zoom: 400%%" **arreglado** | — |
-| 5 Ajustes | ✅ ES↔EN; Debug muestra Modo Desarrollador, **Release no** (`05d`) | ✅ Release sin Modo Desarrollador (`05f`) |
+| 3 Modo pelea | ✅ horizontal, **sin MULTIJUGADOR** (`03b/03c`); Arcade completo (perdí 0–2, sin cierre); Práctica, Combos/Tutorial, Examen Extraordinario, IA vs IA y Récords abren; IA vs IA 310 s sin cierre | ✅ el dueño jugó Arcade rematando con especial, sin cierres; voces Charro/Tzitzimime **confirmadas por el dueño** |
+| 4 Coleccionables | ✅ galería, detalle y zoom (`04*`); "Zoom: 400%%" **arreglado** y verificado en el build final (`10d`) | — |
+| 5 Ajustes | ✅ ES↔EN; Debug muestra Modo Desarrollador, **Release no** (`05d`, `05e`) | ✅ Release sin Modo Desarrollador (`05f`) |
 | 6 Persistencia | ✅ idioma y récords tras cerrar y reabrir (`06*`) | ✅ (dueño) |
 | 7 Modo avión | n/a en simulador (sin red: sin SDKs ni permisos) | ✅ (dueño) |
 | 8 Permisos | ✅ ninguno | ✅ |
-| 9 iPad 13″ | ⚠️ ver abajo | — |
+| 9 iPad 13″ | ✅ build final: con el iPad en vertical la pelea **gira sola** a horizontal (`10a`); sin leyenda ALPHA (`10a`, `10c`); DIFÍCIL = "IA agresiva" (`10b`); 6 capturas de tienda | — |
 
-## Sección 6 — decisiones del dueño
+## Sección 6 — decisiones del dueño (aplicadas)
 
 - **a. Modo Desarrollador:** "que cuando esté en la App Store se esconda; mientras, déjalo".
-  Aplicado: `modoDesarrolladorDisponible()` en `PowModos.kt` (Android siempre; iOS solo binario Debug,
-  `Platform.isDebugBinary`). Ajustes no lo pinta y `SettingsRepository`/`IosStreetFighterEnvironment`
+  `modoDesarrolladorDisponible()` en `PowModos.kt`: Android siempre; iOS solo binario Debug
+  (`Platform.isDebugBinary`). Ajustes no lo pinta y `SettingsRepository`/`IosStreetFighterEnvironment`
   ignoran el valor guardado en Release. **Medido:** Release con `DEVELOPER_MODE=true` forzado → sin
   interruptor y todo sigue bloqueado; Debug → todo desbloqueado. ⚠️ TestFlight también es Release.
-- **b. iPad:** el dueño quiere iPad si salen las capturas. **Hallazgo:** en iPad el modo pelea **no gira
-  a horizontal** (iPadOS ignora el bloqueo de orientación con multitarea) y en vertical la pelea se ve
-  recortada (`09b/09c`); girado a mano se ve muy bien (`09d`). Probado en local: con
-  `UIRequiresFullScreen = true` sí gira solo (`09e`), pero renuncia a la multitarea y Apple lo marcó
-  como obsoleto en iPadOS 26. **Pendiente que el dueño elija:** `UIRequiresFullScreen`, o solo iPhone.
-  El `Info.plist` quedó como en el PR 189.
-- **c. Personas reales:** se quedan + nota al revisor (borrador abajo).
+- **b. iPad:** se publica en iPad con **`UIRequiresFullScreen = true`** (sin la clave iPadOS ignora el
+  bloqueo de orientación y la pelea se queda en vertical, recortada: `09b/09c`). Verificado en el build
+  final (`10a`). Precio: sin pantalla dividida en iPad; Apple marcó la clave como obsoleta en iPadOS 26
+  (si un iPadOS futuro la ignora: diseño vertical de la pelea en iPad, o solo iPhone).
+- **c. Personas reales (La Presidenta y otros):** se quedan + nota al revisor (abajo).
 - **d/e.** Ícono y nombre "POW" se mantienen.
+- **Textos "en desarrollo":** ocultos **solo en iOS** con `avisosDeDesarrolloVisibles()`: la leyenda
+  "ALPHA = peleador de POW en desarrollo (poses aproximadas)" y el "· recompensas próximamente" de
+  DIFÍCIL (`sf_arcade_diff_hard_desc_ios` = "IA agresiva" / "Aggressive AI"). Android no cambia.
+
+## El cierre de "Cambiar personaje" (visto una vez, no reproducido)
+
+- **Visto:** 2026-11-21 21:23, simulador iPhone 18 Pro Max, build Debug (todavía sin el gancho).
+  Práctica (La Llorona vs El Charro Negro, Isla de las Muñecas) → Pausa → Salir al menú →
+  **"Cambiar personaje"** → SIGABRT. Excepción de Kotlin no capturada relanzada en el `finally` de
+  `androidx.compose.ui.window.SurfaceMetalRedrawer.draw`. El `.ips` no traía el mensaje.
+- **Descartado al leer el código:** hilos del bucle de juego (en iOS el ViewModel corre en
+  `Dispatchers.Main`), `SfPreviewCache` (con cerrojo y `runCatching`) y la liberación de audio (copia
+  la lista y `runCatching`).
+- **Intentos sin reproducir: 5.** Tres en el simulador de iPhone (Estudiante en ESCOM, Llorona/Charro
+  en Isla Noche, tocando rápido) y dos en el iPad con el **build final** (tras el KO de Policía vs La
+  Presidenta, y a media partida entre rondas de Tzitzimime vs Yoalli). Mismo proceso vivo, sin `.ips`
+  nuevo, sin `POW-CRASH` en el registro.
+- **Mitigación:** `shared/src/iosMain/.../platform/log/FallosIos.kt` (gancho
+  `setUnhandledExceptionHook`, instalado en `crearAppIos()`). Probado con un fallo forzado (ya
+  quitado): el registro del sistema trae tipo, mensaje y pila de Kotlin con la marca `POW-CRASH` y el
+  `.ips` gana un "Last Exception Backtrace". Trampa medida por el camino: `NSLog("%@", textoKotlin)`
+  daba SIGSEGV dentro del gancho (doc 09).
+- **Si reaparece:** `xcrun simctl spawn <sim> log show --last 10m --predicate 'eventMessage CONTAINS "POW-CRASH"'`
+  (o Console.app con el iPhone conectado; en TestFlight, Organizer de Xcode) → arreglar con test.
 
 ## Otros hallazgos (no arreglados; decidir)
 
-1. "DIFÍCIL — IA agresiva · **recompensas próximamente**" contradice la regla de `09` (nada
-   "próximamente" en iOS) → Guideline 2.1.
-2. "ALPHA = peleador de POW en desarrollo (poses aproximadas)" en el selector.
-3. Paramédico **Cruz Roja**: emblema y nombre protegidos (Convenios de Ginebra / ley mexicana) → riesgo
+1. Paramédico **Cruz Roja**: emblema y nombre protegidos (Convenios de Ginebra / ley mexicana) → riesgo
    5.2.1, aparte de las personas reales.
-4. Combos/Tutorial: textos sin traducir al inglés y sin acentos ("dano", "punio", "atras"); la hoja de
-   combos no respeta el área segura en horizontal (texto bajo la Dynamic Island).
-5. "CARGANDO" en inglés; diálogo de Coleccionables con "Cerrar" recortado en horizontal.
-6. **Política de privacidad** (gh-pages, 17 jun 2026): describe Android (Google Sign-In, Firebase,
+2. Combos/Tutorial: textos sin traducir al inglés y sin acentos ("dano", "punio", "atras"); la hoja de
+   combos no respeta el área segura en horizontal en el iPhone (texto bajo la Dynamic Island, `03k`).
+3. La pantalla de carga dice "CARGANDO" también con la app en inglés; en el iPhone, el diálogo de
+   Coleccionables corta "Cerrar" en horizontal.
+4. **Política de privacidad** (gh-pages, 17 jun 2026): describe Android (Google Sign-In, Firebase,
    ubicación, borrado de cuenta) y **no menciona iOS**. No se tocó (regla 3). Propuesta: añadir "La
    versión de iOS no usa cuentas, ubicación ni multijugador y no recopila datos; ajustes y récords se
    guardan solo en el dispositivo".
@@ -99,17 +118,46 @@ newer iOS-simulator 18.5` solo en simulador.
 > characters are satirical caricatures of public figures (e.g., "La Presidenta"); they are fictional
 > parodies, not endorsements. No login, no data collection, no in-app purchases; everything works offline.
 
-## Capturas para la tienda
+## Capturas para la tienda (`pr-screenshots/appstore-final-2026-11/tienda/`)
 
-Hechas: iPhone 6,9″ (2868×1320) La Llorona vs El Charro Negro — Isla de las Muñecas (Noche), en
-`pr-screenshots/appstore-final-2026-11/tienda/`. **Faltan:** Policía vs La Presidenta (CU, Día),
-Tzitzimime vs Yoalli (UAM, Noche 2) y las de iPad 13″ (2752×2064, girando el simulador).
+Las tres escenas del README principal, cada una en una toma limpia y otra con contador de golpes:
+
+| Escena | iPhone 6,9″ (2868×1320) | iPad 13″ (2752×2064) |
+|---|---|---|
+| La Llorona vs El Charro Negro — Isla de las Muñecas (Noche) | `iphone69-01`, `iphone69-02` (3 golpes) | `ipad13-01`, `ipad13-02` (3 golpes) |
+| Policía CDMX vs La Presidenta — Ciudad Universitaria (Día) | `iphone69-03` (2 golpes), `iphone69-04` | `ipad13-03` (2 golpes), `ipad13-04` |
+| La Tzitzimime vs Yoalli Ehécatl — UAM Azcapotzalco (Noche 2) | `iphone69-05` (2 golpes), `iphone69-06` | `ipad13-05` (2 golpes), `ipad13-06` (especial) |
+
+Tomadas en Práctica con builds Debug (Modo Desarrollador para tener a todos los peleadores); la
+pantalla de pelea es igual en Release. Las de iPad salen con la barra de estado del
+simulador (9:41, fecha); App Store Connect las acepta así.
+
+## App Store Connect (la §7 del prompt retirado; lo hace el dueño)
+
+1. Inscribirse en el **Apple Developer Program** (99 USD/año).
+2. En App Store Connect, crear la app con el bundle id **`ovh.gabrielhuav.POW`**. El nombre de la ficha
+   debe ser único en la tienda: si "POW" está tomado, algo como "POW – Titulación por Combate" (el
+   nombre bajo el ícono sigue siendo POW).
+3. En Xcode, **Signing & Capabilities → Team** = la cuenta de pago. El equipo NO se guarda en el
+   proyecto, a propósito (doc 14 §4.2); no lo commitees.
+4. Versión **1.0 (1)**. Cada subida necesita un `CURRENT_PROJECT_VERSION` nuevo (2, 3…).
+5. Antes del Archive, enlazar los frameworks Release con 6 GB (doc 14 §11, paso 1): el proyecto usa
+   2 GB y `linkRelease*` se queda sin memoria. Luego **Archive → Validate → Distribute (App Store
+   Connect)** → **TestFlight** interno → instalar desde TestFlight en el iPhone y repetir el recorrido
+   corto (puntos 1–3 de la sección 4). Recuerda: TestFlight es Release, sin Modo Desarrollador.
+6. Ficha: descripción ES/EN y palabras clave; URL de soporte; **URL de política de privacidad**
+   (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_en_es.html`, hoy sin iOS: hallazgo 4);
+   las 12 capturas de arriba; cuestionario de edad (peleas de caricatura y personajes de terror).
+7. **Privacidad de la app:** "No se recopilan datos" (coincide con el manifiesto). Cumplimiento de
+   exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
+8. Enviar a revisión **solo cuando el dueño lo diga**, con la nota al revisor.
 
 ## Lo que falta para la App Store
 
-1. Arreglar el cierre de "Cambiar personaje" y repetir el recorrido corto.
-2. Decidir iPad (`UIRequiresFullScreen` o solo iPhone) y los textos 1–2.
-3. Terminar capturas; docs (`00`, `09`, `11`, `14`, `iosApp/README.md`, `_SESION_ACTUAL.md`); borrar el prompt.
-4. Cuenta de pago → App Store Connect (bundle `ovh.gabrielhuav.POW`) → Archive/Validate/Privacy Report
-   → TestFlight → ficha y política → enviar cuando el dueño lo diga.
-5. El perfil gratuito del iPhone caduca el **2026-11-22 17:32 UTC**.
+1. La cuenta de pago y los pasos de arriba (bloqueante).
+2. Que el dueño decida la política de privacidad (hallazgo 4) y, si quiere, Cruz Roja y los textos de
+   Combos/Tutorial (hallazgos 1–3).
+3. Si el cierre de "Cambiar personaje" reaparece (también en TestFlight): leer `POW-CRASH`, arreglar con
+   test.
+4. El perfil gratuito del iPhone 15 caduca el **2026-11-22 17:32 UTC**: después de esa hora hay que
+   reinstalar desde Xcode (o, con la cuenta de pago, usar TestFlight).

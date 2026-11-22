@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.features.streetfighter.ui
 
 
 import androidx.compose.foundation.background
+import ovh.gabrielhuav.pow.domain.platform.avisosDeDesarrolloVisibles
 import ovh.gabrielhuav.pow.domain.platform.sfMultijugadorDisponible
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -587,11 +588,15 @@ fun CharacterSelectOverlay(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(Res.string.sf_alpha_note),
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 11.sp,
-            )
+            // 🍏 En iOS no se pinta: anuncia contenido "en desarrollo" (Guideline 2.1). Ver
+            // `avisosDeDesarrolloVisibles()` en PowModos.kt.
+            if (avisosDeDesarrolloVisibles()) {
+                Text(
+                    text = stringResource(Res.string.sf_alpha_note),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 11.sp,
+                )
+            }
             // 🆕 Botón de CONFIRMAR el peleador resaltado (antes solo confirmaba el 2.º toque).
             focusedId?.let { fid ->
                 Spacer(modifier = Modifier.height(8.dp))
@@ -827,7 +832,11 @@ fun ArcadeDifficultyOverlay(
             )
             DifficultyOption(
                 title = stringResource(Res.string.sf_arcade_diff_hard),
-                desc = stringResource(Res.string.sf_arcade_diff_hard_desc),
+                // 🍏 En iOS sin "recompensas próximamente" (Guideline 2.1; ver PowModos.kt).
+                desc = stringResource(
+                    if (avisosDeDesarrolloVisibles()) Res.string.sf_arcade_diff_hard_desc
+                    else Res.string.sf_arcade_diff_hard_desc_ios,
+                ),
                 onClick = { onSelect(SfCpuDifficulty.AVANZADA) },
             )
             Spacer(modifier = Modifier.height(4.dp))

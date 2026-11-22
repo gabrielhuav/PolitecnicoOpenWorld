@@ -53,6 +53,8 @@
     <string name="sf_arcade_diff_easy_desc">Softer AI · unlocks the rival's map</string>
     <string name="sf_arcade_diff_hard">HARD</string>
     <string name="sf_arcade_diff_hard_desc">Aggressive AI · rewards coming soon</string>
+    <!-- iOS: sin "próximamente" (Guideline 2.1). Ver avisosDeDesarrolloVisibles() en PowModos.kt -->
+    <string name="sf_arcade_diff_hard_desc_ios">Aggressive AI</string>
     <string name="sf_arcade_diff_maps_hint">Win on MEDIUM to unlock the fighter; on EASY only their map</string>
     <string name="sf_arcade_diff_medium">MEDIUM</string>
     <string name="sf_arcade_diff_medium_desc">Classic AI · unlocks the fighter</string>

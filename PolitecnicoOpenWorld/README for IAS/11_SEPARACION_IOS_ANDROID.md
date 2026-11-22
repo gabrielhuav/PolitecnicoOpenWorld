@@ -397,6 +397,12 @@ decide `IosMainMenuController`, y en Android se quedan como están:
 |---|---|---|---|
 | Insignia PREALPHA / BETA | se muestra | **no** | La App Store rechaza apps que se anuncian como beta fuera de TestFlight. |
 | Número de versión en el menú | se muestra | **no** | Va con lo anterior. |
+| 🆕 Interruptor Modo Desarrollador | siempre | **solo en Debug** | En la build de la tienda desbloquearía todo el Arcade. `modoDesarrolladorDisponible()` (Release = Archive/TestFlight/App Store; el valor guardado se ignora). |
+| 🆕 Leyenda "ALPHA = … en desarrollo" y "recompensas próximamente" | se muestran | **no** | Guideline 2.1 (contenido anunciado como sin terminar). `avisosDeDesarrolloVisibles()`. |
+| 🆕 MULTIJUGADOR del modo pelea | se muestra | **no** | En iOS no hay transportes; sería un botón muerto. `sfMultijugadorDisponible()`. |
+
+Las tres últimas viven en `PowModos.kt` (con test en `PowModosTest`), no en `if (esAndroid)` sueltos.
+En iPad, además, el `Info.plist` lleva `UIRequiresFullScreen` para que la pelea pueda girar a horizontal.
 
 ⚠️ **No "arregles" esto añadiéndolo a iOS.** Está puesto a mano y a propósito.
 

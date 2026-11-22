@@ -53,6 +53,8 @@
     <string name="sf_arcade_diff_easy_desc">IA más suave · desbloquea el mapa del rival</string>
     <string name="sf_arcade_diff_hard">DIFÍCIL</string>
     <string name="sf_arcade_diff_hard_desc">IA agresiva · recompensas próximamente</string>
+    <!-- iOS: sin "próximamente" (Guideline 2.1). Ver avisosDeDesarrolloVisibles() en PowModos.kt -->
+    <string name="sf_arcade_diff_hard_desc_ios">IA agresiva</string>
     <string name="sf_arcade_diff_maps_hint">Gana en MEDIO para desbloquear al personaje; en FÁCIL solo su mapa</string>
     <string name="sf_arcade_diff_medium">MEDIO</string>
     <string name="sf_arcade_diff_medium_desc">IA clásica · desbloquea al personaje</string>

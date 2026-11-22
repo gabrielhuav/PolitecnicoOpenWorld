@@ -1574,6 +1574,27 @@ el simulador**. Compilar no es verificar.
   tiempo desde el arranque, espacio en disco) se declara en el manifiesto con su razón, o App Store Connect
   rechaza la subida (ITMS-91053). La carpeta `POW/` está sincronizada con el proyecto: lo que se pone ahí
   entra solo al target y al bundle, sin tocar el `.pbxproj` (por eso el `Info.plist` vive fuera).
+- **🆕 (2026-11-21, prueba final en la Mac) El manifiesto se mide, no se adivina.** El framework de Kotlin
+  es estático y trae dentro SQLite (Room), Skia e ICU: el binario usa `stat/fstat/lstat` (FileTimestamp,
+  `C617.1`) y `statfs/fstatfs` (DiskSpace, `E174.1`) aunque nadie los escribió. Antes de subir:
+  `bash tools/check_ios_required_reason_apis.sh <POW.app de Release>` (sale 1 si falta una categoría).
+- **🆕 Nada de "en desarrollo" ni de herramientas de QA en la build de la tienda.** El Modo Desarrollador
+  solo existe en binarios Debug de iOS (`modoDesarrolladorDisponible()`; Release = Archive/TestFlight/App
+  Store) y la leyenda ALPHA y el "recompensas próximamente" se ocultan en iOS
+  (`avisosDeDesarrolloVisibles()`). Ambas reglas viven en `PowModos.kt`, con test en `PowModosTest`.
+- **🆕 iPad:** `UIRequiresFullScreen = true` en el `Info.plist`. Sin eso iPadOS ignora el bloqueo de
+  orientación y Titulación por Combate se queda en vertical (escenario recortado).
+
+### 🍏 Tres trampas medidas en la prueba final de iOS (2026-11-21)
+
+1. **`linkReleaseFramework*` con el heap por defecto de Gradle (2 GB) muere con `OutOfMemoryError`.**
+   Pásale `'-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'` en esa invocación (como el CI de Android
+   con `-Xmx4g`); no hace falta subir `gradle.properties` para todos.
+2. **Compose Resources no desescapa `%%`.** Solo sustituye `%1$d`/`%1$s`; un `%%` sale tal cual en
+   pantalla ("Zoom: 400%%"). Para un `%` literal escribe un solo `%`.
+3. **`NSLog("%@", textoKotlin)` revienta en Kotlin/Native** (SIGSEGV): los argumentos variádicos no
+   convierten un `String` de Kotlin en `NSString` y NSLog lee el texto como puntero. Pasa el texto como
+   formato con los `%` escapados (ver `platform/log/FallosIos.kt`).
 
 ### Excluir de un cupo exige un tope propio (2026-11-16)
 Si un tipo de NPC se excluye de `maxActiveNpcs`/`maxTotalNpcs` (como los `CAMPUS_PED_*` o los estacionados), debe tener SU PROPIO tope y su recorte: sin él, la condición de spawn `... < maxTotalNpcs` pasa siempre y se acumulan sin límite (llegaron a ~200 y hundieron el WebView, 1 GB de RAM). Ver `domain/models/ai/CampusPedestrianCap.kt` y `MUNDO/04_MAP_EXTERIOR.md`.

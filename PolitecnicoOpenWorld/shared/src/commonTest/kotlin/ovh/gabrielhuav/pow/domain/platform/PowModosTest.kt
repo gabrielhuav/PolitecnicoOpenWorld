@@ -57,6 +57,14 @@ class PowModosTest {
         assertFalse(sfMultijugadorDisponible(PowPlataforma.IOS))
     }
 
+    @Test
+    fun `los avisos de en desarrollo o proximamente solo se pintan en Android`() {
+        // La leyenda ALPHA y el "recompensas próximamente" de DIFÍCIL: en iOS la App Store rechaza
+        // lo que se anuncia como sin terminar (Guideline 2.1). Decisión del dueño, 2026-11-21.
+        assertTrue(avisosDeDesarrolloVisibles(PowPlataforma.ANDROID))
+        assertFalse(avisosDeDesarrolloVisibles(PowPlataforma.IOS))
+    }
+
     // ── 🍏 Modo Desarrollador: en la build de la App Store (Release de iOS) no existe ────────────
 
     @Test
