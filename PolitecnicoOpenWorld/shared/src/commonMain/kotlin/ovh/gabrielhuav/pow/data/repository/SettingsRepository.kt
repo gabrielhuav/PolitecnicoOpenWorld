@@ -1,6 +1,7 @@
 package ovh.gabrielhuav.pow.data.repository
 
 import com.russhwolf.settings.Settings
+import ovh.gabrielhuav.pow.domain.platform.modoDesarrolladorDisponible
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
 
@@ -134,8 +135,11 @@ class SettingsRepository(
     // ─── Interfaz: Modo Desarrollador. Default = desactivado. ──
     // Cuando está activo, la UI revela botones/opciones de prueba que se ocultarán
     // en la versión final del juego.
+    // 🍏 En la build Release de iOS (la de la App Store) no existe: se ignora lo guardado aunque un
+    // Debug anterior lo dejara en true. Ver `modoDesarrolladorDisponible()` en PowModos.kt.
 
-    fun getDeveloperMode(): Boolean = settings.getBoolean(KEY_DEVELOPER_MODE, false)
+    fun getDeveloperMode(): Boolean =
+        modoDesarrolladorDisponible() && settings.getBoolean(KEY_DEVELOPER_MODE, false)
     fun saveDeveloperMode(enabled: Boolean) {
         settings.putBoolean(KEY_DEVELOPER_MODE, enabled)
     }

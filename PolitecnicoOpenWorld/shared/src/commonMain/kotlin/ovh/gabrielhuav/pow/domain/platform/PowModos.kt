@@ -79,6 +79,35 @@ fun PowModo.disponible(): Boolean = this in modosDe(plataformaActual)
 fun sfMultijugadorDisponible(plataforma: PowPlataforma = plataformaActual): Boolean =
     plataforma == PowPlataforma.ANDROID
 
+/**
+ * ¿Este binario es un binario **Debug de iOS**? Lo da Kotlin/Native (`Platform.isDebugBinary`):
+ * `true` con el `debugFramework` (lo que se instala desde Xcode o Android Studio para probar) y
+ * `false` con el `releaseFramework`, que es el que enlaza la configuración Release de Xcode, o sea
+ * **Product → Archive → TestFlight / App Store**. En Android vale `false`: ahí no hay binario de iOS.
+ */
+expect val binarioDebugDeIos: Boolean
+
+/**
+ * ¿Se ofrece el **Modo Desarrollador** (el interruptor de Ajustes y lo que desbloquea) en
+ * [plataforma]?
+ *
+ * - **Android: siempre**, como hasta hoy.
+ * - **iOS: solo en binarios Debug.** Decisión del dueño (2026-11-21): "cuando esté en la App Store,
+ *   que se esconda; mientras, déjalo". La build de la tienda se archiva en Release, así que ahí el
+ *   interruptor no se pinta y el valor guardado se ignora (un Debug anterior pudo dejar
+ *   `DEVELOPER_MODE = true` en UserDefaults, y TestFlight instala encima conservándolo).
+ *
+ * Por qué importa: el Modo Desarrollador desbloquea todos los peleadores y escenarios (también los
+ * extras de desarrollo) y añade Autojuego/Showcase al menú del modo pelea. En la App Store sería un
+ * atajo que se salta todo el Arcade.
+ *
+ * ⚠️ TestFlight también es Release: ahí tampoco sale. Para probar con él, instala un Debug por cable.
+ */
+fun modoDesarrolladorDisponible(
+    plataforma: PowPlataforma = plataformaActual,
+    binarioDebugIos: Boolean = binarioDebugDeIos,
+): Boolean = plataforma == PowPlataforma.ANDROID || binarioDebugIos
+
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // 🚧 MODOS EN OBRAS — la vitrina de iOS
 // ─────────────────────────────────────────────────────────────────────────────────────────────

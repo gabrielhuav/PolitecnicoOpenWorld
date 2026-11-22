@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
 import kotlinx.serialization.encodeToString
 import ovh.gabrielhuav.pow.data.json.PowJson
+import ovh.gabrielhuav.pow.domain.platform.modoDesarrolladorDisponible
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 import platform.Foundation.NSUserDefaults
@@ -9,7 +10,10 @@ import platform.Foundation.NSUserDefaults
 class IosStreetFighterEnvironment : StreetFighterEnvironment {
     private val defaults = NSUserDefaults.standardUserDefaults
 
-    override val developerMode: Boolean get() = defaults.boolForKey("DEVELOPER_MODE")
+    // 🍏 En Release (App Store / TestFlight) siempre false, aunque un Debug anterior dejara la clave
+    // en true: si no, el Arcade llegaría desbloqueado entero. Ver `modoDesarrolladorDisponible()`.
+    override val developerMode: Boolean
+        get() = modoDesarrolladorDisponible() && defaults.boolForKey("DEVELOPER_MODE")
     override val showHitboxes: Boolean get() = defaults.boolForKey("SHOW_HITBOXES")
     override val showSfFps: Boolean get() = defaults.boolForKey("SHOW_SF_FPS")
     override val showVoiceSubtitles: Boolean get() = defaults.boolForKey("SHOW_VOICE_SUBTITLES")

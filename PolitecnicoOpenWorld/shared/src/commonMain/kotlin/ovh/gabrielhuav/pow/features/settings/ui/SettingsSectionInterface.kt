@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import ovh.gabrielhuav.pow.domain.platform.modoDesarrolladorDisponible
 import ovh.gabrielhuav.pow.features.settings.viewmodel.SettingsState
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.*
@@ -24,12 +25,16 @@ internal fun SettingsSectionInterface(
             controller.changeLanguage(it)
             onLanguageApplied(it)
         }
-        SettingsSwitch(
-            stringResource(Res.string.settings_developer_mode),
-            stringResource(Res.string.settings_developer_mode_desc),
-            state.developerMode,
-            controller::toggleDeveloperMode,
-        )
+        // 🍏 En la build Release de iOS (App Store / TestFlight) el interruptor no se pinta.
+        // En Android y en los Debug de iOS sigue igual. Ver `modoDesarrolladorDisponible()`.
+        if (modoDesarrolladorDisponible()) {
+            SettingsSwitch(
+                stringResource(Res.string.settings_developer_mode),
+                stringResource(Res.string.settings_developer_mode_desc),
+                state.developerMode,
+                controller::toggleDeveloperMode,
+            )
+        }
         SettingsSwitch(
             stringResource(Res.string.settings_show_hitboxes),
             stringResource(Res.string.settings_show_hitboxes_desc),

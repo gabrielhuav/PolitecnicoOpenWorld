@@ -6,11 +6,20 @@
 
   - NSUserDefaults (UserDefaults): ajustes, récords, idioma y Modo Desarrollador se guardan ahí y solo los
     lee la propia app → razón CA92.1.
+  - Fechas y metadatos de archivos (stat, fstat, lstat): el framework de Kotlin es ESTÁTICO y trae dentro el
+    SQLite de Room (sqlite3.o), Skia (SkOSFile_posix/stdio) e ICU (umapfile). Solo miran archivos del
+    contenedor de la app y del bundle → razón C617.1.
+  - Espacio en disco (statfs, fstatfs): los usa el SQLite de Room antes de escribir la base de datos →
+    razón E174.1.
+    Medido el 2026-11-21 con `nm -u` sobre el POW de Release para dispositivo (PR ios/appstore-final). Ni
+    mach_absolute_time ni systemUptime ni activeInputModes llegan al binario final: el enlazador quita el
+    código que los usa (p. ej. el decodificador DNG de Skia). Si eso cambia, hay que declararlos.
   - Sin rastreo ni datos recolectados: la build de iOS solo ofrece Titulación por Combate, sin cuentas ni
     multijugador.
 
-  ⚠️ Si Apple avisa de otra categoría al subir (correo ITMS-91053, o el reporte de privacidad del Organizer
-  de Xcode), agrégala aquí con su razón y vuelve a subir. La carpeta POW/ está sincronizada con el
+  ⚠️ Antes de subir, `bash tools/check_ios_required_reason_apis.sh <ruta>/POW.app` compara el binario con
+  este archivo. Si Apple avisa de otra categoría al subir (correo ITMS-91053, o el reporte de privacidad del
+  Organizer de Xcode), agrégala aquí con su razón y vuelve a subir. La carpeta POW/ está sincronizada con el
   proyecto: este archivo entra solo al bundle (comprobar que exista en POW.app/PrivacyInfo.xcprivacy).
 -->
 <plist version="1.0">
@@ -29,6 +38,22 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
 			</array>
 		</dict>
 	</array>

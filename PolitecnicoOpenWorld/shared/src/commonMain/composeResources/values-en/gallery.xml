@@ -25,5 +25,5 @@
     <string name="gallery_zoom_out">Zoom out</string>
     <string name="gallery_zoom_in">Zoom in</string>
     <string name="gallery_zoom_reset">Fit</string>
-    <string name="gallery_zoom_level">Zoom: %1$d%%</string>
+    <string name="gallery_zoom_level">Zoom: %1$d%</string>
 </resources>
