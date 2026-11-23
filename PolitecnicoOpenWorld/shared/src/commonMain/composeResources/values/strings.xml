@@ -240,6 +240,9 @@
     <string name="settings_cat_gameplay">Jugabilidad</string>
     <string name="settings_cat_interface">Interfaz</string>
     <string name="settings_cat_map">Mapa</string>
+    <string name="settings_cat_privacy">Privacidad</string>
+    <string name="settings_privacy_desc">Consulta qué datos usa POW y cómo se guardan.</string>
+    <string name="settings_privacy_open">Ver política de privacidad</string>
     <string name="settings_coords_widget">Coordenadas (X/Y/Z)</string>
     <string name="settings_coords_widget_desc">Muestra tu posición X/Y/Z en el mundo y en interiores</string>
     <string name="settings_developer_mode">Modo Desarrollador</string>

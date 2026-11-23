@@ -12,6 +12,7 @@ import ovh.gabrielhuav.pow.data.repository.CollectibleRepository
 import ovh.gabrielhuav.pow.data.repository.iosSettingsRepository
 import ovh.gabrielhuav.pow.data.cache.RoadNetworkCache
 import ovh.gabrielhuav.pow.data.local.room.crearPowDatabase
+import ovh.gabrielhuav.pow.domain.platform.POLITICA_PRIVACIDAD_IOS_URL
 import ovh.gabrielhuav.pow.features.main_menu.ui.CollectiblesScreen
 import ovh.gabrielhuav.pow.features.main_menu.ui.IosMainMenuController
 import ovh.gabrielhuav.pow.features.main_menu.ui.MainMenuScreen
@@ -114,6 +115,9 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             },
             // `accountContent = null` esconde la sección de Cuenta: en iOS no hay Google Sign-In.
             accountContent = null,
+            // 🍏 Sin Cuenta, el enlace a la política va en su propia pestaña (Guideline 5.1.1(i): en la
+            // ficha Y dentro de la app). Es la página de iOS en gh-pages, no la de Google Play.
+            privacyPolicyUrl = POLITICA_PRIVACIDAD_IOS_URL,
         )
 
         // 🌎 Vista previa del mapa. NO es el mundo jugable: sin jugador, NPCs ni landmarks,

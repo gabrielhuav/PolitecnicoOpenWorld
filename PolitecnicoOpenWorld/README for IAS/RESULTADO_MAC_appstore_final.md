@@ -8,9 +8,9 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago, el enlace de privacidad dentro de la app y decisiones del dueño
+## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago, publicar la página de privacidad de iOS y decisiones del dueño
 
-- ✅ **Bundle listo:** tests en verde (**372** iOS + **372** JVM + **164** app, 2026-11-22),
+- ✅ **Bundle listo:** tests en verde (**377** iOS + **377** JVM + **164** app, 2026-11-22 noche),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
   del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **12 capturas de
   tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
@@ -18,10 +18,11 @@
   4,5 h, con la pantalla bloqueada y en modo En espera, sin cierres ni `POW-CRASH`.
 - ❌ **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive → Validate,
   TestFlight ni subida.
-- ❌ **Falta el enlace a la política de privacidad dentro de la app** en iOS: la Guideline 5.1.1(i) lo
-  pide en la ficha *y* en la app. Android lo tiene en Ajustes → Cuenta, sección que iOS esconde
-  (hallazgo 5). Es código: se puede hacer antes de pagar.
-- ⚠️ **Política de privacidad** (gh-pages): no menciona iOS. La decide el dueño (no se toca sin él).
+- ✅ **Enlace a la política de privacidad dentro de la app:** pestaña **Privacidad** en Ajustes de iOS
+  (hallazgo 5, arreglado el 2026-11-22; Android sin cambios).
+- ⚠️ **Página de privacidad de iOS lista, sin publicar:** `policy_ios_en_es.html` en la rama local
+  `pages/politica-ios`, hecha sobre `gh-pages`, que solo agrega ese archivo. La publica el dueño con un
+  PR a `gh-pages`; hasta entonces el botón de la app abre un 404. Las páginas de Google Play no cambian.
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
 
@@ -76,6 +77,30 @@ demás listo (capturas, video si hace falta…)".
   solo por el relanzamiento final (señal 9). Avisos: 151 "AVAudioSession Hang Risk" en 2 min de juego
   (hallazgo 6) y 14 "Unbalanced calls to begin/end appearance transitions" de la vista de Compose
   (habitual, inofensivo).
+- **Privacidad en iOS (hallazgos 4 y 5), 2026-11-22 noche:**
+  - **Pestaña "Privacidad" en Ajustes** con un botón "Ver política de privacidad" que abre
+    `POLITICA_PRIVACIDAD_IOS_URL` (`domain/platform/PoliticaDePrivacidad.kt`) en Safari con
+    `LocalUriHandler`. Solo aparece si la plataforma pasa `privacyPolicyUrl` a `SettingsScreen`: iOS sí;
+    Android no, porque ya enlaza su política desde Cuenta, así que Android queda igual. Las pestañas
+    salen de `categoriasDeAjustes()` (función pura) + `CategoriasDeAjustesTest` (3 tests) y
+    `PoliticaDePrivacidadTest` (2: https en las páginas del repo y nunca las de Play).
+  - **Página `policy_ios_en_es.html`** (ES/EN, mismo estilo que la de Android): no recopila datos, sin
+    cuentas ni conexión, ajustes y récords solo en el dispositivo (se borran al eliminar la app),
+    informes de fallos de Apple solo si el usuario los comparte, contacto. Rama local
+    **`pages/politica-ios`** (`24e2f7c6`), creada sobre `origin/gh-pages`: **agrega un solo archivo**;
+    `policy_en_es.html` y `account-deletion.html` (Google Play) quedan idénticas. URL al publicarse:
+    `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`.
+  - **Por qué en `gh-pages` y no en otra rama:** GitHub Pages publica una sola rama, y `gh-pages` está
+    protegida por un ruleset (no se puede borrar ni forzar; los cambios entran solo por PR con 2
+    aprobaciones y revisión del code owner). Al unirse el PR, la página nueva queda bajo esa misma
+    protección. Un PR a `gh-pages` no dispara `pr-quality-gate` (solo corre en PRs a `main`).
+  - **Verificado:** en el simulador (iPhone 18 Pro Max, Debug con el framework recién enlazado; `nm`
+    encuentra el código nuevo) la pestaña sale debajo de Interfaz y Audio (`12b`) y el botón abre Safari
+    en `…/policy_ios_en_es.html` (URL leída del historial de Safari del simulador). Por ahora GitHub
+    responde **404** (`12c`) porque la página no está publicada; `policy_en_es.html` y
+    `account-deletion.html` responden 200. Release firmado (180 MB; la URL está en el binario) instalado
+    en el iPhone 15 como 1.0 (1); no se abrió desde la Mac porque el iPhone estaba bloqueado. Tests:
+    **377 iOS + 377 JVM + 164 app**, 0 fallos (los 5 nuevos corren en iOS y en la JVM).
 - **Ficha de la App Store lista para pegar:** [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md) — nombre,
   subtítulo, texto promocional, palabras clave y descripción en ES/EN (longitudes medidas), categoría,
   privacidad, cuestionario de edad, disponibilidad (desmarcar Mac/Vision Pro), orden de capturas y nota
@@ -91,6 +116,7 @@ demás listo (capturas, video si hace falta…)".
 | `xcodebuild … -configuration Release -destination 'generic/platform=iOS Simulator'` | ❌ enlaza también x86_64; hace falta **`ARCHS=arm64`** (el framework es solo arm64). La build de iPhone no se ve afectada |
 | **Build final** Debug simulador (`ARCHS=arm64`) y Release iPhone (`CODE_SIGNING_ALLOWED=NO`) | ✅ BUILD SUCCEEDED las dos · versión **1.0 (1)** · `.app` Release **179 MB** |
 | Release iPhone firmado con el Personal Team del dueño (prueba en el iPhone 15) | ✅ instalado con `devicectl` (el equipo NO se guarda en el proyecto) |
+| **Corrida 2026-11-22 noche** (pestaña Privacidad): mismos tests + `linkDebugFrameworkIosSimulatorArm64` + `linkReleaseFrameworkIosArm64`, con `JAVA_HOME` del JBR de Android Studio (sin él: "Unable to locate a Java Runtime") | ✅ BUILD SUCCESSFUL **6m20s** · **377/377 iOS**, **377/377 JVM**, **164/164 app** · 45 `w:` (los mismos; ninguno en líneas nuevas) |
 
 Avisos de Kotlin: 45 `w:` en la corrida final (deprecaciones y código viejo), **0** en los archivos que
 toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` solo en simulador.
@@ -169,15 +195,13 @@ toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` so
    inglés y sin acentos; hoja de combos bajo la Dynamic Island en horizontal (`03k`).
 3. ✅ *Arreglado el 2026-11-22* (Continuación, puntos 2 y 5): "CARGANDO" también con la app en inglés;
    diálogo de Coleccionables que cortaba "Cerrar" en horizontal en el iPhone.
-4. **Política de privacidad** (gh-pages, 17 jun 2026): describe Android (Google Sign-In, Firebase,
-   ubicación, borrado de cuenta) y **no menciona iOS**. No se tocó (regla 3). Propuesta: añadir "La
-   versión de iOS no usa cuentas, ubicación ni multijugador y no recopila datos; ajustes y récords se
-   guardan solo en el dispositivo".
-5. **Sin enlace a la política de privacidad dentro de la app en iOS.** La Guideline 5.1.1(i) pide el
-   enlace en la ficha *y* dentro de la app, fácil de encontrar. Android lo tiene (Ajustes → Cuenta →
-   "Ver política de privacidad", `AndroidAccountSettings.kt`), pero `PowAppIos` pasa
-   `accountContent = null` y esconde toda la sección. Propuesta: una fila "Política de privacidad" en
-   Ajustes de iOS que abra la misma URL de la ficha.
+4. ✅ *Resuelto con una página aparte* (2026-11-22): la política de Google Play (gh-pages, 17 jun 2026)
+   describe Android (Google Sign-In, Firebase, ubicación, borrado de cuenta) y no menciona iOS; no se
+   tocó (regla 3). iOS tiene la suya, `policy_ios_en_es.html`, en la rama `pages/politica-ios`; falta
+   que el dueño la publique (PR a `gh-pages`).
+5. ✅ *Arreglado el 2026-11-22* (Continuación, "Privacidad en iOS"): iOS no enlazaba la política dentro
+   de la app (Guideline 5.1.1(i)); Android lo hace en Ajustes → Cuenta, sección que `PowAppIos`
+   esconde con `accountContent = null`. Ahora iOS tiene la pestaña Privacidad.
 6. **Avisos "AVAudioSession Hang Risk"** en el iPhone: 151 en 2 min de juego
    (`AVAudioSession_iOS.mm:978`: llamada síncrona a la sesión de audio en el hilo principal, "puede
    causar falta de respuesta"). `setActive` solo se llama una vez (`PowAudio.ios.kt`); sin investigar,
@@ -218,7 +242,7 @@ simulador (9:41, fecha); App Store Connect las acepta así.
    Connect)** → **TestFlight** interno → instalar desde TestFlight en el iPhone y repetir el recorrido
    corto (puntos 1–3 de la sección 4). Recuerda: TestFlight es Release, sin Modo Desarrollador.
 6. Ficha: descripción ES/EN y palabras clave; URL de soporte; **URL de política de privacidad**
-   (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_en_es.html`, hoy sin iOS: hallazgo 4);
+   (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`, la página de iOS; publicarla antes: rama `pages/politica-ios`);
    las 12 capturas de arriba; cuestionario de edad (peleas de caricatura y personajes de terror).
 7. **Privacidad de la app:** "No se recopilan datos" (coincide con el manifiesto). Cumplimiento de
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
@@ -226,24 +250,24 @@ simulador (9:41, fecha); App Store Connect las acepta así.
 
 ## Lo que falta para la App Store (actualizado 2026-11-22, noche)
 
-**Código (se puede hacer ya, sin pagar):**
+**Código:** nada pendiente (el enlace de privacidad quedó hecho el 2026-11-22).
 
-1. Enlace a la política de privacidad dentro de la app en iOS (hallazgo 5).
+**El dueño, sin pagar:**
 
-**Decisiones del dueño (sin pagar):**
-
-2. Política de privacidad: añadir el párrafo de iOS (hallazgo 4) o publicar una página aparte para iOS.
-   La URL que vaya en la ficha es la que debe abrir el enlace de la app.
-3. URL de soporte (propuesta: la página de *Issues* del repositorio público).
-4. Contenido de terceros: personas reales (parodia), edificios y letreros de universidades y el emblema
+1. **Publicar la página de privacidad de iOS:** en GitHub Desktop, publicar la rama `pages/politica-ios`;
+   en GitHub, abrir un PR con base `gh-pages` (solo agrega `policy_ios_en_es.html`) y unirlo (el ruleset
+   pide 2 aprobaciones y code owner, o el bypass del dueño). Antes de enviar a revisión, comprobar que
+   abre `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`.
+2. URL de soporte (propuesta: la página de *Issues* del repositorio público).
+3. Contenido de terceros: personas reales (parodia), edificios y letreros de universidades y el emblema
    de la Cruz Roja (hallazgo 1). Es el mayor riesgo de rechazo (Guideline 5.2).
-5. Las respuestas 🟡 del cuestionario de edad (groserías en las voces; alcohol: Rey Grupero, agave).
-6. Estatus de comerciante de la UE (DSA) en App Store Connect: sin él la app no se publica en la UE; si
+4. Las respuestas 🟡 del cuestionario de edad (groserías en las voces; alcohol: Rey Grupero, agave).
+5. Estatus de comerciante de la UE (DSA) en App Store Connect: sin él la app no se publica en la UE; si
    se declara comerciante, Apple muestra dirección, teléfono y correo en la tienda de la UE.
 
 **Con la cuenta de pago (los pasos de arriba):**
 
-7. Inscripción (99 USD/año) → app en App Store Connect (`ovh.gabrielhuav.POW`) → Team de pago en Xcode
+6. Inscripción (99 USD/año) → app en App Store Connect (`ovh.gabrielhuav.POW`) → Team de pago en Xcode
    (sin commitearlo) → `linkReleaseFrameworkIosArm64` con 6 GB → Archive → Validate → subir →
    TestFlight interno → ficha (texto, 12 capturas, privacidad "No se recopilan datos", desmarcar Mac y
    Vision Pro) → enviar a revisión cuando el dueño lo diga.

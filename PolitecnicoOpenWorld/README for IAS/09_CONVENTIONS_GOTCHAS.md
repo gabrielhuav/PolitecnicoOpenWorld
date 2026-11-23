@@ -1584,6 +1584,13 @@ el simulador**. Compilar no es verificar.
   (`avisosDeDesarrolloVisibles()`). Ambas reglas viven en `PowModos.kt`, con test en `PowModosTest`.
 - **🆕 iPad:** `UIRequiresFullScreen = true` en el `Info.plist`. Sin eso iPadOS ignora el bloqueo de
   orientación y Titulación por Combate se queda en vertical (escenario recortado).
+- **🆕 (2026-11-22) Una política de privacidad por tienda, todas en `gh-pages`.** Google Play:
+  `policy_en_es.html` y `account-deletion.html` (**no se tocan**; Android enlaza la suya desde Ajustes →
+  Cuenta). App Store: `policy_ios_en_es.html`, que iOS abre desde Ajustes → **Privacidad**
+  (`POLITICA_PRIVACIDAD_IOS_URL`; la Guideline 5.1.1(i) pide el enlace en la ficha y dentro de la app).
+  `gh-pages` está protegida por un ruleset (sin borrar ni forzar; cambios solo por PR con 2 aprobaciones
+  + code owner): una página nueva es un **archivo nuevo** en una rama hecha desde `origin/gh-pages` y un
+  PR a `gh-pages`, nunca una edición de las de Play. Pages publica una sola rama: otra rama no saldría.
 
 ### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
 

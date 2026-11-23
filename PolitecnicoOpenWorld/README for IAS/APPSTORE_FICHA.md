@@ -18,7 +18,7 @@
 | Dispositivos | iPhone y iPad (pantalla completa en iPad) | — |
 | Copyright | © 2026 *nombre del titular de la cuenta* | — |
 | URL de soporte | 🟡 propuesta: la página de *Issues* del repositorio público, o una página de soporte en gh-pages | obligatoria |
-| URL de privacidad | `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_en_es.html` 🟡 hoy no menciona iOS (texto propuesto en el resultado, hallazgo 4). La app también tiene que enlazarla desde dentro (Guideline 5.1.1(i)); en iOS falta (hallazgo 5) | obligatoria, en la ficha y en la app |
+| URL de privacidad | `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html` (página propia de iOS; la de Google Play no cambia). 🟡 Publicarla antes de enviar: PR de la rama `pages/politica-ios` a `gh-pages`. La app abre esta misma URL desde Ajustes → Privacidad | obligatoria, en la ficha y en la app |
 
 ## Texto promocional (se puede cambiar sin nueva versión)
 
