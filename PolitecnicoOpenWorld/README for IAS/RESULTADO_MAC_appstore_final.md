@@ -8,14 +8,19 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **NO, todavía** — el código sí; faltan cosas que no son de código
+## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago, el enlace de privacidad dentro de la app y decisiones del dueño
 
-- ✅ **Código y bundle listos:** tests en verde (**372** iOS + **372** JVM + **164** app, 2026-11-22),
+- ✅ **Bundle listo:** tests en verde (**372** iOS + **372** JVM + **164** app, 2026-11-22),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
   del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **12 capturas de
   tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
+- ✅ **iPhone 15 con el build final** (2026-11-22): el dueño lo probó ("todo bien"); POW estuvo abierto
+  4,5 h, con la pantalla bloqueada y en modo En espera, sin cierres ni `POW-CRASH`.
 - ❌ **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive → Validate,
   TestFlight ni subida.
+- ❌ **Falta el enlace a la política de privacidad dentro de la app** en iOS: la Guideline 5.1.1(i) lo
+  pide en la ficha *y* en la app. Android lo tiene en Ajustes → Cuenta, sección que iOS esconde
+  (hallazgo 5). Es código: se puede hacer antes de pagar.
 - ⚠️ **Política de privacidad** (gh-pages): no menciona iOS. La decide el dueño (no se toca sin él).
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
@@ -61,6 +66,16 @@ demás listo (capturas, video si hace falta…)".
   las etiquetas en inglés (buscadas en el binario) y el guardián del manifiesto sale en verde. ⚠️ Trampa medida: el Debug de Xcode **no
   reconstruye** el framework de Kotlin; si no se corre antes `linkDebugFrameworkIosSimulatorArm64`, la
   app sale con el código de ayer aunque los assets sí estén al día (doc 14 / `iosApp/README.md`).
+- **iPhone 15 con el build final** (Release firmado; perfil gratuito hasta el **2026-11-29 12:49 CST**):
+  tras "Confiar" en el iPhone, POW abre en el menú con solo AJUSTES / COLECCIONABLES / TITULACIÓN, en
+  vertical y en horizontal (`12a`). El dueño hizo el recorrido en otro aparato y más pruebas en este iPhone:
+  "todo bien". La ráfaga de capturas desde la Mac (`devicectl device capture screenshot` cada ~3 s) no
+  vio esas pruebas: corrió mientras el iPhone seguía en el menú (19:12–19:19); las pruebas quedaron en
+  el registro (20:19–20:21). Registro de la app (`devicectl device process launch --console`): POW vivo
+  4,5 h (15:54–20:25, con pantalla bloqueada y modo En espera), **0 `POW-CRASH`**, sin cierres; terminó
+  solo por el relanzamiento final (señal 9). Avisos: 151 "AVAudioSession Hang Risk" en 2 min de juego
+  (hallazgo 6) y 14 "Unbalanced calls to begin/end appearance transitions" de la vista de Compose
+  (habitual, inofensivo).
 - **Ficha de la App Store lista para pegar:** [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md) — nombre,
   subtítulo, texto promocional, palabras clave y descripción en ES/EN (longitudes medidas), categoría,
   privacidad, cuestionario de edad, disponibilidad (desmarcar Mac/Vision Pro), orden de capturas y nota
@@ -146,18 +161,28 @@ toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` so
 - **Si reaparece:** `xcrun simctl spawn <sim> log show --last 10m --predicate 'eventMessage CONTAINS "POW-CRASH"'`
   (o Console.app con el iPhone conectado; en TestFlight, Organizer de Xcode) → arreglar con test.
 
-## Otros hallazgos (no arreglados; decidir)
+## Otros hallazgos (estado al 2026-11-22, noche)
 
 1. Paramédico **Cruz Roja**: emblema y nombre protegidos (Convenios de Ginebra / ley mexicana) → riesgo
    5.2.1, aparte de las personas reales.
-2. Combos/Tutorial: textos sin traducir al inglés y sin acentos ("dano", "punio", "atras"); la hoja de
-   combos no respeta el área segura en horizontal en el iPhone (texto bajo la Dynamic Island, `03k`).
-3. La pantalla de carga dice "CARGANDO" también con la app en inglés; en el iPhone, el diálogo de
-   Coleccionables corta "Cerrar" en horizontal.
+2. ✅ *Arreglado el 2026-11-22* (Continuación, puntos 1, 3, 4 y 6): Combos/Tutorial sin traducir al
+   inglés y sin acentos; hoja de combos bajo la Dynamic Island en horizontal (`03k`).
+3. ✅ *Arreglado el 2026-11-22* (Continuación, puntos 2 y 5): "CARGANDO" también con la app en inglés;
+   diálogo de Coleccionables que cortaba "Cerrar" en horizontal en el iPhone.
 4. **Política de privacidad** (gh-pages, 17 jun 2026): describe Android (Google Sign-In, Firebase,
    ubicación, borrado de cuenta) y **no menciona iOS**. No se tocó (regla 3). Propuesta: añadir "La
    versión de iOS no usa cuentas, ubicación ni multijugador y no recopila datos; ajustes y récords se
    guardan solo en el dispositivo".
+5. **Sin enlace a la política de privacidad dentro de la app en iOS.** La Guideline 5.1.1(i) pide el
+   enlace en la ficha *y* dentro de la app, fácil de encontrar. Android lo tiene (Ajustes → Cuenta →
+   "Ver política de privacidad", `AndroidAccountSettings.kt`), pero `PowAppIos` pasa
+   `accountContent = null` y esconde toda la sección. Propuesta: una fila "Política de privacidad" en
+   Ajustes de iOS que abra la misma URL de la ficha.
+6. **Avisos "AVAudioSession Hang Risk"** en el iPhone: 151 en 2 min de juego
+   (`AVAudioSession_iOS.mm:978`: llamada síncrona a la sesión de audio en el hilo principal, "puede
+   causar falta de respuesta"). `setActive` solo se llama una vez (`PowAudio.ios.kt`); sin investigar,
+   lo probable es crear y reproducir los `AVAudioPlayer` en el hilo principal. El dueño no notó tirones;
+   no bloquea la tienda. Si un día se notan al pegar, empezar por ahí.
 
 ## Borrador de nota para App Review (EN)
 
@@ -199,12 +224,30 @@ simulador (9:41, fecha); App Store Connect las acepta así.
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
 8. Enviar a revisión **solo cuando el dueño lo diga**, con la nota al revisor.
 
-## Lo que falta para la App Store
+## Lo que falta para la App Store (actualizado 2026-11-22, noche)
 
-1. La cuenta de pago y los pasos de arriba (bloqueante).
-2. Que el dueño decida la política de privacidad (hallazgo 4) y, si quiere, Cruz Roja y los textos de
-   Combos/Tutorial (hallazgos 1–3).
-3. Si el cierre de "Cambiar personaje" reaparece (también en TestFlight): leer `POW-CRASH`, arreglar con
-   test.
-4. El perfil gratuito del iPhone 15 caduca el **2026-11-22 17:32 UTC**: después de esa hora hay que
-   reinstalar desde Xcode (o, con la cuenta de pago, usar TestFlight).
+**Código (se puede hacer ya, sin pagar):**
+
+1. Enlace a la política de privacidad dentro de la app en iOS (hallazgo 5).
+
+**Decisiones del dueño (sin pagar):**
+
+2. Política de privacidad: añadir el párrafo de iOS (hallazgo 4) o publicar una página aparte para iOS.
+   La URL que vaya en la ficha es la que debe abrir el enlace de la app.
+3. URL de soporte (propuesta: la página de *Issues* del repositorio público).
+4. Contenido de terceros: personas reales (parodia), edificios y letreros de universidades y el emblema
+   de la Cruz Roja (hallazgo 1). Es el mayor riesgo de rechazo (Guideline 5.2).
+5. Las respuestas 🟡 del cuestionario de edad (groserías en las voces; alcohol: Rey Grupero, agave).
+6. Estatus de comerciante de la UE (DSA) en App Store Connect: sin él la app no se publica en la UE; si
+   se declara comerciante, Apple muestra dirección, teléfono y correo en la tienda de la UE.
+
+**Con la cuenta de pago (los pasos de arriba):**
+
+7. Inscripción (99 USD/año) → app en App Store Connect (`ovh.gabrielhuav.POW`) → Team de pago en Xcode
+   (sin commitearlo) → `linkReleaseFrameworkIosArm64` con 6 GB → Archive → Validate → subir →
+   TestFlight interno → ficha (texto, 12 capturas, privacidad "No se recopilan datos", desmarcar Mac y
+   Vision Pro) → enviar a revisión cuando el dueño lo diga.
+
+**Vigilar:** si el cierre de "Cambiar personaje" reaparece (también en TestFlight): leer `POW-CRASH` y
+arreglar con test. El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**; con la cuenta
+de pago, TestFlight lo reemplaza. Xcode 27.2 (build 27B52) es versión final, no beta: sirve para subir.

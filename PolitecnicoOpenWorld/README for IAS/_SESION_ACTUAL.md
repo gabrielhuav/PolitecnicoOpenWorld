@@ -1,6 +1,6 @@
 # Memoria compartida — estado vivo
 
-Actualizado: **2026-11-22 (madrugada) · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
+Actualizado: **2026-11-22 (noche) · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
 prioridad: lanzar Titulación por Combate en la App Store**.
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
@@ -68,12 +68,18 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   combo bilingües (`SfEtiquetasDeAccion.kt`); "CARGANDO" traducido; 44 acentos en `combos.json`
   (llega también a Android); hoja de combos fuera de la Dynamic Island; diálogo de Coleccionables que
   cabe en horizontal. Ficha de la tienda lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
+- **2026-11-22 (noche):** el dueño probó el build final en el iPhone 15 y en otro aparato: "todo bien";
+  registro de la app sin `POW-CRASH` en 4,5 h. Hallado: **iOS no enlaza la política de privacidad
+  dentro de la app** (Guideline 5.1.1(i); Android sí, en Ajustes → Cuenta). Lista al día de lo que falta
+  al final de `RESULTADO_MAC_appstore_final.md`.
 
 ## Siguiente
 
-1. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
-2. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
+1. Enlace a la política de privacidad dentro de la app en iOS (hallazgo 5 del resultado): código, sin pagar.
+2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
+3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
    Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
-3. Política de privacidad (gh-pages): no menciona iOS; decide el dueño (no tocarla sin él). También
-   decide: URL de soporte, Cruz Roja y las respuestas 🟡 de `APPSTORE_FICHA.md`.
+4. Política de privacidad (gh-pages): no menciona iOS; decide el dueño (no tocarla sin él). También
+   decide: URL de soporte, Cruz Roja, las respuestas 🟡 de `APPSTORE_FICHA.md` y el estatus de
+   comerciante de la UE (DSA).
