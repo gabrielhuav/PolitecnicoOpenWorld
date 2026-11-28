@@ -1,6 +1,6 @@
 # Memoria compartida — estado vivo
 
-Actualizado: **2026-11-22 (noche) · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
+Actualizado: **2026-11-28 · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
 prioridad: lanzar Titulación por Combate en la App Store**.
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
@@ -74,11 +74,14 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   `pages/politica-ios` (sobre `gh-pages`; solo agrega ese archivo, las de Play no se tocan). Tests
   **377 iOS + 377 JVM + 164 app**; probado en el simulador e instalado en el iPhone 15. Lista al día de
   lo que falta al final de `RESULTADO_MAC_appstore_final.md`.
+- **2026-11-28:** página de privacidad de iOS **publicada** (PR #190 a `gh-pages`, `f11f8fbd`), hecha
+  desde la web de GitHub con la sesión del dueño y unida con su bypass (lo autorizó él). Solo agregó
+  `policy_ios_en_es.html`; las de Play idénticas; el ruleset de `gh-pages` sigue igual. Responde 200.
 
 ## Siguiente
 
-1. Publicar la página de privacidad de iOS: el dueño publica la rama `pages/politica-ios` y la une a
-   `gh-pages` por PR (ruleset: 2 aprobaciones + code owner, o su bypass). La app ya apunta a ella.
+1. ⚠️ El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**: con la cuenta de pago,
+   TestFlight; sin ella, reinstalar desde la Mac (doc 14). Lo que más urge es la inscripción de pago.
 2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
 3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.

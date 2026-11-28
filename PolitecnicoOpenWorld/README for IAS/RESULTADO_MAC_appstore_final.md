@@ -8,7 +8,7 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago, publicar la página de privacidad de iOS y decisiones del dueño
+## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago y decisiones del dueño
 
 - ✅ **Bundle listo:** tests en verde (**377** iOS + **377** JVM + **164** app, 2026-11-22 noche),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
@@ -20,9 +20,8 @@
   TestFlight ni subida.
 - ✅ **Enlace a la política de privacidad dentro de la app:** pestaña **Privacidad** en Ajustes de iOS
   (hallazgo 5, arreglado el 2026-11-22; Android sin cambios).
-- ⚠️ **Página de privacidad de iOS lista, sin publicar:** `policy_ios_en_es.html` en la rama local
-  `pages/politica-ios`, hecha sobre `gh-pages`, que solo agrega ese archivo. La publica el dueño con un
-  PR a `gh-pages`; hasta entonces el botón de la app abre un 404. Las páginas de Google Play no cambian.
+- ✅ **Página de privacidad de iOS publicada:** `policy_ios_en_es.html`, publicada el **2026-11-28** con el PR **#190** a `gh-pages` (commit `f11f8fbd`); responde 200 y el
+  botón de la app la abre (`12d`). Las páginas de Google Play no cambiaron y `gh-pages` sigue protegida.
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
 
@@ -86,10 +85,18 @@ demás listo (capturas, video si hace falta…)".
     `PoliticaDePrivacidadTest` (2: https en las páginas del repo y nunca las de Play).
   - **Página `policy_ios_en_es.html`** (ES/EN, mismo estilo que la de Android): no recopila datos, sin
     cuentas ni conexión, ajustes y récords solo en el dispositivo (se borran al eliminar la app),
-    informes de fallos de Apple solo si el usuario los comparte, contacto. Rama local
-    **`pages/politica-ios`** (`24e2f7c6`), creada sobre `origin/gh-pages`: **agrega un solo archivo**;
-    `policy_en_es.html` y `account-deletion.html` (Google Play) quedan idénticas. URL al publicarse:
+    informes de fallos de Apple solo si el usuario los comparte, contacto. URL:
     `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`.
+  - **Publicación (2026-11-28):** esta Mac no tiene credenciales de git, así que se hizo desde la web de
+    GitHub en el navegador del panel, con la sesión que abrió el dueño: *Add file* en `gh-pages` → rama
+    nueva `pages/politica-ios` + PR **#190** → unido con el **bypass del dueño** (el ruleset pide 2
+    aprobaciones + code owner; el dueño lo autorizó para este PR). Antes de unir se comprobó que la rama
+    de GitHub solo agregaba ese archivo y que era idéntico al local (SHA-256). Resultado: `gh-pages` en
+    `f11f8fbd`; `git diff bb1dfa4b f11f8fbd` = solo `policy_ios_en_es.html`; las de Play idénticas. La
+    página respondió **200 a los 21 s**, con el mismo contenido (SHA-256). El ruleset `19598411` sigue
+    igual (sin borrar, sin force push, cambios solo por PR con 2 aprobaciones + code owner, updates
+    restringidos): la página queda protegida como las de Play. La rama del PR en GitHub ya no se usa; la
+    copia local se borró.
   - **Por qué en `gh-pages` y no en otra rama:** GitHub Pages publica una sola rama, y `gh-pages` está
     protegida por un ruleset (no se puede borrar ni forzar; los cambios entran solo por PR con 2
     aprobaciones y revisión del code owner). Al unirse el PR, la página nueva queda bajo esa misma
@@ -97,7 +104,7 @@ demás listo (capturas, video si hace falta…)".
   - **Verificado:** en el simulador (iPhone 18 Pro Max, Debug con el framework recién enlazado; `nm`
     encuentra el código nuevo) la pestaña sale debajo de Interfaz y Audio (`12b`) y el botón abre Safari
     en `…/policy_ios_en_es.html` (URL leída del historial de Safari del simulador). Por ahora GitHub
-    responde **404** (`12c`) porque la página no está publicada; `policy_en_es.html` y
+    respondía **404** (`12c`) porque la página no estaba publicada; tras el PR #190 sale la página (`12d`); `policy_en_es.html` y
     `account-deletion.html` responden 200. Release firmado (180 MB; la URL está en el binario) instalado
     en el iPhone 15 como 1.0 (1); no se abrió desde la Mac porque el iPhone estaba bloqueado. Tests:
     **377 iOS + 377 JVM + 164 app**, 0 fallos (los 5 nuevos corren en iOS y en la JVM).
@@ -197,8 +204,7 @@ toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` so
    diálogo de Coleccionables que cortaba "Cerrar" en horizontal en el iPhone.
 4. ✅ *Resuelto con una página aparte* (2026-11-22): la política de Google Play (gh-pages, 17 jun 2026)
    describe Android (Google Sign-In, Firebase, ubicación, borrado de cuenta) y no menciona iOS; no se
-   tocó (regla 3). iOS tiene la suya, `policy_ios_en_es.html`, en la rama `pages/politica-ios`; falta
-   que el dueño la publique (PR a `gh-pages`).
+   tocó (regla 3). iOS tiene la suya, `policy_ios_en_es.html`, publicada el 2026-11-28 (PR #190).
 5. ✅ *Arreglado el 2026-11-22* (Continuación, "Privacidad en iOS"): iOS no enlazaba la política dentro
    de la app (Guideline 5.1.1(i)); Android lo hace en Ajustes → Cuenta, sección que `PowAppIos`
    esconde con `accountContent = null`. Ahora iOS tiene la pestaña Privacidad.
@@ -242,7 +248,7 @@ simulador (9:41, fecha); App Store Connect las acepta así.
    Connect)** → **TestFlight** interno → instalar desde TestFlight en el iPhone y repetir el recorrido
    corto (puntos 1–3 de la sección 4). Recuerda: TestFlight es Release, sin Modo Desarrollador.
 6. Ficha: descripción ES/EN y palabras clave; URL de soporte; **URL de política de privacidad**
-   (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`, la página de iOS; publicarla antes: rama `pages/politica-ios`);
+   (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`, la página de iOS, ya publicada);
    las 12 capturas de arriba; cuestionario de edad (peleas de caricatura y personajes de terror).
 7. **Privacidad de la app:** "No se recopilan datos" (coincide con el manifiesto). Cumplimiento de
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
@@ -254,10 +260,7 @@ simulador (9:41, fecha); App Store Connect las acepta así.
 
 **El dueño, sin pagar:**
 
-1. **Publicar la página de privacidad de iOS:** en GitHub Desktop, publicar la rama `pages/politica-ios`;
-   en GitHub, abrir un PR con base `gh-pages` (solo agrega `policy_ios_en_es.html`) y unirlo (el ruleset
-   pide 2 aprobaciones y code owner, o el bypass del dueño). Antes de enviar a revisión, comprobar que
-   abre `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`.
+1. ✅ ~~Publicar la página de privacidad de iOS~~: publicada el 2026-11-28 (PR #190, `f11f8fbd`).
 2. URL de soporte (propuesta: la página de *Issues* del repositorio público).
 3. Contenido de terceros: personas reales (parodia), edificios y letreros de universidades y el emblema
    de la Cruz Roja (hallazgo 1). Es el mayor riesgo de rechazo (Guideline 5.2).

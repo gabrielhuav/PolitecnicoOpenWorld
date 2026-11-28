@@ -1591,6 +1591,8 @@ el simulador**. Compilar no es verificar.
   `gh-pages` está protegida por un ruleset (sin borrar ni forzar; cambios solo por PR con 2 aprobaciones
   + code owner): una página nueva es un **archivo nuevo** en una rama hecha desde `origin/gh-pages` y un
   PR a `gh-pages`, nunca una edición de las de Play. Pages publica una sola rama: otra rama no saldría.
+  En la Mac (sin credenciales de git) se hace desde la web de GitHub: *Add file* en `gh-pages` → rama
+  nueva + PR; para unirlo hace falta el bypass del dueño, y solo con su permiso (PR #190, 2026-11-28).
 
 ### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
 
