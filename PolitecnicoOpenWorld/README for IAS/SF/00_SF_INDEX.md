@@ -2,6 +2,8 @@
 
 **Remates nuevos:** Prankedy (↓ → ↓ + X, cerca), Señor Tienda (← → ↓ + Y, cerca) y Rey Grupero (↓ ← → + B, cualquier distancia). Usan sprites existentes y efectos Canvas; funcionan en el catálogo offline y Examen Extraordinario. Pendiente QA visual y audio en teléfono.
 
+**Segunda tanda:** Paparazzi 1 (← ↓ → + X), Paparazzi 5 (↓ → ← + Y), Escomboy (↓ ← ↓ + X, cerca), Escomgirl (→ ↓ ← + Y) y Robot (← → ↓ + B, cerca). Los demás comandos son a cualquier distancia; las flechas son relativas al rival. Reutilizan animaciones existentes y añaden efectos Canvas; pendiente verificar cinemáticas y audio en dispositivo.
+
 > Este es el índice del **modo de peleas**. El otro modo del juego (mundo libre POW) vive
 > en `../MUNDO/`. Lo compartido por ambos (arquitectura, capa de datos, convenciones) está
 > en la raíz de `README for IAS/`.

@@ -135,6 +135,11 @@ enum class SfFinisherFx {
     BROMA,
     TIENDA,
     PALENQUE,
+    PAPARAZZI_FLASH,
+    PAPARAZZI_RAFAGA,
+    ESCOM_FORMULAS,
+    ESCOM_CODIGO,
+    ROBOT_CIRCUITO,
 }
 
 /**
@@ -178,6 +183,80 @@ data class SfFinisherDef(
 object SfFinisherCatalog {
 
     val all: List<SfFinisherDef> = listOf(
+        SfFinisherDef(
+            fighter = SfFighterId.PAPARAZZI_1,
+            nameEs = "FLASH FINAL", nameEn = "FINAL FLASH",
+            command = SfFinisherCommand(listOf(SfFinisherToken.BACK, SfFinisherToken.DOWN, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CUALQUIERA),
+            fx = SfFinisherFx.PAPARAZZI_FLASH, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_HEAD_HEAVY, sfx = "hadouken", victimHurtVoice = true),
+                SfFinisherBeat(3600L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.PAPARAZZI_5,
+            nameEs = "EXCLUSIVA FINAL", nameEn = "FINAL SCOOP",
+            command = SfFinisherCommand(listOf(SfFinisherToken.DOWN, SfFinisherToken.FORWARD, SfFinisherToken.BACK),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CUALQUIERA),
+            fx = SfFinisherFx.PAPARAZZI_RAFAGA, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(700L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_paparazzi_5"),
+                SfFinisherBeat(1400L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4200L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.ESCOMBOY,
+            nameEs = "EXAMEN FINAL", nameEn = "FINAL EXAM",
+            command = SfFinisherCommand(listOf(SfFinisherToken.DOWN, SfFinisherToken.BACK, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CERCA),
+            fx = SfFinisherFx.ESCOM_FORMULAS, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(850L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_escomboy_attack"),
+                SfFinisherBeat(1600L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2400L, attackerState = SfFighterState.SUPER_ART),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.ESCOMGIRL,
+            nameEs = "CODIGO FINAL", nameEn = "FINAL CODE",
+            command = SfFinisherCommand(listOf(SfFinisherToken.FORWARD, SfFinisherToken.DOWN, SfFinisherToken.BACK),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CUALQUIERA),
+            fx = SfFinisherFx.ESCOM_CODIGO, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_escomgirl_attack"),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_HEAD_HEAVY, sfx = "hadouken", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SUPER_ART),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.ROBOT,
+            nameEs = "SOBRECARGA", nameEn = "OVERLOAD",
+            command = SfFinisherCommand(listOf(SfFinisherToken.BACK, SfFinisherToken.FORWARD, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CERCA),
+            fx = SfFinisherFx.ROBOT_CIRCUITO, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(750L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_robot"),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2400L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY, attackerVoice = "special_robot_win"),
+            ),
+        ),
         SfFinisherDef(
             fighter = SfFighterId.PRANKEDY,
             nameEs = "BROMA FINAL", nameEn = "FINAL PRANK",
@@ -496,17 +575,29 @@ object SfFinisherVisuals {
         // El nombre del remate aparece en el último tramo (como el "FATALITY" de MK).
         val showName = t >= def.durationMs - 1300L
         return when (def.fx) {
-            SfFinisherFx.BROMA, SfFinisherFx.TIENDA, SfFinisherFx.PALENQUE -> SfFinisherVisual(
+            SfFinisherFx.BROMA, SfFinisherFx.TIENDA, SfFinisherFx.PALENQUE,
+            SfFinisherFx.PAPARAZZI_FLASH, SfFinisherFx.PAPARAZZI_RAFAGA,
+            SfFinisherFx.ESCOM_FORMULAS, SfFinisherFx.ESCOM_CODIGO, SfFinisherFx.ROBOT_CIRCUITO -> SfFinisherVisual(
                 victimIdx = victimIdx,
                 darkness = 0.25f + 0.30f * ramp(t, 0L, 700L),
                 darkColor = when (def.fx) {
                     SfFinisherFx.BROMA -> 0xFF233511L
                     SfFinisherFx.TIENDA -> 0xFF35200BL
+                    SfFinisherFx.PAPARAZZI_FLASH -> 0xFF1C2030L
+                    SfFinisherFx.PAPARAZZI_RAFAGA -> 0xFF302118L
+                    SfFinisherFx.ESCOM_FORMULAS -> 0xFF112E3DL
+                    SfFinisherFx.ESCOM_CODIGO -> 0xFF17263DL
+                    SfFinisherFx.ROBOT_CIRCUITO -> 0xFF0B2B38L
                     else -> 0xFF241038L
                 },
                 victimTint = when (def.fx) {
                     SfFinisherFx.BROMA -> 0xFF96D14BL
                     SfFinisherFx.TIENDA -> 0xFFB99362L
+                    SfFinisherFx.PAPARAZZI_FLASH -> 0xFFFFFFFFL
+                    SfFinisherFx.PAPARAZZI_RAFAGA -> 0xFFFFE5A0L
+                    SfFinisherFx.ESCOM_FORMULAS -> 0xFF72D9F5L
+                    SfFinisherFx.ESCOM_CODIGO -> 0xFF83F5B9L
+                    SfFinisherFx.ROBOT_CIRCUITO -> 0xFF7AF2FFL
                     else -> 0xFFFFD54AL
                 },
                 victimTintAmount = 0.45f * ramp(t, 1400L, 2500L),
