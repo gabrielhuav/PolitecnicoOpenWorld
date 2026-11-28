@@ -699,6 +699,11 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   MISIÓN"** (recarga el slot activo vía `retryCampaignMission` → `loadGame`, re-arma policía y limpia el
   estado) y **"Salir al menú"**. Al reintentar, **Prankedy vuelve contigo** (`respawnPrankedyCompanionHere`,
   no depende del gate de vecindario ENCB del game loop). Callback `onRetryMission` (WorldMapScreen→MainActivity).
+- **⚠️ REINTENTAR en la Misión 3 (2026-11-28):** `retryCampaignMission` tiene ramas `m2_` y `m3_`; en ambas NO se llama a
+  `respawnPrankedyCompanionHere()` (fija el objetivo `ESCOLTAR_PRANKEDY` y el tick de la M3 solo corre con un objetivo `m3_*`).
+  Además `setStorySpawn` re-arma `prankedyCompanionActivated` y el punto de reintento cae en el vecindario de la ENCB,
+  así que la rama M3 lo deja en `true` antes de `startMission3Story()` para que `maybeSpawnPrankedyCompanion` no vuelva a
+  pisar el objetivo. Síntoma si se rompe: tras REINTENTAR el HUD muestra «Lleva a Prankedy a la puerta de la ESCOM».
 - **🆕 MORIR en una misión = MISIÓN FALLIDA (checkpoint):** si te matan estando en una misión de campaña
   (`inCampaign` && objetivo `ESCOLTAR_PRANKEDY`/`INGRESAR_ESCOM`/cualquier `m2_*`), `triggerWastedSequence`
   NO hace el respawn normal cerca del lugar de muerte: tras un WASTED breve pone `showMissionFailed = true`
