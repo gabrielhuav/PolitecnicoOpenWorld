@@ -1,5 +1,8 @@
 package ovh.gabrielhuav.pow.domain.models.streetfighter
 
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
+import ovh.gabrielhuav.pow.domain.platform.seEnsenaEn
 import kotlin.random.Random
 
 /**
@@ -9,7 +12,8 @@ import kotlin.random.Random
  * Ver README for IAS/DISENO_ARCADE_SF_POW.md.
  *
  * Estructura (2026-07-17, dada por el dueño; ≤16 peleas):
- *   1     : PARAMEDICO_CRUZ_ROJA (siempre)
+ *   1     : PARAMEDICO_CRUZ_ROJA (siempre en Android; iOS no lo enseña y su escalera queda en 15
+ *           peleas, ver `peleadoresOcultosEn` en PowModos.kt)
  *   2-4   : PAPARAZZI_1, PAPARAZZI_5, SENOR_TIENDA (orden ALEATORIO)
  *   5-6   : REY_GRUPERO, PRANKEDY (orden ALEATORIO) — 2 peleas
  *   7-10  : POLICIA_CDMX_HOMBRE, POLICIA_CDMX (mujer), POLICIA_GRANADERO_HOMBRE,
@@ -48,6 +52,14 @@ object SfArcadeLadder {
         // 🆕 (2026-09-30) Invitado: desbloqueado de arranque (no es rival de la escalera).
         SfFighterId.ALEXIS_SYNTAXIS,
     )
+
+    /**
+     * Los participantes que [plataforma] enseña: [ALL_PARTICIPANTS] sin los ocultos de esa plataforma
+     * (en iOS, los paramédicos; ver `peleadoresOcultosEn`). Es lo que leen el selector, los candados
+     * y los bots.
+     */
+    fun participantes(plataforma: PowPlataforma = plataformaActual): List<SfFighterId> =
+        ALL_PARTICIPANTS.filter { it.seEnsenaEn(plataforma) }
 
     /** Un escalón: rival, mapa (null = conservar el anterior), si es jefe y si es el FINAL. */
     data class Step(
@@ -99,11 +111,14 @@ object SfArcadeLadder {
      * Arma la secuencia de escalones para el `player` elegido.
      * @param difficulty Fácil/Medio/Difícil → ilumina el mapa hogar del rival (día/noche/apocalipsis).
      * @param rng inyectable para tests.
+     * @param plataforma quita a los rivales que esa plataforma no enseña (iOS: el paramédico de la
+     *   pelea 1, así que su escalera tiene 15 peleas; jefes y final no cambian).
      */
     fun build(
         @Suppress("UNUSED_PARAMETER") player: SfFighterId,
         difficulty: SfCpuDifficulty = SfCpuDifficulty.NORMAL,
         rng: Random = Random.Default,
+        plataforma: PowPlataforma = plataformaActual,
     ): List<Step> {
         val rivals = mutableListOf<SfFighterId>()
 
@@ -125,6 +140,8 @@ object SfArcadeLadder {
         // METAMORFOSEA en La Presidenta (segunda vida) — la dirección inversa a la de antes.
         rivals += SfFighterId.LA_PRESIDENTA  // 15
         rivals += SfFighterId.YOALLI_EHECATL // 16 (FINAL; se transforma en La Presidenta)
+        // 🍏 Después de barajar, para no cambiar la secuencia aleatoria del resto.
+        rivals.removeAll { !it.seEnsenaEn(plataforma) }
 
         val total = rivals.size
         return rivals.mapIndexed { i, rival ->

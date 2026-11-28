@@ -1593,6 +1593,10 @@ el simulador**. Compilar no es verificar.
   PR a `gh-pages`, nunca una edición de las de Play. Pages publica una sola rama: otra rama no saldría.
   En la Mac (sin credenciales de git) se hace desde la web de GitHub: *Add file* en `gh-pages` → rama
   nueva + PR; para unirlo hace falta el bypass del dueño, y solo con su permiso (PR #190, 2026-11-28).
+- **🆕 (2026-11-28) Peleadores que iOS no enseña: `peleadoresOcultosEn()` en `PowModos.kt`** (hoy, los dos
+  paramédicos: su arte lleva el emblema y el nombre de la Cruz Roja). Toda lista de peleadores que llegue
+  a la UI pasa por `SfArcadeLadder.participantes()` o `seEnsenaEn()`, nunca por `SfFighterId.entries` ni
+  `ALL_PARTICIPANTS` a secas. La escalera del Arcade se arma con `plataforma`: en iOS tiene 15 peleas.
 
 ### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
 

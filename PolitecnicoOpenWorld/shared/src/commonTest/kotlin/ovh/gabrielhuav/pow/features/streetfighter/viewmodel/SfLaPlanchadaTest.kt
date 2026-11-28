@@ -4,6 +4,7 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +33,8 @@ class SfLaPlanchadaTest {
         val legends = setOf(SfFighterId.CHARRO_NEGRO, SfFighterId.LA_LLORONA, SfFighterId.LA_PLANCHADA)
         SfCpuDifficulty.entries.forEach { difficulty ->
             repeat(30) { seed ->
-                val ladder = SfArcadeLadder.build(SfFighterId.ESCOMBOY, difficulty, Random(seed))
+                // La escalera canónica de 16 peleas es la de Android; la de iOS se prueba en PeleadoresOcultosTest.
+                val ladder = SfArcadeLadder.build(SfFighterId.ESCOMBOY, difficulty, Random(seed), PowPlataforma.ANDROID)
                 assertEquals(16, ladder.size)
                 assertEquals(legends, ladder.subList(10, 13).map { it.rival }.toSet())
                 assertEquals(

@@ -17,7 +17,7 @@
 | Idiomas | Español (principal) e inglés | — |
 | Dispositivos | iPhone y iPad (pantalla completa en iPad) | — |
 | Copyright | © 2026 *nombre legal del titular* (inscripción como **persona física**, decisión del dueño 2026-11-28: Apple muestra ese nombre como vendedor) | — |
-| URL de soporte | 🟡 propuesta: la página de *Issues* del repositorio público, o una página de soporte en gh-pages | obligatoria |
+| URL de soporte | `https://gabrielhuav.github.io/PolitecnicoOpenWorld/support_ios_en_es.html` (página propia en `gh-pages`, decisión del dueño 2026-11-28: contacto por correo, preguntas frecuentes y enlace a la política de iOS; ✅ publicada con el PR #191) | obligatoria |
 | URL de privacidad | `https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html` (página propia de iOS; la de Google Play no cambia). ✅ Publicada el 2026-11-28 (PR #190 a `gh-pages`). La app abre esta misma URL desde Ajustes → Privacidad | obligatoria, en la ficha y en la app |
 
 ## Texto promocional (se puede cambiar sin nueva versión)
@@ -81,14 +81,18 @@ POW is an independent parody project. Characters inspired by public figures are 
   - Violencia de caricatura o fantasía: **frecuente/intensa** (es un juego de peleas).
   - Violencia realista: ninguna. Sangre o violencia gráfica: ninguna.
   - Temas de terror o miedo: **poco frecuentes/leves** (La Llorona, El Charro Negro, La Tzitzimime, Mictlán).
-  - 🟡 Groserías o humor vulgar en las voces: revisar las frases; si hay alguna, "poco frecuente/leve".
-  - 🟡 Alcohol, tabaco o drogas: revisar Rey Grupero y el escenario de agave; si hay referencias, "poco frecuentes/leves".
+  - Groserías o humor vulgar: **sí** (dueño, 2026-11-28). Medido en las frases de voz: 6 de 73 con groserías
+    fuertes ("cabrón", "ching…", "hijo de…") y 3 con "wey" → **poco frecuente/leve** por frecuencia. Si
+    Apple las juzga intensas, la clasificación sube.
+  - Alcohol, tabaco o drogas: **ninguno** (dueño, 2026-11-28). Si una versión futura los agrega, se
+    actualiza el cuestionario en esa versión.
   - Contenido sexual, desnudos, apuestas, concursos: ninguno. Acceso libre a la web, chat o contenido de
     otros usuarios: no (en iOS no hay multijugador).
-- **Contenido de terceros** (App Store Connect lo pregunta): 🟡 el juego muestra caricaturas de personas
-  reales, edificios y letreros de universidades reales y el emblema de la Cruz Roja. El dueño tiene que
-  responder si tiene los derechos; es el principal riesgo de rechazo (Guideline 5.2), junto con la
-  parodia política (la nota al revisor lo explica).
+- **Contenido de terceros** (App Store Connect lo pregunta): según el dueño (2026-11-28) no hay personas
+  reales, y los creadores de internet que aparecen (p. ej., Prankedy) dieron su permiso → responder **Sí,
+  con los derechos necesarios**, y guardar esos permisos por escrito por si App Review los pide (Guideline
+  5.2). Los escenarios también muestran edificios y letreros de universidades reales.
+- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 12 capturas de la tienda los muestra.
 
 ## Disponibilidad
 
@@ -96,9 +100,12 @@ POW is an independent parody project. Characters inspired by public figures are 
   esas plataformas y App Store Connect la ofrecerá ahí si no se desmarca. No se ha probado en ninguna de
   las dos (los controles son táctiles): recomendación, **desmarcarlas** en *Precios y disponibilidad*.
 - Países: todos, o México y los de habla hispana primero; decide el dueño.
-- 🟡 **Estatus de comerciante (DSA, Unión Europea):** App Store Connect lo pide antes de publicar en la
-  UE. Lo declara el dueño: si se declara comerciante, Apple muestra en la tienda de la UE su dirección,
-  teléfono y correo; si no responde, la app no sale en los países de la UE.
+- 🟡 **Estatus de comerciante (DSA, Unión Europea):** la Ley de Servicios Digitales de la UE obliga a Apple
+  a preguntarlo a **todo** desarrollador que publique en la UE, viva donde viva (también en México). Tres
+  caminos: declararse **no comerciante** (no se publica nada); declararse **comerciante** (Apple muestra en
+  la tienda de la UE la dirección, el teléfono y el correo, que en una cuenta de persona física son los
+  personales); o **no publicar en los países de la UE**. Sin respuesta, la app no sale en la UE.
+  ✅ Decidido por el dueño (2026-11-28): **no comerciante**.
 
 ## Capturas (en `pr-screenshots/appstore-final-2026-11/tienda/`)
 
@@ -113,5 +120,5 @@ POW is an independent parody project. Characters inspired by public figures are 
 ```text
 No account or sign-in is needed, and the app works fully offline. On launch, tap "TITULACIÓN POR COMBATE" to play. "Otros modos" opens Practice, Combos & Tutorial, Examen Extraordinario, AI vs AI and Records. Some fighters and stages unlock by winning Arcade fights; all modes are available from the start.
 
-POW – Titulación por Combate is a parody fighting game set in Mexico City universities and landmarks. Some characters are satirical caricatures of public figures (e.g., "La Presidenta"); they are fictional parodies, not endorsements, and the app is not affiliated with any person or institution shown. No data collection, no ads, no in-app purchases.
+POW – Titulación por Combate is a parody fighting game set in Mexico City universities and landmarks. Characters are fictional or parodies, not endorsements; internet creators who appear in the game (e.g., Prankedy) gave their permission. The app is not affiliated with any person or institution shown. No data collection, no ads, no in-app purchases.
 ```

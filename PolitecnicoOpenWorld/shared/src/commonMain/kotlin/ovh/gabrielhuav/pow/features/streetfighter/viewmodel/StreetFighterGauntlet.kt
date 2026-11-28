@@ -90,7 +90,7 @@ fun StreetFighterViewModel.startAiVsAi(
 fun StreetFighterViewModel.startGauntletRoundRobin() {
     showcaseMode = false
     gauntletCampaignMode = false
-    val roster = SfArcadeLadder.ALL_PARTICIPANTS
+    val roster = SfArcadeLadder.participantes()
     val q = ArrayDeque<StreetFighterViewModel.GauntletFight>()
     val lightings = SfStageCatalog.Lighting.entries
     var mapIndex = 0
@@ -121,7 +121,7 @@ fun StreetFighterViewModel.startShowcase() {
     gauntletCampaignMode = false
     showcaseSpeed = 1f
     val q = ArrayDeque<StreetFighterViewModel.GauntletFight>()
-    SfArcadeLadder.ALL_PARTICIPANTS.forEach {
+    SfArcadeLadder.participantes().forEach {
         q.add(StreetFighterViewModel.GauntletFight(it, it)) // Espejo: se ve la animación en ambos.
     }
     beginGauntlet(q)

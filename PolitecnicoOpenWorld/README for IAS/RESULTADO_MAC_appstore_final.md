@@ -8,24 +8,55 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **NO, todavía** — faltan la cuenta de pago y decisiones del dueño
+## ¿Lista para subir? **Build listo y archivado (2026-11-28)** — falta subirlo (cuenta de Xcode), la ficha y el envío
 
-- ✅ **Bundle listo:** tests en verde (**377** iOS + **377** JVM + **164** app, 2026-11-22 noche),
+- ✅ **Bundle listo:** tests en verde (**383** iOS + **383** JVM + **164** app, 2026-11-28),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
   del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **12 capturas de
   tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 - ✅ **iPhone 15 con el build final** (2026-11-22): el dueño lo probó ("todo bien"); POW estuvo abierto
   4,5 h, con la pantalla bloqueada y en modo En espera, sin cierres ni `POW-CRASH`.
-- ⏳ **Cuenta de pago comprada, en proceso** (2026-11-28): el dueño pagó el Apple Developer Program como
-  persona física (suscripción anual, $1,749.00 MXN, pedido confirmado por Apple Store México). Apple avisa
-  que la compra puede tardar **hasta 48 h** en procesarse; la cuenta de desarrollador sigue en "Compra tu
-  membresía" hasta entonces. Al llegar el correo de bienvenida: Archive → Validate → subida.
+- ✅ **Cuenta de pago activa** (2026-11-28): Apple Developer Program como persona física, renovación
+  automática el 28-nov-2027. El ID de equipo sigue siendo **FRNJ5FXYDY** (el mismo del equipo gratuito).
+- ✅ **App creada en App Store Connect** (2026-11-28): "POW: Titulación por Combate", iOS 1.0, idioma
+  principal Español (México), ID de pack `ovh.gabrielhuav.POW`, SKU `POW-IOS-01`, acceso ilimitado.
+- ⚠️ **Build 1.0 (1)** archivado (Release, 165 MB, ícono AppIcon 1024 dentro, guardián del manifiesto en
+  verde), pero la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`.
+- ✅ **Página de soporte publicada:** `support_ios_en_es.html` (PR **#191** a `gh-pages`, `bb9641b7`),
+  `https://gabrielhuav.github.io/PolitecnicoOpenWorld/support_ios_en_es.html`.
+- ✅ **Paramédicos ocultos en iOS** (decisión del dueño, 2026-11-28): su arte lleva el emblema y el texto
+  de la Cruz Roja. Android no cambia; el arte se rehará más adelante (hallazgo 1).
 - ✅ **Enlace a la política de privacidad dentro de la app:** pestaña **Privacidad** en Ajustes de iOS
   (hallazgo 5, arreglado el 2026-11-22; Android sin cambios).
 - ✅ **Página de privacidad de iOS publicada:** `policy_ios_en_es.html`, publicada el **2026-11-28** con el PR **#190** a `gh-pages` (commit `f11f8fbd`); responde 200 y el
   botón de la app la abre (`12d`). Las páginas de Google Play no cambiaron y `gh-pages` sigue protegida.
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
+
+## Continuación 2026-11-28 — cuenta de pago, página de soporte, paramédicos y build subido
+
+- **Página de soporte** (`support_ios_en_es.html`, ES/EN): contacto por correo, Issues de GitHub,
+  preguntas frecuentes con las rutas reales de la app (Ajustes → Interfaz → Idioma; COMBOS Y TUTORIAL →
+  PROBAR (TUTORIAL GUIADO)), requisitos (iOS/iPadOS 16) y enlace a la política de iOS. Publicada igual que
+  la de privacidad: rama nueva `pages/soporte-ios` + PR **#191** desde la web de GitHub (archivo idéntico
+  al local, SHA-256) y unido con el **bypass del dueño, que lo autorizó para ese PR**. `gh-pages` en
+  `bb9641b7`: solo agrega ese archivo; las otras tres páginas sin cambios; responde 200 a los 31 s.
+- **Paramédicos ocultos en iOS:** los dos (`PARAMEDICO_CRUZ_ROJA` y el ALPHA `PARAMEDICO`) llevan la cruz
+  roja y "CRUZ ROJA MEXICANA" en el chaleco. Regla en `PowModos.kt` (`peleadoresOcultosEn()` /
+  `seEnsenaEn()`), aplicada en la escalera del Arcade (`SfArcadeLadder.build(..., plataforma)`: en iOS 15
+  peleas, sin la pelea 1; jefes y final igual), en `SfArcadeLadder.participantes()` (selector, candados y
+  bots), en la galería (`GalleryCatalog.fromPaths`) y en Coleccionables (`sinPeleadoresOcultos`, al leer).
+  `PeleadoresOcultosTest` (6 tests) + `SfLaPlanchadaTest` fijado a la escalera de Android. Visto en el
+  simulador: el selector salta de Robot a Paparazzi 1 (`12e`).
+- **Cuenta y App Store Connect:** membresía activa (persona física, equipo FRNJ5FXYDY); el dueño aceptó
+  los términos de App Store Connect; app creada (SKU `POW-IOS-01`). Avisos de App Store Connect: estatus
+  de comerciante de la UE (el dueño decidió **no comerciante**), nuevas preguntas de edad (ubicación
+  compartida y citas: no aplican) y requisitos para China continental (AIGC y evaluación de seguridad).
+- **Build 1.0 (1):** `linkReleaseFrameworkIosArm64` (6 GB) → `xcodebuild archive` (firma automática con
+  `DEVELOPMENT_TEAM=FRNJ5FXYDY` solo en la línea de comandos) → guardián del manifiesto en verde →
+  `-exportArchive` con subida directa: la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`. Tests: **383 iOS + 383 JVM + 164 app**, 0 fallos.
+- App Store Connect enseña el ícono de la app solo cuando procesa el primer build; mientras no haya build,
+  sale el genérico (el ícono sí está en el `.app`: `Assets.car` trae `AppIcon-1024.png`).
 
 ## Continuación 2026-11-22 — iPhone al 100 % y todo listo salvo el pago
 
@@ -198,8 +229,11 @@ toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` so
 
 ## Otros hallazgos (estado al 2026-11-22, noche)
 
-1. Paramédico **Cruz Roja**: emblema y nombre protegidos (Convenios de Ginebra / ley mexicana) → riesgo
-   5.2.1, aparte de las personas reales.
+1. ✅ *Resuelto en iOS el 2026-11-28* (los dos paramédicos se ocultan; Android igual; rehacer el arte
+   queda pendiente). Paramédico **Cruz Roja**: emblema y nombre protegidos (Convenios de Ginebra / ley
+   mexicana) → riesgo 5.2.1. Visto el 2026-11-28: el arte lleva la cruz roja en el chaleco y la manga y el texto "CRUZ ROJA
+   MEXICANA"; el nombre sale en el selector, los coleccionables y el mundo abierto. Opciones para el dueño:
+   ocultarlo en iOS para la 1.0, o rehacer el arte y renombrarlo.
 2. ✅ *Arreglado el 2026-11-22* (Continuación, puntos 1, 3, 4 y 6): Combos/Tutorial sin traducir al
    inglés y sin acentos; hoja de combos bajo la Dynamic Island en horizontal (`03k`).
 3. ✅ *Arreglado el 2026-11-22* (Continuación, puntos 2 y 5): "CARGANDO" también con la app en inglés;
@@ -262,26 +296,24 @@ simulador (9:41, fecha); App Store Connect las acepta así.
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
 8. Enviar a revisión **solo cuando el dueño lo diga**, con la nota al revisor.
 
-## Lo que falta para la App Store (actualizado 2026-11-22, noche)
+## Lo que falta para la App Store (actualizado 2026-11-28)
 
-**Código:** nada pendiente (el enlace de privacidad quedó hecho el 2026-11-22).
+**Hecho:** página de privacidad (PR #190) y de soporte (PR #191); paramédicos ocultos en iOS; cuenta de
+pago activa; app creada en App Store Connect; build 1.0 (1) archivado.
 
-**El dueño, sin pagar:**
+**Pendiente antes de todo:** subir el build: la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`.
 
-1. ✅ ~~Publicar la página de privacidad de iOS~~: publicada el 2026-11-28 (PR #190, `f11f8fbd`).
-2. URL de soporte (propuesta: la página de *Issues* del repositorio público).
-3. Contenido de terceros: personas reales (parodia), edificios y letreros de universidades y el emblema
-   de la Cruz Roja (hallazgo 1). Es el mayor riesgo de rechazo (Guideline 5.2).
-4. Las respuestas 🟡 del cuestionario de edad (groserías en las voces; alcohol: Rey Grupero, agave).
-5. Estatus de comerciante de la UE (DSA) en App Store Connect: sin él la app no se publica en la UE; si
-   se declara comerciante, Apple muestra dirección, teléfono y correo en la tienda de la UE.
+**En App Store Connect (falta):**
 
-**Con la cuenta de pago (los pasos de arriba):**
-
-6. Inscripción (99 USD/año) → app en App Store Connect (`ovh.gabrielhuav.POW`) → Team de pago en Xcode
-   (sin commitearlo) → `linkReleaseFrameworkIosArm64` con 6 GB → Archive → Validate → subir →
-   TestFlight interno → ficha (texto, 12 capturas, privacidad "No se recopilan datos", desmarcar Mac y
-   Vision Pro) → enviar a revisión cuando el dueño lo diga.
+1. Esperar a que el build termine de procesarse (llega correo) y elegirlo en la versión 1.0.
+2. Ficha: textos ES/EN de `APPSTORE_FICHA.md`, URL de soporte `https://gabrielhuav.github.io/PolitecnicoOpenWorld/support_ios_en_es.html`, URL de privacidad, categoría
+   Juegos → Acción, copyright, y las **12 capturas** (`pr-screenshots/appstore-final-2026-11/tienda/`;
+   subirlas es arrastrar archivos, lo hace el dueño).
+3. Privacidad de la app: "No se recopilan datos". Clasificación por edad: respuestas de la ficha.
+4. Estatus de comerciante de la UE: **no comerciante** (decisión del dueño).
+5. Precio gratis; disponibilidad: desmarcar Mac y Vision Pro; China continental pide trámites extra.
+6. Información para la revisión (contacto y la nota de la ficha) → **enviar a revisión cuando el dueño
+   lo diga.**
 
 **Vigilar:** si el cierre de "Cambiar personaje" reaparece (también en TestFlight): leer `POW-CRASH` y
 arreglar con test. El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**; con la cuenta

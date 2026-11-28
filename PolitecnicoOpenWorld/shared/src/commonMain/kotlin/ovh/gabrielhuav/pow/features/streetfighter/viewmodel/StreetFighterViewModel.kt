@@ -382,16 +382,17 @@ open class StreetFighterViewModel(
      * (RYU/KEN se eliminaron del juego; ver SfFighterId.)
      */
     fun selectableFighters(): List<SfFighterId> {
-        if (devUnlockAll()) return SfArcadeLadder.ALL_PARTICIPANTS
+        // 🍏 participantes(): sin los que esta plataforma no enseña (iOS: los paramédicos).
+        if (devUnlockAll()) return SfArcadeLadder.participantes()
         val unlocked = unlockedIds()
-        return SfArcadeLadder.ALL_PARTICIPANTS.filter { it in unlocked }
+        return SfArcadeLadder.participantes().filter { it in unlocked }
     }
 
     /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev. */
     fun lockedFighters(): List<SfFighterId> {
         if (devUnlockAll()) return emptyList()
         val unlocked = unlockedIds()
-        return SfArcadeLadder.ALL_PARTICIPANTS.filter { it !in unlocked }
+        return SfArcadeLadder.participantes().filter { it !in unlocked }
     }
 
     /** Archivos de mapa desbloqueados (para el selector con candado 🔒). */

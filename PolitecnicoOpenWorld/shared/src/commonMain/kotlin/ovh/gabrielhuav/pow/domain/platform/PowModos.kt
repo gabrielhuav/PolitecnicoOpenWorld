@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.domain.platform
 
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
+
 /**
  * 🍏 QUÉ MODOS OFRECE CADA PLATAFORMA.
  *
@@ -93,6 +95,31 @@ fun sfMultijugadorDisponible(plataforma: PowPlataforma = plataformaActual): Bool
  */
 fun avisosDeDesarrolloVisibles(plataforma: PowPlataforma = plataformaActual): Boolean =
     plataforma == PowPlataforma.ANDROID
+
+/**
+ * 🍏 Peleadores que [plataforma] **no enseña en ningún lado**: ni en el selector, ni en la escalera
+ * del Arcade, ni en Coleccionables, ni en la galería.
+ *
+ * - **Android: ninguno**, como hasta hoy.
+ * - **iOS: los dos paramédicos** ([SfFighterId.PARAMEDICO_CRUZ_ROJA] y [SfFighterId.PARAMEDICO]). Su
+ *   arte lleva el emblema de la Cruz Roja y el texto "CRUZ ROJA MEXICANA", y el nombre dice "Cruz
+ *   Roja": ninguno es de uso libre (Convenios de Ginebra; en México, la Ley para el Uso y Protección
+ *   de la Denominación y del Emblema de la Cruz Roja). Decisión del dueño (2026-11-28): ocultarlos en
+ *   la versión de la App Store hasta rehacer su arte.
+ *
+ * Toda lista de peleadores que llegue a la UI tiene que pasar por aquí (o por
+ * `SfArcadeLadder.participantes()`), no por `SfFighterId.entries` ni `ALL_PARTICIPANTS` a secas.
+ */
+fun peleadoresOcultosEn(plataforma: PowPlataforma = plataformaActual): Set<SfFighterId> =
+    if (plataforma == PowPlataforma.IOS) {
+        setOf(SfFighterId.PARAMEDICO_CRUZ_ROJA, SfFighterId.PARAMEDICO)
+    } else {
+        emptySet()
+    }
+
+/** ¿Se enseña este peleador en [plataforma]? Ver [peleadoresOcultosEn]. */
+fun SfFighterId.seEnsenaEn(plataforma: PowPlataforma = plataformaActual): Boolean =
+    this !in peleadoresOcultosEn(plataforma)
 
 /**
  * ¿Este binario es un binario **Debug de iOS**? Lo da Kotlin/Native (`Platform.isDebugBinary`):

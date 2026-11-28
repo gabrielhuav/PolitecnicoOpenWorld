@@ -1,6 +1,7 @@
 package ovh.gabrielhuav.pow.features.main_menu.viewmodel
 
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,6 +49,8 @@ open class CollectiblesViewModel(
 
     override val collectiblesList: StateFlow<List<CollectibleEntity>> =
         collectibleRepository.allCollectiblesFlow
+            // 🍏 Sin los peleadores que esta plataforma no enseña (iOS: los paramédicos).
+            .map { CollectibleRepository.sinPeleadoresOcultos(it) }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(5000),

@@ -2,6 +2,9 @@ package ovh.gabrielhuav.pow.features.main_menu.gallery
 
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
+import ovh.gabrielhuav.pow.domain.platform.seEnsenaEn
 import ovh.gabrielhuav.pow.platform.assets.PowAssetsFuente
 
 enum class GalleryCategory { FIGHTERS, MAPS }
@@ -41,12 +44,14 @@ object GalleryCatalog {
     fun load(assets: PowAssetsFuente): List<GalleryItem> = fromPaths(listImages(assets, ""))
 
     /** Función pura: permite auditar cobertura sin cargar imágenes ni depender de Android. */
-    fun fromPaths(paths: List<String>): List<GalleryItem> {
+    fun fromPaths(paths: List<String>, plataforma: PowPlataforma = plataformaActual): List<GalleryItem> {
         val images = paths.filter { it.substringAfterLast('.').lowercase() in imageExtensions }.distinct().sorted()
         val remaining = images.toMutableSet()
         val items = mutableListOf<GalleryItem>()
 
-        SfFighterId.entries.forEach { fighter ->
+        // 🍏 Sin los peleadores que esta plataforma no enseña (iOS: los paramédicos). Su arte no cae
+        // en ninguna otra categoría: abajo solo entran escenarios, interiores y mapas de transporte.
+        SfFighterId.entries.filter { it.seEnsenaEn(plataforma) }.forEach { fighter ->
             val shared = fighter.sharedSet
             val frames = if (shared == null) {
                 images.filter { it == fighter.spriteAsset }.map { GalleryImage(it, portraitCellSize = 256) }

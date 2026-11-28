@@ -74,6 +74,11 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   `pages/politica-ios` (sobre `gh-pages`; solo agrega ese archivo, las de Play no se tocan). Tests
   **377 iOS + 377 JVM + 164 app**; probado en el simulador e instalado en el iPhone 15. Lista al día de
   lo que falta al final de `RESULTADO_MAC_appstore_final.md`.
+- **2026-11-28 (tarde):** membresía de pago **activa** (persona física, equipo FRNJ5FXYDY); página de
+  soporte publicada (PR #191, `bb9641b7`); **paramédicos ocultos en iOS** (`peleadoresOcultosEn()` en
+  `PowModos.kt`; arte con la Cruz Roja); app creada en App Store Connect ("POW: Titulación por Combate",
+  SKU `POW-IOS-01`); build **1.0 (1)** archivado; la subida falló porque la cuenta de Xcode no tenía aún
+  acceso a App Store Connect (hay que refrescarla en Xcode → Ajustes → Cuentas). Tests 383 + 383 + 164.
 - **2026-11-28:** página de privacidad de iOS **publicada** (PR #190 a `gh-pages`, `f11f8fbd`), hecha
   desde la web de GitHub con la sesión del dueño y unida con su bypass (lo autorizó él). Solo agregó
   `policy_ios_en_es.html`; las de Play idénticas; el ruleset de `gh-pages` sigue igual. Responde 200.
@@ -89,6 +94,7 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
    Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
-4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. El dueño decide: URL de
-   soporte, Cruz Roja, las respuestas 🟡 de `APPSTORE_FICHA.md` y el estatus de comerciante de la UE
-   (DSA).
+4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
+   página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de
+   internet con permiso), groserías sí, alcohol no. Falta que el dueño decida: Cruz Roja (ocultarlo en
+   iOS o rehacer el arte) y el estatus de comerciante de la UE (DSA).
