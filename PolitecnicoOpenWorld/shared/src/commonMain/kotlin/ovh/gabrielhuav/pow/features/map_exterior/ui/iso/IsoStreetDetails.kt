@@ -125,3 +125,119 @@ internal fun isoRoadChunks(road: MapWay, projection: IsoProjection): List<Path> 
     out.add(path)
     return out
 }
+
+internal val ISO_CURB = Color(0xFFD4D0C4)
+internal const val ISO_CURB_EXTRA_M = 1.9
+private val POLE_COLOR = Color(0xFF3A3F44)
+private val LAMP_COLOR = Color(0xFFF2E3A8)
+private val BENCH_COLOR = Color(0xFF6B4E34)
+private const val PROP_SPACING_M = 38.0
+private const val PROP_SIDE_OFFSET_M = 4.4
+private const val MAX_PROPS = 900
+private const val POLE_HEIGHT_M = 5.0f
+private const val BENCH_EVERY = 4
+
+/** Mobiliario de banqueta: [kind] 0 = poste de luz, 1 = banca. (x, y) es la base, en píxeles del mundo horneado. */
+internal class IsoProp(val x: Float, val y: Float, val kind: Int)
+
+/** Postes (y alguna banca) cada ~[PROP_SPACING_M] a un lado de las calles para coches, alternando de lado. */
+internal fun isoStreetProps(roads: List<MapWay>, projection: IsoProjection): List<IsoProp> {
+    val out = ArrayList<IsoProp>()
+    var count = 0
+    for (road in roads) {
+        if (!road.isForCars || road.nodes.size < 2) continue
+        var carry = PROP_SPACING_M / 2
+        var side = if (road.id % 2L == 0L) 1.0 else -1.0
+        for (k in 0 until road.nodes.size - 1) {
+            val a = road.nodes[k]
+            val b = road.nodes[k + 1]
+            val east = (b.lon - a.lon) * METERS_PER_DEG_LON
+            val north = (b.lat - a.lat) * METERS_PER_DEG_LAT
+            val length = hypot(east, north)
+            if (length < 1.0) continue
+            val ue = east / length
+            val un = north / length
+            var d = carry
+            while (d < length) {
+                val lat = a.lat + un * d / METERS_PER_DEG_LAT + ue * side * PROP_SIDE_OFFSET_M / METERS_PER_DEG_LAT
+                val lon = a.lon + ue * d / METERS_PER_DEG_LON - un * side * PROP_SIDE_OFFSET_M / METERS_PER_DEG_LON
+                val kind = if (count % BENCH_EVERY == BENCH_EVERY - 1) 1 else 0
+                out.add(IsoProp(projection.projectX(lat, lon).toFloat(), projection.projectY(lat, lon).toFloat(), kind))
+                count++
+                if (out.size >= MAX_PROPS) return out
+                side = -side
+                d += PROP_SPACING_M
+            }
+            carry = d - length
+        }
+    }
+    return out
+}
+
+private val MANHOLE = Color(0xFF4A4D4A)
+private val MANHOLE_RING = Color(0xFF2B2D2B)
+private val STAIN = Color(0x24000000)
+private const val MANHOLE_SPACING_M = 63.0
+private const val STAIN_SPACING_M = 27.0
+private const val MAX_MARKS_TOTAL = 1400
+
+/** Marcas del asfalto sobre el eje de la calle: tapas de alcantarilla (kind 2) y manchas de aceite o parches (kind 3). */
+internal fun isoRoadMarks(roads: List<MapWay>, projection: IsoProjection): List<IsoProp> {
+    val out = ArrayList<IsoProp>()
+    for (road in roads) {
+        if (!road.isForCars || road.nodes.size < 2) continue
+        var manholeAt = MANHOLE_SPACING_M / 2 + (road.id % 7) * 3.0
+        var stainAt = STAIN_SPACING_M / 2 + (road.id % 5) * 2.0
+        var walked = 0.0
+        for (k in 0 until road.nodes.size - 1) {
+            val a = road.nodes[k]
+            val b = road.nodes[k + 1]
+            val east = (b.lon - a.lon) * METERS_PER_DEG_LON
+            val north = (b.lat - a.lat) * METERS_PER_DEG_LAT
+            val length = hypot(east, north)
+            if (length < 1.0) continue
+            val ue = east / length
+            val un = north / length
+            while (manholeAt < walked + length || stainAt < walked + length) {
+                val isManhole = manholeAt <= stainAt
+                val at = if (isManhole) manholeAt else stainAt
+                val d = at - walked
+                val side = if (isManhole) 0.9 else ((at.toInt() % 3) - 1) * 1.1
+                val lat = a.lat + un * d / METERS_PER_DEG_LAT + ue * side / METERS_PER_DEG_LAT
+                val lon = a.lon + ue * d / METERS_PER_DEG_LON - un * side / METERS_PER_DEG_LON
+                out.add(IsoProp(projection.projectX(lat, lon).toFloat(), projection.projectY(lat, lon).toFloat(), if (isManhole) 2 else 3))
+                if (out.size >= MAX_MARKS_TOTAL) return out
+                if (isManhole) manholeAt += MANHOLE_SPACING_M else stainAt += STAIN_SPACING_M
+            }
+            walked += length
+        }
+    }
+    return out
+}
+
+/** Dibuja una tapa de alcantarilla (kind 2) o una mancha del asfalto (kind 3), aplastadas como el suelo isométrico. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoMark(prop: IsoProp, ppm: Float) {
+    if (prop.kind == 2) {
+        val w = 1.0f * ppm
+        val h = 0.5f * ppm
+        drawOval(MANHOLE_RING, androidx.compose.ui.geometry.Offset(prop.x - w * 0.55f, prop.y - h * 0.55f), androidx.compose.ui.geometry.Size(w * 1.1f, h * 1.1f))
+        drawOval(MANHOLE, androidx.compose.ui.geometry.Offset(prop.x - w / 2f, prop.y - h / 2f), androidx.compose.ui.geometry.Size(w, h))
+    } else {
+        val w = 2.6f * ppm
+        val h = 1.3f * ppm
+        drawOval(STAIN, androidx.compose.ui.geometry.Offset(prop.x - w / 2f, prop.y - h / 2f), androidx.compose.ui.geometry.Size(w, h))
+    }
+}
+
+/** Dibuja un poste de luz o una banca (el poste se levanta [POLE_HEIGHT_M] m sobre su base). */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoProp(prop: IsoProp, ppm: Float) {
+    if (prop.kind == 0) {
+        val h = POLE_HEIGHT_M * ppm
+        drawLine(POLE_COLOR, androidx.compose.ui.geometry.Offset(prop.x, prop.y), androidx.compose.ui.geometry.Offset(prop.x, prop.y - h), strokeWidth = 0.22f * ppm)
+        drawCircle(LAMP_COLOR, 0.34f * ppm, androidx.compose.ui.geometry.Offset(prop.x, prop.y - h))
+    } else {
+        val w = 1.6f * ppm
+        val d = 0.5f * ppm
+        drawRect(BENCH_COLOR, androidx.compose.ui.geometry.Offset(prop.x - w / 2f, prop.y - d), androidx.compose.ui.geometry.Size(w, d))
+    }
+}

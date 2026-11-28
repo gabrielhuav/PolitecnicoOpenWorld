@@ -20,11 +20,15 @@ private const val BIG_ROOF_AREA_M2 = 420.0
 private val ROOF_BOX = Color(0xFF7D8284)
 private val ROOF_BOX_SHADE = Color(0xFF55595B)
 private val SHOP_WINDOW = Color(0xFF4B6A7C)
+private val SHUTTER = Color(0xFF7C7F82)
+private const val SHUTTER_ONE_IN = 3
+private const val SHUTTER_TOP_M = 2.4f
 
 /** Cornisa entre pisos, vitrina y toldo sobre la pared [i]→[j] (en píxeles de la capa). */
 internal fun addStyleWallDetails(
     out: MutableList<Pair<Path, Color>>, style: IsoBuildingStyle, xs: FloatArray, ys: FloatArray, i: Int, j: Int,
     left: Float, top: Float, ppm: Float, wallMeters: Double, levels: Int,
+    textures: IsoTextures? = null, stamps: MutableList<IsoTexQuad>? = null, seed: Long = 0L,
 ) {
     style.band?.let { band ->
         for (level in 1..levels) {
@@ -34,8 +38,15 @@ internal fun addStyleWallDetails(
     }
     val awning = style.awning
     if (awning != null && wallMeters > AWNING_MIN_WALL_M) {
-        out.add(isoWallQuad(xs, ys, i, j, left, top, 0.15f, 0.85f, SHOP_WINDOW_BOTTOM_M * ppm, SHOP_WINDOW_TOP_M * ppm) to SHOP_WINDOW)
-        out.add(isoWallQuad(xs, ys, i, j, left, top, 0.1f, 0.9f, AWNING_BOTTOM_M * ppm, AWNING_TOP_M * ppm) to awning)
+        // Un comercio de cada tres está cerrado con la cortina metálica bajada (ambiente de apocalipsis).
+        if (isoStyleHash(seed) % SHUTTER_ONE_IN == 0) {
+            out.add(isoWallQuad(xs, ys, i, j, left, top, 0.12f, 0.88f, 0f, SHUTTER_TOP_M * ppm) to SHUTTER)
+            textures?.let { stamps?.add(isoStampQuad(it, IsoTex.SHUTTER, xs, ys, i, j, left, top, 0.12f, 0.88f, 0f, SHUTTER_TOP_M * ppm) ?: return@let) }
+        } else {
+            out.add(isoWallQuad(xs, ys, i, j, left, top, 0.15f, 0.85f, SHOP_WINDOW_BOTTOM_M * ppm, SHOP_WINDOW_TOP_M * ppm) to SHOP_WINDOW)
+            textures?.let { stamps?.add(isoStampQuad(it, IsoTex.SHOPFRONT, xs, ys, i, j, left, top, 0.15f, 0.85f, SHOP_WINDOW_BOTTOM_M * ppm, SHOP_WINDOW_TOP_M * ppm) ?: return@let) }
+            out.add(isoWallQuad(xs, ys, i, j, left, top, 0.1f, 0.9f, AWNING_BOTTOM_M * ppm, AWNING_TOP_M * ppm) to awning)
+        }
     }
 }
 
@@ -84,4 +95,41 @@ internal fun isoRoofDetail(
         }
     }
     return IsoRoofDetail(parapet, style.dark.copy(alpha = 0.7f), boxes)
+}
+
+private val RIDGE_LIGHT = Color(0x55FFFFFF)
+private val RIDGE_SHADE = Color(0x40000000)
+private const val RIDGE_SPAN = 0.8f
+
+/** Cumbrera de una casa a dos aguas: una línea clara a lo largo de su lado más largo y otra oscura pegada abajo. */
+internal fun isoRidgeLines(xs: FloatArray, ys: FloatArray, left: Float, top: Float, rise: Float): List<Pair<Path, Color>> {
+    if (xs.size < 3) return emptyList()
+    var best = 0
+    var bestLen = -1f
+    for (i in xs.indices) {
+        val j = (i + 1) % xs.size
+        val len = kotlin.math.hypot(xs[j] - xs[i], ys[j] - ys[i])
+        if (len > bestLen) { bestLen = len; best = i }
+    }
+    if (bestLen < 1f) return emptyList()
+    val j = (best + 1) % xs.size
+    val ux = (xs[j] - xs[best]) / bestLen
+    val uy = (ys[j] - ys[best]) / bestLen
+    var cx = 0f
+    var cy = 0f
+    for (k in xs.indices) { cx += xs[k]; cy += ys[k] }
+    cx /= xs.size; cy /= xs.size
+    var tMin = Float.POSITIVE_INFINITY
+    var tMax = Float.NEGATIVE_INFINITY
+    for (k in xs.indices) {
+        val t = (xs[k] - cx) * ux + (ys[k] - cy) * uy
+        tMin = minOf(tMin, t); tMax = maxOf(tMax, t)
+    }
+    val ax = cx + ux * tMin * RIDGE_SPAN - left
+    val ay = cy + uy * tMin * RIDGE_SPAN - top - rise
+    val bx = cx + ux * tMax * RIDGE_SPAN - left
+    val by = cy + uy * tMax * RIDGE_SPAN - top - rise
+    val light = Path().apply { moveTo(ax, ay); lineTo(bx, by) }
+    val shade = Path().apply { moveTo(ax, ay + 1.6f); lineTo(bx, by + 1.6f) }
+    return listOf(shade to RIDGE_SHADE, light to RIDGE_LIGHT)
 }

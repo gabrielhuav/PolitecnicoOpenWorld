@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -102,12 +101,17 @@ private val ISO_FOG = Color(0x6E222A33)
 // t40: fuera del radio de visión la niebla es casi opaca y cubre toda la pantalla (el degradado se queda en este color).
 private val ISO_FOG_EDGE = Color(0xF2141A22)
 private val ISO_WINDOW = Color(0xFF2C3A47)
+private val ISO_WINDOW_LIT = Color(0xFFEFC766)
+private const val ISO_LIT_FOG_STRENGTH = 0.8f
+private const val ISO_LIT_PERCENT = 30
 private val ISO_DOOR = Color(0xFF241C14)
 private const val ISO_LEVEL_METERS = 3.2
 private const val ISO_WINDOW_WIDTH_M = 1.0
 private const val ISO_WINDOW_BASE_M = 1.0
 private const val ISO_WINDOW_HEIGHT_M = 1.3
 private const val ISO_DOOR_HEIGHT_M = 2.2
+private const val ISO_BASE_HEIGHT_M = 0.7f
+private val ISO_BASE = Color(0x38000000)
 private const val ISO_MIN_PERSON_PX = 44f
 private const val ISO_METERS_PER_DEGREE_LAT = 111_320.0
 private const val ISO_METERS_PER_DEGREE_LON = 104_800.0
@@ -174,7 +178,7 @@ internal fun isoWallQuad(
 }
 
 private data class IsoGroundPath(val path: Path, val bounds: Rect, val color: Color, val edge: Color, val edgeStroke: Stroke, val pattern: IsoGroundPattern? = null, val patternStroke: Stroke? = null)
-private data class IsoRoadPath(val path: Path, val bounds: Rect, val stroke: Stroke, val color: Color, val casing: Stroke, val sidewalk: Stroke? = null, val center: Stroke? = null)
+private data class IsoRoadPath(val path: Path, val bounds: Rect, val stroke: Stroke, val color: Color, val casing: Stroke, val sidewalk: Stroke? = null, val center: Stroke? = null, val curb: Stroke? = null)
 private class IsoBuildingLayer(
     val layer: GraphicsLayer,
     val xs: FloatArray,
@@ -266,6 +270,8 @@ fun IsoWorldView(
     val graphicsContext = LocalGraphicsContext.current
     val playerFrames by produceState<Array<ImageBitmap?>?>(null) { value = loadIsoPlayerSprites() }
     val textureArt by produceState<IsoTextures?>(null) { value = loadIsoTextures() }
+    // Ventanas encendidas de noche: solo cuenta si pasa el umbral (no cada cambio de la niebla), para no rehornear a cada instante.
+    val windowsLit by rememberUpdatedState(fogStrength >= ISO_LIT_FOG_STRENGTH)
     val artScope = rememberCoroutineScope()
     val art = remember { IsoActorArt(artScope) }
     val centerState by rememberUpdatedState(center)
@@ -292,6 +298,7 @@ fun IsoWorldView(
     Box(modifier.fillMaxSize().clipToBounds().drawWithCache {
         layerPool.releaseAll()
         val textures = textureArt
+        val lit = windowsLit
         val projection = IsoProjection.forZoom(reference, ISO_BAKE_ZOOM, density, 0.0, 0.0)
         val grounds = ArrayList<IsoGroundPath>()
         val buildings = ArrayList<IsoBuildingLayer>()
@@ -358,6 +365,7 @@ fun IsoWorldView(
             val levels = (footprint.heightMeters / ISO_LEVEL_METERS).toInt().coerceAtLeast(1)
             val wallTex = isoWallTexture(style, footprint.material, footprint.id)
             val wallTexQuads = ArrayList<IsoTexQuad>()
+            val stampQuads = ArrayList<IsoTexQuad>()
             val roofTexQuad = if (textures != null && footprint.kind == FootprintKind.BUILDING) {
                 isoRoofTexQuad(textures, isoRoofTexture(style, footprint.id), roof, projection, points[0].latitude, points[0].longitude, xs[0] - left, ys[0] - top - rise)
             } else null
@@ -376,6 +384,7 @@ fun IsoWorldView(
                 walls.add(path to if (ys[j] > ys[i]) tones.light else tones.dark)
                 val lengthM = edgeLengthMeters(points[i], points[j])
                 val ppm = projection.pixelsPerMeter.toFloat()
+                if (footprint.kind == FootprintKind.BUILDING) details.add(isoWallQuad(xs, ys, i, j, left, top, 0f, 1f, 0f, ISO_BASE_HEIGHT_M * ppm) to ISO_BASE)
                 if (textures != null && wallTex != IsoTex.NONE && footprint.kind == FootprintKind.BUILDING) {
                     isoWallTexQuad(textures, wallTex, xs, ys, i, j, left, top, rise, footprint.heightMeters, lengthM, ppm)?.let { wallTexQuads.add(it) }
                 }
@@ -387,11 +396,12 @@ fun IsoWorldView(
                         val h1 = h0 + (ISO_WINDOW_HEIGHT_M * ppm).toFloat()
                         for (k in 0 until count) {
                             val center = (k + 0.5f) / count
-                            details.add(isoWallQuad(xs, ys, i, j, left, top, center - half, center + half, h0, h1) to windowColor)
+                            details.add(isoWallQuad(xs, ys, i, j, left, top, center - half, center + half, h0, h1) to
+                                if (lit && isoStyleHash(footprint.id * 131 + i * 17L + level * 5L + k) % 100 < ISO_LIT_PERCENT) ISO_WINDOW_LIT else windowColor)
                         }
                     }
                 }
-                if (style != null) addStyleWallDetails(details, style, xs, ys, i, j, left, top, ppm, lengthM, levels)
+                if (style != null) addStyleWallDetails(details, style, xs, ys, i, j, left, top, ppm, lengthM, levels, textures, stampQuads, footprint.id * 8 + i)
                 for (door in footprint.doors) {
                     if (door.edge != i || lengthM <= 0.0) continue
                     val halfDoor = (door.widthM / lengthM / 2.0).toFloat()
@@ -403,15 +413,18 @@ fun IsoWorldView(
             val layer = layerPool.track(obtainGraphicsLayer())
             layer.compositingStrategy = CompositingStrategy.ModulateAlpha
             val shadow = isoPolygon(xs, ys, left - shadowDx, top - shadowDy, 0f)
+            val ridge = if (style?.kind == IsoBuildingKind.HOUSE) isoRidgeLines(xs, ys, left, top, rise) else emptyList()
             val roofDetail = style?.let { isoRoofDetail(it, xs, ys, left, top, rise, projection.pixelsPerMeter.toFloat(), areaM2, isoStyleHash(footprint.id)) }
             layer.record(this, layoutDirection, IntSize(width, height)) {
                 drawPath(shadow, ISO_SHADOW)
                 for ((wall, color) in walls) drawPath(wall, color)
-                for (quad in wallTexQuads) withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha, blendMode = BlendMode.Modulate) }
+                for (quad in wallTexQuads) withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha) }
                 for ((detail, color) in details) drawPath(detail, color)
+                for (quad in stampQuads) withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha) }
                 drawPath(roof, footprint.roofColor?.let { Color(it.toInt()) } ?: tones.roof)
-                roofTexQuad?.let { quad -> withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha, blendMode = BlendMode.Modulate) } }
+                roofTexQuad?.let { quad -> withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha) } }
                 drawPath(roof, ISO_ROOF_EDGE, style = Stroke(width = 1.5f))
+                for ((line, color) in ridge) drawPath(line, color, style = Stroke(width = 1.6f))
                 roofDetail?.let { detail ->
                     detail.parapet?.let { drawPath(it, detail.parapetColor, style = Stroke(width = 1.2f)) }
                     for ((box, color) in detail.boxes) drawPath(box, color)
@@ -431,10 +444,14 @@ fun IsoWorldView(
             val sidewalk = if (road.isForCars) Stroke(width = ((widthMeters + 2 * ISO_SIDEWALK_EXTRA_M) * projection.pixelsPerMeter).toFloat(), cap = StrokeCap.Round) else null
             val center = if (road.isForCars) isoCenterLineStroke(ppmRoad) else null
             for (path in isoRoadChunks(road, projection)) {
-                bakedRoads.add(IsoRoadPath(path, path.getBounds(), stroke, if (road.isForCars) ISO_ROAD else ISO_WALKWAY, casing, sidewalk, center))
+                val curb = if (road.isForCars) Stroke(width = ((widthMeters + ISO_CURB_EXTRA_M) * projection.pixelsPerMeter).toFloat(), cap = StrokeCap.Round) else null
+            bakedRoads.add(IsoRoadPath(path, path.getBounds(), stroke, if (road.isForCars) ISO_ROAD else ISO_WALKWAY, casing, sidewalk, center, curb))
             }
         }
         val crossings = isoCrossings(roads, projection)
+        val props = isoStreetProps(roads, projection)
+        val marks = isoRoadMarks(roads, projection)
+        val trees = isoTrees(footprints, projection)
         val crossingStroke = isoCrossingStroke(projection.pixelsPerMeter.toFloat())
         val objectiveArrowOutline = Stroke(width = 3f)
         val threatDx = FloatArray(ISO_THREAT_MAX)
@@ -582,10 +599,13 @@ fun IsoWorldView(
                         drawPath(ground.path, ground.edge, style = ground.edgeStroke)
                     }
                 }
-                for (road in bakedRoads) {
-                    val sidewalk = road.sidewalk ?: continue
-                    if (isoOnScreen(road.bounds, left, top, right, bottom, sidewalk.width / 2f)) {
-                        drawPath(road.path, ISO_SIDEWALK, style = sidewalk)
+                if (!lowDetailState) {
+                    for (road in bakedRoads) {
+                        val sidewalk = road.sidewalk ?: continue
+                        if (isoOnScreen(road.bounds, left, top, right, bottom, sidewalk.width / 2f)) {
+                            drawPath(road.path, ISO_SIDEWALK, style = sidewalk)
+                            road.curb?.let { drawPath(road.path, ISO_CURB, style = it) }
+                        }
                     }
                 }
                 for (road in bakedRoads) {
@@ -599,6 +619,13 @@ fun IsoWorldView(
                     }
                 }
                 if (!lowDetailState) {
+                    val propPpm = projection.pixelsPerMeter.toFloat()
+                    for (mark in marks) {
+                        if (mark.x >= left - 20f && mark.x <= right + 20f && mark.y >= top - 20f && mark.y <= bottom + 20f) drawIsoMark(mark, propPpm)
+                    }
+                    for (prop in props) {
+                        if (prop.x >= left - 20f && prop.x <= right + 20f && prop.y >= top - 60f && prop.y <= bottom + 20f) drawIsoProp(prop, propPpm)
+                    }
                     for (crossing in crossings) {
                         if (isoOnScreen(crossing.bounds, left, top, right, bottom, crossingStroke.width)) {
                             drawPath(crossing.path, ISO_CROSSWALK, style = crossingStroke)
@@ -634,10 +661,15 @@ fun IsoWorldView(
                     }
                 }
                 var actorIndex = 0
+                var treeIndex = 0
+                val visibleTrees = if (lowDetailState) emptyList() else trees
+                val treePpm = projection.pixelsPerMeter.toFloat()
                 for (building in buildings) {
                     while (actorIndex < actors.size && actors.depth[actorIndex] > building.depth) {
+                        treeIndex = drawIsoTreesBehind(visibleTrees, treeIndex, actors.depth[actorIndex], treePpm, left, top, right, bottom)
                         drawIsoActor(actors, actorIndex++, projection.pixelsPerMeter.toFloat(), drivingState, playerMirror, personBoost, playerFrame)
                     }
+                    treeIndex = drawIsoTreesBehind(visibleTrees, treeIndex, building.depth, treePpm, left, top, right, bottom)
                     if (building.right >= left && building.left <= right && building.bottom >= top && building.top <= bottom) {
                         val target = if (isoPointInPolygon(playerX, playerY, building.xs, building.ys)) ISO_ROOF_HIDDEN_ALPHA else 1f
                         building.alpha = when {
@@ -650,8 +682,10 @@ fun IsoWorldView(
                     }
                 }
                 while (actorIndex < actors.size) {
+                    treeIndex = drawIsoTreesBehind(visibleTrees, treeIndex, actors.depth[actorIndex], treePpm, left, top, right, bottom)
                     drawIsoActor(actors, actorIndex++, projection.pixelsPerMeter.toFloat(), drivingState, playerMirror, personBoost, playerFrame)
                 }
+                drawIsoTreesBehind(visibleTrees, treeIndex, Double.NEGATIVE_INFINITY, treePpm, left, top, right, bottom)
                 if (IsoDebugOverlay.collisionBoxes) drawIsoCollisionBoxes(
                     projection, npcState, drivingState, player, vehicleHeadingState,
                     ovh.gabrielhuav.pow.domain.models.map.CarVariantRules.dimensionsFor(vehicleModel ?: CarModel.SEDAN, vehicleId.orEmpty()),

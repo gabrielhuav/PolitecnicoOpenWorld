@@ -20,9 +20,10 @@ import ovh.gabrielhuav.pow.domain.models.map.IsoProjection
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 
-// Texturas de paredes y techos de los edificios isométricos: UNA hoja WebP (4 x 4 celdas de 48 px, en gris claro) que se
-// dibuja como relieve (BlendMode.Overlay) sobre el color de cada edificio. Se hornea una sola vez en la capa del
-// edificio (nada por cuadro). Se genera con tools/pack_iso_textures.py. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
+// Texturas de paredes y techos de los edificios isométricos: UNA hoja WebP RGBA (4 x 4 celdas de 48 px) con el relieve en
+// negro y blanco translúcidos que se dibuja con la mezcla normal sobre el color de cada edificio (así respeta el
+// desvanecido del techo). Se hornea una sola vez en la capa del edificio (nada por cuadro). Se genera con
+// tools/pack_iso_textures.py. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
 private const val TEXTURE_SHEET = "SPRITES/TEXTURES/paredes_techos_sheet.webp"
 private const val SHEET_GRID = 4
@@ -40,6 +41,8 @@ internal object IsoTex {
     const val CONCRETE_JOINTS = 9
     const val ROOF_METAL = 10
     const val TILE = 11
+    const val SHOPFRONT = 13
+    const val SHUTTER = 14
     const val NONE = -1
 }
 
@@ -159,6 +162,27 @@ internal fun isoRoofTexQuad(
     inverse.invert()
     val local = Path().apply { addPath(roof); transform(inverse) }
     return IsoTexQuad(local, m, brush, ISO_TEX_ROOF_ALPHA)
+}
+
+/**
+ * Estampa UNA vez la celda [tex] sobre el rectángulo de la pared i→j entre las fracciones [t0, t1] y las alturas [h0, h1]
+ * (píxeles sobre el suelo): vitrinas y cortinas de comercios.
+ */
+internal fun isoStampQuad(
+    textures: IsoTextures, tex: Int, xs: FloatArray, ys: FloatArray, i: Int, j: Int, left: Float, top: Float,
+    t0: Float, t1: Float, h0: Float, h1: Float,
+): IsoTexQuad? {
+    val brush = textures.brushes.getOrNull(tex) ?: return null
+    val dx = xs[j] - xs[i]
+    val dy = ys[j] - ys[i]
+    val cell = textures.cellPx
+    val m = Matrix()
+    m.values[0] = dx * (t1 - t0) / cell
+    m.values[1] = dy * (t1 - t0) / cell
+    m.values[5] = (h1 - h0) / cell
+    m.values[12] = xs[i] + dx * t0 - left
+    m.values[13] = ys[i] + dy * t0 - top - h1
+    return IsoTexQuad(Path().apply { addRect(Rect(0f, 0f, cell, cell)) }, m, brush, ISO_TEX_WALL_ALPHA)
 }
 
 private const val METERS_PER_DEG_LAT = 111_320.0

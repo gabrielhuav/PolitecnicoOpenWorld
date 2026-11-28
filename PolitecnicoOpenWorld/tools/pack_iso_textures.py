@@ -4,8 +4,9 @@
 Empaqueta la hoja de texturas de paredes y techos (4 x 4 celdas, grises) en UNA hoja WebP para el juego.
 
 Cada celda se vuelve repetible (se recorta a un número entero de periodos del patron o se mezcla con su
-version desplazada), se reduce a CELL x CELL y se centra en gris claro (226) para multiplicarla (BlendMode.Modulate) sobre el color de cada edificio: oscurece juntas y relieve sin aclarar,
-(ver IsoTextureArt.kt).
+version desplazada), se reduce a CELL x CELL y se convierte en una capa RGBA de relieve: negro translucido donde la textura es mas oscura que su media y blanco
+translucido donde es mas clara. Se dibuja con la mezcla normal (SrcOver) sobre el color de cada edificio, asi
+respeta el desvanecido del techo (una mezcla Modulate dejaba el edificio negro al entrar; ver IsoTextureArt.kt).
 
 USO:
   pip install pillow numpy
@@ -24,7 +25,8 @@ from PIL import Image
 CELL = 48
 GRID = 4
 GAIN = 1.35
-MID = 226.0
+DARK_ALPHA = 2.2
+LIGHT_ALPHA = 1.1
 # celdas con patron regular: se recortan a periodos enteros; celdas sin estructura: se mezclan con su version desplazada
 PERIODIC = {0: "xy", 5: "xy", 4: "x", 10: "y", 11: "xy", 3: "x", 1: "xy", 9: "xy"}
 BLEND = {2, 8}
@@ -68,15 +70,18 @@ def blend_seamless(img):
 
 def relief(img):
     a = np.array(img.convert("L").resize((CELL, CELL), Image.LANCZOS), dtype=float)
-    a = (a - a.mean()) * GAIN + MID
-    return Image.fromarray(np.clip(a, 0, 255).astype("uint8"))
+    d = (a - a.mean()) * GAIN
+    alpha = np.where(d < 0, -d / 255.0 * DARK_ALPHA, d / 255.0 * LIGHT_ALPHA)
+    rgb = np.where(d < 0, 0, 255)
+    out = np.stack([rgb, rgb, rgb, np.clip(alpha, 0, 1) * 255], axis=-1)
+    return Image.fromarray(out.astype("uint8"), "RGBA")
 
 
 def main(src, out):
     sheet = Image.open(src).convert("L")
     w, h = sheet.size
     cw, ch = w / GRID, h / GRID
-    atlas = Image.new("L", (CELL * GRID, CELL * GRID), 128)
+    atlas = Image.new("RGBA", (CELL * GRID, CELL * GRID), (0, 0, 0, 0))
     for k in range(GRID * GRID):
         r, c = divmod(k, GRID)
         cell = sheet.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
@@ -86,7 +91,7 @@ def main(src, out):
             cell = blend_seamless(cell)
         atlas.paste(relief(cell), (c * CELL, r * CELL))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    atlas.convert("RGB").save(out, "WEBP", quality=92, method=4)
+    atlas.save(out, "WEBP", lossless=True)
     print(f"OK {out} {atlas.size}")
 
 
