@@ -82,8 +82,9 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 
 1. ⚠️ El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**: con la cuenta de pago,
    TestFlight; sin ella, reinstalar desde la Mac (doc 14). Lo que más urge es la inscripción de pago:
-   el dueño se inscribe como **persona física** (decidido el 2026-11-28; pasos en el resultado, §App Store
-   Connect, punto 1).
+   el dueño se inscribió como **persona física** y **pagó** el 2026-11-28 (suscripción anual, $1,749.00
+   MXN). Apple tarda hasta 48 h en procesarla: cuando llegue el correo de bienvenida, la cuenta deja de
+   decir "Compra tu membresía" y sigue Archive → Validate → subida (confirmar con el dueño antes de subir).
 2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
 3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.

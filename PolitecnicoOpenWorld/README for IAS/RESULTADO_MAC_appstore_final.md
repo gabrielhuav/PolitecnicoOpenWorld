@@ -16,8 +16,10 @@
   tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 - ✅ **iPhone 15 con el build final** (2026-11-22): el dueño lo probó ("todo bien"); POW estuvo abierto
   4,5 h, con la pantalla bloqueada y en modo En espera, sin cierres ni `POW-CRASH`.
-- ❌ **Falta la cuenta de pago** (Apple Developer Program): sin ella no hay Archive → Validate,
-  TestFlight ni subida.
+- ⏳ **Cuenta de pago comprada, en proceso** (2026-11-28): el dueño pagó el Apple Developer Program como
+  persona física (suscripción anual, $1,749.00 MXN, pedido confirmado por Apple Store México). Apple avisa
+  que la compra puede tardar **hasta 48 h** en procesarse; la cuenta de desarrollador sigue en "Compra tu
+  membresía" hasta entonces. Al llegar el correo de bienvenida: Archive → Validate → subida.
 - ✅ **Enlace a la política de privacidad dentro de la app:** pestaña **Privacidad** en Ajustes de iOS
   (hallazgo 5, arreglado el 2026-11-22; Android sin cambios).
 - ✅ **Página de privacidad de iOS publicada:** `policy_ios_en_es.html`, publicada el **2026-11-28** con el PR **#190** a `gh-pages` (commit `f11f8fbd`); responde 200 y el
