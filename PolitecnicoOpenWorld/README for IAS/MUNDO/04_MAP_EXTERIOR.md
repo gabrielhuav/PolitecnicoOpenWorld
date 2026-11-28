@@ -431,6 +431,10 @@ usa para Google nativo** (OSM nativo y web tienen su propio fog). / Compose `Can
 > (`onZombieKilled`) y +0,2/s con un cadáver a ≤ ~4 m, y la lluvia a la intemperie la baja 0,15/s (`updateGrime`, cada segundo de supervivencia). Con mucha mugre la suciedad de las
 > heridas sube hasta 1,5 veces más rápido (`GrimeRules.woundFactor` en `SurvivalManager.advance`). El botón «Lavarse» del inventario gasta 1 trago de un barril de lluvia a ≤ ~7 m y quita 50 (`washSelf`).
 
+> **Guisado (t25, tanda 3):** `CookRules` suma `CookResult.STEWED` (valor al final): en la estufa de un interior o en una fogata, con 1 comida cruda (pescado) y 1 agua sucia en la mochila y hambre o sed
+> por debajo de 90, X cocina un guisado que gasta ambas y da +70 de hambre y +30 de sed. Sin las dos cosas siguen las recetas de antes (cocinar crudo o hervir). La comida que se echa a perder
+> queda fuera: no hay marca de tiempo por pieza en la mochila.
+
 > **Vista isométrica (h44/h45):** la niebla de visión de `IsoWorldView` se modula con `fogStrength` (de día
 > `DAY_FOG_STRENGTH`=0.4, de noche 1.0 según `nightAlpha`; antes era igual de opaca a las 12:00). Los coches
 > aparcados del campus se descartan en `spawnParkedCar` si su huella orientada (`VehicleFootprint.intersects`)

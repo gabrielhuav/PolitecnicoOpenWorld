@@ -530,6 +530,7 @@
     <string name="zinterior_generator_needs_fuel">⚡ El generador necesita un bidón de gasolina</string>
     <string name="zinterior_generator_not_needed">⚡ Todavía hay luz: no hace falta</string>
     <string name="zinterior_stove_cooked_raw">🍖 Cocinaste la comida cruda: te alimenta bien</string>
+    <string name="zinterior_stove_stewed">🍲 Hiciste un guisado: llena el estómago y calma la sed</string>
     <string name="zinterior_stove_boiled">💧 Herviste el agua sucia: ya se puede beber</string>
     <string name="zinterior_stove_not_thirsty">💧 No tienes sed para hervir agua</string>
     <string name="zinterior_tap_dirty">🚰 Sin red: juntaste un poco de agua sucia (hiérvela en la estufa)</string>

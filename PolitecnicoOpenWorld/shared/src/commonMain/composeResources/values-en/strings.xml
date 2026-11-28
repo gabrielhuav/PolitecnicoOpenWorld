@@ -530,6 +530,7 @@
     <string name="zinterior_generator_needs_fuel">⚡ The generator needs a fuel can</string>
     <string name="zinterior_generator_not_needed">⚡ The power is still on: no need</string>
     <string name="zinterior_stove_cooked_raw">🍖 You cooked the raw food: it feeds you well</string>
+    <string name="zinterior_stove_stewed">🍲 You made a stew: it fills you up and quenches your thirst</string>
     <string name="zinterior_stove_boiled">💧 You boiled the dirty water: it is safe to drink</string>
     <string name="zinterior_stove_not_thirsty">💧 You are not thirsty enough to boil water</string>
     <string name="zinterior_tap_dirty">🚰 No supply: you collected some dirty water (boil it at the stove)</string>

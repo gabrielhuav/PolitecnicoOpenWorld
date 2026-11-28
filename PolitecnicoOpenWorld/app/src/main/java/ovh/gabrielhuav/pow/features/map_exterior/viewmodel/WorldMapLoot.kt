@@ -38,6 +38,7 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_trap_dismantled
 import ovh.gabrielhuav.pow.shared.recursos.survival_trunk_empty
 import ovh.gabrielhuav.pow.shared.recursos.survival_trunk_searched
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_boiled
+import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_stewed
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_cooked
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_cooked_raw
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_no_food
@@ -570,6 +571,7 @@ private fun stoveMessage(result: CookResult): org.jetbrains.compose.resources.St
     CookResult.COOKED -> Res.string.zinterior_stove_cooked
     CookResult.COOKED_RAW -> Res.string.zinterior_stove_cooked_raw
     CookResult.BOILED -> Res.string.zinterior_stove_boiled
+    CookResult.STEWED -> Res.string.zinterior_stove_stewed
     CookResult.NOT_THIRSTY -> Res.string.zinterior_stove_not_thirsty
     CookResult.NOT_HUNGRY -> Res.string.zinterior_stove_not_hungry
     CookResult.NO_FOOD -> Res.string.zinterior_stove_no_food
@@ -579,7 +581,7 @@ private fun stoveMessage(result: CookResult): org.jetbrains.compose.resources.St
 private fun WorldMapViewModel.cookMeal(): CookResult {
     val sv = survivalManager.state.value
     val result = CookRules.check(sv.pack, sv.needs)
-    if (result == CookResult.COOKED || result == CookResult.COOKED_RAW || result == CookResult.BOILED) {
+    if (result == CookResult.COOKED || result == CookResult.COOKED_RAW || result == CookResult.BOILED || result == CookResult.STEWED) {
         val (pack, needs) = CookRules.cook(sv.pack, sv.needs, result)
         survivalManager.setPack(pack)
         survivalManager.setNeeds(needs)

@@ -29,6 +29,7 @@ import ovh.gabrielhuav.pow.shared.recursos.zinterior_generator_not_needed
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_generator_on
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_generator_started
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_boiled
+import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_stewed
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_cooked
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_cooked_raw
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stove_not_thirsty
@@ -267,6 +268,7 @@ internal fun ZombieInteriorViewModel.searchNearbyFurniture(): Boolean {
             CookResult.COOKED -> Res.string.zinterior_stove_cooked
             CookResult.COOKED_RAW -> Res.string.zinterior_stove_cooked_raw
             CookResult.BOILED -> Res.string.zinterior_stove_boiled
+            CookResult.STEWED -> Res.string.zinterior_stove_stewed
             CookResult.NOT_THIRSTY -> Res.string.zinterior_stove_not_thirsty
             CookResult.NOT_HUNGRY -> Res.string.zinterior_stove_not_hungry
             else -> Res.string.zinterior_stove_no_food
