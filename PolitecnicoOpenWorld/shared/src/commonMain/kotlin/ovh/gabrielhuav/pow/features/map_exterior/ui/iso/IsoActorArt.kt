@@ -1,6 +1,10 @@
 package ovh.gabrielhuav.pow.features.map_exterior.ui.iso
 
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.atan2
@@ -20,6 +24,7 @@ import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 
 // Arte isométrico de NPC, zombis, policía y vehículos (hojas cortadas con tools/slice_iso_actor.py).
 // Los personajes cargan SOLO idle y caminar (4 cuadros x 5 direcciones) bajo demanda; los vehículos, sus 5 vistas.
+// Paramédico, Prankedy y granaderos vienen en UNA hoja WebP por personaje (8 columnas x 5 filas, ver SHEET_SKINS).
 // Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
 private const val SKIN_REDUCTION = 2
@@ -56,6 +61,14 @@ private const val PARAMEDIC_SKIN = "NPC/Iso/paramedico"
 private const val PRANKEDY_SKIN = "NPC/Iso/prankedy"
 private const val CAT_SKIN = "NPC/Iso/cat"
 private val RIOT_COP_SKINS = arrayOf("POLICE/Iso/granadero_hombre", "POLICE/Iso/granadero_mujer")
+
+/** Skins en una sola hoja `SPRITES/<skin>_sheet.webp`: fila = dirección (S..N), columna 0 idle, 1-3 caminar, 4-6 correr, 7 acción. */
+private val SHEET_SKINS = setOf(PARAMEDIC_SKIN, PRANKEDY_SKIN, RIOT_COP_SKINS[0], RIOT_COP_SKINS[1])
+private const val SHEET_COLUMNS = 8
+private const val SHEET_RUN_FIRST = 4
+
+/** Cuadros de una hoja única: caminar (idle + 3) y correr (mismo índice, sin idle). */
+private class SheetFrames(val walk: Array<ImageBitmap?>, val run: Array<ImageBitmap?>)
 
 /** Vehículos isométricos: carpeta y largo en metros con el que se dibuja el lienzo (ancho del sprite). */
 internal enum class IsoVehicle(val folder: String, val drawMeters: Float, val tintable: Boolean) {
@@ -125,6 +138,7 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
     private val loading = HashSet<String>()
     private val tracks = HashMap<String, IsoTrack>()
     private val runSkins = LinkedHashMap<String, Array<ImageBitmap?>>()
+    private val sheetRuns = HashMap<String, Array<ImageBitmap?>>()
     private val runLoading = HashSet<String>()
     private val vehicles = HashMap<IsoVehicle, IsoVehicleViews>()
     private var vehiclesRequested = false
@@ -134,9 +148,11 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
         skins[skin]?.let { return it }
         if (loading.add(skin)) {
             scope.launch {
-                val frames = withContext(Dispatchers.Default) { loadSkin(skin) }
-                if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())
+                val sheet = if (skin in SHEET_SKINS) withContext(Dispatchers.Default) { loadSheet(skin) } else null
+                val frames = sheet?.walk ?: withContext(Dispatchers.Default) { loadSkin(skin) }
+                if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())?.let { sheetRuns.keys.retainAll(skins.keys) }
                 skins[skin] = frames
+                if (sheet != null) sheetRuns[skin] = sheet.run
                 loading.remove(skin)
             }
         }
@@ -145,6 +161,7 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
 
     /** Cuadros de correr (mismo índice que [skinFrames], sin idle), cargados solo cuando alguien de esa skin corre. */
     private fun runFrames(skin: String): Array<ImageBitmap?>? {
+        if (skin in SHEET_SKINS) return sheetRuns[skin]
         runSkins[skin]?.let { return it }
         if (runLoading.add(skin)) {
             scope.launch {
@@ -233,6 +250,30 @@ private fun loadSkin(skin: String): Array<ImageBitmap?> {
         }
     }
     return out
+}
+
+/** Divide la hoja única de [skin] en celdas iguales (8 x 5) y las copia a bitmaps sueltos. */
+private fun loadSheet(skin: String): SheetFrames? {
+    val sheet = runCatching { decodificarReducido(PowAssets.bytes("SPRITES/${skin}_sheet.webp"), SKIN_REDUCTION) }.getOrNull()
+        ?: return null
+    val cw = sheet.width / SHEET_COLUMNS
+    val ch = sheet.height / DIRS.size
+    if (cw <= 0 || ch <= 0) return null
+    val paint = Paint()
+    fun cell(row: Int, col: Int): ImageBitmap {
+        val out = ImageBitmap(cw, ch)
+        Canvas(out).drawImageRect(sheet, IntOffset(col * cw, row * ch), IntSize(cw, ch), IntOffset.Zero, IntSize(cw, ch), paint)
+        return out
+    }
+    val walk = arrayOfNulls<ImageBitmap>(DIRS.size * SKIN_SLOTS)
+    val run = arrayOfNulls<ImageBitmap>(DIRS.size * SKIN_SLOTS)
+    for (d in DIRS.indices) {
+        for (slot in 0 until SKIN_SLOTS) {
+            walk[d * SKIN_SLOTS + slot] = cell(d, slot)
+            if (slot > 0) run[d * SKIN_SLOTS + slot] = cell(d, SHEET_RUN_FIRST + slot - 1)
+        }
+    }
+    return SheetFrames(walk, run)
 }
 
 private fun loadRun(skin: String): Array<ImageBitmap?> {

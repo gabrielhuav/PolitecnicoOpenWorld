@@ -12,6 +12,11 @@ PERSONAJE (hoja 5 filas x 8 columnas, fondo transparente):
   escala por hoja (alto medio de caminar = 200 px), pies abajo y centrados, WebP calidad 88.
   Salida: <out>/<Idle|Walk|Run|Special>/iso_<dir>_<w|r|s|i>_<N>.webp
 
+PERSONAJE EN UNA SOLA HOJA (mismo estandar, un solo archivo WebP por personaje):
+  Cuadricula fija de 8 columnas x 5 filas, celdas de 194x250 (la figura del estandar 193x249 va
+  abajo y centrada). Filas = S, SE, E, NE, N. Columnas = 0 idle | 1-3 caminar | 4-6 correr | 7 accion.
+  Sin tabla de recortes: el cargador (IsoActorArt) divide la hoja en 8x5 iguales.
+
 VEHICULO (hoja de 1 fila x 5 vistas: N, NE, E, SE, S):
   Lienzo comun a las 5 vistas (ancho fijo 384 px), centrado; WebP calidad 88.
   Salida: <out>/<n|ne|e|se|s>.webp
@@ -19,6 +24,7 @@ VEHICULO (hoja de 1 fila x 5 vistas: N, NE, E, SE, S):
 USO:
   pip install pillow numpy scipy
   python tools/slice_iso_actor.py character <hoja.png> <out_dir>
+  python tools/slice_iso_actor.py sheet     <hoja.png> <salida.webp>
   python tools/slice_iso_actor.py vehicle   <hoja.png> <out_dir>
 """
 import os
@@ -109,6 +115,24 @@ def character(sheet, out_dir):
     print(f"OK personaje {os.path.basename(sheet)} -> {out_dir} (escala {scale:.3f})")
 
 
+SHEET_CW, SHEET_CH = CW + 1, CH + 1
+
+
+def character_sheet(sheet, out_file):
+    """Una sola hoja WebP (8x5 celdas fijas) con idle, caminar, correr y accion de cada direccion."""
+    arr = np.array(Image.open(sheet).convert("RGBA"))
+    crops = figures(arr, len(DIRS), COLS)
+    walk_heights = [crops[(r, c)].shape[0] for r in range(len(DIRS)) for c in ACTIONS[1][2]]
+    scale = STD_BODY_H / float(np.median(walk_heights))
+    out = Image.new("RGBA", (SHEET_CW * COLS, SHEET_CH * len(DIRS)), (0, 0, 0, 0))
+    for r in range(len(DIRS)):
+        for c in range(COLS):
+            out.alpha_composite(place(crops[(r, c)], scale), (c * SHEET_CW, r * SHEET_CH + 1))
+    os.makedirs(os.path.dirname(os.path.abspath(out_file)), exist_ok=True)
+    out.save(out_file, "WEBP", quality=88, method=4)
+    print(f"OK hoja {os.path.basename(sheet)} -> {out_file} {out.size} (escala {scale:.3f})")
+
+
 def vehicle(sheet, out_dir):
     arr = np.array(Image.open(sheet).convert("RGBA"))
     crops = figures(arr, 1, len(VEHICLE_DIRS))
@@ -127,7 +151,8 @@ def vehicle(sheet, out_dir):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in ("character", "vehicle"):
+    modes = {"character": character, "vehicle": vehicle, "sheet": character_sheet}
+    if len(sys.argv) != 4 or sys.argv[1] not in modes:
         print(__doc__)
         sys.exit(1)
-    (character if sys.argv[1] == "character" else vehicle)(sys.argv[2], sys.argv[3])
+    modes[sys.argv[1]](sys.argv[2], sys.argv[3])
