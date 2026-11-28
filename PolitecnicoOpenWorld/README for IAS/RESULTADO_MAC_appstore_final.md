@@ -265,10 +265,21 @@ Las tres escenas del README principal, cada una en una toma limpia y otra con co
 | La Llorona vs El Charro Negro — Isla de las Muñecas (Noche) | `iphone69-01`, `iphone69-02` (3 golpes) | `ipad13-01`, `ipad13-02` (3 golpes) |
 | Policía CDMX vs La Presidenta — Ciudad Universitaria (Día) | `iphone69-03` (2 golpes), `iphone69-04` | `ipad13-03` (2 golpes), `ipad13-04` |
 | La Tzitzimime vs Yoalli Ehécatl — UAM Azcapotzalco (Noche 2) | `iphone69-05` (2 golpes), `iphone69-06` | `ipad13-05` (2 golpes), `ipad13-06` (especial) |
+| La Planchada (especial) vs El Charro Negro — IA vs IA | `iphone69-07` (campos de agave, noche) | `ipad13-07` (Escuela Superior de Medicina) |
+| Selector: P1 La Llorona en azul, P2 El Charro Negro en rojo (Práctica) | `iphone69-08` | `ipad13-08` |
+| Elige el escenario: ESCOM (Noche 2) | `iphone69-09` | `ipad13-09` |
 
-Tomadas en Práctica con builds Debug (Modo Desarrollador para tener a todos los peleadores); la
-pantalla de pelea es igual en Release. Las de iPad salen con la barra de estado del
-simulador (9:41, fecha); App Store Connect las acepta así.
+Tomadas con builds Debug (Modo Desarrollador para tener a todos los peleadores); las pantallas son
+iguales en Release. Las de iPad salen con la barra de estado del simulador (9:41, fecha); App Store
+Connect las acepta así. Las 07 salen de una ráfaga de capturas (`simctl io screenshot` en bucle) para
+atrapar el especial; las 07–09 de iPad se tomaron con el simulador en **Apps en pantalla completa**
+(con "Apps en ventanas", iPadOS 26 dibuja el asa de cambiar el tamaño en la esquina). Las 18 van sin
+canal alfa. ⚠️ `iphone69-02`, `-03` y `-05` dicen "HITS" porque se tomaron con la app en inglés.
+
+Revisadas y elegidas por el dueño el 2026-11-28: quitó la del tutorial guiado (Escomboy vs Escomboy),
+eligió el selector con P1 azul + P2 rojo y decidió quedarse en 9 por tamaño. Las capturas viejas de
+`appstore-final-2026-11/` no sirven para la tienda: casi todas están en inglés, cuatro enseñan al
+paramédico (oculto en iOS) y la del selector trae la leyenda ALPHA.
 
 ## App Store Connect (la §7 del prompt retirado; lo hace el dueño)
 
@@ -307,7 +318,7 @@ pago activa; app creada en App Store Connect; build 1.0 (1) archivado.
 
 1. Esperar a que el build termine de procesarse (llega correo) y elegirlo en la versión 1.0.
 2. Ficha: textos ES/EN de `APPSTORE_FICHA.md`, URL de soporte `https://gabrielhuav.github.io/PolitecnicoOpenWorld/support_ios_en_es.html`, URL de privacidad, categoría
-   Juegos → Acción, copyright, y las **12 capturas** (`pr-screenshots/appstore-final-2026-11/tienda/`;
+   Juegos → Acción, copyright, y las **18 capturas**, 9 de iPhone y 9 de iPad (`pr-screenshots/appstore-final-2026-11/tienda/`;
    subirlas es arrastrar archivos, lo hace el dueño).
 3. Privacidad de la app: "No se recopilan datos". Clasificación por edad: respuestas de la ficha.
 4. Estatus de comerciante de la UE: **no comerciante** (decisión del dueño).

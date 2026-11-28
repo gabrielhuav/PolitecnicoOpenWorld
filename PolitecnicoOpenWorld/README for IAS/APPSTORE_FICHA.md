@@ -109,10 +109,16 @@ POW is an independent parody project. Characters inspired by public figures are 
 
 ## Capturas (en `pr-screenshots/appstore-final-2026-11/tienda/`)
 
-- **iPhone 6,9″ (2868×1320):** `iphone69-01` … `iphone69-06`.
-- **iPad 13″ (2752×2064):** `ipad13-01` … `ipad13-06`.
-- Orden sugerido: 01 (Llorona vs Charro, Isla de noche), 06 (Tzitzimime vs Yoalli), 04 (Policía vs La
-  Presidenta), y luego las de golpes (02, 05, 03). Apple acepta hasta 10 por tamaño.
+- **iPhone 6,9″ (2868×1320):** `iphone69-01` … `iphone69-09`.
+- **iPad 13″ (2752×2064):** `ipad13-01` … `ipad13-09`.
+- 01–06: las tres escenas del README. 07: La Planchada con su especial contra El Charro Negro. 08: el
+  selector con P1 en azul y P2 en rojo. 09: elige el escenario. Elegidas por el dueño el 2026-11-28:
+  quitó la del tutorial guiado y decidió quedarse en **9 por tamaño** (Apple acepta hasta 10).
+- Orden sugerido (las tres primeras salen en los resultados de búsqueda): 01, 06, 04, 07, luego las de
+  golpes (02, 05, 03) y al final 08 y 09.
+- Las 18 van **sin canal alfa** (se quitó por si App Store Connect lo rechaza; se ven igual).
+- ⚠️ `iphone69-02`, `-03` y `-05` dicen "HITS": se tomaron con la app en inglés. Las de iPad dicen
+  "GOLPES".
 - **Video de vista previa:** opcional; esta versión puede salir sin él.
 
 ## Nota para App Review (EN, para pegar)
