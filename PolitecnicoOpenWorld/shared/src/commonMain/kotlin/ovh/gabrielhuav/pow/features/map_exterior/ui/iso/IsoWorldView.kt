@@ -48,6 +48,7 @@ import ovh.gabrielhuav.pow.domain.models.map.VehicleDepthRules
 import ovh.gabrielhuav.pow.domain.models.map.VehicleSpriteAnchor
 import ovh.gabrielhuav.pow.domain.models.map.bodyDimensions
 import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
+import ovh.gabrielhuav.pow.domain.models.survival.CorpseView
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.map.BuildingMaterial
@@ -269,6 +270,8 @@ fun IsoWorldView(
     vehicleModel: CarModel? = null,
     vehicleId: String? = null,
     vehiclePolice: Boolean = false,
+    /** Cuerpos de zombis abatidos (t89 paso 6): se dibujan tumbados y a media opacidad aunque su NPC ya no exista. */
+    corpses: List<CorpseView> = emptyList(),
 ) {
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
@@ -281,6 +284,7 @@ fun IsoWorldView(
     val centerState by rememberUpdatedState(center)
     val zoomState by rememberUpdatedState(zoom)
     val npcState by rememberUpdatedState(npcs)
+    val corpseState by rememberUpdatedState(corpses)
     val collectibleState by rememberUpdatedState(collectibles)
     val lootState by rememberUpdatedState(lootPoints)
     val objectiveState by rememberUpdatedState(objective)
@@ -600,6 +604,22 @@ fun IsoWorldView(
                     }
                 }
                 actors.insert(x, drawY, depthKey, npc.type, npc.id, heading, npc.carColor, sprite, mirror, meters, tintable, fallProgress, bodyAlpha, hurtFlash)
+            }
+            val currentCorpses = corpseState
+            for (c in currentCorpses.indices) {
+                val corpse = currentCorpses[c]
+                var alive = false
+                for (n in currentNpcs.indices) if (currentNpcs[n].id == corpse.id) { alive = true; break }
+                if (alive) continue
+                val skin = isoSkinFor(corpse.type, corpse.id) ?: continue
+                val x = projection.projectX(corpse.lat, corpse.lon).toFloat()
+                val y = projection.projectY(corpse.lat, corpse.lon).toFloat()
+                if (x < left - 20f || x > right + 20f || y < top - 20f || y > bottom + 20f) continue
+                val track = art.track(corpse.id, corpse.lat, corpse.lon, elapsed)
+                art.observe(track, 0f, true, elapsed)
+                val frame = art.frame(skin, track, elapsed) ?: continue
+                actors.insert(x, y, projection.depth(GeoPoint(corpse.lat, corpse.lon)), corpse.type, corpse.id, 0f, -1, frame,
+                    IsoActorArt.mirrored(track.sector), 0f, false, 1f, IsoHitRules.MIN_ALPHA, false)
             }
             val ppm = projection.pixelsPerMeter.toFloat()
             val personBoost = (ISO_MIN_PERSON_PX * density.toFloat() / (ppm * scale * 2.05f)).coerceIn(1f, ISO_MAX_SPRITE_BOOST)

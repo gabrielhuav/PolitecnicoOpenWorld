@@ -614,6 +614,7 @@ fun WorldMapScreen(
                     vehicleId = uiState.currentVehicleId,
                     vehiclePolice = uiState.isDrivingPoliceCar,
                     lootPoints = uiState.survivalLoot,
+                    corpses = uiState.corpses,
                 )
             }
             MapProvider.OSM -> {
