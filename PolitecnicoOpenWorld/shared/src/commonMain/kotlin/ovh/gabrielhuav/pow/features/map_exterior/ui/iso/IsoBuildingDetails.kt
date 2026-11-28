@@ -23,6 +23,10 @@ private val SHOP_WINDOW = Color(0xFF4B6A7C)
 private val SHUTTER = Color(0xFF7C7F82)
 private const val SHUTTER_ONE_IN = 3
 private const val SHUTTER_TOP_M = 2.4f
+private const val GRILLE_ONE_IN = 4
+private const val GRILLE_MIN_WALL_M = 3.0
+private const val GRILLE_BOTTOM_M = 0.9f
+private const val GRILLE_TOP_M = 2.1f
 
 /** Cornisa entre pisos, vitrina y toldo sobre la pared [i]→[j] (en píxeles de la capa). */
 internal fun addStyleWallDetails(
@@ -35,6 +39,10 @@ internal fun addStyleWallDetails(
             val h = level * LEVEL_M * ppm
             out.add(isoWallQuad(xs, ys, i, j, left, top, 0f, 1f, h - BAND_HEIGHT_M * ppm, h) to band)
         }
+    }
+    if (style.kind == IsoBuildingKind.HOUSE && wallMeters > GRILLE_MIN_WALL_M && isoStyleHash(seed + 7) % GRILLE_ONE_IN == 0) {
+        // Una pared de casa de cada cuatro lleva una reja en la planta baja.
+        textures?.let { stamps?.add(isoStampQuad(it, IsoTex.GRILLE, xs, ys, i, j, left, top, 0.3f, 0.7f, GRILLE_BOTTOM_M * ppm, GRILLE_TOP_M * ppm) ?: return@let) }
     }
     val awning = style.awning
     if (awning != null && wallMeters > AWNING_MIN_WALL_M) {

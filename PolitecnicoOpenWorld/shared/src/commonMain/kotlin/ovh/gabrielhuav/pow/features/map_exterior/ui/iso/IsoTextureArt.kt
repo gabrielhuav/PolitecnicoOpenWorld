@@ -44,6 +44,7 @@ internal object IsoTex {
     const val TILE = 11
     const val SHOPFRONT = 13
     const val SHUTTER = 14
+    const val GRILLE = 15
     const val NONE = -1
 }
 
