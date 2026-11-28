@@ -155,7 +155,7 @@ private fun isoTones(material: BuildingMaterial): IsoTones = when (material) {
 }
 
 /** Cuadrilátero sobre la pared i→j entre las fracciones [t0, t1] y las alturas [h0, h1] en píxeles. */
-private fun isoWallQuad(
+internal fun isoWallQuad(
     xs: FloatArray, ys: FloatArray, i: Int, j: Int, left: Float, top: Float,
     t0: Float, t1: Float, h0: Float, h1: Float,
 ): Path {
@@ -173,7 +173,7 @@ private fun isoWallQuad(
 }
 
 private data class IsoGroundPath(val path: Path, val bounds: Rect, val color: Color, val edge: Color, val edgeStroke: Stroke, val pattern: IsoGroundPattern? = null, val patternStroke: Stroke? = null)
-private data class IsoRoadPath(val path: Path, val bounds: Rect, val stroke: Stroke, val color: Color, val casing: Stroke)
+private data class IsoRoadPath(val path: Path, val bounds: Rect, val stroke: Stroke, val color: Color, val casing: Stroke, val sidewalk: Stroke? = null, val center: Stroke? = null)
 private class IsoBuildingLayer(
     val layer: GraphicsLayer,
     val xs: FloatArray,
@@ -347,7 +347,12 @@ fun IsoWorldView(
                 val j = (i + 1) % points.size
                 winding += xs[i].toDouble() * ys[j] - xs[j].toDouble() * ys[i]
             }
-            val tones = isoTones(footprint.material)
+            val areaM2 = footprintAreaM2(footprint)
+            val style = if (footprint.kind == FootprintKind.BUILDING) isoBuildingStyle(footprint, areaM2) else null
+            val tones = style?.let { IsoTones(it.roof, it.light, it.dark) } ?: isoTones(footprint.material)
+            val windowSpacing = style?.windowSpacingM ?: footprint.windowSpacingM
+            val windowColor = style?.window ?: ISO_WINDOW
+            val levels = (footprint.heightMeters / ISO_LEVEL_METERS).toInt().coerceAtLeast(1)
             val walls = ArrayList<Pair<Path, Color>>()
             val details = ArrayList<Pair<Path, Color>>()
             for (i in points.indices) {
@@ -363,19 +368,19 @@ fun IsoWorldView(
                 walls.add(path to if (ys[j] > ys[i]) tones.light else tones.dark)
                 val lengthM = edgeLengthMeters(points[i], points[j])
                 val ppm = projection.pixelsPerMeter.toFloat()
-                if (footprint.windowSpacingM > 0.0 && lengthM > 2.0 * ISO_WINDOW_WIDTH_M) {
-                    val count = (lengthM / footprint.windowSpacingM).toInt().coerceAtLeast(1)
-                    val levels = (footprint.heightMeters / ISO_LEVEL_METERS).toInt().coerceAtLeast(1)
+                if (windowSpacing > 0.0 && lengthM > 2.0 * ISO_WINDOW_WIDTH_M) {
+                    val count = (lengthM / windowSpacing).toInt().coerceAtLeast(1)
                     val half = (ISO_WINDOW_WIDTH_M / lengthM / 2.0).toFloat()
                     for (level in 0 until levels) {
                         val h0 = ((level * ISO_LEVEL_METERS + ISO_WINDOW_BASE_M) * ppm).toFloat()
                         val h1 = h0 + (ISO_WINDOW_HEIGHT_M * ppm).toFloat()
                         for (k in 0 until count) {
                             val center = (k + 0.5f) / count
-                            details.add(isoWallQuad(xs, ys, i, j, left, top, center - half, center + half, h0, h1) to ISO_WINDOW)
+                            details.add(isoWallQuad(xs, ys, i, j, left, top, center - half, center + half, h0, h1) to windowColor)
                         }
                     }
                 }
+                if (style != null) addStyleWallDetails(details, style, xs, ys, i, j, left, top, ppm, lengthM, levels)
                 for (door in footprint.doors) {
                     if (door.edge != i || lengthM <= 0.0) continue
                     val halfDoor = (door.widthM / lengthM / 2.0).toFloat()
@@ -387,12 +392,17 @@ fun IsoWorldView(
             val layer = layerPool.track(obtainGraphicsLayer())
             layer.compositingStrategy = CompositingStrategy.ModulateAlpha
             val shadow = isoPolygon(xs, ys, left - shadowDx, top - shadowDy, 0f)
+            val roofDetail = style?.let { isoRoofDetail(it, xs, ys, left, top, rise, projection.pixelsPerMeter.toFloat(), areaM2, isoStyleHash(footprint.id)) }
             layer.record(this, layoutDirection, IntSize(width, height)) {
                 drawPath(shadow, ISO_SHADOW)
                 for ((wall, color) in walls) drawPath(wall, color)
                 for ((detail, color) in details) drawPath(detail, color)
                 drawPath(roof, footprint.roofColor?.let { Color(it.toInt()) } ?: tones.roof)
                 drawPath(roof, ISO_ROOF_EDGE, style = Stroke(width = 1.5f))
+                roofDetail?.let { detail ->
+                    detail.parapet?.let { drawPath(it, detail.parapetColor, style = Stroke(width = 1.2f)) }
+                    for ((box, color) in detail.boxes) drawPath(box, color)
+                }
             }
             buildings.add(IsoBuildingLayer(layer, xs, ys, 1f, left, top, right, bottom, frontDepth, footprint.id))
         }
@@ -401,17 +411,18 @@ fun IsoWorldView(
         val bakedRoads = ArrayList<IsoRoadPath>()
         for (road in roads) {
             if (road.nodes.size < 2 || (!road.isForCars && !road.isForPeople)) continue
-            val path = Path()
-            for ((i, node) in road.nodes.withIndex()) {
-                val x = projection.projectX(node.lat, node.lon).toFloat()
-                val y = projection.projectY(node.lat, node.lon).toFloat()
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
             val widthMeters = if (road.isForCars) 6.0 else 2.0
             val stroke = Stroke(width = (widthMeters * projection.pixelsPerMeter).toFloat(), cap = StrokeCap.Round)
             val casing = Stroke(width = ((widthMeters + 1.2) * projection.pixelsPerMeter).toFloat(), cap = StrokeCap.Round)
-            bakedRoads.add(IsoRoadPath(path, path.getBounds(), stroke, if (road.isForCars) ISO_ROAD else ISO_WALKWAY, casing))
+            val ppmRoad = projection.pixelsPerMeter.toFloat()
+            val sidewalk = if (road.isForCars) Stroke(width = ((widthMeters + 2 * ISO_SIDEWALK_EXTRA_M) * projection.pixelsPerMeter).toFloat(), cap = StrokeCap.Round) else null
+            val center = if (road.isForCars) isoCenterLineStroke(ppmRoad) else null
+            for (path in isoRoadChunks(road, projection)) {
+                bakedRoads.add(IsoRoadPath(path, path.getBounds(), stroke, if (road.isForCars) ISO_ROAD else ISO_WALKWAY, casing, sidewalk, center))
+            }
         }
+        val crossings = isoCrossings(roads, projection)
+        val crossingStroke = isoCrossingStroke(projection.pixelsPerMeter.toFloat())
         val objectiveArrowOutline = Stroke(width = 3f)
         val threatDx = FloatArray(ISO_THREAT_MAX)
         val threatDy = FloatArray(ISO_THREAT_MAX)
@@ -559,6 +570,12 @@ fun IsoWorldView(
                     }
                 }
                 for (road in bakedRoads) {
+                    val sidewalk = road.sidewalk ?: continue
+                    if (isoOnScreen(road.bounds, left, top, right, bottom, sidewalk.width / 2f)) {
+                        drawPath(road.path, ISO_SIDEWALK, style = sidewalk)
+                    }
+                }
+                for (road in bakedRoads) {
                     if (isoOnScreen(road.bounds, left, top, right, bottom, road.casing.width / 2f)) {
                         drawPath(road.path, ISO_ROAD_CASING, style = road.casing)
                     }
@@ -566,6 +583,19 @@ fun IsoWorldView(
                 for (road in bakedRoads) {
                     if (isoOnScreen(road.bounds, left, top, right, bottom, road.stroke.width / 2f)) {
                         drawPath(road.path, road.color, style = road.stroke)
+                    }
+                }
+                if (!lowDetailState) {
+                    for (crossing in crossings) {
+                        if (isoOnScreen(crossing.bounds, left, top, right, bottom, crossingStroke.width)) {
+                            drawPath(crossing.path, ISO_CROSSWALK, style = crossingStroke)
+                        }
+                    }
+                    for (road in bakedRoads) {
+                        val center = road.center ?: continue
+                        if (isoOnScreen(road.bounds, left, top, right, bottom, road.stroke.width / 2f)) {
+                            drawPath(road.path, ISO_CENTER_LINE, style = center)
+                        }
                     }
                 }
                 drawIsoRoute(routeState, projection, Color(0xFF64A9EC))
