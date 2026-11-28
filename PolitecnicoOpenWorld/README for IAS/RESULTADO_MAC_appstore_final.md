@@ -8,20 +8,23 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **Build listo y archivado (2026-11-28)** — falta subirlo (cuenta de Xcode), la ficha y el envío
+## ¿Lista para subir? **Build 1.0 (1) subido (2026-11-28, 17:11)** — falta que Apple lo procese, llenar la ficha y enviar
 
 - ✅ **Bundle listo:** tests en verde (**383** iOS + **383** JVM + **164** app, 2026-11-28),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
-  del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **12 capturas de
-  tienda** (6 de iPhone 6,9″ y 6 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
+  del dueño aplicadas y verificadas en el build final, la app ya no mezcla idiomas, y **13 capturas de
+  tienda** (8 de iPhone 6,9″ y 5 de iPad 13″). Ficha lista para pegar: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 - ✅ **iPhone 15 con el build final** (2026-11-22): el dueño lo probó ("todo bien"); POW estuvo abierto
   4,5 h, con la pantalla bloqueada y en modo En espera, sin cierres ni `POW-CRASH`.
 - ✅ **Cuenta de pago activa** (2026-11-28): Apple Developer Program como persona física, renovación
   automática el 28-nov-2027. El ID de equipo sigue siendo **FRNJ5FXYDY** (el mismo del equipo gratuito).
 - ✅ **App creada en App Store Connect** (2026-11-28): "POW: Titulación por Combate", iOS 1.0, idioma
   principal Español (México), ID de pack `ovh.gabrielhuav.POW`, SKU `POW-IOS-01`, acceso ilimitado.
-- ⚠️ **Build 1.0 (1)** archivado (Release, 165 MB, ícono AppIcon 1024 dentro, guardián del manifiesto en
-  verde), pero la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`.
+- ✅ **Build 1.0 (1) subido** el 2026-11-28 a las 17:11, con permiso del dueño (Release, ícono AppIcon
+  1024 dentro, guardián del manifiesto en verde; lleva los paramédicos ocultos y el arreglo de la
+  Facultad de Medicina). El primer intento falló porque Xcode tenía la cuenta del equipo gratuito; el
+  dueño volvió a iniciar sesión en Xcode y el `-exportArchive` terminó con `Upload succeeded`. App Store
+  Connect lo muestra en TestFlight → Cargas de compilaciones como **Procesando**.
 - ✅ **Página de soporte publicada:** `support_ios_en_es.html` (PR **#191** a `gh-pages`, `bb9641b7`),
   `https://gabrielhuav.github.io/PolitecnicoOpenWorld/support_ios_en_es.html`.
 - ✅ **Paramédicos ocultos en iOS** (decisión del dueño, 2026-11-28): su arte lleva el emblema y el texto
@@ -54,7 +57,11 @@
   compartida y citas: no aplican) y requisitos para China continental (AIGC y evaluación de seguridad).
 - **Build 1.0 (1):** `linkReleaseFrameworkIosArm64` (6 GB) → `xcodebuild archive` (firma automática con
   `DEVELOPMENT_TEAM=FRNJ5FXYDY` solo en la línea de comandos) → guardián del manifiesto en verde →
-  `-exportArchive` con subida directa: la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`. Tests: **383 iOS + 383 JVM + 164 app**, 0 fallos.
+  `-exportArchive` con subida directa. El primer intento falló (`Failed to Use Accounts — App Store
+  Connect access for "FRNJ5FXYDY" is required`: Xcode tenía la cuenta del equipo gratuito); el dueño
+  volvió a iniciar sesión en Xcode. Se volvió a archivar con el arreglo de la Facultad (framework Release
+  de las 15:34) y la subida terminó a las 17:11 (`Upload succeeded`, `** EXPORT SUCCEEDED **`). Tests:
+  **385 iOS + 385 JVM + 164 app**, 0 fallos.
 - App Store Connect enseña el ícono de la app solo cuando procesa el primer build; mientras no haya build,
   sale el genérico (el ícono sí está en el `.app`: `Assets.car` trae `AppIcon-1024.png`).
 
@@ -313,7 +320,8 @@ paramédico (oculto en iOS) y la del selector trae la leyenda ALPHA.
 **Hecho:** página de privacidad (PR #190) y de soporte (PR #191); paramédicos ocultos en iOS; cuenta de
 pago activa; app creada en App Store Connect; build 1.0 (1) archivado.
 
-**Pendiente antes de todo:** subir el build: la subida **falló**: `exportArchive Failed to Use Accounts — App Store Connect access for "FRNJ5FXYDY" is required`. Xcode tenía guardada la cuenta de cuando el equipo era gratuito; hay que refrescarla en Xcode → Ajustes → Cuentas (o quitarla y volver a agregarla; la contraseña la escribe el dueño) y repetir el `-exportArchive`.
+✅ **Build 1.0 (1) subido** el 2026-11-28 a las 17:11; App Store Connect lo está procesando (TestFlight →
+Cargas de compilaciones). La siguiente subida necesita compilación 2 (`CURRENT_PROJECT_VERSION`).
 
 **En App Store Connect (falta):**
 

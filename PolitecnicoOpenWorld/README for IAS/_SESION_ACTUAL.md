@@ -78,24 +78,24 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - **2026-11-28 (tarde):** membresía de pago **activa** (persona física, equipo FRNJ5FXYDY); página de
   soporte publicada (PR #191, `bb9641b7`); **paramédicos ocultos en iOS** (`peleadoresOcultosEn()` en
   `PowModos.kt`; arte con la Cruz Roja); app creada en App Store Connect ("POW: Titulación por Combate",
-  SKU `POW-IOS-01`); build **1.0 (1)** archivado; la subida falló porque la cuenta de Xcode no tenía aún
-  acceso a App Store Connect (hay que refrescarla en Xcode → Ajustes → Cuentas). Tests 383 + 383 + 164.
+  SKU `POW-IOS-01`); build **1.0 (1) subido a las 17:11** (el primer intento falló por la cuenta vieja
+  de Xcode; el dueño volvió a iniciar sesión). Capturas elegidas por el dueño: 8 de iPhone y 5 de iPad.
+  Tests 385 + 385 + 164.
 - **2026-11-28:** página de privacidad de iOS **publicada** (PR #190 a `gh-pages`, `f11f8fbd`), hecha
   desde la web de GitHub con la sesión del dueño y unida con su bypass (lo autorizó él). Solo agregó
   `policy_ios_en_es.html`; las de Play idénticas; el ruleset de `gh-pages` sigue igual. Responde 200.
 
 ## Siguiente
 
-1. ⚠️ El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**: con la cuenta de pago,
-   TestFlight; sin ella, reinstalar desde la Mac (doc 14). Lo que más urge es la inscripción de pago:
-   el dueño se inscribió como **persona física** y **pagó** el 2026-11-28 (suscripción anual, $1,749.00
-   MXN). Apple tarda hasta 48 h en procesarla: cuando llegue el correo de bienvenida, la cuenta deja de
-   decir "Compra tu membresía" y sigue Archive → Validate → subida (confirmar con el dueño antes de subir).
+1. Build **1.0 (1) subido** (2026-11-28, 17:11) y procesándose en App Store Connect. Cuando Apple termine:
+   elegirlo en la versión 1.0, llenar la ficha (todo en `APPSTORE_FICHA.md`) y enviar a revisión solo
+   cuando el dueño diga. ⚠️ El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**: con el
+   build procesado, instalar desde TestFlight.
 2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
 3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
    TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
    Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
 4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
    página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de
-   internet con permiso), groserías sí, alcohol no. Falta que el dueño decida: Cruz Roja (ocultarlo en
-   iOS o rehacer el arte) y el estatus de comerciante de la UE (DSA).
+   internet con permiso), groserías sí, alcohol no, paramédicos ocultos en iOS (Cruz Roja) y **no
+   comerciante** en la UE (DSA).
