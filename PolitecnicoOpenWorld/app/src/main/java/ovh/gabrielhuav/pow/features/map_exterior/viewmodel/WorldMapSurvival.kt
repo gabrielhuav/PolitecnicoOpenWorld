@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.domain.models.ai.setSurvivalNoiseEnabled
 import ovh.gabrielhuav.pow.domain.models.ai.queueSurvivalNoise
+import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.BleedingRules
 import ovh.gabrielhuav.pow.domain.models.survival.ConditionSpeedRules
 import ovh.gabrielhuav.pow.domain.models.survival.FractureRules
@@ -449,6 +450,7 @@ private fun WorldMapViewModel.updateHordeMigration(day: Int) {
 internal fun WorldMapViewModel.onZombieKilled(at: GeoPoint) {
     if (!survivalManager.state.value.enabled) return
     registerCorpse(at)
+    survivalManager.setGrime(GrimeRules.afterKill(survivalManager.state.value.grime))
     val result = ZoneKillRules.record(zoneKills, at.latitude, at.longitude)
     zoneKills = result.kills
     npcAiManager.zoneKills = result.kills
@@ -825,6 +827,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     updateGroup(s)
     survivalManager.setWetness(WetnessRules.step(dressed.wetness, dressed.weather, dressed.coat, s.isDriving || warm, elapsed.coerceAtMost(1000L) / 1000.0))
     updateCoatWear(s.nightAlpha > 0.05f, !(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
+    updateGrime(!(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
     announceBlackout()
     val activity = when {
         s.isDriving -> SurvivalActivity.DRIVING

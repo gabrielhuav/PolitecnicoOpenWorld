@@ -566,6 +566,8 @@
     <string name="survival_corpse_burned">🔥 You burned the body</string>
     <string name="survival_corpse_buried">⚰️ You buried the body (1 board)</string>
     <string name="survival_corpse_need">🧟 A body stinks and draws zombies: burn it next to a lit campfire or carry a board to bury it</string>
+    <string name="survival_wash_done">🧼 You washed up with barrel water: you are much cleaner</string>
+    <string name="survival_wash_no_water">🚱 You need a barrel with water within 7 m</string>
     <string name="survival_coat_mended">🧵 You mended your coat</string>
     <string name="survival_coat_worn_out">🧥 Your coat is worn out: it no longer keeps you warm. Find another</string>
     <string name="survival_flashlight_dead">🔦 The flashlight is out of battery: swap the batteries</string>

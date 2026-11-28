@@ -118,6 +118,7 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         survivalBleeding = survivalManager.state.value.bleeding,
         survivalCoat = survivalManager.state.value.coat,
         survivalCoatWear = survivalManager.state.value.coatWear,
+        survivalGrime = survivalManager.state.value.grime,
         survivalWetness = survivalManager.state.value.wetness,
         survivalCarStates = CarStateRules.encode(carStates),
         survivalFractureHealsAtMs = survivalManager.state.value.fractureHealsAtMs,
@@ -218,6 +219,7 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
         data.survivalWetness,
         woundDirt = data.survivalWoundDirt,
         coatWear = data.survivalCoatWear,
+        grime = data.survivalGrime,
         flashlightCharge = data.survivalFlashlightCharge,
     )
     if (packTrimmed) viewModelScope.launch { showSurvivalPrompt(org.jetbrains.compose.resources.getString(Res.string.survival_pack_trimmed)) }

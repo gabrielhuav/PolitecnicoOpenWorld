@@ -15,6 +15,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.SurvivalRules
 import ovh.gabrielhuav.pow.domain.models.survival.BleedingRules
 import ovh.gabrielhuav.pow.domain.models.survival.ClothingRules
 import ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules
+import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.WoundRules
 import ovh.gabrielhuav.pow.domain.models.survival.TemperatureRules
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
@@ -50,6 +51,8 @@ data class SurvivalSubState(
     val torch: Boolean = false,
     /** Desgaste del abrigo (0-100, t25): a 100 se rompe. */
     val coatWear: Double = 0.0,
+    /** Mugre del cuerpo y la ropa (0-100, t25): sube con zombis muertos y cadáveres, se lava con lluvia o agua del barril. */
+    val grime: Double = 0.0,
     /** Linterna (t25): encendida y batería (0-100). La batería se guarda. */
     val flashlightOn: Boolean = false,
     val flashlightCharge: Double = FlashlightRules.START_CHARGE,
@@ -194,6 +197,11 @@ class SurvivalManager(enabled: Boolean = false) {
         if (mutableState.value.coatWear != value) mutableState.update { it.copy(coatWear = value) }
     }
 
+    fun setGrime(grime: Double) {
+        val value = GrimeRules.sanitized(grime)
+        if (mutableState.value.grime != value) mutableState.update { it.copy(grime = value) }
+    }
+
     fun setFuel(fuel: Double) {
         val value = FuelRules.sanitized(fuel)
         if (mutableState.value.fuel != value) mutableState.update { it.copy(fuel = value) }
@@ -210,7 +218,7 @@ class SurvivalManager(enabled: Boolean = false) {
         bleeding: Boolean = false, vehicleHealth: Double = VehicleHealthRules.MAX, activeMs: Long = 0L,
         skills: SurvivalSkills = SurvivalSkills(), occupation: Occupation = Occupation.NINGUNO,
         fractureHealsAtMs: Long = 0L, coat: Boolean = false, wetness: Double = 0.0, woundDirt: Double = 0.0,
-        coatWear: Double = 0.0, flashlightCharge: Double = FlashlightRules.START_CHARGE,
+        coatWear: Double = 0.0, flashlightCharge: Double = FlashlightRules.START_CHARGE, grime: Double = 0.0,
     ) {
         mutableState.value = SurvivalSubState(
             arsenal = WeaponRules.sanitized(arsenal),
@@ -219,6 +227,7 @@ class SurvivalManager(enabled: Boolean = false) {
             woundDirt = WoundRules.sanitized(woundDirt),
             coat = coat,
             coatWear = ClothingRules.sanitized(coatWear),
+            grime = GrimeRules.sanitized(grime),
             flashlightCharge = FlashlightRules.sanitized(flashlightCharge),
             wetness = WetnessRules.sanitized(wetness),
             fractureHealsAtMs = fractureHealsAtMs.coerceAtLeast(0L),
@@ -268,7 +277,7 @@ class SurvivalManager(enabled: Boolean = false) {
         val current = mutableState.value
         val infection = current.infection.advance(deltaMs)
         val needs = SurvivalRules.advance(current.needs, activity, night, deltaMs / 1000.0, infection, WeatherRules.thirstFactor(current.weather) * GroupRules.thirstFactor(group), TemperatureRules.energyScale(current.weather, night, current.coat, activity == SurvivalActivity.DRIVING || warm, WetnessRules.isSoaked(current.wetness)))
-        val next = current.copy(needs = needs, infection = infection, woundDirt = WoundRules.step(current.woundDirt, current.bleeding, deltaMs / 1000.0))
+        val next = current.copy(needs = needs, infection = infection, woundDirt = WoundRules.step(current.woundDirt, current.bleeding, deltaMs / 1000.0 * GrimeRules.woundFactor(current.grime)))
         mutableState.value = next
         return next
     }

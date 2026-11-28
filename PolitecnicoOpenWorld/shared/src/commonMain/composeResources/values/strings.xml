@@ -566,6 +566,8 @@
     <string name="survival_corpse_burned">🔥 Quemaste el cuerpo</string>
     <string name="survival_corpse_buried">⚰️ Enterraste el cuerpo (1 tablón)</string>
     <string name="survival_corpse_need">🧟 Un cuerpo apesta y atrae zombis: quémalo junto a una fogata encendida o ten un tablón para enterrarlo</string>
+    <string name="survival_wash_done">🧼 Te lavaste con agua del barril: ya no andas tan sucio</string>
+    <string name="survival_wash_no_water">🚱 Hace falta un barril con agua a menos de 7 m</string>
     <string name="survival_coat_mended">🧵 Remendaste el abrigo</string>
     <string name="survival_coat_worn_out">🧥 Tu abrigo se rompió: ya no abriga. Busca otro</string>
     <string name="survival_flashlight_dead">🔦 La linterna no tiene batería: cambia las pilas</string>

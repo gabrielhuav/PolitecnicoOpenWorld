@@ -79,6 +79,7 @@ data class WorldMapState(
     val nearCar: Boolean = false,
     val survivalCoat: Boolean = false,
     val survivalCoatWear: Double = 0.0,
+    val survivalGrime: Double = 0.0,
     val survivalFlashlight: Boolean = false,
     val survivalFlashlightCharge: Double = 60.0,
     /** t14: está al calor de una fogata (cuenta como estar a cubierto del frío). */

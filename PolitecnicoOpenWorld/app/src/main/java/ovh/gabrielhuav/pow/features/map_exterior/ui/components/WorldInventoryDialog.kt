@@ -85,6 +85,8 @@ fun WorldInventoryDialog(
     onDismantleCar: () -> Unit = {},
     onReadMap: () -> Unit = {},
     coatWear: Double = 0.0,
+    grime: Double = 0.0,
+    onWash: () -> Unit = {},
     flashlightOn: Boolean = false,
     flashlightCharge: Double = 0.0,
     onToggleFlashlight: () -> Unit = {},
@@ -255,6 +257,11 @@ fun WorldInventoryDialog(
                         enabled = boards >= ovh.gabrielhuav.pow.domain.models.survival.FenceRules.BOARD_COST,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_build_fence), fontSize = 12.sp) }
+                    Button(
+                        onClick = onWash,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.GrimeRules.canWash(grime, 1),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_wash, grime.toInt()), fontSize = 12.sp) }
                     if (coat) {
                         Button(
                             onClick = onMendCoat,

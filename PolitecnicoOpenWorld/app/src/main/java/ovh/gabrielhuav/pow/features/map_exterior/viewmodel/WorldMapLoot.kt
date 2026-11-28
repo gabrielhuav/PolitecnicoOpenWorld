@@ -15,6 +15,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.BuildingSearchRules
 import ovh.gabrielhuav.pow.domain.models.survival.SearchProfile
 import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
+import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
@@ -102,6 +103,8 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_flashlight_dead
 import ovh.gabrielhuav.pow.shared.recursos.survival_flashlight_swapped
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseAction
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_mended
+import ovh.gabrielhuav.pow.shared.recursos.survival_wash_done
+import ovh.gabrielhuav.pow.shared.recursos.survival_wash_no_water
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_worn_out
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseRules
 import ovh.gabrielhuav.pow.domain.models.survival.NoiseEvent
@@ -997,6 +1000,33 @@ internal fun WorldMapViewModel.mendCoat() {
     survivalManager.setCoatWear(ClothingRules.mend(state.coatWear))
     soundManager.playItem()
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_coat_mended)) }
+}
+
+/** Se lava con un trago del barril más cercano (t25): quita [GrimeRules.WASH_AMOUNT] de mugre. */
+internal fun WorldMapViewModel.washSelf() {
+    val state = survivalManager.state.value
+    val here = _uiState.value.currentLocation ?: return
+    if (!state.enabled || state.grime <= 0.0) return
+    val entry = barrels.entries
+        .filter { kotlin.math.hypot(it.value.first - here.latitude, it.value.second - here.longitude) <= GrimeRules.BARREL_NEAR_DEG }
+        .minByOrNull { kotlin.math.hypot(it.value.first - here.latitude, it.value.second - here.longitude) }
+    if (entry == null || !GrimeRules.canWash(state.grime, BarrelRules.sips(entry.value.third))) {
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wash_no_water)) }
+        return
+    }
+    barrels[entry.key] = entry.value.copy(third = entry.value.third - GrimeRules.WASH_SIPS)
+    survivalManager.setGrime(GrimeRules.wash(state.grime))
+    soundManager.playItem()
+    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wash_done)) }
+}
+
+/** La mugre sube junto a cadáveres y la lluvia la lava a la intemperie (cada segundo de supervivencia). */
+internal fun WorldMapViewModel.updateGrime(exposed: Boolean, seconds: Double) {
+    val state = survivalManager.state.value
+    val here = _uiState.value.currentLocation ?: return
+    val rain = exposed && state.weather == Weather.RAIN
+    val corpseNear = corpses.values.any { kotlin.math.hypot(it.first - here.latitude, it.second - here.longitude) <= GrimeRules.CORPSE_NEAR_DEG }
+    survivalManager.setGrime(GrimeRules.step(state.grime, rain, corpseNear, seconds))
 }
 
 /** El abrigo se desgasta a la intemperie con lluvia o frío nocturno y se rompe al llegar a 100 (cada segundo de supervivencia). */

@@ -427,6 +427,10 @@ usa para Google nativo** (OSM nativo y web tienen su propio fog). / Compose `Can
 > **Leer mapa** (`SurvivalMapRead.kt`, `MapReadRules`): el botón resume los edificios de `searchBuildings` a ≤ ~280 m que aún no están en `lootTaken`, por tipo
 > (p. ej. «Tienda x2, Escuela x15»).
 
+> **Tercera tanda del sandbox (t25, 2026-11-28) · lavarse** (`SurvivalWash.kt`, `GrimeRules`): la **mugre** (`SurvivalSubState.grime`, 0-100, se guarda como `survivalGrime`) sube +8 al matar un zombi
+> (`onZombieKilled`) y +0,2/s con un cadáver a ≤ ~4 m, y la lluvia a la intemperie la baja 0,15/s (`updateGrime`, cada segundo de supervivencia). Con mucha mugre la suciedad de las
+> heridas sube hasta 1,5 veces más rápido (`GrimeRules.woundFactor` en `SurvivalManager.advance`). El botón «Lavarse» del inventario gasta 1 trago de un barril de lluvia a ≤ ~7 m y quita 50 (`washSelf`).
+
 > **Vista isométrica (h44/h45):** la niebla de visión de `IsoWorldView` se modula con `fogStrength` (de día
 > `DAY_FOG_STRENGTH`=0.4, de noche 1.0 según `nightAlpha`; antes era igual de opaca a las 12:00). Los coches
 > aparcados del campus se descartan en `spawnParkedCar` si su huella orientada (`VehicleFootprint.intersects`)
