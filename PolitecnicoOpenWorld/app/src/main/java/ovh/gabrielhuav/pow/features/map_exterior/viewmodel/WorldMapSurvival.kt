@@ -223,6 +223,8 @@ fun WorldMapViewModel.resetSurvivalForNewGame() {
     plots.clear()
     barrels.clear()
     corpses.clear()
+    corpseInfo.clear()
+    publishCorpses()
     fences.clear()
     torchUntilMs = 0L
     trainUntilMs = 0L
@@ -340,7 +342,7 @@ private fun WorldMapViewModel.updatePoliceSweep(player: GeoPoint) {
         } ?: continue
         policeLastShotMs[unit.id] = now
         remoteEntities[target.id] = target.copy(health = 0f, isDying = true)
-        onZombieKilled(target.location)
+        onZombieKilled(target.location, target.id, target.rotationAngle)
     }
     if (policeLastShotMs.size > 40) policeLastShotMs.clear()
 }
@@ -374,7 +376,7 @@ private fun WorldMapViewModel.updateGroup(s: WorldMapState) {
     } ?: return
     groupLastShotMs = now - (GroupRules.SHOT_INTERVAL_MS - GroupRules.SHOT_INTERVAL_MS / riding)
     remoteEntities[target.id] = target.copy(health = 0f, isDying = true)
-    onZombieKilled(target.location)
+    onZombieKilled(target.location, target.id, target.rotationAngle)
 }
 
 /** t09: pone una trampa de latas en la posición del jugador (la más vieja se pierde si ya hay [TrapRules.MAX_TRAPS]). */
@@ -448,9 +450,9 @@ private fun WorldMapViewModel.updateHordeMigration(day: Int) {
 }
 
 /** Un zombi murió a manos del jugador (t18): se anota en su zona y, al despejarla, se avisa. */
-internal fun WorldMapViewModel.onZombieKilled(at: GeoPoint) {
+internal fun WorldMapViewModel.onZombieKilled(at: GeoPoint, npcId: String = "", heading: Float = 0f) {
     if (!survivalManager.state.value.enabled) return
-    registerCorpse(at)
+    registerCorpse(at, npcId, heading)
     survivalManager.setGrime(GrimeRules.afterKill(survivalManager.state.value.grime))
     val result = ZoneKillRules.record(zoneKills, at.latitude, at.longitude)
     zoneKills = result.kills

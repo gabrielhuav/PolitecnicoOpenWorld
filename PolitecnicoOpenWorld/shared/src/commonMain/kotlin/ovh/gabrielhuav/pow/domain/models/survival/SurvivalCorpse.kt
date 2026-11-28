@@ -1,10 +1,17 @@
 package ovh.gabrielhuav.pow.domain.models.survival
 
+import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import kotlin.math.hypot
 
 // Cadáveres (t25, pieza 1): un zombi que muere a manos del jugador deja un cuerpo; pasado un rato apesta y atrae a otros
 // zombis, y se quita quemándolo junto a una fogata encendida o enterrándolo (gasta un tablón). Solo memoria como las trampas.
 // Reglas puras. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
+
+/**
+ * Un cuerpo para la vista: `id` es el del NPC que murió (la vista elige la misma skin que tenía vivo), `heading` su rumbo en
+ * grados (0 si no se sabe) y `diedAtMs` el instante de la baja en `SystemClock.elapsedRealtime`. Lista acotada a [CorpseRules.MAX_CORPSES].
+ */
+data class CorpseView(val id: String, val type: NpcType, val lat: Double, val lon: Double, val heading: Float, val diedAtMs: Long)
 
 /** Qué se hace con un cadáver. Los valores nuevos van AL FINAL. */
 enum class CorpseAction { NONE, BURN, BURY }

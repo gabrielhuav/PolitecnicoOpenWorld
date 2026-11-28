@@ -223,7 +223,7 @@ fun WorldMapViewModel.performPlayerAttack() {
                 }
                 val newHealth = (currentNpc.health - dealt).coerceAtLeast(0f)
                 if (newHealth <= 0f) {
-                    if (currentNpc.type == NpcType.ZOMBIE) onZombieKilled(currentNpc.location)
+                    if (currentNpc.type == NpcType.ZOMBIE) onZombieKilled(currentNpc.location, npcId, currentNpc.rotationAngle)
                     npcHitStreak.remove(npcId)
                     relentlessNpcs.remove(npcId)
                     // Se parte de la copia VIVA (la IA pudo moverlo desde la búsqueda) y se le pone un fearUntil
@@ -382,7 +382,7 @@ internal fun WorldMapViewModel.runOverNpcs(
                 // Los zombis NO esquivan (shamblean): atropellables a cualquier velocidad.
                 if (npc.health - damage <= 0f) {
                     // t18/t04: un zombi atropellado cuenta como baja de su zona y abolla el coche.
-                    onZombieKilled(npc.location)
+                    onZombieKilled(npc.location, id, npc.rotationAngle)
                     damageVehicleRunOver(spd)
                 }
                 killOrHurt(id, npc); changed = true; impactWorthy = true

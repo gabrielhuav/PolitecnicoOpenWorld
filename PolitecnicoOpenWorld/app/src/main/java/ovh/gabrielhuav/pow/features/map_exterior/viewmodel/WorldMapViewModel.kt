@@ -474,6 +474,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     /** Cadáveres de zombis (t25): id -> (lat, lon, instante de la baja en elapsedRealtime). Solo memoria. */
     internal val corpses = LinkedHashMap<String, Triple<Double, Double, Long>>()
     internal var corpseCounter = 0
+    /** Datos para dibujar cada cadáver: id de corpses -> (id del NPC, rumbo). Se mantiene junto a [corpses]. */
+    internal val corpseInfo = HashMap<String, Pair<String, Float>>()
     /** Vallas que arma el jugador (t25): id -> (lat, lon). Solo memoria; solo bloquean al jugador a pie. */
     internal val fences = LinkedHashMap<String, Pair<Double, Double>>()
     internal var fenceCounter = 0

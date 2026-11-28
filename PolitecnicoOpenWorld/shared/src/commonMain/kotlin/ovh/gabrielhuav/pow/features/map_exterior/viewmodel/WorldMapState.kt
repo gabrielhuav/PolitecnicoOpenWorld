@@ -80,6 +80,8 @@ data class WorldMapState(
     val survivalCoat: Boolean = false,
     val survivalCoatWear: Double = 0.0,
     val survivalGrime: Double = 0.0,
+    // Cuerpos de zombis que dejó el jugador (solo memoria; la vista iso los dibuja tumbados). La lista se reemplaza solo al cambiar.
+    val corpses: List<ovh.gabrielhuav.pow.domain.models.survival.CorpseView> = emptyList(),
     val survivalVehicleBattery: Double = 100.0,
     val survivalRadio: Boolean = false,
     val survivalFlashlight: Boolean = false,

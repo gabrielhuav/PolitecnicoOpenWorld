@@ -129,6 +129,7 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_radio_water
 import ovh.gabrielhuav.pow.shared.recursos.survival_wash_no_water
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_worn_out
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseRules
+import ovh.gabrielhuav.pow.domain.models.survival.CorpseView
 import ovh.gabrielhuav.pow.domain.models.survival.NoiseEvent
 import ovh.gabrielhuav.pow.domain.models.survival.Skill
 import ovh.gabrielhuav.pow.domain.models.survival.SkillRules
@@ -887,17 +888,31 @@ internal fun WorldMapViewModel.buildBarrel() {
 /** Quita un cadáver (quemado o enterrado) y da XP de Condición física. */
 internal fun WorldMapViewModel.removeCorpse(id: String) {
     corpses.remove(id)
+    corpseInfo.remove(id)
+    publishCorpses()
     lootCellKey = Long.MIN_VALUE
     soundManager.playItem()
     onSkillUse(Skill.FITNESS, CorpseRules.XP)
 }
 
 /** Anota el cuerpo de un zombi que murió a manos del jugador (el más viejo se pierde al pasar de [CorpseRules.MAX_CORPSES]). */
-internal fun WorldMapViewModel.registerCorpse(at: GeoPoint) {
-    if (corpses.size >= CorpseRules.MAX_CORPSES) corpses.remove(corpses.keys.first())
+internal fun WorldMapViewModel.registerCorpse(at: GeoPoint, npcId: String = "", heading: Float = 0f) {
+    if (corpses.size >= CorpseRules.MAX_CORPSES) corpses.keys.first().let { corpses.remove(it); corpseInfo.remove(it) }
     corpseCounter++
-    corpses["$LOOT_CORPSE_PREFIX$corpseCounter"] = Triple(at.latitude, at.longitude, SystemClock.elapsedRealtime())
+    val key = "$LOOT_CORPSE_PREFIX$corpseCounter"
+    corpses[key] = Triple(at.latitude, at.longitude, SystemClock.elapsedRealtime())
+    corpseInfo[key] = npcId to heading
     lootCellKey = Long.MIN_VALUE
+    publishCorpses()
+}
+
+/** Publica los cuerpos en el estado para la vista; solo se llama al cambiar la lista (sin asignaciones por cuadro). */
+internal fun WorldMapViewModel.publishCorpses() {
+    val list = corpses.map { (key, c) ->
+        val info = corpseInfo[key]
+        CorpseView(info?.first.orEmpty(), NpcType.ZOMBIE, c.first, c.second, info?.second ?: 0f, c.third)
+    }
+    _uiState.update { it.copy(corpses = list) }
 }
 
 /** Los cuerpos viejos apestan: cada [CorpseRules.STINK_PERIOD_MS] suena una peste que atrae zombis. */
