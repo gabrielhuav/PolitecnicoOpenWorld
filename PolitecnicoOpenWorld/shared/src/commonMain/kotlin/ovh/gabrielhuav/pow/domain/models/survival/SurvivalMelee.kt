@@ -33,6 +33,30 @@ object MeleeRules {
         return (lat + dLat / d * KNOCKBACK_DEG) to (lon + dLon / d * KNOCKBACK_DEG)
     }
 
+    /** Tiempo en el suelo tras un derribo; un pisotón lo mantiene tumbado mientras dure. */
+    const val DOWN_MS = 2500L
+
+    /** Un golpe contundente que quita al menos esta fracción de la vida máxima del zombi lo derriba. */
+    const val DOWN_DAMAGE_FRACTION = 0.5f
+
+    /** Solo el arma contundente tumba (como en Zomboid): palo, bate y palo con clavos; ni puños ni cuchillo. */
+    fun isBlunt(weapon: WeaponKind): Boolean = when (weapon) {
+        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS -> true
+        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA -> false
+    }
+
+    /** El pisotón a un zombi caído multiplica el daño del golpe. */
+    const val STOMP_FACTOR = 2f
+
+    fun knocksDown(weapon: WeaponKind, damage: Float, maxHealth: Float): Boolean =
+        isBlunt(weapon) && maxHealth > 0f && damage >= maxHealth * DOWN_DAMAGE_FRACTION
+
+    fun stompDamage(damage: Float): Float = damage * STOMP_FACTOR
+
+    fun downedUntil(nowMs: Long): Long = nowMs + DOWN_MS
+
+    fun isDown(nowMs: Long, untilMs: Long): Boolean = nowMs < untilMs
+
     fun staggerUntil(nowMs: Long): Long = nowMs + STAGGER_MS
 
     fun isStaggered(nowMs: Long, untilMs: Long): Boolean = nowMs < untilMs

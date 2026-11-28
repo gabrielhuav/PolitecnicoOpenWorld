@@ -833,7 +833,7 @@ class NpcAiManager {
                     // QUIETOS (no reproducir la animación de caminado en el sitio) hasta acercarse.
                     if (npc.id.startsWith(ROUTE_NPC_PREFIX) && npc.isMoving) npc.copy(isMoving = false) else npc
                 } else {
-                    if (npc.type == NpcType.ZOMBIE && npc.staggerUntil > now) {
+                    if (npc.type == NpcType.ZOMBIE && (npc.staggerUntil > now || npc.downedUntil > now)) {
                         npc.copy(isMoving = false)
                     } else if (npc.dodgeUntil > now) {
                         val ds = personSpeed * 10.0

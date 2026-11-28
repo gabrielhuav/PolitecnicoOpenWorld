@@ -64,7 +64,7 @@ fun WorldMapViewModel.shoveNearbyZombies() {
     lastShoveMs = now
     staminaState = StaminaRules.spend(staminaState, ShoveRules.STAMINA_COST)
     grabbedUntilMs = 0L
-    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = GeoPoint(to.first, to.second), staggerUntil = MeleeRules.staggerUntil(now)) }
+    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = GeoPoint(to.first, to.second), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now)) }
     soundManager.playPunch()
     updateNpcsState()
 }
@@ -209,7 +209,11 @@ fun WorldMapViewModel.performPlayerAttack() {
                 }
                 if (currentNpc.type == NpcType.ZOMBIE) grabbedUntilMs = 0L // un golpe al zombi te suelta (t02)
                 onSkillUse(if (weapon.isFirearm) Skill.PUNTERIA else Skill.COMBATE)
-                val newHealth = (currentNpc.health - damage).coerceAtLeast(0f)
+                // PISOTÓN: un zombi en el suelo recibe el golpe multiplicado (solo cuerpo a cuerpo).
+                val hitNow = System.currentTimeMillis()
+                val stomping = currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm && MeleeRules.isDown(hitNow, currentNpc.downedUntil)
+                val dealt = if (stomping) MeleeRules.stompDamage(damage) else damage
+                val newHealth = (currentNpc.health - dealt).coerceAtLeast(0f)
                 if (newHealth <= 0f) {
                     if (currentNpc.type == NpcType.ZOMBIE) onZombieKilled(currentNpc.location)
                     npcHitStreak.remove(npcId)
@@ -240,7 +244,9 @@ fun WorldMapViewModel.performPlayerAttack() {
                     // (alejándolo del jugador) para que se note el golpe, como en el minijuego.
                     // El Host lo retoma desde remoteEntities en el siguiente tick (recoil visible).
                     val isZombieHit = currentNpc.type == NpcType.ZOMBIE
-                    val knockedLoc = if (isZombieHit) {
+                    // DERRIBO: un golpe contundente fuerte (>= 50 % de su vida máxima) tumba al zombi; en el suelo no retrocede.
+                    val knocksDown = isZombieHit && !weapon.isFirearm && (stomping || MeleeRules.knocksDown(weapon.kind, damage, currentNpc.maxHealth))
+                    val knockedLoc = if (isZombieHit && !knocksDown) {
                         val to = MeleeRules.knockedTo(
                             currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
                         )
@@ -251,6 +257,7 @@ fun WorldMapViewModel.performPlayerAttack() {
                         health = newHealth,
                         // El zombi golpeado tambalea: no avanza ni muerde durante STAGGER_MS.
                         staggerUntil = if (isZombieHit) MeleeRules.staggerUntil(System.currentTimeMillis()) else currentNpc.staggerUntil,
+                        downedUntil = if (knocksDown) MeleeRules.downedUntil(hitNow) else currentNpc.downedUntil,
                         aggroUntil = if (retaliate) System.currentTimeMillis() + NpcAiManager.AGGRO_DURATION_MS else currentNpc.aggroUntil
                     )
                     updateNpcsState()
@@ -480,7 +487,7 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
     for ((id, npc) in remoteEntities) {
         // Un NPC que ya se está desplomando no pega (antes un civil agresivo muerto seguía golpeando ~1 s).
         if (npc.isDying || npc.health <= 0f) continue
-        if (MeleeRules.isStaggered(now, npc.staggerUntil)) continue // tambaleando: no muerde
+        if (MeleeRules.isStaggered(now, npc.staggerUntil) || MeleeRules.isDown(now, npc.downedUntil)) continue // tambaleando o en el suelo: no muerde
         val isAggroPerson = npc.type == NpcType.PERSON && npc.aggroUntil > now
         // Policía del apocalipsis PROVOCADA (la golpeaste o agrediste a un civil frente a ella).
         val isAggroCop = npc.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.POLICE_COP && npc.aggroUntil > now
