@@ -758,6 +758,8 @@
     <string name="pack_light_torch">Encender antorcha (1 tablón)</string>
     <string name="pack_wash">Lavarse (1 trago del barril) · mugre %1$d %%</string>
     <string name="pack_eat_raw">Comer crudo (%1$d) · riesgo de intoxicación</string>
+    <string name="pack_sneak_on">Agacharse (sigilo)</string>
+    <string name="pack_sneak_off">Levantarse (sigilo activo)</string>
     <string name="pack_drink_dirty">Beber agua sucia (%1$d) · riesgo de intoxicación</string>
     <string name="pack_radio_on">Encender radio (1 pila) · pilas %1$d</string>
     <string name="pack_radio_off">Apagar radio · pilas %1$d</string>

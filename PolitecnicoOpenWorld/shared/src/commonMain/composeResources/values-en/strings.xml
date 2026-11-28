@@ -585,6 +585,8 @@
     <string name="survival_dirty_ok">💧 You drank dirty water: it sat fine this time</string>
     <string name="survival_poisoned">🤢 You got food poisoning: you are throwing up and losing hunger and thirst for a while</string>
     <string name="survival_poison_over">😮 The food poisoning has passed</string>
+    <string name="survival_sneak_on">🤫 You crouch: zombies see you from less far and your steps make no noise</string>
+    <string name="survival_sneak_off">🧍 You stand up: your steps make noise again</string>
     <string name="survival_coat_mended">🧵 You mended your coat</string>
     <string name="survival_coat_worn_out">🧥 Your coat is worn out: it no longer keeps you warm. Find another</string>
     <string name="survival_flashlight_dead">🔦 The flashlight is out of battery: swap the batteries</string>

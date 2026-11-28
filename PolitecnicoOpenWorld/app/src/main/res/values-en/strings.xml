@@ -756,6 +756,8 @@
     <string name="pack_light_torch">Light a torch (1 board)</string>
     <string name="pack_wash">Wash up (1 barrel sip) · grime %1$d %%</string>
     <string name="pack_eat_raw">Eat raw (%1$d) · poisoning risk</string>
+    <string name="pack_sneak_on">Crouch (sneak)</string>
+    <string name="pack_sneak_off">Stand up (sneak on)</string>
     <string name="pack_drink_dirty">Drink dirty water (%1$d) · poisoning risk</string>
     <string name="pack_radio_on">Turn on radio (1 battery) · batteries %1$d</string>
     <string name="pack_radio_off">Turn off radio · batteries %1$d</string>

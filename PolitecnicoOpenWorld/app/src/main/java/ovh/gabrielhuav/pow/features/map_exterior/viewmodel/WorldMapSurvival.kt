@@ -222,6 +222,7 @@ fun WorldMapViewModel.resetSurvivalForNewGame() {
     staminaState = StaminaState()
     plots.clear()
     barrels.clear()
+    sneaking = false
     corpses.clear()
     corpseInfo.clear()
     publishCorpses()
@@ -796,7 +797,11 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     val noiseActive = survivalManager.state.value.enabled && !paused && isServerDelegatedHost
     if (wasSurvivalNoiseActive != noiseActive) npcAiManager.setSurvivalNoiseEnabled(noiseActive)
     wasSurvivalNoiseActive = noiseActive
-    npcAiManager.zombieVisionFactor = if (noiseActive) ovh.gabrielhuav.pow.domain.models.survival.ZombieSightRules.factor(survivalManager.state.value.weather, s.nightAlpha > 0.05f) else 1.0
+    val sneakRunning = s.playerAction == PlayerAction.RUN
+    npcAiManager.zombieVisionFactor = if (noiseActive) {
+        ovh.gabrielhuav.pow.domain.models.survival.ZombieSightRules.factor(survivalManager.state.value.weather, s.nightAlpha > 0.05f) *
+            ovh.gabrielhuav.pow.domain.models.survival.SneakRules.sightFactor(sneaking, sneakRunning, s.isDriving)
+    } else 1.0
     if (!survivalManager.state.value.enabled || paused) {
         lastSurvivalUpdateMs = 0L
         // Sin supervivencia o en pausa (misión, escena, interior) no hay botín que ver ni recoger.
@@ -847,7 +852,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
         when (activity) {
             SurvivalActivity.DRIVING -> emitSurvivalNoise(NoiseSource.ENGINE)
             SurvivalActivity.RUNNING -> emitSurvivalNoise(NoiseSource.RUNNING)
-            SurvivalActivity.WALKING -> emitSurvivalNoise(NoiseSource.WALKING)
+            SurvivalActivity.WALKING -> if (ovh.gabrielhuav.pow.domain.models.survival.SneakRules.stepsMakeNoise(sneaking, false, s.isDriving)) emitSurvivalNoise(NoiseSource.WALKING)
             SurvivalActivity.IDLE -> Unit
         }
     }

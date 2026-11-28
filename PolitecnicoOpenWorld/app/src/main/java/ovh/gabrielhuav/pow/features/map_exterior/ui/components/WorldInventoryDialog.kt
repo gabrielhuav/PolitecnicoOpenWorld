@@ -91,6 +91,8 @@ fun WorldInventoryDialog(
     carBattery: Double = 100.0,
     onReplaceBattery: () -> Unit = {},
     onToggleRadio: () -> Unit = {},
+    sneaking: Boolean = false,
+    onToggleSneak: () -> Unit = {},
     hunger: Double = 100.0,
     thirst: Double = 100.0,
     onEatRaw: () -> Unit = {},
@@ -275,6 +277,10 @@ fun WorldInventoryDialog(
                         enabled = radioOn || ovh.gabrielhuav.pow.domain.models.survival.RadioRules.canTurnOn(survivalPack.pilas),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
                     ) { Text(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), fontSize = 12.sp) }
+                    Button(
+                        onClick = onToggleSneak,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
+                    ) { Text(stringResource(if (sneaking) R.string.pack_sneak_off else R.string.pack_sneak_on), fontSize = 12.sp) }
                     Button(
                         onClick = onEatRaw,
                         enabled = ovh.gabrielhuav.pow.domain.models.survival.PoisonRules.canEatRaw(survivalPack, ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(hunger = hunger, thirst = thirst, energy = energy)),

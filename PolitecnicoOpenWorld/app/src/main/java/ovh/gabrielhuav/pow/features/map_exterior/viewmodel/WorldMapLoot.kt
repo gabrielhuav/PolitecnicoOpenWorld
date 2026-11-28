@@ -114,6 +114,8 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_raw_rotted
 import ovh.gabrielhuav.pow.shared.recursos.survival_raw_ok
 import ovh.gabrielhuav.pow.shared.recursos.survival_dirty_ok
 import ovh.gabrielhuav.pow.shared.recursos.survival_poisoned
+import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_on
+import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_off
 import ovh.gabrielhuav.pow.shared.recursos.survival_poison_over
 import ovh.gabrielhuav.pow.domain.models.survival.PoisonRules
 import ovh.gabrielhuav.pow.shared.recursos.survival_battery_dead
@@ -1113,6 +1115,15 @@ internal fun WorldMapViewModel.updateRadio() {
             RadioNews.TIP -> getString(Res.string.survival_radio_tip)
         }, priority = ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.LOW)
     }
+}
+
+/** Agacharse o levantarse (sigilo): agachado los zombis te ven menos y tus pasos no suenan; correr o conducir lo cancela. */
+internal fun WorldMapViewModel.toggleSneak() {
+    if (!survivalManager.state.value.enabled) return
+    sneaking = !sneaking
+    _uiState.update { it.copy(survivalSneaking = sneaking) }
+    soundManager.playItem()
+    viewModelScope.launch { showSurvivalPrompt(getString(if (sneaking) Res.string.survival_sneak_on else Res.string.survival_sneak_off)) }
 }
 
 /** Comer una pieza cruda sin cocinar: sacia un poco, pero con riesgo de intoxicarse (más bajo con Cocina). */

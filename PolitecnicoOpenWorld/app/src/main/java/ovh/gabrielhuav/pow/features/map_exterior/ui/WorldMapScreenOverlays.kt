@@ -58,6 +58,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.mendCoat
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.washSelf
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleRadio
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.eatRaw
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleSneak
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.drinkDirty
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.replaceBattery
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.swapBatteries
@@ -301,6 +302,8 @@ fun WorldMapOverlays(
             carBattery = uiState.survivalVehicleBattery,
             onReplaceBattery = { viewModel.replaceBattery() },
             onToggleRadio = { viewModel.toggleRadio() },
+            sneaking = uiState.survivalSneaking,
+            onToggleSneak = { viewModel.toggleSneak() },
             hunger = uiState.survivalNeeds.hunger,
             thirst = uiState.survivalNeeds.thirst,
             onEatRaw = { viewModel.eatRaw() },

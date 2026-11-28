@@ -585,6 +585,8 @@
     <string name="survival_dirty_ok">💧 Bebiste agua sucia: te cayó bien esta vez</string>
     <string name="survival_poisoned">🤢 Te intoxicaste: vomitas y pierdes hambre y sed un rato</string>
     <string name="survival_poison_over">😮 Se te pasó la intoxicación</string>
+    <string name="survival_sneak_on">🤫 Te agachas: los zombis te ven desde menos lejos y tus pasos no suenan</string>
+    <string name="survival_sneak_off">🧍 Te levantas: vuelves a hacer ruido al caminar</string>
     <string name="survival_coat_mended">🧵 Remendaste el abrigo</string>
     <string name="survival_coat_worn_out">🧥 Tu abrigo se rompió: ya no abriga. Busca otro</string>
     <string name="survival_flashlight_dead">🔦 La linterna no tiene batería: cambia las pilas</string>
