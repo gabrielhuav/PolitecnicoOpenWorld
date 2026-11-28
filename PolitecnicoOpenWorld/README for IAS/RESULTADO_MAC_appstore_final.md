@@ -236,7 +236,13 @@ simulador (9:41, fecha); App Store Connect las acepta así.
 
 ## App Store Connect (la §7 del prompt retirado; lo hace el dueño)
 
-1. Inscribirse en el **Apple Developer Program** (99 USD/año).
+1. Inscribirse en el **Apple Developer Program** (99 USD/año) como **persona física** (decisión del dueño,
+   2026-11-28; el vendedor en la tienda será su nombre legal). Requisitos de Apple: cuenta con verificación
+   en dos pasos y con nombre, apellidos, domicilio y teléfono legales y al día (un apodo retrasa la
+   aprobación). Ruta: app **Apple Developer** → Cuenta → *Enroll Now* (verifica la identidad con foto de
+   una identificación; pago como suscripción anual con un método de pago de la cuenta de Apple, no con
+   saldo de tarjetas de regalo). Apple no publica en qué regiones funciona la inscripción desde la app: si
+   no aparece *Enroll Now*, usar la web (`developer.apple.com/programs/enroll` → *Start your enrollment*).
 2. En App Store Connect, crear la app con el bundle id **`ovh.gabrielhuav.POW`**. El nombre de la ficha
    debe ser único en la tienda: si "POW" está tomado, algo como "POW – Titulación por Combate" (el
    nombre bajo el ícono sigue siendo POW).
