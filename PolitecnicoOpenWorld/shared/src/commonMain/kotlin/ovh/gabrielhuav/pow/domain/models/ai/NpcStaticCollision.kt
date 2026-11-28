@@ -55,6 +55,22 @@ internal fun NpcAiManager.localNodeFree(landmark: Landmark, node: LocalNode): Bo
  * seguro. Los movimientos por vías ya pasan por `resolveNpcPath`; estos (aggro, zombis, cazadores y esquiva)
  * iban "en beeline" y atravesaban los edificios.
  */
+/**
+ * Destino de un empujón (retroceso del golpe o del empujón): `target` si el camino está libre; si hay una pared o
+ * un edificio en medio, el último punto seguro. No toca el estado de deslizamiento ni de caminos de la IA.
+ */
+fun NpcAiManager.knockbackTarget(npc: Npc, target: GeoPoint): GeoPoint {
+    val collisions = exteriorCollisions ?: return target
+    val resolution = collisions.resolveNpcPath(
+        type = npc.type,
+        carModel = npc.carModel,
+        from = npc.location,
+        to = target,
+        headingDegrees = (npc.rotationAngle + 90f) % 360f,
+    )
+    return if (resolution.reachedTarget) target else resolution.position
+}
+
 internal fun NpcAiManager.collided(from: Npc, moved: Npc): Npc {
     val collisions = exteriorCollisions ?: return moved
     if (moved.location == from.location) return moved

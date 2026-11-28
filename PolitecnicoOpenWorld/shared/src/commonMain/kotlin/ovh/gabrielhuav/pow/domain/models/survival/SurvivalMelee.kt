@@ -53,6 +53,15 @@ object MeleeRules {
 
     fun stompDamage(damage: Float): Float = damage * STOMP_FACTOR
 
+    /** Golpe por la espalda de un zombi en pie: daño x1,5 (el pisotón, x2, manda si está en el suelo). */
+    const val BACK_FACTOR = 1.5f
+
+    /** El jugador está detrás del zombi si queda del lado contrario al que mira (solo hay izquierda/derecha). */
+    fun fromBehind(zombieFacingRight: Boolean, zombieLon: Double, playerLon: Double): Boolean =
+        if (zombieFacingRight) playerLon < zombieLon else playerLon > zombieLon
+
+    fun backDamage(damage: Float): Float = damage * BACK_FACTOR
+
     fun downedUntil(nowMs: Long): Long = nowMs + DOWN_MS
 
     fun isDown(nowMs: Long, untilMs: Long): Boolean = nowMs < untilMs

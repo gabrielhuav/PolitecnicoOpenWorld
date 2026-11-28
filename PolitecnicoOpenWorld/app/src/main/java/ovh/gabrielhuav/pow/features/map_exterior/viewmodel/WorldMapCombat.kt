@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.ai.NpcAiManager
+import ovh.gabrielhuav.pow.domain.models.ai.knockbackTarget
 import ovh.gabrielhuav.pow.domain.models.map.bodyDimensions
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
@@ -64,7 +65,7 @@ fun WorldMapViewModel.shoveNearbyZombies() {
     lastShoveMs = now
     staminaState = StaminaRules.spend(staminaState, ShoveRules.STAMINA_COST)
     grabbedUntilMs = 0L
-    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = GeoPoint(to.first, to.second), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now)) }
+    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = npcAiManager.knockbackTarget(entry.value, GeoPoint(to.first, to.second)), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now)) }
     soundManager.playPunch()
     updateNpcsState()
 }
@@ -212,7 +213,14 @@ fun WorldMapViewModel.performPlayerAttack() {
                 // PISOTÓN: un zombi en el suelo recibe el golpe multiplicado (solo cuerpo a cuerpo).
                 val hitNow = System.currentTimeMillis()
                 val stomping = currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm && MeleeRules.isDown(hitNow, currentNpc.downedUntil)
-                val dealt = if (stomping) MeleeRules.stompDamage(damage) else damage
+                // GOLPE POR LA ESPALDA: el zombi que te da la espalda no te ve venir y recibe más daño (cuerpo a cuerpo).
+                val fromBehind = currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm &&
+                    MeleeRules.fromBehind(currentNpc.facingRight, currentNpc.location.longitude, playerLoc.longitude)
+                val dealt = when {
+                    stomping -> MeleeRules.stompDamage(damage)
+                    fromBehind -> MeleeRules.backDamage(damage)
+                    else -> damage
+                }
                 val newHealth = (currentNpc.health - dealt).coerceAtLeast(0f)
                 if (newHealth <= 0f) {
                     if (currentNpc.type == NpcType.ZOMBIE) onZombieKilled(currentNpc.location)
@@ -250,7 +258,8 @@ fun WorldMapViewModel.performPlayerAttack() {
                         val to = MeleeRules.knockedTo(
                             currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
                         )
-                        GeoPoint(to.first, to.second)
+                        // Sin atravesar paredes ni edificios: si algo se interpone, se queda en el último punto libre.
+                        npcAiManager.knockbackTarget(currentNpc, GeoPoint(to.first, to.second))
                     } else currentNpc.location
                     remoteEntities[npcId] = currentNpc.copy(
                         location = knockedLoc,
