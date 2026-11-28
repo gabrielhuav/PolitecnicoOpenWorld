@@ -95,6 +95,8 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
             mapFile = SfStageCatalog.mapForRival(rival, arcadeChosenDifficulty),
             isBoss = n >= rivals.size - 2,
             isFinal = n == rivals.size,
+            // 🍏 Igual que en SfArcadeLadder.build: la 1ª pelea también abre el escenario del rival oculto.
+            extraMaps = if (n == 1) SfArcadeLadder.mapasDeRivalesOcultos(arcadeChosenDifficulty) else emptyList(),
         )
     }
     arcadeMapCurrent = ses.mapFile
@@ -206,11 +208,13 @@ internal fun StreetFighterViewModel.handleArcadeMatchEnd(winnerIdx: Int) {
             SfCpuDifficulty.BASICA -> {
                 // Solo el mapa del rival (variante de la pelea = día)
                 step.mapFile?.let { arcadeRepo.unlockMap(it) }
+                step.extraMaps.forEach { arcadeRepo.unlockMap(it) }
             }
             SfCpuDifficulty.NORMAL -> {
                 // Peleadór + su mapa (noche): mínimo para desbloquear al personaje
                 arcadeRepo.unlockFighter(step.rival.name)
                 step.mapFile?.let { arcadeRepo.unlockMap(it) }
+                step.extraMaps.forEach { arcadeRepo.unlockMap(it) }
             }
             else -> {
                 // 🆕 (2026-07-21) DIFÍCIL (AVANZADA/PESADILLA): además del avance, gana
@@ -218,6 +222,7 @@ internal fun StreetFighterViewModel.handleArcadeMatchEnd(winnerIdx: Int) {
                 // PELEADORES), con su historia. Antes esta dificultad no daba NADA.
                 arcadeRepo.unlockFighter(step.rival.name)
                 step.mapFile?.let { arcadeRepo.unlockMap(it) }
+                step.extraMaps.forEach { arcadeRepo.unlockMap(it) }
                 scope.launch {
                     runCatching { environment.unlockFighterCollectible(step.rival.name) }
                 }

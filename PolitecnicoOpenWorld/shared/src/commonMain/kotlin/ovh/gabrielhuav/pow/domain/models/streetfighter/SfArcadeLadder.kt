@@ -61,6 +61,19 @@ object SfArcadeLadder {
     fun participantes(plataforma: PowPlataforma = plataformaActual): List<SfFighterId> =
         ALL_PARTICIPANTS.filter { it.seEnsenaEn(plataforma) }
 
+    /**
+     * 🍏 Mapas (con la iluminación de [difficulty]) de los rivales que [plataforma] no enseña. Se
+     * desbloquean al ganar la **primera** pelea, que es donde iba el paramédico: si no, su escenario
+     * (Facultad de Medicina) quedaría bloqueado para siempre en iOS. Vacío en Android.
+     */
+    internal fun mapasDeRivalesOcultos(
+        difficulty: SfCpuDifficulty,
+        plataforma: PowPlataforma = plataformaActual,
+    ): List<String> = ALL_PARTICIPANTS
+        .filter { !it.seEnsenaEn(plataforma) }
+        .map { SfStageCatalog.mapForRival(it, difficulty) }
+        .distinct()
+
     /** Un escalón: rival, mapa (null = conservar el anterior), si es jefe y si es el FINAL. */
     data class Step(
         val index: Int,               // 1..TOTAL (para HUD "PELEA N / T")
@@ -68,6 +81,8 @@ object SfArcadeLadder {
         val mapFile: String?,         // null = TBD (el VM conserva el mapa vigente)
         val isBoss: Boolean = false,  // jefes (Tzitzímime/Yoalli/Presidenta) → dificultad tope
         val isFinal: Boolean = false, // Yoalli Ehécatl → PESADILLA + banner especial
+        /** 🍏 Mapas que también se desbloquean al ganar este escalón (ver [mapasDeRivalesOcultos]). */
+        val extraMaps: List<String> = emptyList(),
     )
 
     /** Total de peleas (16). */
@@ -153,6 +168,7 @@ object SfArcadeLadder {
                 mapFile = SfStageCatalog.mapForRival(rival, difficulty),
                 isBoss = n >= total - 2, // los 3 últimos: Tzitzímime, Yoalli, Presidenta
                 isFinal = n == total,    // Yoalli Ehécatl
+                extraMaps = if (n == 1) mapasDeRivalesOcultos(difficulty, plataforma) else emptyList(),
             )
         }
     }

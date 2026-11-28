@@ -5,6 +5,7 @@ import ovh.gabrielhuav.pow.data.repository.CollectibleRepository
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 import ovh.gabrielhuav.pow.features.main_menu.gallery.GalleryCatalog
 import kotlin.random.Random
 import kotlin.test.Test
@@ -50,6 +51,27 @@ class PeleadoresOcultosTest {
                 assertEquals(SfFighterId.YOALLI_EHECATL, escalera.single { it.isFinal }.rival)
             }
         }
+    }
+
+    @Test
+    fun `en ios la primera pelea tambien abre el escenario del paramedico`() {
+        // Sin esto, Facultad de Medicina (solo es "casa" de los paramédicos) quedaría bloqueada para siempre.
+        SfCpuDifficulty.entries.forEach { dificultad ->
+            val escalera = SfArcadeLadder.build(SfFighterId.ESCOMBOY, dificultad, Random(3), PowPlataforma.IOS)
+            assertEquals(
+                listOf(SfStageCatalog.mapForRival(SfFighterId.PARAMEDICO_CRUZ_ROJA, dificultad)),
+                escalera.first().extraMaps,
+            )
+            assertTrue(escalera.drop(1).all { it.extraMaps.isEmpty() })
+        }
+    }
+
+    @Test
+    fun `en android ninguna pelea trae mapas extra`() {
+        val escalera = SfArcadeLadder.build(
+            SfFighterId.ESCOMBOY, SfCpuDifficulty.NORMAL, Random(1), PowPlataforma.ANDROID,
+        )
+        assertTrue(escalera.all { it.extraMaps.isEmpty() })
     }
 
     @Test
