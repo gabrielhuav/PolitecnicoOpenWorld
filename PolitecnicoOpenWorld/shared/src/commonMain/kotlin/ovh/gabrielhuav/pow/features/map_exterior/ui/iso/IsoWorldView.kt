@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -85,6 +86,9 @@ private val ISO_ZOMBIE_TINT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
     0f, 0.10f, 0.55f, 0f, 0f,
     0f, 0f, 0f, 1f, 0f,
 )))
+/** Destello al recibir un golpe (t90): tiñe de rojo solo los píxeles del sprite. */
+private val ISO_HURT_TINT = ColorFilter.tint(Color(0x99FF3030), BlendMode.SrcAtop)
+private const val ISO_FALL_DEGREES = 90f
 private const val ISO_THREAT_METERS = 12.0
 private const val ISO_THREAT_MAX = 8
 private val ISO_WALKWAY = Color(0xFFA49F8D)
@@ -543,11 +547,19 @@ fun IsoWorldView(
                 var meters = 0f
                 var tintable = false
                 var drawY = y
+                var fallProgress = 0f
+                var bodyAlpha = 1f
+                var hurtFlash = false
                 val skin = isoSkinFor(npc.type, npc.id)
                 if (skin != null) {
                     val track = art.track(npc.id, npc.location.latitude, npc.location.longitude, elapsed)
+                    art.observe(track, npc.health, npc.isDying, elapsed)
                     sprite = art.frame(skin, track, elapsed)
                     mirror = IsoActorArt.mirrored(track.sector)
+                    val sinceDeath = if (track.dyingSinceMs < 0L) -1L else elapsed - track.dyingSinceMs
+                    fallProgress = IsoHitRules.fallProgress(sinceDeath)
+                    bodyAlpha = if (sinceDeath < 0L) 1f else IsoHitRules.fadeAlpha(sinceDeath)
+                    hurtFlash = sinceDeath < 0L && IsoHitRules.isHurt(elapsed, track.hurtUntilMs)
                 } else if (npc.type == NpcType.CAR || npc.type == NpcType.POLICE_CAR) {
                     val vehicle = isoVehicleFor(npc.type, npc.carModel, npc.id)
                     val direction = isoVehicleDirection(heading)
@@ -587,7 +599,7 @@ fun IsoWorldView(
                         )
                     }
                 }
-                actors.insert(x, drawY, depthKey, npc.type, npc.id, heading, npc.carColor, sprite, mirror, meters, tintable)
+                actors.insert(x, drawY, depthKey, npc.type, npc.id, heading, npc.carColor, sprite, mirror, meters, tintable, fallProgress, bodyAlpha, hurtFlash)
             }
             val ppm = projection.pixelsPerMeter.toFloat()
             val personBoost = (ISO_MIN_PERSON_PX * density.toFloat() / (ppm * scale * 2.05f)).coerceIn(1f, ISO_MAX_SPRITE_BOOST)
@@ -790,6 +802,9 @@ private class IsoActors(private val capacity: Int) {
     val vehicleMeters = FloatArray(capacity)
     val tintable = BooleanArray(capacity)
     val types = arrayOfNulls<NpcType>(capacity)
+    val fall = FloatArray(capacity)
+    val alphas = FloatArray(capacity)
+    val hurt = BooleanArray(capacity)
     private val ids = arrayOfNulls<String>(capacity)
     var size: Int = 0
         private set
@@ -799,6 +814,7 @@ private class IsoActors(private val capacity: Int) {
     fun insert(
         px: Float, py: Float, value: Double, type: NpcType?, id: String, worldHeading: Float, color: Int = -1,
         sprite: ImageBitmap? = null, mirror: Boolean = false, meters: Float = 0f, tint: Boolean = false,
+        fallProgress: Float = 0f, alpha: Float = 1f, hurtFlash: Boolean = false,
     ) {
         if (size == capacity) return
         var index = size
@@ -808,10 +824,12 @@ private class IsoActors(private val capacity: Int) {
             types[index] = types[index - 1]; ids[index] = ids[index - 1]; heading[index] = heading[index - 1]
             colors[index] = colors[index - 1]; sprites[index] = sprites[index - 1]; mirrors[index] = mirrors[index - 1]
             vehicleMeters[index] = vehicleMeters[index - 1]; tintable[index] = tintable[index - 1]
+            fall[index] = fall[index - 1]; alphas[index] = alphas[index - 1]; hurt[index] = hurt[index - 1]
             index--
         }
         x[index] = px; y[index] = py; depth[index] = value; types[index] = type; ids[index] = id; heading[index] = worldHeading; colors[index] = color
         sprites[index] = sprite; mirrors[index] = mirror; vehicleMeters[index] = meters; tintable[index] = tint
+        fall[index] = fallProgress; alphas[index] = alpha; hurt[index] = hurtFlash
         size++
     }
 }
@@ -838,7 +856,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoActor(
                 drawIsoCarSprite(sprite, x, y, width, height, tint)
             }
         } else {
-            drawIsoPlayerFrame(sprite, x, y, pixelsPerMeter * personBoost * (if (type == NpcType.CAT) ISO_CAT_SIZE else 1f), actors.mirrors[index], if (type == NpcType.ZOMBIE) ISO_ZOMBIE_TINT else null)
+            val fall = actors.fall[index]
+            val filter = if (actors.hurt[index]) ISO_HURT_TINT else if (type == NpcType.ZOMBIE) ISO_ZOMBIE_TINT else null
+            withTransform({ if (fall > 0f) rotate(if (actors.mirrors[index]) -ISO_FALL_DEGREES * fall else ISO_FALL_DEGREES * fall, pivot = Offset(x, y)) }) {
+                drawIsoPlayerFrame(sprite, x, y, pixelsPerMeter * personBoost * (if (type == NpcType.CAT) ISO_CAT_SIZE else 1f), actors.mirrors[index], filter, actors.alphas[index])
+            }
         }
         return
     }
@@ -870,7 +892,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoActor(
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoPlayerFrame(
-    frame: ImageBitmap, x: Float, y: Float, pixelsPerMeter: Float, mirror: Boolean, tint: ColorFilter? = null,
+    frame: ImageBitmap, x: Float, y: Float, pixelsPerMeter: Float, mirror: Boolean, tint: ColorFilter? = null, alpha: Float = 1f,
 ) {
     val height = (pixelsPerMeter * ISO_PLAYER_CANVAS_METERS).toInt().coerceAtLeast(1)
     val width = (height.toFloat() * frame.width / frame.height).toInt().coerceAtLeast(1)
@@ -880,6 +902,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoPlayerFrame(
             srcSize = IntSize(frame.width, frame.height),
             dstOffset = IntOffset((x - width / 2f).toInt(), (y - height * (1f - ISO_PLAYER_FOOT_FRACTION)).toInt()),
             dstSize = IntSize(width, height),
+            alpha = alpha,
             filterQuality = FilterQuality.Low,
             colorFilter = tint,
         )

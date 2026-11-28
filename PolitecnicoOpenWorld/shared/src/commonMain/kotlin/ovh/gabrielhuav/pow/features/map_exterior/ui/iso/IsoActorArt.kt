@@ -131,6 +131,10 @@ internal class IsoTrack {
     var speedMps = 0f
     /** Cuadro del ciclo (0..): avanza según la velocidad, sin saltos al cambiar de ritmo. */
     var phase = 0f
+    /** Reacción a golpes (t90): última vida vista (-1 = ninguna), fin del destello y momento de la muerte (-1 = viva). */
+    var lastHealth = -1f
+    var hurtUntilMs = 0L
+    var dyingSinceMs = -1L
 }
 
 internal class IsoActorArt(private val scope: CoroutineScope) {
@@ -195,6 +199,18 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
             }
         }
         return vehicles[vehicle]
+    }
+
+    /** Anota la vida del actor: destello al bajar, y al morir lo deja quieto (reposo) y empieza su caída. */
+    fun observe(t: IsoTrack, health: Float, dying: Boolean, nowMs: Long) {
+        if (IsoHitRules.tookDamage(t.lastHealth, health)) t.hurtUntilMs = nowMs + IsoHitRules.HURT_FLASH_MS
+        t.lastHealth = health
+        if (dying || health <= 0f) {
+            if (t.dyingSinceMs < 0L) t.dyingSinceMs = nowMs
+            t.movingUntilMs = 0L
+        } else {
+            t.dyingSinceMs = -1L
+        }
     }
 
     /** Actualiza el rumbo y el movimiento del actor desde su posición actual. */

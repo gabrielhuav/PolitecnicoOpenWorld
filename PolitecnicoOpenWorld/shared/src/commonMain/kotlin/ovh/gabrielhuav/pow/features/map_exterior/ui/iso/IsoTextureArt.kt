@@ -36,6 +36,7 @@ internal object IsoTex {
     const val PANELS = 3
     const val CORRUGATED = 4
     const val BLOCK = 5
+    const val SCHOOL = 6
     const val APARTMENT = 7
     const val GRAVEL = 8
     const val CONCRETE_JOINTS = 9
@@ -88,7 +89,8 @@ internal fun isoWallTexture(style: IsoBuildingStyle?, material: BuildingMaterial
     }
     val h = isoStyleHash(id)
     return when (style.kind) {
-        IsoBuildingKind.HOUSE, IsoBuildingKind.SCHOOL, IsoBuildingKind.COMMERCIAL -> IsoTex.PLASTER
+        IsoBuildingKind.HOUSE, IsoBuildingKind.COMMERCIAL -> IsoTex.PLASTER
+        IsoBuildingKind.SCHOOL -> IsoTex.SCHOOL
         IsoBuildingKind.INDUSTRIAL -> IsoTex.CORRUGATED
         IsoBuildingKind.APARTMENTS -> when (h % 3) {
             0 -> IsoTex.BRICK
