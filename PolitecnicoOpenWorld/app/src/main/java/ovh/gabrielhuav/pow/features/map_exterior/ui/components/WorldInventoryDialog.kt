@@ -91,6 +91,10 @@ fun WorldInventoryDialog(
     carBattery: Double = 100.0,
     onReplaceBattery: () -> Unit = {},
     onToggleRadio: () -> Unit = {},
+    hunger: Double = 100.0,
+    thirst: Double = 100.0,
+    onEatRaw: () -> Unit = {},
+    onDrinkDirty: () -> Unit = {},
     flashlightOn: Boolean = false,
     flashlightCharge: Double = 0.0,
     onToggleFlashlight: () -> Unit = {},
@@ -271,6 +275,16 @@ fun WorldInventoryDialog(
                         enabled = radioOn || ovh.gabrielhuav.pow.domain.models.survival.RadioRules.canTurnOn(survivalPack.pilas),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
                     ) { Text(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), fontSize = 12.sp) }
+                    Button(
+                        onClick = onEatRaw,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.PoisonRules.canEatRaw(survivalPack, ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(hunger = hunger, thirst = thirst, energy = energy)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8D6E63), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_eat_raw, survivalPack.cruda), fontSize = 12.sp) }
+                    Button(
+                        onClick = onDrinkDirty,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.PoisonRules.canDrinkDirty(survivalPack, ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(hunger = hunger, thirst = thirst, energy = energy)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D8C5F), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_drink_dirty, survivalPack.sucia), fontSize = 12.sp) }
                     Button(
                         onClick = onWash,
                         enabled = ovh.gabrielhuav.pow.domain.models.survival.GrimeRules.canWash(grime, 1),

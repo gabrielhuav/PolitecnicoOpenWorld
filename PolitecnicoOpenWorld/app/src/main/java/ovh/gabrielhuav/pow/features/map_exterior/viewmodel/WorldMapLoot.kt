@@ -111,6 +111,11 @@ import ovh.gabrielhuav.pow.domain.models.survival.CorpseAction
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_mended
 import ovh.gabrielhuav.pow.shared.recursos.survival_wash_done
 import ovh.gabrielhuav.pow.shared.recursos.survival_raw_rotted
+import ovh.gabrielhuav.pow.shared.recursos.survival_raw_ok
+import ovh.gabrielhuav.pow.shared.recursos.survival_dirty_ok
+import ovh.gabrielhuav.pow.shared.recursos.survival_poisoned
+import ovh.gabrielhuav.pow.shared.recursos.survival_poison_over
+import ovh.gabrielhuav.pow.domain.models.survival.PoisonRules
 import ovh.gabrielhuav.pow.shared.recursos.survival_battery_dead
 import ovh.gabrielhuav.pow.shared.recursos.survival_battery_replaced
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_day
@@ -1093,6 +1098,43 @@ internal fun WorldMapViewModel.updateRadio() {
             RadioNews.TIP -> getString(Res.string.survival_radio_tip)
         }, priority = ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.LOW)
     }
+}
+
+/** Comer una pieza cruda sin cocinar: sacia un poco, pero con riesgo de intoxicarse (más bajo con Cocina). */
+internal fun WorldMapViewModel.eatRaw() {
+    val state = survivalManager.state.value
+    if (!state.enabled || !PoisonRules.canEatRaw(state.pack, state.needs)) return
+    val (pack, needs) = PoisonRules.eatRaw(state.pack, state.needs)
+    survivalManager.setPack(pack)
+    survivalManager.setNeeds(needs)
+    soundManager.playItem()
+    rollPoison(PoisonRules.rawRisk(skillLevel(Skill.COCINA)), Res.string.survival_raw_ok)
+}
+
+/** Beber agua sucia sin hervir: quita algo de sed, con riesgo de intoxicarse. */
+internal fun WorldMapViewModel.drinkDirty() {
+    val state = survivalManager.state.value
+    if (!state.enabled || !PoisonRules.canDrinkDirty(state.pack, state.needs)) return
+    val (pack, needs) = PoisonRules.drinkDirty(state.pack, state.needs)
+    survivalManager.setPack(pack)
+    survivalManager.setNeeds(needs)
+    soundManager.playItem()
+    rollPoison(PoisonRules.dirtyRisk(skillLevel(Skill.COCINA)), Res.string.survival_dirty_ok)
+}
+
+private fun WorldMapViewModel.rollPoison(risk: Double, okMessage: org.jetbrains.compose.resources.StringResource) {
+    val sick = PoisonRules.sickens(kotlin.random.Random.nextDouble(), risk)
+    if (sick) poisonLeftMs = PoisonRules.DURATION_MS
+    viewModelScope.launch { showSurvivalPrompt(getString(if (sick) Res.string.survival_poisoned else okMessage)) }
+}
+
+/** Mientras dure la intoxicación el hambre y la sed caen más rápido; al terminar se avisa (cada segundo de supervivencia). */
+internal fun WorldMapViewModel.updatePoison(deltaMs: Long) {
+    if (!PoisonRules.isSick(poisonLeftMs)) return
+    val state = survivalManager.state.value
+    survivalManager.setNeeds(PoisonRules.drain(state.needs, deltaMs / 1000.0))
+    poisonLeftMs = PoisonRules.tick(poisonLeftMs, deltaMs)
+    if (!PoisonRules.isSick(poisonLeftMs)) viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_poison_over)) }
 }
 
 /** La comida cruda se pudre con el tiempo (cada segundo de supervivencia): se pierde una pieza y el reloj vuelve a empezar. */

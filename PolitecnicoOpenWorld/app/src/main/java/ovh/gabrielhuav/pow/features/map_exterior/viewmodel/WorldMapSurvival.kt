@@ -833,6 +833,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     updateGrime(!(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
     updateRadio()
     updateRot(elapsed.coerceAtMost(1000L))
+    updatePoison(elapsed.coerceAtMost(1000L))
     announceBlackout()
     val activity = when {
         s.isDriving -> SurvivalActivity.DRIVING
