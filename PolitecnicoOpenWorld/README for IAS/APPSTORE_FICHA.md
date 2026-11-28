@@ -35,7 +35,7 @@
 ## Descripción (ES)
 
 ```text
-Titulación por Combate es un juego de peleas arcade 1 contra 1 donde leyendas mexicanas, estudiantes e íconos de la ciudad se juegan el título a golpes.
+Titulación por Combate es un juego de peleas arcade 1 contra 1 donde leyendas mexicanas e íconos de la ciudad se juegan el título a golpes.
 
 • 19 peleadores: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, policías, paparazzi, el Señor de la Tienda y más.
 • 18 escenarios inspirados en campus y lugares de México —de la Isla de las Muñecas al Mictlán—, cada uno de día, de noche y en una versión nocturna aún más oscura.
@@ -55,7 +55,7 @@ POW es un proyecto independiente de parodia. Los personajes inspirados en figura
 ## Description (EN)
 
 ```text
-Titulación por Combate is a 1v1 arcade fighting game where Mexican legends, students and city icons settle the score.
+Titulación por Combate is a 1v1 arcade fighting game where Mexican legends and city icons settle the score.
 
 • 19 fighters: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, police officers, paparazzi, the corner-store owner and more.
 • 18 stages inspired by Mexican campuses and landmarks —from the Island of the Dolls to the Mictlán—, each by day, by night and in an even darker night version.
@@ -92,7 +92,7 @@ POW is an independent parody project. Characters inspired by public figures are 
   reales, y los creadores de internet que aparecen (p. ej., Prankedy) dieron su permiso → responder **Sí,
   con los derechos necesarios**, y guardar esos permisos por escrito por si App Review los pide (Guideline
   5.2). Los escenarios también muestran edificios y letreros de universidades reales.
-- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 18 capturas de la tienda los muestra. La escalera del Arcade en iOS es de **15 peleas** (sin el paramédico de la pelea 1); la descripción ya lo dice así.
+- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 13 capturas de la tienda los muestra. La escalera del Arcade en iOS es de **15 peleas** (sin el paramédico de la pelea 1); la descripción ya lo dice así.
 
 ## Disponibilidad
 
@@ -109,16 +109,18 @@ POW is an independent parody project. Characters inspired by public figures are 
 
 ## Capturas (en `pr-screenshots/appstore-final-2026-11/tienda/`)
 
-- **iPhone 6,9″ (2868×1320):** `iphone69-01` … `iphone69-09`.
-- **iPad 13″ (2752×2064):** `ipad13-01` … `ipad13-09`.
-- 01–06: las tres escenas del README. 07: La Planchada con su especial contra El Charro Negro. 08: el
-  selector con P1 en azul y P2 en rojo. 09: elige el escenario. Elegidas por el dueño el 2026-11-28:
-  quitó la del tutorial guiado y decidió quedarse en **9 por tamaño** (Apple acepta hasta 10).
-- Orden sugerido (las tres primeras salen en los resultados de búsqueda): 01, 06, 04, 07, luego las de
-  golpes (02, 05, 03) y al final 08 y 09.
-- Las 18 van **sin canal alfa** (se quitó por si App Store Connect lo rechaza; se ven igual).
-- ⚠️ `iphone69-02`, `-03` y `-05` dicen "HITS": se tomaron con la app en inglés. Las de iPad dicen
-  "GOLPES".
+- **iPhone 6,9″ (2868×1320), 8 capturas:** `iphone69-01` … `iphone69-08`. 01–06: las tres escenas del
+  README; 07: La Planchada con su especial contra El Charro Negro; 08: el selector con P1 en azul y P2
+  en rojo.
+- **iPad 13″ (2752×2064), 5 capturas:** `ipad13-01` … `ipad13-05`, las tres escenas del README.
+- Elegidas por el dueño el 2026-11-28: quitó la del tutorial guiado y la de elegir escenario, y en iPad
+  también la del especial de las galaxias, la de La Planchada y el selector. Apple acepta de 1 a 10 por
+  tamaño.
+- Orden sugerido (las tres primeras salen en los resultados de búsqueda): iPhone 01, 06, 04, 07, 02, 05,
+  03, 08; iPad 01, 04, 05, 02, 03.
+- Las 13 van **sin canal alfa** (se quitó por si App Store Connect lo rechaza; se ven igual).
+- ⚠️ `iphone69-02`, `-03` y `-05` dicen "HITS": se tomaron con la app en inglés y el dueño decidió
+  dejarlas así. Las de iPad dicen "GOLPES".
 - **Video de vista previa:** opcional; esta versión puede salir sin él.
 
 ## Nota para App Review (EN, para pegar)

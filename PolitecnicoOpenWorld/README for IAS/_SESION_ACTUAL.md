@@ -50,9 +50,9 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 
 - Tests: **362** `:shared` en iOS + **362** en JVM + **164** `:app`, todos en verde. Frameworks Debug y
   Release de simulador e iPhone. ⚠️ `linkRelease*` necesita `-Xmx6g` (con 2 GB: OutOfMemoryError).
-- Recorrido en simulador de iPhone y de iPad y en un iPhone 15 real; **18 capturas de tienda** (9 de
-  iPhone 6,9″ y 9 de iPad 13″: las tres escenas del README, La Planchada con su especial, el selector y
-  elige el escenario; elegidas por el dueño el 2026-11-28) en `pr-screenshots/appstore-final-2026-11/tienda/`.
+- Recorrido en simulador de iPhone y de iPad y en un iPhone 15 real; **13 capturas de tienda** (8 de
+  iPhone 6,9″: las tres escenas del README, La Planchada con su especial y el selector; 5 de iPad 13″:
+  las tres escenas; elegidas por el dueño el 2026-11-28) en `pr-screenshots/appstore-final-2026-11/tienda/`.
 - Decisiones del dueño aplicadas: Modo Desarrollador **solo en Debug** de iOS
   (`modoDesarrolladorDisponible()`), leyenda ALPHA y "recompensas próximamente" ocultas en iOS
   (`avisosDeDesarrolloVisibles()`), iPad con `UIRequiresFullScreen`, personas reales se quedan (nota al
