@@ -40,7 +40,7 @@ Titulación por Combate es un juego de peleas arcade 1 contra 1 donde leyendas m
 • 19 peleadores: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, policías, paparazzi, el Señor de la Tienda y más.
 • 18 escenarios inspirados en campus y lugares de México —de la Isla de las Muñecas al Mictlán—, cada uno de día, de noche y en una versión nocturna aún más oscura.
 • Controles táctiles con joystick y botones arcade: combos en cadena, dash, parry, agarres, contraataques, burlas, poderes especiales y Super Arts.
-• Arcade: sube una escalera de hasta 16 peleas, vence a los jefes y desbloquea peleadores y escenarios.
+• Arcade: sube una escalera de 15 peleas, vence a los jefes y desbloquea peleadores y escenarios.
 • Práctica: elige peleador, rival, dificultad y escenario.
 • Combos y Tutorial: lecciones paso a paso de cada control y de cada combo.
 • Examen Extraordinario: practica los remates sin límite de tiempo.
@@ -60,7 +60,7 @@ Titulación por Combate is a 1v1 arcade fighting game where Mexican legends, stu
 • 19 fighters: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, police officers, paparazzi, the corner-store owner and more.
 • 18 stages inspired by Mexican campuses and landmarks —from the Island of the Dolls to the Mictlán—, each by day, by night and in an even darker night version.
 • Touch controls with a joystick and arcade buttons: chain combos, dashes, parries, throws, counters, taunts, special moves and Super Arts.
-• Arcade: climb a ladder of up to 16 fights, beat the bosses and unlock fighters and stages.
+• Arcade: climb a ladder of 15 fights, beat the bosses and unlock fighters and stages.
 • Practice: pick your fighter, rival, difficulty and stage.
 • Combos & Tutorial: step-by-step lessons for every control and every combo.
 • Examen Extraordinario: practice the finishing moves with no time limit.
@@ -92,7 +92,7 @@ POW is an independent parody project. Characters inspired by public figures are 
   reales, y los creadores de internet que aparecen (p. ej., Prankedy) dieron su permiso → responder **Sí,
   con los derechos necesarios**, y guardar esos permisos por escrito por si App Review los pide (Guideline
   5.2). Los escenarios también muestran edificios y letreros de universidades reales.
-- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 12 capturas de la tienda los muestra.
+- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 18 capturas de la tienda los muestra. La escalera del Arcade en iOS es de **15 peleas** (sin el paramédico de la pelea 1); la descripción ya lo dice así.
 
 ## Disponibilidad
 
