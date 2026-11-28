@@ -5,6 +5,26 @@
 > Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
 > resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
+## ✅ Llenado en App Store Connect (2026-11-28, con permiso del dueño)
+
+- **Versión 1.0, Español (México) e Inglés (EE. UU.):** texto promocional, descripción, palabras clave y
+  URL de soporte; compilación **1** elegida; "Es necesario iniciar sesión" desmarcado; nota para la
+  revisión; publicación automática al aprobarse (la que trae App Store Connect).
+- **Información de la app:** subtítulo ES/EN, categoría Juegos → Acción, derechos sobre el contenido "Sí,
+  contiene contenido de terceros y tengo los derechos necesarios".
+- **Clasificación por edad:** **13+** (12+ en Brasil y Vietnam). Además de las respuestas de abajo:
+  armas **poco frecuente** (decisión del dueño: escudos y equipo de policía), temas para adultos o
+  sugestivos ninguno, medicina/bienestar ninguno, azar ninguno, y todas las prestaciones en No. Corea
+  del Sur pide un número RCN; si al enviar App Store Connect lo exige, se quita Corea de la
+  disponibilidad o se tramita el número.
+- **Privacidad de la app:** URL de iOS en los dos idiomas y "No se recopilan datos", **publicada**
+  (autorizado por el dueño).
+- **Precio y disponibilidad:** gratis; **174 países, todos menos China continental** (decisión del dueño),
+  y los que Apple agregue después; Mac con Apple silicon y Apple Vision Pro **desmarcados**.
+- **Falta, lo hace el dueño:** arrastrar las 13 capturas (8 iPhone 6,9″ y 5 iPad 13″), el copyright con
+  su nombre legal, sus datos de contacto para la revisión y, cuando él diga, "Añadir a revisión" →
+  enviar.
+
 ## Datos de la app
 
 | Campo | Valor | Límite |
