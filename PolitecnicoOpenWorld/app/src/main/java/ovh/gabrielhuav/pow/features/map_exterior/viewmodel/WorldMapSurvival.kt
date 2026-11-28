@@ -828,6 +828,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     survivalManager.setWetness(WetnessRules.step(dressed.wetness, dressed.weather, dressed.coat, s.isDriving || warm, elapsed.coerceAtMost(1000L) / 1000.0))
     updateCoatWear(s.nightAlpha > 0.05f, !(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
     updateGrime(!(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
+    updateRadio()
     announceBlackout()
     val activity = when {
         s.isDriving -> SurvivalActivity.DRIVING
@@ -849,6 +850,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     updateBarricadeWear(elapsed.coerceAtMost(1000L) / 1000.0)
     survivalManager.setFuel(fuelTank)
     survivalManager.setVehicleHealth(vehicleHealth)
+    survivalManager.setVehicleBattery(vehicleBattery)
     if (!staminaMovedThisSecond) staminaState = StaminaRules.rest(staminaState, elapsed.coerceAtMost(1000L) / 1000.0 * NeedEffectRules.staminaRegenFactor(survivalManager.state.value.needs.thirst))
     staminaMovedThisSecond = false
     survivalManager.setStamina(staminaState.value)

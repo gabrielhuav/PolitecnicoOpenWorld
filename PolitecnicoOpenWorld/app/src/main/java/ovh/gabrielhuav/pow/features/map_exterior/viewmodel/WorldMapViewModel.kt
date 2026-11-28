@@ -208,6 +208,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                 survivalCoat = survival.coat,
                 survivalCoatWear = survival.coatWear,
                 survivalGrime = survival.grime,
+                survivalVehicleBattery = survival.vehicleBattery,
+                survivalRadio = survival.radioOn,
                 survivalFlashlight = survival.flashlightOn,
                 survivalFlashlightCharge = survival.flashlightCharge,
                 survivalWetness = survival.wetness,
@@ -476,6 +478,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal val fences = LinkedHashMap<String, Pair<Double, Double>>()
     internal var fenceCounter = 0
     internal var lastStinkMs = 0L
+    internal var radioLastMs = 0L
+    /** Bateria del coche del jugador (0-100, t25): se gasta parado con el motor en marcha y se recarga rodando. */
+    internal var vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.MAX
+    internal var batteryDeadAnnounced = false
+    internal var radioIndex = 0
     internal var trapCounter = 0
     /** t18: día de la última migración, zona destino de la horda y si ya se avisó (en memoria). */
     internal var hordeDay = 0
@@ -860,6 +867,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             val fuelOn = survivalManager.state.value.enabled
                             val engineDead = fuelOn && (ovh.gabrielhuav.pow.domain.models.survival.FuelRules.isEmpty(fuelTank) ||
                                 ovh.gabrielhuav.pow.domain.models.survival.CarDoorRules.isLocked(System.currentTimeMillis(), carDoorLockedUntilMs) ||
+                                ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.isDead(vehicleBattery) ||
                                 ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.isWrecked(vehicleHealth))
                             val speedCap = if (fuelOn) MAX_SPEED * ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.speedFactor(vehicleHealth) else MAX_SPEED
                             // Velocidad y rumbo: paso puro en :shared (VehicleDriving, t37).
@@ -874,7 +882,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             )
                             currentSpeed = driven.speed
                             currentRotation = driven.rotationDegrees
-                            if (fuelOn) burnFuel(currentSpeed)
+                            if (fuelOn) { burnFuel(currentSpeed); stepBattery(currentSpeed) }
 
                             val angleRad = Math.toRadians(currentRotation.toDouble())
                             val dx = kotlin.math.sin(angleRad) * currentSpeed

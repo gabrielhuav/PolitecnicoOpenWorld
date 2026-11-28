@@ -87,6 +87,10 @@ fun WorldInventoryDialog(
     coatWear: Double = 0.0,
     grime: Double = 0.0,
     onWash: () -> Unit = {},
+    radioOn: Boolean = false,
+    carBattery: Double = 100.0,
+    onReplaceBattery: () -> Unit = {},
+    onToggleRadio: () -> Unit = {},
     flashlightOn: Boolean = false,
     flashlightCharge: Double = 0.0,
     onToggleFlashlight: () -> Unit = {},
@@ -230,6 +234,11 @@ fun WorldInventoryDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_repair_car), fontSize = 12.sp) }
                     Button(
+                        onClick = onReplaceBattery,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.canReplace(carBattery, survivalPack.refacciones),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_replace_battery, carBattery.toInt()), fontSize = 12.sp) }
+                    Button(
                         onClick = onRepairWithPart,
                         enabled = survivalPack.refacciones > 0 && carHealth < 100.0,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
@@ -257,6 +266,11 @@ fun WorldInventoryDialog(
                         enabled = boards >= ovh.gabrielhuav.pow.domain.models.survival.FenceRules.BOARD_COST,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_build_fence), fontSize = 12.sp) }
+                    Button(
+                        onClick = onToggleRadio,
+                        enabled = radioOn || ovh.gabrielhuav.pow.domain.models.survival.RadioRules.canTurnOn(survivalPack.pilas),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
+                    ) { Text(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), fontSize = 12.sp) }
                     Button(
                         onClick = onWash,
                         enabled = ovh.gabrielhuav.pow.domain.models.survival.GrimeRules.canWash(grime, 1),

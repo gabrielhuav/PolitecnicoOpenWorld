@@ -754,6 +754,9 @@
     <string name="pack_build_barrel">Build rain barrel (2 boards)</string>
     <string name="pack_light_torch">Light a torch (1 board)</string>
     <string name="pack_wash">Wash up (1 barrel sip) · grime %1$d %%</string>
+    <string name="pack_radio_on">Turn on radio (1 battery) · batteries %1$d</string>
+    <string name="pack_radio_off">Turn off radio · batteries %1$d</string>
+    <string name="pack_replace_battery">Replace battery (1 spare part) · battery %1$d %%</string>
     <string name="pack_mend_coat">Mend coat (1 bandage) · wear %1$d %%</string>
     <string name="pack_flashlight_on">Turn on flashlight · battery %1$d %%</string>
     <string name="pack_flashlight_off">Turn off flashlight · battery %1$d %%</string>

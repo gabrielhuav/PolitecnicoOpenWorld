@@ -16,6 +16,9 @@ import ovh.gabrielhuav.pow.domain.models.survival.SearchProfile
 import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
+import ovh.gabrielhuav.pow.domain.models.survival.BatteryRules
+import ovh.gabrielhuav.pow.domain.models.survival.RadioNews
+import ovh.gabrielhuav.pow.domain.models.survival.RadioRules
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
@@ -29,6 +32,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.BailoutRules
 import ovh.gabrielhuav.pow.domain.models.survival.SleepRules
 import ovh.gabrielhuav.pow.domain.models.survival.TapResult
 import ovh.gabrielhuav.pow.domain.models.survival.WaterRules
+import ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules
 import ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors
 import ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge
 import ovh.gabrielhuav.pow.domain.models.survival.CampfireRules
@@ -105,6 +109,16 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_flashlight_swapped
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseAction
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_mended
 import ovh.gabrielhuav.pow.shared.recursos.survival_wash_done
+import ovh.gabrielhuav.pow.shared.recursos.survival_battery_dead
+import ovh.gabrielhuav.pow.shared.recursos.survival_battery_replaced
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_day
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_off
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_on
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_power
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_rain
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_clear
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_tip
+import ovh.gabrielhuav.pow.shared.recursos.survival_radio_water
 import ovh.gabrielhuav.pow.shared.recursos.survival_wash_no_water
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_worn_out
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseRules
@@ -1031,6 +1045,52 @@ internal fun WorldMapViewModel.updateGrime(exposed: Boolean, seconds: Double) {
     survivalManager.setGrime(GrimeRules.step(state.grime, rain, corpseNear, seconds))
 }
 
+/** Enciende o apaga la radio (t25): encenderla gasta una pila y emite el primer aviso enseguida. */
+internal fun WorldMapViewModel.toggleRadio() {
+    val state = survivalManager.state.value
+    if (!state.enabled) return
+    if (state.radioOn) {
+        survivalManager.setRadio(false)
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_radio_off)) }
+    } else if (RadioRules.canTurnOn(state.pack.pilas)) {
+        survivalManager.setPack(state.pack.copy(pilas = state.pack.pilas - 1))
+        survivalManager.setRadio(true)
+        radioIndex = 0
+        radioLastMs = 0L
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_radio_on)) }
+    }
+    soundManager.playItem()
+}
+
+/** La radio encendida da una noticia cada [RadioRules.PERIOD_MS] y gasta una pila cada [RadioRules.PILA_EVERY] avisos (cada segundo). */
+internal fun WorldMapViewModel.updateRadio() {
+    val state = survivalManager.state.value
+    if (!state.radioOn) return
+    val nowMs = SystemClock.elapsedRealtime()
+    if (!RadioRules.due(nowMs, radioLastMs)) return
+    radioLastMs = nowMs
+    if (RadioRules.spendsPila(radioIndex)) {
+        if (!RadioRules.canTurnOn(state.pack.pilas)) {
+            survivalManager.setRadio(false)
+            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_radio_off)) }
+            return
+        }
+        survivalManager.setPack(state.pack.copy(pilas = state.pack.pilas - 1))
+    }
+    val day = DayRules.daysSurvived(state.activeMs)
+    val news = RadioRules.newsAt(radioIndex)
+    radioIndex++
+    viewModelScope.launch {
+        showSurvivalPrompt(when (news) {
+            RadioNews.DAY -> getString(Res.string.survival_radio_day, day)
+            RadioNews.WEATHER -> getString(if (state.weather == Weather.RAIN) Res.string.survival_radio_rain else Res.string.survival_radio_clear)
+            RadioNews.POWER -> getString(Res.string.survival_radio_power, BlackoutRules.FROM_DAY)
+            RadioNews.WATER -> getString(Res.string.survival_radio_water, WaterRules.CUT_FROM_DAY)
+            RadioNews.TIP -> getString(Res.string.survival_radio_tip)
+        })
+    }
+}
+
 /** El abrigo se desgasta a la intemperie con lluvia o frío nocturno y se rompe al llegar a 100 (cada segundo de supervivencia). */
 internal fun WorldMapViewModel.updateCoatWear(night: Boolean, exposed: Boolean, seconds: Double) {
     val state = survivalManager.state.value
@@ -1069,6 +1129,27 @@ internal fun WorldMapViewModel.updateBarrels(seconds: Double) {
     val weather = survivalManager.state.value.weather
     if (weather != Weather.RAIN || barrels.isEmpty()) return
     for ((id, b) in barrels.entries.toList()) barrels[id] = b.copy(third = BarrelRules.fill(b.third, weather, seconds))
+}
+
+/** Un paso del bucle de conduccion: gasta la bateria parado con el motor en marcha, la recarga rodando y avisa una vez al quedarse sin ella. */
+internal fun WorldMapViewModel.stepBattery(speed: Double) {
+    vehicleBattery = BatteryRules.step(vehicleBattery, speed, MAX_SPEED)
+    if (BatteryRules.isDead(vehicleBattery) && !batteryDeadAnnounced) {
+        batteryDeadAnnounced = true
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_battery_dead)) }
+    }
+}
+
+/** Cambia la bateria del coche gastando una refaccion (t25). */
+internal fun WorldMapViewModel.replaceBattery() {
+    val state = survivalManager.state.value
+    if (!state.enabled || !BatteryRules.canReplace(vehicleBattery, state.pack.refacciones)) return
+    survivalManager.setPack(state.pack.copy(refacciones = state.pack.refacciones - BatteryRules.PARTS_TO_REPLACE))
+    vehicleBattery = BatteryRules.replaced()
+    batteryDeadAnnounced = false
+    survivalManager.setVehicleBattery(vehicleBattery)
+    soundManager.playItem()
+    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_battery_replaced)) }
 }
 
 /** Un paso del bucle de conducción: baja el tanque y avisa una vez al quedarse sin gasolina. */

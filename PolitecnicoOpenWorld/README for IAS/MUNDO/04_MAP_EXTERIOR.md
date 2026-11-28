@@ -435,6 +435,12 @@ usa para Google nativo** (OSM nativo y web tienen su propio fog). / Compose `Can
 > por debajo de 90, X cocina un guisado que gasta ambas y da +70 de hambre y +30 de sed. Sin las dos cosas siguen las recetas de antes (cocinar crudo o hervir). La comida que se echa a perder
 > queda fuera: no hay marca de tiempo por pieza en la mochila.
 
+> **Radio y batería del coche (t25, tanda 3):** `SurvivalRadio.kt` (`RadioRules`, `RadioNews`): el botón «Encender radio» del inventario gasta una pila, enciende `SurvivalSubState.radioOn` (no se guarda)
+> y cada 90 s `updateRadio` emite un aviso en ciclo (día del brote, clima, corte de luz, corte de agua, consejo; textos en recursos es/en); cada 6 avisos gasta otra pila y sin pilas se apaga.
+> `SurvivalMechanics.kt` (`BatteryRules`): el coche del jugador tiene batería (`WorldMapViewModel.vehicleBattery`, se publica como `survivalVehicleBattery` y se guarda): parado con el motor en
+> marcha baja ~0,18/s, rodando a más del 20 % de la velocidad máxima sube ~0,09/s; a 0 el motor no responde (`engineDead`) y el botón «Cambiar batería» del inventario gasta 1 refacción y la
+> deja en 100. Las refacciones salen del botín de talleres y gasolineras y de desarmar coches (t25).
+
 > **Vista isométrica (h44/h45):** la niebla de visión de `IsoWorldView` se modula con `fogStrength` (de día
 > `DAY_FOG_STRENGTH`=0.4, de noche 1.0 según `nightAlpha`; antes era igual de opaca a las 12:00). Los coches
 > aparcados del campus se descartan en `spawnParkedCar` si su huella orientada (`VehicleFootprint.intersects`)

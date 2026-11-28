@@ -140,6 +140,7 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         survivalPowered = ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.encodePower(InteriorLootBridge.poweredUntil, android.os.SystemClock.elapsedRealtime()),
         survivalDirty = survivalManager.state.value.pack.sucia,
         survivalVehicleHealth = vehicleHealth,
+        survivalVehicleBattery = vehicleBattery,
         survivalActiveMs = survivalManager.state.value.activeMs,
         survivalSkills = ovh.gabrielhuav.pow.domain.models.survival.SkillRules.encode(survivalManager.state.value.skills),
         survivalOccupation = survivalManager.state.value.occupation.name,
@@ -224,6 +225,7 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     )
     if (packTrimmed) viewModelScope.launch { showSurvivalPrompt(org.jetbrains.compose.resources.getString(Res.string.survival_pack_trimmed)) }
     vehicleHealth = ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.sanitized(data.survivalVehicleHealth)
+    vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.sanitized(data.survivalVehicleBattery)
     // Gson deja en null el texto que un guardado viejo no trae.
     @Suppress("USELESS_ELVIS") carStates = CarStateRules.decode(data.survivalCarStates ?: "")
     zoneKills = @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.ZoneKillRules.decode(data.survivalZoneKills ?: "")

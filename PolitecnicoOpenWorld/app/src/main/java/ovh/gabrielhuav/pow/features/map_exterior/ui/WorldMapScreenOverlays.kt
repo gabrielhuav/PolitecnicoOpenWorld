@@ -56,6 +56,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.readMap
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.lightTorch
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.mendCoat
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.washSelf
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleRadio
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.replaceBattery
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.swapBatteries
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleFlashlight
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.useFuelCan
@@ -293,6 +295,10 @@ fun WorldMapOverlays(
             coatWear = uiState.survivalCoatWear,
             grime = uiState.survivalGrime,
             onWash = { viewModel.washSelf() },
+            radioOn = uiState.survivalRadio,
+            carBattery = uiState.survivalVehicleBattery,
+            onReplaceBattery = { viewModel.replaceBattery() },
+            onToggleRadio = { viewModel.toggleRadio() },
             onMendCoat = { viewModel.mendCoat() },
             flashlightOn = uiState.survivalFlashlight,
             flashlightCharge = uiState.survivalFlashlightCharge,

@@ -16,6 +16,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.BleedingRules
 import ovh.gabrielhuav.pow.domain.models.survival.ClothingRules
 import ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
+import ovh.gabrielhuav.pow.domain.models.survival.BatteryRules
 import ovh.gabrielhuav.pow.domain.models.survival.WoundRules
 import ovh.gabrielhuav.pow.domain.models.survival.TemperatureRules
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
@@ -49,6 +50,8 @@ data class SurvivalSubState(
     val woundDirt: Double = 0.0,
     /** Antorcha encendida (t87): aclara el velo de la noche. No se guarda. */
     val torch: Boolean = false,
+    /** Radio portatil encendida (t25): emite noticias cada rato. No se guarda. */
+    val radioOn: Boolean = false,
     /** Desgaste del abrigo (0-100, t25): a 100 se rompe. */
     val coatWear: Double = 0.0,
     /** Mugre del cuerpo y la ropa (0-100, t25): sube con zombis muertos y cadáveres, se lava con lluvia o agua del barril. */
@@ -66,6 +69,8 @@ data class SurvivalSubState(
     val stamina: Double = StaminaRules.MAX,
     /** Salud del coche (0-100); la fuente es `WorldMapViewModel.vehicleHealth` y aquí se publica cada segundo. */
     val vehicleHealth: Double = VehicleHealthRules.MAX,
+    /** Bateria del coche (0-100); la fuente es `WorldMapViewModel.vehicleBattery` y aqui se publica cada segundo. */
+    val vehicleBattery: Double = BatteryRules.MAX,
     /** Clima actual (t13): sale del reloj de juego, no se guarda. */
     val weather: Weather = Weather.CLEAR,
     /** XP de habilidades y oficio elegido (t15). */
@@ -156,6 +161,10 @@ class SurvivalManager(enabled: Boolean = false) {
         mutableState.update { it.copy(bleeding = false, woundDirt = 0.0, fractureHealsAtMs = 0L, infection = InfectionState()) }
     }
 
+    fun setRadio(on: Boolean) {
+        if (mutableState.value.radioOn != on) mutableState.update { it.copy(radioOn = on) }
+    }
+
     fun setTorch(lit: Boolean) {
         if (mutableState.value.torch != lit) mutableState.update { it.copy(torch = lit) }
     }
@@ -190,6 +199,11 @@ class SurvivalManager(enabled: Boolean = false) {
     fun setFlashlightCharge(charge: Double) {
         val value = FlashlightRules.sanitized(charge)
         if (mutableState.value.flashlightCharge != value) mutableState.update { it.copy(flashlightCharge = value) }
+    }
+
+    fun setVehicleBattery(battery: Double) {
+        val value = BatteryRules.sanitized(battery)
+        if (mutableState.value.vehicleBattery != value) mutableState.update { it.copy(vehicleBattery = value) }
     }
 
     fun setCoatWear(wear: Double) {

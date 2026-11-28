@@ -569,6 +569,16 @@
     <string name="survival_corpse_need">🧟 A body stinks and draws zombies: burn it next to a lit campfire or carry a board to bury it</string>
     <string name="survival_wash_done">🧼 You washed up with barrel water: you are much cleaner</string>
     <string name="survival_wash_no_water">🚱 You need a barrel with water within 7 m</string>
+    <string name="survival_radio_on">📻 Radio on: you can hear outbreak news</string>
+    <string name="survival_radio_off">📻 Radio off</string>
+    <string name="survival_radio_day">📻 Radio: day %1$d of the outbreak. The streets are still infested</string>
+    <string name="survival_radio_rain">📻 Radio: rain in the area. Collect water in barrels</string>
+    <string name="survival_radio_clear">📻 Radio: clear skies. A good time to search buildings</string>
+    <string name="survival_radio_power">📻 Radio: power goes out from day %1$d. Keep a torch or flashlight</string>
+    <string name="survival_radio_water">📻 Radio: running water is cut off on day %1$d. Boil what you collect</string>
+    <string name="survival_radio_tip">📻 Radio: do not stand still near corpses, they attract the infected</string>
+    <string name="survival_battery_dead">🔋 The car battery is dead: replace it with a spare part</string>
+    <string name="survival_battery_replaced">🔋 You replaced the car battery</string>
     <string name="survival_coat_mended">🧵 You mended your coat</string>
     <string name="survival_coat_worn_out">🧥 Your coat is worn out: it no longer keeps you warm. Find another</string>
     <string name="survival_flashlight_dead">🔦 The flashlight is out of battery: swap the batteries</string>
