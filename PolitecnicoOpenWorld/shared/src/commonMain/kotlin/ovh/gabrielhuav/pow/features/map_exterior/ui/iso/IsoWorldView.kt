@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -264,6 +265,7 @@ fun IsoWorldView(
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
     val playerFrames by produceState<Array<ImageBitmap?>?>(null) { value = loadIsoPlayerSprites() }
+    val textureArt by produceState<IsoTextures?>(null) { value = loadIsoTextures() }
     val artScope = rememberCoroutineScope()
     val art = remember { IsoActorArt(artScope) }
     val centerState by rememberUpdatedState(center)
@@ -289,6 +291,7 @@ fun IsoWorldView(
 
     Box(modifier.fillMaxSize().clipToBounds().drawWithCache {
         layerPool.releaseAll()
+        val textures = textureArt
         val projection = IsoProjection.forZoom(reference, ISO_BAKE_ZOOM, density, 0.0, 0.0)
         val grounds = ArrayList<IsoGroundPath>()
         val buildings = ArrayList<IsoBuildingLayer>()
@@ -353,6 +356,11 @@ fun IsoWorldView(
             val windowSpacing = style?.windowSpacingM ?: footprint.windowSpacingM
             val windowColor = style?.window ?: ISO_WINDOW
             val levels = (footprint.heightMeters / ISO_LEVEL_METERS).toInt().coerceAtLeast(1)
+            val wallTex = isoWallTexture(style, footprint.material, footprint.id)
+            val wallTexQuads = ArrayList<IsoTexQuad>()
+            val roofTexQuad = if (textures != null && footprint.kind == FootprintKind.BUILDING) {
+                isoRoofTexQuad(textures, isoRoofTexture(style, footprint.id), roof, projection, points[0].latitude, points[0].longitude, xs[0] - left, ys[0] - top - rise)
+            } else null
             val walls = ArrayList<Pair<Path, Color>>()
             val details = ArrayList<Pair<Path, Color>>()
             for (i in points.indices) {
@@ -368,6 +376,9 @@ fun IsoWorldView(
                 walls.add(path to if (ys[j] > ys[i]) tones.light else tones.dark)
                 val lengthM = edgeLengthMeters(points[i], points[j])
                 val ppm = projection.pixelsPerMeter.toFloat()
+                if (textures != null && wallTex != IsoTex.NONE && footprint.kind == FootprintKind.BUILDING) {
+                    isoWallTexQuad(textures, wallTex, xs, ys, i, j, left, top, rise, footprint.heightMeters, lengthM, ppm)?.let { wallTexQuads.add(it) }
+                }
                 if (windowSpacing > 0.0 && lengthM > 2.0 * ISO_WINDOW_WIDTH_M) {
                     val count = (lengthM / windowSpacing).toInt().coerceAtLeast(1)
                     val half = (ISO_WINDOW_WIDTH_M / lengthM / 2.0).toFloat()
@@ -396,8 +407,10 @@ fun IsoWorldView(
             layer.record(this, layoutDirection, IntSize(width, height)) {
                 drawPath(shadow, ISO_SHADOW)
                 for ((wall, color) in walls) drawPath(wall, color)
+                for (quad in wallTexQuads) withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha, blendMode = BlendMode.Modulate) }
                 for ((detail, color) in details) drawPath(detail, color)
                 drawPath(roof, footprint.roofColor?.let { Color(it.toInt()) } ?: tones.roof)
+                roofTexQuad?.let { quad -> withTransform({ transform(quad.matrix) }) { drawPath(quad.path, quad.brush, alpha = quad.alpha, blendMode = BlendMode.Modulate) } }
                 drawPath(roof, ISO_ROOF_EDGE, style = Stroke(width = 1.5f))
                 roofDetail?.let { detail ->
                     detail.parapet?.let { drawPath(it, detail.parapetColor, style = Stroke(width = 1.2f)) }
