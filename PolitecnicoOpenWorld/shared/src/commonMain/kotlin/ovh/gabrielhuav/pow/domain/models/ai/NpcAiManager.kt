@@ -833,7 +833,9 @@ class NpcAiManager {
                     // QUIETOS (no reproducir la animación de caminado en el sitio) hasta acercarse.
                     if (npc.id.startsWith(ROUTE_NPC_PREFIX) && npc.isMoving) npc.copy(isMoving = false) else npc
                 } else {
-                    if (npc.dodgeUntil > now) {
+                    if (npc.type == NpcType.ZOMBIE && npc.staggerUntil > now) {
+                        npc.copy(isMoving = false)
+                    } else if (npc.dodgeUntil > now) {
                         val ds = personSpeed * 10.0
                         collided(npc, npc.copy(
                             location = GeoPoint(npc.location.latitude + npc.dodgeDirLat * ds, npc.location.longitude + npc.dodgeDirLon * ds),

@@ -27,6 +27,7 @@ import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint
 import ovh.gabrielhuav.pow.domain.models.map.offsetMeters
+import ovh.gabrielhuav.pow.domain.models.survival.MeleeRules
 import ovh.gabrielhuav.pow.domain.models.survival.ShotOutcome
 import ovh.gabrielhuav.pow.domain.models.survival.ShoveRules
 import ovh.gabrielhuav.pow.domain.models.survival.StaminaRules
@@ -63,7 +64,7 @@ fun WorldMapViewModel.shoveNearbyZombies() {
     lastShoveMs = now
     staminaState = StaminaRules.spend(staminaState, ShoveRules.STAMINA_COST)
     grabbedUntilMs = 0L
-    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = GeoPoint(to.first, to.second)) }
+    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = GeoPoint(to.first, to.second), staggerUntil = MeleeRules.staggerUntil(now)) }
     soundManager.playPunch()
     updateNpcsState()
 }
@@ -172,7 +173,13 @@ fun WorldMapViewModel.performPlayerAttack() {
             .filter {
                 !it.value.isDying &&
                         (it.value.type == NpcType.PERSON || it.value.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE) &&
-                        distance(playerLoc, it.value.location) <= radius
+                        distance(playerLoc, it.value.location) <= radius &&
+                        // Como en Zomboid: solo se golpea lo que está al frente, no a la espalda.
+                        MeleeRules.inFront(
+                            _uiState.value.isPlayerFacingRight,
+                            it.value.location.latitude - playerLoc.latitude,
+                            it.value.location.longitude - playerLoc.longitude,
+                        )
             }
             .minByOrNull { distance(playerLoc, it.value.location) }
         if (targetNpcEntry != null) {
@@ -207,7 +214,14 @@ fun WorldMapViewModel.performPlayerAttack() {
                     if (currentNpc.type == NpcType.ZOMBIE) onZombieKilled(currentNpc.location)
                     npcHitStreak.remove(npcId)
                     relentlessNpcs.remove(npcId)
-                    remoteEntities[npcId] = currentNpc.copy(health = 0f, isDying = true)
+                    // Se parte de la copia VIVA (la IA pudo moverlo desde la búsqueda) y se le pone un fearUntil
+                    // largo: la IA del apocalipsis convierte en zombi a todo PERSON con 0 de vida y fearUntil vencido,
+                    // y sin esto un civil que mataste se levantaba al instante en vez de caer (solo muerde el infectado).
+                    val live = remoteEntities[npcId] ?: currentNpc
+                    remoteEntities[npcId] = live.copy(
+                        health = 0f, isDying = true,
+                        fearUntil = if (live.type == NpcType.PERSON) System.currentTimeMillis() + DYING_HOLD_MS else live.fearUntil,
+                    )
                     updateNpcsState()
                     delay(1000L)
                     remoteEntities.remove(npcId)
@@ -225,18 +239,18 @@ fun WorldMapViewModel.performPlayerAttack() {
                     // KNOCKBACK: al golpear un ZOMBI que sobrevive, lo empujamos hacia atrás
                     // (alejándolo del jugador) para que se note el golpe, como en el minijuego.
                     // El Host lo retoma desde remoteEntities en el siguiente tick (recoil visible).
-                    val knockedLoc = if (currentNpc.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE) {
-                        val dLat = currentNpc.location.latitude - playerLoc.latitude
-                        val dLon = currentNpc.location.longitude - playerLoc.longitude
-                        val d = kotlin.math.sqrt(dLat * dLat + dLon * dLon)
-                        if (d > 1e-9) {
-                            val kb = 0.00007 // ~7-8 m de empuje
-                            GeoPoint(currentNpc.location.latitude + (dLat / d) * kb, currentNpc.location.longitude + (dLon / d) * kb)
-                        } else currentNpc.location
+                    val isZombieHit = currentNpc.type == NpcType.ZOMBIE
+                    val knockedLoc = if (isZombieHit) {
+                        val to = MeleeRules.knockedTo(
+                            currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
+                        )
+                        GeoPoint(to.first, to.second)
                     } else currentNpc.location
                     remoteEntities[npcId] = currentNpc.copy(
                         location = knockedLoc,
                         health = newHealth,
+                        // El zombi golpeado tambalea: no avanza ni muerde durante STAGGER_MS.
+                        staggerUntil = if (isZombieHit) MeleeRules.staggerUntil(System.currentTimeMillis()) else currentNpc.staggerUntil,
                         aggroUntil = if (retaliate) System.currentTimeMillis() + NpcAiManager.AGGRO_DURATION_MS else currentNpc.aggroUntil
                     )
                     updateNpcsState()
@@ -300,7 +314,10 @@ internal fun WorldMapViewModel.runOverNpcs(
     fun killOrHurt(id: String, npc: Npc, giveStar: Boolean = false) {
         val newHealth = (npc.health - damage).coerceAtLeast(0f)
         if (newHealth <= 0f) {
-            remoteEntities[id] = npc.copy(health = 0f, isDying = true)
+            remoteEntities[id] = npc.copy(
+                health = 0f, isDying = true,
+                fearUntil = if (npc.type == NpcType.PERSON) now + DYING_HOLD_MS else npc.fearUntil,
+            )
             if (giveStar) raiseWantedLevel(1)
             viewModelScope.launch { delay(1000L); remoteEntities.remove(id); updateNpcsState() }
             try { webSocketManager?.sendMessage(jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to id))) } catch (_: Exception) {}
@@ -461,6 +478,9 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
     // el host de zona (el host solo decide quién SIMULA la IA, no quién recibe daño).
     val now = System.currentTimeMillis()
     for ((id, npc) in remoteEntities) {
+        // Un NPC que ya se está desplomando no pega (antes un civil agresivo muerto seguía golpeando ~1 s).
+        if (npc.isDying || npc.health <= 0f) continue
+        if (MeleeRules.isStaggered(now, npc.staggerUntil)) continue // tambaleando: no muerde
         val isAggroPerson = npc.type == NpcType.PERSON && npc.aggroUntil > now
         // Policía del apocalipsis PROVOCADA (la golpeaste o agrediste a un civil frente a ella).
         val isAggroCop = npc.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.POLICE_COP && npc.aggroUntil > now
@@ -519,6 +539,9 @@ private fun WorldMapViewModel.startRelentlessAttacker(npcId: String) {
         relentlessNpcs.remove(npcId)
     }
 }
+
+// Mientras cae (1 s) el cadáver de un civil no debe convertirse en zombi: debe superar el retardo de limpieza.
+private const val DYING_HOLD_MS = 5000L
 
 // Radio grueso (~55 m, en grados) para pre-filtrar vehículos candidatos a contacto con el jugador.
 private const val VEHICLE_CONTACT_COARSE_RADIUS = 0.0005

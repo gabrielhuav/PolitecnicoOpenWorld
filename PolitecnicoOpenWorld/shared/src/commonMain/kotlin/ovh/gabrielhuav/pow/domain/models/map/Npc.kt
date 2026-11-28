@@ -114,6 +114,8 @@ data class Npc(
     val dodgeUntil: Long = 0L,
     val dodgeDirLat: Double = 0.0,
     val dodgeDirLon: Double = 0.0,
+    // TAMBALEO: mientras now < staggerUntil el zombi golpeado no avanza ni muerde (MeleeRules.STAGGER_MS).
+    val staggerUntil: Long = 0L,
 
     // Navegación por landmarks / vías locales (rama de navegación):
     val navState: NpcNavState = NpcNavState.MACRO_OSM,
