@@ -99,6 +99,7 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_very_thirsty
 import ovh.gabrielhuav.pow.shared.recursos.survival_very_tired
 import ovh.gabrielhuav.pow.shared.recursos.survival_skill_carpinteria
 import ovh.gabrielhuav.pow.shared.recursos.survival_skill_fitness
+import ovh.gabrielhuav.pow.shared.recursos.survival_skill_cocina
 import ovh.gabrielhuav.pow.shared.recursos.survival_wound_dirty
 import ovh.gabrielhuav.pow.shared.recursos.survival_dry_by_fire
 import ovh.gabrielhuav.pow.shared.recursos.survival_wound_infected
@@ -468,6 +469,7 @@ internal fun WorldMapViewModel.onSkillUse(skill: Skill, amount: Int = 1) {
                 Skill.PUNTERIA -> Res.string.survival_skill_punteria
                 Skill.CARPINTERIA -> Res.string.survival_skill_carpinteria
                 Skill.FITNESS -> Res.string.survival_skill_fitness
+                Skill.COCINA -> Res.string.survival_skill_cocina
             },
         )
         showSurvivalPrompt(getString(Res.string.survival_skill_up, name, level))
@@ -608,6 +610,7 @@ private fun skillNameRes(skill: Skill) = when (skill) {
     Skill.PUNTERIA -> Res.string.survival_skill_punteria
     Skill.CARPINTERIA -> Res.string.survival_skill_carpinteria
     Skill.FITNESS -> Res.string.survival_skill_fitness
+    Skill.COCINA -> Res.string.survival_skill_cocina
 }
 
 /** Descansar sin cama, entrenar o leer un libro (t87): a pie y quieto unos segundos; un zombi cerca lo impide o lo corta. */
@@ -829,6 +832,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     updateCoatWear(s.nightAlpha > 0.05f, !(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
     updateGrime(!(s.isDriving || warm), elapsed.coerceAtMost(1000L) / 1000.0)
     updateRadio()
+    updateRot(elapsed.coerceAtMost(1000L))
     announceBlackout()
     val activity = when {
         s.isDriving -> SurvivalActivity.DRIVING

@@ -360,6 +360,7 @@ fun WorldInventoryDialog(
                                 Skill.PUNTERIA -> R.string.skill_punteria
                                 Skill.CARPINTERIA -> R.string.skill_carpinteria
                                 Skill.FITNESS -> R.string.skill_fitness
+                                Skill.COCINA -> R.string.skill_cocina
                             },
                         )
                         Text(

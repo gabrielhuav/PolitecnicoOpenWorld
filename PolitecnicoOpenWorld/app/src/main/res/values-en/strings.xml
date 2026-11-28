@@ -709,6 +709,7 @@
     <string name="skill_combate">Melee</string>
     <string name="skill_punteria">Aim</string>
     <string name="skill_carpinteria">Carpentry</string>
+    <string name="skill_cocina">Cooking</string>
     <string name="skill_fitness">Fitness</string>
     <string name="occupation_pick">Pick your occupation (once):</string>
     <string name="occupation_current">Occupation: %1$s</string>

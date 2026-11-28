@@ -440,6 +440,7 @@
     <string name="survival_wound_disinfected">🧴 Desinfectaste la herida: ya está limpia</string>
     <string name="survival_wound_sutured">🪡 Suturaste la herida: dejó de sangrar</string>
     <string name="survival_bandage_dirty">🩹 La venda se ensució: la herida sigue empeorando, desinféctala</string>
+    <string name="survival_skill_cocina">Cocina</string>
     <string name="survival_skill_fitness">Condición física</string>
     <string name="survival_rest_started">🪑 Descansando…</string>
     <string name="survival_rest_done">🪑 Descansaste un rato: recuperaste algo de energía</string>
@@ -579,6 +580,7 @@
     <string name="survival_radio_tip">📻 Radio: no te quedes quieto cerca de los cadáveres, atraen a los infectados</string>
     <string name="survival_battery_dead">🔋 La batería del coche se agotó: cámbiala con una refacción</string>
     <string name="survival_battery_replaced">🔋 Cambiaste la batería del coche</string>
+    <string name="survival_raw_rotted">🤢 Una pieza de comida cruda se pudrió: cocínala antes</string>
     <string name="survival_coat_mended">🧵 Remendaste el abrigo</string>
     <string name="survival_coat_worn_out">🧥 Tu abrigo se rompió: ya no abriga. Busca otro</string>
     <string name="survival_flashlight_dead">🔦 La linterna no tiene batería: cambia las pilas</string>

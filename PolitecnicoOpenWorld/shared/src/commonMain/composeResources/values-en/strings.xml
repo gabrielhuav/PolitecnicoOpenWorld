@@ -440,6 +440,7 @@
     <string name="survival_wound_disinfected">🧴 You disinfected the wound: it is clean</string>
     <string name="survival_wound_sutured">🪡 You sutured the wound: it stopped bleeding</string>
     <string name="survival_bandage_dirty">🩹 The bandage got dirty: the wound keeps getting worse, disinfect it</string>
+    <string name="survival_skill_cocina">Cooking</string>
     <string name="survival_skill_fitness">Fitness</string>
     <string name="survival_rest_started">🪑 Resting…</string>
     <string name="survival_rest_done">🪑 You rested for a while: some energy is back</string>
@@ -579,6 +580,7 @@
     <string name="survival_radio_tip">📻 Radio: do not stand still near corpses, they attract the infected</string>
     <string name="survival_battery_dead">🔋 The car battery is dead: replace it with a spare part</string>
     <string name="survival_battery_replaced">🔋 You replaced the car battery</string>
+    <string name="survival_raw_rotted">🤢 A piece of raw food rotted: cook it sooner</string>
     <string name="survival_coat_mended">🧵 You mended your coat</string>
     <string name="survival_coat_worn_out">🧥 Your coat is worn out: it no longer keeps you warm. Find another</string>
     <string name="survival_flashlight_dead">🔦 The flashlight is out of battery: swap the batteries</string>

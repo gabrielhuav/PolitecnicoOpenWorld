@@ -441,6 +441,11 @@ usa para Google nativo** (OSM nativo y web tienen su propio fog). / Compose `Can
 > marcha baja ~0,18/s, rodando a más del 20 % de la velocidad máxima sube ~0,09/s; a 0 el motor no responde (`engineDead`) y el botón «Cambiar batería» del inventario gasta 1 refacción y la
 > deja en 100. Las refacciones salen del botín de talleres y gasolineras y de desarmar coches (t25).
 
+> **Cocina, comida podrida y radio tranquila (t25, tanda 4, 2026-11-28):** `Skill.COCINA` (valor al final; `SurvivalSkills.cocina`, el guardado de habilidades pasa a 5 números y los de 3 o 4 se leen con 0)
+> sube 2 XP por cocinar (`SkillRules.COOK_XP`) y cada nivel suma 5 % a lo que reponen cocinar, guisar y hervir (`CookRules.cook(..., cookLevel)`); los libros siguen entrenando solo las cuatro habilidades
+> anteriores (`TrainRules.bookTarget`). `SurvivalRot.kt` (`RotRules`): un solo reloj para la comida cruda de la mochila (`WorldMapViewModel.rawAgeMs`, no se guarda); a los 8 minutos de supervivencia activa se
+> pudre UNA pieza (`updateRot`) y cada nivel de Cocina alarga ese tiempo 15 %. Los avisos de la radio salen con `PromptPriority.LOW`: nunca pisan a otros avisos.
+
 > **Vista isométrica (h44/h45):** la niebla de visión de `IsoWorldView` se modula con `fogStrength` (de día
 > `DAY_FOG_STRENGTH`=0.4, de noche 1.0 según `nightAlpha`; antes era igual de opaca a las 12:00). Los coches
 > aparcados del campus se descartan en `spawnParkedCar` si su huella orientada (`VehicleFootprint.intersects`)

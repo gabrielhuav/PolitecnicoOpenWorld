@@ -87,7 +87,7 @@ object TrainRules {
     fun drainFactor(fitnessLevel: Int): Double = 1.0 - FITNESS_DRAIN_PER_LEVEL * fitnessLevel.coerceIn(0, SkillRules.MAX_LEVEL)
 
     /** La habilidad que más falta: la de menos XP; con empate, la primera del enum. */
-    fun bookTarget(skills: SurvivalSkills): Skill = Skill.entries.minByOrNull { skills.xpOf(it) } ?: Skill.COMBATE
+    fun bookTarget(skills: SurvivalSkills): Skill = Skill.entries.filter { it != Skill.COCINA }.minByOrNull { skills.xpOf(it) } ?: Skill.COMBATE
 
     /** Paquete tras leer un libro, o null si no hay. */
     fun readBook(pack: SurvivalPack): SurvivalPack? = if (pack.libros > 0) pack.copy(libros = pack.libros - 1) else null

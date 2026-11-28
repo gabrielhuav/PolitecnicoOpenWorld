@@ -479,6 +479,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var fenceCounter = 0
     internal var lastStinkMs = 0L
     internal var radioLastMs = 0L
+    /** Tiempo que lleva la comida cruda en la mochila (t25): al cumplir se pudre una pieza. No se guarda. */
+    internal var rawAgeMs = 0L
     /** Bateria del coche del jugador (0-100, t25): se gasta parado con el motor en marcha y se recarga rodando. */
     internal var vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.MAX
     internal var batteryDeadAnnounced = false

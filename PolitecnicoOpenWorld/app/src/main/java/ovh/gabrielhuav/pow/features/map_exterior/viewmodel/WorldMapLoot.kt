@@ -16,6 +16,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.SearchProfile
 import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
+import ovh.gabrielhuav.pow.domain.models.survival.RotRules
 import ovh.gabrielhuav.pow.domain.models.survival.BatteryRules
 import ovh.gabrielhuav.pow.domain.models.survival.RadioNews
 import ovh.gabrielhuav.pow.domain.models.survival.RadioRules
@@ -109,6 +110,7 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_flashlight_swapped
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseAction
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_mended
 import ovh.gabrielhuav.pow.shared.recursos.survival_wash_done
+import ovh.gabrielhuav.pow.shared.recursos.survival_raw_rotted
 import ovh.gabrielhuav.pow.shared.recursos.survival_battery_dead
 import ovh.gabrielhuav.pow.shared.recursos.survival_battery_replaced
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_day
@@ -124,6 +126,7 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_coat_worn_out
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseRules
 import ovh.gabrielhuav.pow.domain.models.survival.NoiseEvent
 import ovh.gabrielhuav.pow.domain.models.survival.Skill
+import ovh.gabrielhuav.pow.domain.models.survival.SkillRules
 import ovh.gabrielhuav.pow.domain.models.ai.queueSurvivalNoise
 import ovh.gabrielhuav.pow.shared.recursos.survival_corpse_burned
 import ovh.gabrielhuav.pow.shared.recursos.survival_corpse_buried
@@ -596,7 +599,8 @@ private fun WorldMapViewModel.cookMeal(): CookResult {
     val sv = survivalManager.state.value
     val result = CookRules.check(sv.pack, sv.needs)
     if (result == CookResult.COOKED || result == CookResult.COOKED_RAW || result == CookResult.BOILED || result == CookResult.STEWED) {
-        val (pack, needs) = CookRules.cook(sv.pack, sv.needs, result)
+        val (pack, needs) = CookRules.cook(sv.pack, sv.needs, result, skillLevel(Skill.COCINA))
+        onSkillUse(Skill.COCINA, SkillRules.COOK_XP)
         survivalManager.setPack(pack)
         survivalManager.setNeeds(needs)
     }
@@ -1081,13 +1085,24 @@ internal fun WorldMapViewModel.updateRadio() {
     val news = RadioRules.newsAt(radioIndex)
     radioIndex++
     viewModelScope.launch {
-        showSurvivalPrompt(when (news) {
+        showSurvivalPrompt(text = when (news) {
             RadioNews.DAY -> getString(Res.string.survival_radio_day, day)
             RadioNews.WEATHER -> getString(if (state.weather == Weather.RAIN) Res.string.survival_radio_rain else Res.string.survival_radio_clear)
             RadioNews.POWER -> getString(Res.string.survival_radio_power, BlackoutRules.FROM_DAY)
             RadioNews.WATER -> getString(Res.string.survival_radio_water, WaterRules.CUT_FROM_DAY)
             RadioNews.TIP -> getString(Res.string.survival_radio_tip)
-        })
+        }, priority = ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.LOW)
+    }
+}
+
+/** La comida cruda se pudre con el tiempo (cada segundo de supervivencia): se pierde una pieza y el reloj vuelve a empezar. */
+internal fun WorldMapViewModel.updateRot(deltaMs: Long) {
+    val state = survivalManager.state.value
+    rawAgeMs = RotRules.age(rawAgeMs, state.pack.cruda > 0, deltaMs)
+    if (state.pack.cruda > 0 && RotRules.rots(rawAgeMs, skillLevel(Skill.COCINA))) {
+        rawAgeMs = 0L
+        survivalManager.setPack(state.pack.copy(cruda = state.pack.cruda - 1))
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_raw_rotted)) }
     }
 }
 

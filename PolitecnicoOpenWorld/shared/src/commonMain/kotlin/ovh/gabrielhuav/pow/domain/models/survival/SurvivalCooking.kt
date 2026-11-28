@@ -36,13 +36,16 @@ object CookRules {
     }
 
     /** Mochila sin una comida y necesidades tras comerla caliente (el hambre sube hasta 100). */
-    fun cook(pack: SurvivalPack, needs: SurvivalNeeds, result: CookResult = check(pack, needs)): Pair<SurvivalPack, SurvivalNeeds> = when (result) {
-        CookResult.COOKED -> pack.copy(pizza = (pack.pizza - 1).coerceAtLeast(0)) to needs.copy(hunger = (needs.hunger + HOT_MEAL_RESTORE).coerceAtMost(100.0))
-        CookResult.COOKED_RAW -> pack.copy(cruda = (pack.cruda - 1).coerceAtLeast(0)) to needs.copy(hunger = (needs.hunger + RAW_COOKED_RESTORE).coerceAtMost(100.0))
+    fun cook(pack: SurvivalPack, needs: SurvivalNeeds, result: CookResult = check(pack, needs), cookLevel: Int = 0): Pair<SurvivalPack, SurvivalNeeds> {
+    val f = SkillRules.cookFactor(cookLevel)
+    return when (result) {
+        CookResult.COOKED -> pack.copy(pizza = (pack.pizza - 1).coerceAtLeast(0)) to needs.copy(hunger = (needs.hunger + HOT_MEAL_RESTORE * f).coerceAtMost(100.0))
+        CookResult.COOKED_RAW -> pack.copy(cruda = (pack.cruda - 1).coerceAtLeast(0)) to needs.copy(hunger = (needs.hunger + RAW_COOKED_RESTORE * f).coerceAtMost(100.0))
         CookResult.STEWED -> pack.copy(cruda = (pack.cruda - 1).coerceAtLeast(0), sucia = (pack.sucia - 1).coerceAtLeast(0)) to needs.copy(
-            hunger = (needs.hunger + STEW_FOOD_RESTORE).coerceAtMost(100.0), thirst = (needs.thirst + STEW_DRINK_RESTORE).coerceAtMost(100.0),
+            hunger = (needs.hunger + STEW_FOOD_RESTORE * f).coerceAtMost(100.0), thirst = (needs.thirst + STEW_DRINK_RESTORE * f).coerceAtMost(100.0),
         )
-        CookResult.BOILED -> pack.copy(sucia = (pack.sucia - 1).coerceAtLeast(0)) to needs.copy(thirst = (needs.thirst + BOILED_RESTORE).coerceAtMost(100.0))
+        CookResult.BOILED -> pack.copy(sucia = (pack.sucia - 1).coerceAtLeast(0)) to needs.copy(thirst = (needs.thirst + BOILED_RESTORE * f).coerceAtMost(100.0))
         else -> pack to needs
+    }
     }
 }

@@ -711,6 +711,7 @@
     <string name="skill_combate">Combate</string>
     <string name="skill_punteria">Puntería</string>
     <string name="skill_carpinteria">Carpintería</string>
+    <string name="skill_cocina">Cocina</string>
     <string name="skill_fitness">Condición física</string>
     <string name="occupation_pick">Elige tu oficio (una sola vez):</string>
     <string name="occupation_current">Oficio: %1$s</string>

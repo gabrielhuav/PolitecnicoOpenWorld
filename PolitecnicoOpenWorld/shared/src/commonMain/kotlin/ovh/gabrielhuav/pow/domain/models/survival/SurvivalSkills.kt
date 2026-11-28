@@ -4,17 +4,18 @@ package ovh.gabrielhuav.pow.domain.models.survival
 // elige una vez y da un punto de partida. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
 /** Los valores nuevos van AL FINAL (viajan por nombre en el guardado). */
-enum class Skill { COMBATE, PUNTERIA, CARPINTERIA, FITNESS }
+enum class Skill { COMBATE, PUNTERIA, CARPINTERIA, FITNESS, COCINA }
 
 enum class Occupation { NINGUNO, BOXEADOR, SOLDADO, CARPINTERO }
 
 /** XP acumulada por habilidad. */
-data class SurvivalSkills(val combate: Int = 0, val punteria: Int = 0, val carpinteria: Int = 0, val fitness: Int = 0) {
+data class SurvivalSkills(val combate: Int = 0, val punteria: Int = 0, val carpinteria: Int = 0, val fitness: Int = 0, val cocina: Int = 0) {
     fun xpOf(skill: Skill): Int = when (skill) {
         Skill.COMBATE -> combate
         Skill.PUNTERIA -> punteria
         Skill.CARPINTERIA -> carpinteria
         Skill.FITNESS -> fitness
+        Skill.COCINA -> cocina
     }
 }
 
@@ -29,6 +30,10 @@ object SkillRules {
     const val DAMAGE_PER_LEVEL = 0.08
     const val BARRICADE_PER_LEVEL = 0.12
     const val REPAIR_PER_LEVEL = 3.0
+    /** Cada nivel de Cocina suma este porcentaje a lo que repone una comida caliente. */
+    const val COOK_PER_LEVEL = 0.05
+    /** XP de Cocina por cocinar. */
+    const val COOK_XP = 2
     /** XP con la que arranca la habilidad de un oficio (nivel 2). */
     const val OCCUPATION_XP = 25
 
@@ -49,10 +54,13 @@ object SkillRules {
             Skill.PUNTERIA -> skills.copy(punteria = next)
             Skill.CARPINTERIA -> skills.copy(carpinteria = next)
             Skill.FITNESS -> skills.copy(fitness = next)
+            Skill.COCINA -> skills.copy(cocina = next)
         }
         val after = level(next)
         return SkillGain(updated, if (after > before) after else null)
     }
+
+    fun cookFactor(level: Int): Double = 1.0 + COOK_PER_LEVEL * level.coerceIn(0, MAX_LEVEL)
 
     fun damageFactor(level: Int): Double = 1.0 + DAMAGE_PER_LEVEL * level.coerceIn(0, MAX_LEVEL)
 
@@ -77,16 +85,16 @@ object SkillRules {
         return if (missing > 0) gain(skills, skill, missing).skills else skills
     }
 
-    fun encode(skills: SurvivalSkills): String = "${skills.combate},${skills.punteria},${skills.carpinteria},${skills.fitness}"
+    fun encode(skills: SurvivalSkills): String = "${skills.combate},${skills.punteria},${skills.carpinteria},${skills.fitness},${skills.cocina}"
 
     /** Nunca lanza: lo ilegible vuelve a cero. */
     fun decode(text: String): SurvivalSkills {
         val parts = text.split(',').map { it.trim().toIntOrNull() }
-        // Un guardado anterior a fitness trae 3 valores; el cuarto vale 0.
-        if ((parts.size != 3 && parts.size != 4) || parts.any { it == null }) return SurvivalSkills()
+        // Un guardado anterior a fitness trae 3 valores y uno anterior a cocina trae 4; lo que falta vale 0.
+        if ((parts.size !in 3..5) || parts.any { it == null }) return SurvivalSkills()
         return SurvivalSkills(
             parts[0]!!.coerceIn(0, MAX_XP), parts[1]!!.coerceIn(0, MAX_XP), parts[2]!!.coerceIn(0, MAX_XP),
-            (parts.getOrNull(3) ?: 0).coerceIn(0, MAX_XP),
+            (parts.getOrNull(3) ?: 0).coerceIn(0, MAX_XP), (parts.getOrNull(4) ?: 0).coerceIn(0, MAX_XP),
         )
     }
 
