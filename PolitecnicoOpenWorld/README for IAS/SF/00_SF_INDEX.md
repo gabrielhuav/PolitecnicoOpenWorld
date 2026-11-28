@@ -1,5 +1,7 @@
 # 🥊 MODO PELEAS — "TITULACIÓN POR COMBATE" · Índice
 
+**Remates nuevos:** Prankedy (↓ → ↓ + X, cerca), Señor Tienda (← → ↓ + Y, cerca) y Rey Grupero (↓ ← → + B, cualquier distancia). Usan sprites existentes y efectos Canvas; funcionan en el catálogo offline y Examen Extraordinario. Pendiente QA visual y audio en teléfono.
+
 > Este es el índice del **modo de peleas**. El otro modo del juego (mundo libre POW) vive
 > en `../MUNDO/`. Lo compartido por ambos (arquitectura, capa de datos, convenciones) está
 > en la raíz de `README for IAS/`.

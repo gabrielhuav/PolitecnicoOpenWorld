@@ -514,6 +514,62 @@ private fun DrawScope.drawFinisherParticles(
             val color = if (life > 0.5f) Color(0xFFFFB300) else Color(0xFFE53935)
             dot(x, y, 0.8f + life * 1.4f, color.copy(alpha = (life * p).coerceIn(0f, 1f)))
         }
+        // La broma envuelve al rival en bocanadas de humo de colores.
+        SfFinisherFx.BROMA -> for (i in 0 until 14) {
+            val angle = rnd(i, 11f) * 6.2832f
+            val spread = 12f + p * (20f + rnd(i, 12f) * 28f)
+            val x = victimX + kotlin.math.cos(angle) * spread
+            val y = chestY + kotlin.math.sin(angle) * spread * 0.65f - p * 8f
+            val color = when (i % 3) {
+                0 -> Color(0xFFD5E86B)
+                1 -> Color(0xFFA6DB83)
+                else -> Color(0xFFFFDC85)
+            }
+            dot(x, y, 4f + 5f * rnd(i, 13f), color.copy(alpha = (0.55f * p).coerceIn(0f, 1f)))
+        }
+        // Dos hojas de persiana se cierran alrededor del rival.
+        SfFinisherFx.TIENDA -> {
+            val width = 8f + 26f * p
+            val top = ctx.oy + (victimY - 96f - ctx.camY) * ctx.scale
+            val left = ctx.ox + (victimX - 38f - ctx.camX) * ctx.scale
+            val right = ctx.ox + (victimX + 38f - width - ctx.camX) * ctx.scale
+            val color = Color(0xFFB67B3C).copy(alpha = (0.85f * p).coerceIn(0f, 1f))
+            val panelSize = Size(width * ctx.scale, 96f * ctx.scale)
+            drawRect(color, topLeft = Offset(left, top), size = panelSize)
+            drawRect(color, topLeft = Offset(right, top), size = panelSize)
+            for (i in 1..6) {
+                val y = top + i * 13f * ctx.scale
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(left, y),
+                    Offset(left + width * ctx.scale, y), strokeWidth = ctx.scale)
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(right, y),
+                    Offset(right + width * ctx.scale, y), strokeWidth = ctx.scale)
+            }
+        }
+        // Chispas de concierto y confeti caen alrededor del rival.
+        SfFinisherFx.PALENQUE -> {
+            val pulse = (t % 700L) / 700f
+            drawCircle(
+                color = Color(0xFFFFD54A).copy(alpha = (p * (1f - pulse) * 0.6f).coerceIn(0f, 1f)),
+                radius = (15f + 35f * pulse) * ctx.scale,
+                center = Offset(
+                    ctx.ox + (victimX - ctx.camX) * ctx.scale,
+                    ctx.oy + (chestY - ctx.camY) * ctx.scale,
+                ),
+                style = Stroke(width = 2f * ctx.scale),
+            )
+            for (i in 0 until 20) {
+                val x = victimX + (rnd(i, 14f) - 0.5f) * 90f + kotlin.math.sin(t / 350f + i) * 4f
+                val fall = ((t / 1000f) * (25f + rnd(i, 15f) * 35f) + rnd(i, 16f) * 100f) % 100f
+                val y = victimY - 105f + fall
+                val color = when (i % 4) {
+                    0 -> Color(0xFFFFD54A)
+                    1 -> Color(0xFFFF4081)
+                    2 -> Color(0xFF80D8FF)
+                    else -> Color(0xFFB9F6CA)
+                }
+                dot(x, y, 1.5f + rnd(i, 17f), color.copy(alpha = (p * (1f - fall / 120f)).coerceIn(0f, 1f)))
+            }
+        }
     }
 }
 

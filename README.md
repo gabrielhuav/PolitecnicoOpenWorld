@@ -12,6 +12,10 @@ A 1v1 arcade fighting game where Mexican legends, students and city icons settle
 
 POW is one **Kotlin Multiplatform** project: the fighting mode lives in the shared module and runs on both platforms, while the open world stays exclusive to Android.
 
+Prankedy, Señor Tienda and Rey Grupero have new final finishers in offline matches and Extraordinario practice, with character-specific effects and commands. Device verification is pending.
+
+Prankedy, Señor Tienda y Rey Grupero tienen nuevos remates finales en peleas sin conexión y en la práctica de Extraordinario, con efectos y comandos propios. Falta verificarlos en dispositivo.
+
 <!-- POW_IPHONE_GALLERY_START -->
 <!-- Keep all 61 original PNGs. The always-visible featured block shows the owner's three matchups in every lighting variant: La Llorona vs El Charro Negro (28/29/30), Policía CDMX vs La Presidenta (19/20/21) and La Tzitzimime vs Yoalli Ehécatl (25/26/27). -->
 <a id="pow-iphone-gallery-complete"></a>

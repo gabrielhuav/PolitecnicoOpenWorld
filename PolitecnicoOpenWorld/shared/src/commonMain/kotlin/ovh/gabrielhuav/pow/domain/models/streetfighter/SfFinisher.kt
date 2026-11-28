@@ -131,6 +131,10 @@ enum class SfFinisherFx {
 
     /** El Charro Negro: la víctima arde y queda hecha ceniza. */
     PACTO,
+
+    BROMA,
+    TIENDA,
+    PALENQUE,
 }
 
 /**
@@ -174,6 +178,54 @@ data class SfFinisherDef(
 object SfFinisherCatalog {
 
     val all: List<SfFinisherDef> = listOf(
+        SfFinisherDef(
+            fighter = SfFighterId.PRANKEDY,
+            nameEs = "BROMA FINAL", nameEn = "FINAL PRANK",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.FORWARD, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.BROMA, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_prankedy_power"),
+                SfFinisherBeat(1600L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "hadouken", victimHurtVoice = true),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY, attackerVoice = "special_prankedy_win"),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.SENOR_TIENDA,
+            nameEs = "TIENDA CERRADA", nameEn = "SHOP CLOSED",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.BACK, SfFinisherToken.FORWARD, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.TIENDA, durationMs = 5200L, attackerGapPx = 65f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(900L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_senor_tienda"),
+                SfFinisherBeat(1600L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY, attackerVoice = "special_senor_tienda_win"),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.REY_GRUPERO,
+            nameEs = "ULTIMO PALENQUE", nameEn = "FINAL SHOW",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.BACK, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.PALENQUE, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(900L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_rey_grupero_power"),
+                SfFinisherBeat(1600L, victimState = SfFighterState.HURT_HEAD_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
         // ── La Tzitzimime ("la Muerte"): las tzitzimime son las estrellas-demonio que bajan a
         //    devorar a la gente cuando el sol se apaga. Comando: ↓ ↓ ← + B, CERCA.
         SfFinisherDef(
@@ -444,6 +496,30 @@ object SfFinisherVisuals {
         // El nombre del remate aparece en el último tramo (como el "FATALITY" de MK).
         val showName = t >= def.durationMs - 1300L
         return when (def.fx) {
+            SfFinisherFx.BROMA, SfFinisherFx.TIENDA, SfFinisherFx.PALENQUE -> SfFinisherVisual(
+                victimIdx = victimIdx,
+                darkness = 0.25f + 0.30f * ramp(t, 0L, 700L),
+                darkColor = when (def.fx) {
+                    SfFinisherFx.BROMA -> 0xFF233511L
+                    SfFinisherFx.TIENDA -> 0xFF35200BL
+                    else -> 0xFF241038L
+                },
+                victimTint = when (def.fx) {
+                    SfFinisherFx.BROMA -> 0xFF96D14BL
+                    SfFinisherFx.TIENDA -> 0xFFB99362L
+                    else -> 0xFFFFD54AL
+                },
+                victimTintAmount = 0.45f * ramp(t, 1400L, 2500L),
+                victimAlpha = 1f - ramp(t, 2800L, 3700L),
+                victimLiftPx = if (def.fx == SfFinisherFx.PALENQUE) 18f * ramp(t, 1600L, 3000L) else 0f,
+                victimScale = 1f - 0.20f * ramp(t, 2800L, 3700L),
+                shakePx = shake(t, 1600L, 2200L, 5f),
+                particles = def.fx,
+                particleProgress = ramp(t, 1100L, 3700L),
+                headline = if (showName) headline else "",
+                subline = if (showName) moveName else "",
+                headlineBlink = false,
+            )
             SfFinisherFx.NOCHE_SIN_SOL -> SfFinisherVisual(
                 victimIdx = victimIdx,
                 darkness = 0.35f + 0.55f * ramp(t, 0L, 700L),
