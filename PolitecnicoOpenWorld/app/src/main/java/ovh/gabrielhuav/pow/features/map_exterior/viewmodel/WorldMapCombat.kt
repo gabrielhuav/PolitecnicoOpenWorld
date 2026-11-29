@@ -40,6 +40,7 @@ import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.survival_no_ammo
 import ovh.gabrielhuav.pow.shared.recursos.survival_shove_tired
+import ovh.gabrielhuav.pow.shared.recursos.survival_crit
 import ovh.gabrielhuav.pow.shared.recursos.survival_weapon_broke
 import ovh.gabrielhuav.pow.domain.models.map.resolveTrafficImpact
 import ovh.gabrielhuav.pow.domain.models.map.TrafficImpactResolution
@@ -182,6 +183,7 @@ fun WorldMapViewModel.performPlayerAttack() {
         // Crítico (un dado por golpe) y varios blancos por golpe (t97); en Clásico siempre uno y sin críticos.
         val critical = zomboid && WeaponRules.isCrit(weapon, kotlin.random.Random.nextDouble())
         val strikeDamage = if (critical) damage * WeaponRules.CRIT_FACTOR else damage
+        if (critical) viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_crit)) }
         val maxTargets = if (zomboid) WeaponRules.targetsPerSwing(weapon) else 1
         val targetEntries = remoteEntities.entries
             .filter {

@@ -472,6 +472,7 @@
     <string name="survival_ammo_found">🔫 Munición recogida</string>
     <string name="survival_no_ammo">🔫 Sin munición</string>
     <string name="survival_weapon_broke">💥 Tu arma se rompió</string>
+    <string name="survival_crit">💢 ¡Golpe crítico!</string>
     <string name="survival_fuel_stored">⛽ Bidón guardado</string>
     <string name="survival_fuel_filled">⛽ Tanque rellenado</string>
     <string name="survival_fuel_empty">⛽ Sin gasolina</string>
