@@ -32,6 +32,23 @@ object IsoHitRules {
     /** True si el daño fue hace menos de [HURT_FLASH_MS]: [hurtUntilMs] es el fin del destello. */
     fun isHurt(nowMs: Long, hurtUntilMs: Long): Boolean = nowMs < hurtUntilMs
 
+    /** Embiste del zombi vivo junto al jugador (sin hoja de ataque): a esta distancia empieza, en metros. */
+    const val LUNGE_RANGE_M = 2.5f
+
+    /** Cada [LUNGE_PERIOD_MS] hay un empujón de [LUNGE_ACTIVE_MS]; se desplaza [LUNGE_SHIFT_M] y se inclina [LUNGE_TILT_DEGREES]. */
+    const val LUNGE_PERIOD_MS = 800L
+    const val LUNGE_ACTIVE_MS = 300L
+    const val LUNGE_SHIFT_M = 0.35f
+    const val LUNGE_TILT_DEGREES = 8f
+
+    /** Pulso 0..1 del embiste en [nowMs]; [seed] desfasa a cada zombi para que no vayan al compás. */
+    fun lungePulse(nowMs: Long, seed: Int): Float {
+        val phase = ((nowMs + (seed and 0x3FF)) % LUNGE_PERIOD_MS)
+        if (phase >= LUNGE_ACTIVE_MS) return 0f
+        val t = phase.toFloat() / LUNGE_ACTIVE_MS
+        return if (t < 0.5f) t * 2f else (1f - t) * 2f
+    }
+
     /** La vida bajó de forma apreciable entre dos cuadros. */
     fun tookDamage(previous: Float, current: Float): Boolean = previous >= 0f && current < previous - 0.01f
 }

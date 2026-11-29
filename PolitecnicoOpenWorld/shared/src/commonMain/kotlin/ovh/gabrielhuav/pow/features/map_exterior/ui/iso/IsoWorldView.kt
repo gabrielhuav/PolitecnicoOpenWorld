@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
+import ovh.gabrielhuav.pow.platform.tiempo.ahoraMs
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.SmokeRules
 import ovh.gabrielhuav.pow.domain.models.map.VehicleDepthRules
@@ -70,6 +71,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.time.TimeSource
 
@@ -551,6 +553,7 @@ fun IsoWorldView(
                 var meters = 0f
                 var tintable = false
                 var drawY = y
+                var drawX = x
                 var fallProgress = 0f
                 var bodyAlpha = 1f
                 var hurtFlash = false
@@ -564,6 +567,25 @@ fun IsoWorldView(
                     fallProgress = IsoHitRules.fallProgress(sinceDeath)
                     bodyAlpha = if (sinceDeath < 0L) 1f else IsoHitRules.fadeAlpha(sinceDeath)
                     hurtFlash = sinceDeath < 0L && IsoHitRules.isHurt(elapsed, track.hurtUntilMs)
+                    if (npc.type == NpcType.ZOMBIE && sinceDeath < 0L && !npc.isDying) {
+                        // Embiste sin hoja de ataque: pegado al jugador y sin tambalear ni estar en el suelo, se lanza hacia él a pulsos.
+                        val ex = (player.longitude - npc.location.longitude) * ISO_METERS_PER_DEGREE_LON
+                        val ny = (player.latitude - npc.location.latitude) * ISO_METERS_PER_DEGREE_LAT
+                        if (ex * ex + ny * ny < IsoHitRules.LUNGE_RANGE_M * IsoHitRules.LUNGE_RANGE_M) {
+                            val wall = ahoraMs()
+                            val pulse = if (npc.staggerUntil > wall || npc.downedUntil > wall) 0f else IsoHitRules.lungePulse(elapsed, npc.id.hashCode())
+                            val toX = playerX - x
+                            val toY = playerY - y
+                            val len = hypot(toX, toY)
+                            if (pulse > 0f && len > 1f) {
+                                val shift = pulse * IsoHitRules.LUNGE_SHIFT_M * projection.pixelsPerMeter.toFloat()
+                                drawX += toX / len * shift
+                                drawY += toY / len * shift
+                                val tilt = pulse * IsoHitRules.LUNGE_TILT_DEGREES * (if (toX >= 0f) 1f else -1f)
+                                fallProgress = tilt / ISO_FALL_DEGREES * (if (mirror) -1f else 1f)
+                            }
+                        }
+                    }
                 } else if (npc.type == NpcType.CAR || npc.type == NpcType.POLICE_CAR) {
                     val vehicle = isoVehicleFor(npc.type, npc.carModel, npc.id)
                     val direction = isoVehicleDirection(heading)
@@ -603,7 +625,7 @@ fun IsoWorldView(
                         )
                     }
                 }
-                actors.insert(x, drawY, depthKey, npc.type, npc.id, heading, npc.carColor, sprite, mirror, meters, tintable, fallProgress, bodyAlpha, hurtFlash)
+                actors.insert(drawX, drawY, depthKey, npc.type, npc.id, heading, npc.carColor, sprite, mirror, meters, tintable, fallProgress, bodyAlpha, hurtFlash)
             }
             val currentCorpses = corpseState
             for (c in currentCorpses.indices) {
@@ -878,7 +900,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoActor(
         } else {
             val fall = actors.fall[index]
             val filter = if (actors.hurt[index]) ISO_HURT_TINT else if (type == NpcType.ZOMBIE) ISO_ZOMBIE_TINT else null
-            withTransform({ if (fall > 0f) rotate(if (actors.mirrors[index]) -ISO_FALL_DEGREES * fall else ISO_FALL_DEGREES * fall, pivot = Offset(x, y)) }) {
+            withTransform({ if (fall != 0f) rotate(if (actors.mirrors[index]) -ISO_FALL_DEGREES * fall else ISO_FALL_DEGREES * fall, pivot = Offset(x, y)) }) {
                 drawIsoPlayerFrame(sprite, x, y, pixelsPerMeter * personBoost * (if (type == NpcType.CAT) ISO_CAT_SIZE else 1f), actors.mirrors[index], filter, actors.alphas[index])
             }
         }
