@@ -56,7 +56,11 @@ object SurvivalLoot {
 
     /** Arma exacta de un punto de armas; la munición usa [variant] para elegir entre balas y cartuchos. */
     fun weaponFor(kind: LootKind, variant: Int): WeaponKind? = when (kind) {
-        LootKind.ARMA_BLANCA -> when (variant % 3) { 0 -> WeaponKind.PALO; 1 -> WeaponKind.BATE; else -> WeaponKind.CUCHILLO }
+        LootKind.ARMA_BLANCA -> when (variant % 8) {
+            0 -> WeaponKind.PALO; 1 -> WeaponKind.BATE; 2 -> WeaponKind.CUCHILLO
+            3 -> WeaponKind.MARTILLO; 4 -> WeaponKind.PALANCA; 5 -> WeaponKind.SARTEN; 6 -> WeaponKind.MACHETE
+            else -> WeaponKind.HACHA
+        }
         LootKind.ARMA_FUEGO -> if (variant < 7) WeaponKind.PISTOLA else WeaponKind.ESCOPETA
         else -> null
     }

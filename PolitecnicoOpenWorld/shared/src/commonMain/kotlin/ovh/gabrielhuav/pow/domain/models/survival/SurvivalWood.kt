@@ -10,7 +10,8 @@ object WoodRules {
 
     /** Tablones que da un punto de ramas según el arma que se lleva en la mano. */
     fun boardsFor(weapon: WeaponKind): Int = when (weapon) {
-        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.CUCHILLO, WeaponKind.PALO_CLAVOS -> 2
-        WeaponKind.PUNOS, WeaponKind.PISTOLA, WeaponKind.ESCOPETA -> 1
+        WeaponKind.HACHA -> 3 // el hacha tala: más tablones por punto de ramas
+        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.CUCHILLO, WeaponKind.PALO_CLAVOS, WeaponKind.MACHETE -> 2
+        WeaponKind.PUNOS, WeaponKind.PISTOLA, WeaponKind.ESCOPETA, WeaponKind.MARTILLO, WeaponKind.PALANCA, WeaponKind.SARTEN -> 1
     }
 }

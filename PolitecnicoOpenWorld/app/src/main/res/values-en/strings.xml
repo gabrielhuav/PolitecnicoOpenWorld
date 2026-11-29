@@ -719,6 +719,11 @@
     <string name="occupation_carpintero">Carpenter</string>
     <string name="pack_craft_nailbat">Nail bat (2 boards)</string>
     <string name="weapon_palo_clavos">Nail bat</string>
+    <string name="weapon_martillo">Hammer</string>
+    <string name="weapon_palanca">Crowbar</string>
+    <string name="weapon_hacha">Axe</string>
+    <string name="weapon_machete">Machete</string>
+    <string name="weapon_sarten">Frying pan</string>
     <string name="pack_sleep">Sleep (+energy)</string>
     <string name="pack_rest">Rest</string>
     <string name="pack_train">Train</string>

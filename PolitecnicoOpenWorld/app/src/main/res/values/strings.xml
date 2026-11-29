@@ -721,6 +721,11 @@
     <string name="occupation_carpintero">Carpintero</string>
     <string name="pack_craft_nailbat">Palo con clavos (2 tablones)</string>
     <string name="weapon_palo_clavos">Palo con clavos</string>
+    <string name="weapon_martillo">Martillo</string>
+    <string name="weapon_palanca">Palanca</string>
+    <string name="weapon_hacha">Hacha</string>
+    <string name="weapon_machete">Machete</string>
+    <string name="weapon_sarten">Sartén</string>
     <string name="pack_sleep">Dormir (+energía)</string>
     <string name="pack_rest">Descansar</string>
     <string name="pack_train">Entrenar</string>

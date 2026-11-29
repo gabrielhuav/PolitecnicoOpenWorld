@@ -11,7 +11,8 @@ object PondRules {
     /** Con qué se pesca: un palo o un bate hacen de caña. */
     fun canFish(weapon: WeaponKind): Boolean = when (weapon) {
         WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS -> true
-        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA -> false
+        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA,
+        WeaponKind.MARTILLO, WeaponKind.PALANCA, WeaponKind.HACHA, WeaponKind.MACHETE, WeaponKind.SARTEN -> false
     }
 
     fun caught(roll: Double): Boolean = roll < CATCH_CHANCE

@@ -5,7 +5,8 @@ package ovh.gabrielhuav.pow.domain.models.survival
 // cuerpo se desgastan; las de fuego gastan munición y hacen ruido de disparo. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
 /** Los valores nuevos van AL FINAL (se guardan por nombre). */
-enum class WeaponKind { PUNOS, PALO, BATE, CUCHILLO, PISTOLA, ESCOPETA, PALO_CLAVOS }
+// Los valores nuevos van AL FINAL: el arma se guarda por nombre (partidas y red).
+enum class WeaponKind { PUNOS, PALO, BATE, CUCHILLO, PISTOLA, ESCOPETA, PALO_CLAVOS, MARTILLO, PALANCA, HACHA, MACHETE, SARTEN }
 
 enum class AmmoKind { BALAS, CARTUCHOS }
 
@@ -18,19 +19,29 @@ data class WeaponSpec(
     val ammo: AmmoKind?,
     /** Usos antes de romperse; 0 = no se desgasta. */
     val durability: Int,
+    /** Probabilidad de golpe crítico (PZ 10-40 %): daño x[WeaponRules.CRIT_FACTOR]. */
+    val critChance: Double = 0.0,
+    /** Blancos que alcanza un golpe cuerpo a cuerpo (PZ MaxHitCount 1-3); las armas de fuego pegan a uno. */
+    val maxTargets: Int = 1,
 ) {
     val isFirearm: Boolean get() = ammo != null
 }
 
 object WeaponCatalog {
     private val specs = mapOf(
-        WeaponKind.PUNOS to WeaponSpec(WeaponKind.PUNOS, 15f, 2.5, 1200L, null, 0),
-        WeaponKind.PALO to WeaponSpec(WeaponKind.PALO, 25f, 2.8, 1100L, null, 18),
-        WeaponKind.BATE to WeaponSpec(WeaponKind.BATE, 40f, 3.0, 1300L, null, 30),
-        WeaponKind.CUCHILLO to WeaponSpec(WeaponKind.CUCHILLO, 30f, 2.2, 800L, null, 24),
+        WeaponKind.PUNOS to WeaponSpec(WeaponKind.PUNOS, 15f, 2.5, 1200L, null, 0, critChance = 0.05),
+        WeaponKind.PALO to WeaponSpec(WeaponKind.PALO, 25f, 2.8, 1100L, null, 18, critChance = 0.10),
+        WeaponKind.BATE to WeaponSpec(WeaponKind.BATE, 40f, 3.0, 1300L, null, 30, critChance = 0.15, maxTargets = 2),
+        WeaponKind.CUCHILLO to WeaponSpec(WeaponKind.CUCHILLO, 30f, 2.2, 800L, null, 24, critChance = 0.25),
         WeaponKind.PISTOLA to WeaponSpec(WeaponKind.PISTOLA, 35f, 28.0, 700L, AmmoKind.BALAS, 0),
         WeaponKind.ESCOPETA to WeaponSpec(WeaponKind.ESCOPETA, 80f, 16.0, 1500L, AmmoKind.CARTUCHOS, 0),
-        WeaponKind.PALO_CLAVOS to WeaponSpec(WeaponKind.PALO_CLAVOS, 35f, 2.8, 1100L, null, 22),
+        WeaponKind.PALO_CLAVOS to WeaponSpec(WeaponKind.PALO_CLAVOS, 35f, 2.8, 1100L, null, 22, critChance = 0.15),
+        // t97: herramientas y armas nuevas (arte propio; sin assets de PZ). Hacha y machete cortan, el resto es contundente.
+        WeaponKind.MARTILLO to WeaponSpec(WeaponKind.MARTILLO, 28f, 2.4, 1000L, null, 40, critChance = 0.10),
+        WeaponKind.PALANCA to WeaponSpec(WeaponKind.PALANCA, 32f, 2.6, 1000L, null, 50, critChance = 0.20, maxTargets = 2),
+        WeaponKind.HACHA to WeaponSpec(WeaponKind.HACHA, 55f, 2.8, 1500L, null, 35, critChance = 0.30, maxTargets = 2),
+        WeaponKind.MACHETE to WeaponSpec(WeaponKind.MACHETE, 42f, 2.6, 900L, null, 30, critChance = 0.30, maxTargets = 2),
+        WeaponKind.SARTEN to WeaponSpec(WeaponKind.SARTEN, 22f, 2.2, 900L, null, 40, critChance = 0.10),
     )
 
     fun of(kind: WeaponKind): WeaponSpec = specs.getValue(kind)
@@ -56,6 +67,15 @@ data class ShotResult(val arsenal: SurvivalArsenal, val outcome: ShotOutcome)
 
 object WeaponRules {
     const val MAX_AMMO = 60
+
+    /** Multiplicador del daño de un golpe crítico. */
+    const val CRIT_FACTOR = 2f
+
+    /** ¿Un tiro de dado `roll` (0..1) es crítico con esta arma? */
+    fun isCrit(spec: WeaponSpec, roll: Double): Boolean = roll < spec.critChance
+
+    /** Blancos de un golpe: las armas de fuego pegan a uno; las cuerpo a cuerpo, lo que diga su ficha. */
+    fun targetsPerSwing(spec: WeaponSpec): Int = if (spec.isFirearm) 1 else spec.maxTargets.coerceAtLeast(1)
     const val METERS_PER_DEGREE = 111_320.0
 
     fun active(arsenal: SurvivalArsenal): WeaponSpec = WeaponCatalog.of(arsenal.equipped)

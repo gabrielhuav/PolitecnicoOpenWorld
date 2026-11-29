@@ -15,8 +15,8 @@ object DismantleRules {
 
     /** Herramienta: palo, bate o palo con clavos. */
     fun hasTool(weapon: WeaponKind): Boolean = when (weapon) {
-        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS -> true
-        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA -> false
+        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS, WeaponKind.MARTILLO, WeaponKind.PALANCA -> true
+        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA, WeaponKind.HACHA, WeaponKind.MACHETE, WeaponKind.SARTEN -> false
     }
 
     fun inReach(distanceDeg: Double): Boolean = distanceDeg <= NEAR_DEG

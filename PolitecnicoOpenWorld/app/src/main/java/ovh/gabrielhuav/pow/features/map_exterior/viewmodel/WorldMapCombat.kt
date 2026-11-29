@@ -179,7 +179,11 @@ fun WorldMapViewModel.performPlayerAttack() {
                 viewModelScope.launch(Dispatchers.Main) { fireImpactEffect(); updateNpcsState() }
             }
         }
-        val targetNpcEntry = remoteEntities.entries
+        // Crítico (un dado por golpe) y varios blancos por golpe (t97); en Clásico siempre uno y sin críticos.
+        val critical = zomboid && WeaponRules.isCrit(weapon, kotlin.random.Random.nextDouble())
+        val strikeDamage = if (critical) damage * WeaponRules.CRIT_FACTOR else damage
+        val maxTargets = if (zomboid) WeaponRules.targetsPerSwing(weapon) else 1
+        val targetEntries = remoteEntities.entries
             .filter {
                 !it.value.isDying &&
                         (it.value.type == NpcType.PERSON || it.value.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE) &&
@@ -191,8 +195,10 @@ fun WorldMapViewModel.performPlayerAttack() {
                             it.value.location.longitude - playerLoc.longitude,
                         ))
             }
-            .minByOrNull { distance(playerLoc, it.value.location) }
-        if (targetNpcEntry != null) {
+            .sortedBy { distance(playerLoc, it.value.location) }
+            .take(maxTargets)
+        for (targetNpcEntry in targetEntries) {
+            val hitDamage = strikeDamage
             val npcId = targetNpcEntry.key
             val currentNpc = targetNpcEntry.value
             val isRemotePlayer = !currentNpc.displayName.isNullOrBlank()
@@ -203,7 +209,7 @@ fun WorldMapViewModel.performPlayerAttack() {
                             mapOf(
                                 "type" to "PLAYER_DAMAGE",
                                 "targetId" to npcId,
-                                "damage" to damage
+                                "damage" to hitDamage
                             )
                         )
                     )
@@ -226,9 +232,9 @@ fun WorldMapViewModel.performPlayerAttack() {
                 val fromBehind = zomboid && currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm &&
                     MeleeRules.fromBehind(currentNpc.facingRight, currentNpc.location.longitude, playerLoc.longitude)
                 val dealt = when {
-                    stomping -> MeleeRules.stompDamage(damage)
-                    fromBehind -> MeleeRules.backDamage(damage)
-                    else -> damage
+                    stomping -> MeleeRules.stompDamage(hitDamage)
+                    fromBehind -> MeleeRules.backDamage(hitDamage)
+                    else -> hitDamage
                 }
                 val newHealth = (currentNpc.health - dealt).coerceAtLeast(0f)
                 if (newHealth <= 0f) {
@@ -262,7 +268,7 @@ fun WorldMapViewModel.performPlayerAttack() {
                     // El Host lo retoma desde remoteEntities en el siguiente tick (recoil visible).
                     val isZombieHit = currentNpc.type == NpcType.ZOMBIE
                     // DERRIBO: un golpe contundente fuerte (>= 50 % de su vida máxima) tumba al zombi; en el suelo no retrocede.
-                    val knocksDown = zomboid && isZombieHit && !weapon.isFirearm && (stomping || MeleeRules.knocksDown(weapon.kind, damage, currentNpc.maxHealth))
+                    val knocksDown = zomboid && isZombieHit && !weapon.isFirearm && (stomping || MeleeRules.knocksDown(weapon.kind, hitDamage, currentNpc.maxHealth))
                     val knockedLoc = if (isZombieHit && !knocksDown) {
                         if (zomboid) {
                             val to = MeleeRules.knockedTo(

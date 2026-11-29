@@ -47,8 +47,8 @@ object MeleeRules {
 
     /** Solo el arma contundente tumba (como en Zomboid): palo, bate y palo con clavos; ni puños ni cuchillo. */
     fun isBlunt(weapon: WeaponKind): Boolean = when (weapon) {
-        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS -> true
-        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA -> false
+        WeaponKind.PALO, WeaponKind.BATE, WeaponKind.PALO_CLAVOS, WeaponKind.MARTILLO, WeaponKind.PALANCA, WeaponKind.SARTEN -> true
+        WeaponKind.PUNOS, WeaponKind.CUCHILLO, WeaponKind.PISTOLA, WeaponKind.ESCOPETA, WeaponKind.HACHA, WeaponKind.MACHETE -> false
     }
 
     /** El pisotón a un zombi caído multiplica el daño del golpe. */

@@ -445,6 +445,11 @@ private fun weaponNameRes(kind: WeaponKind): Int = when (kind) {
     WeaponKind.PISTOLA -> R.string.weapon_pistola
     WeaponKind.ESCOPETA -> R.string.weapon_escopeta
     WeaponKind.PALO_CLAVOS -> R.string.weapon_palo_clavos
+    WeaponKind.MARTILLO -> R.string.weapon_martillo
+    WeaponKind.PALANCA -> R.string.weapon_palanca
+    WeaponKind.HACHA -> R.string.weapon_hacha
+    WeaponKind.MACHETE -> R.string.weapon_machete
+    WeaponKind.SARTEN -> R.string.weapon_sarten
 }
 
 // Icono del ítem: carga la IMAGEN REAL del asset (PNG submuestreado); si falla, cae a un 🔑.
