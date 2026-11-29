@@ -137,7 +137,8 @@ fun BoxScope.WorldMapControls(
                         modifier = m.controlSlot(layout.movement).scale(moveScale),
                         onSteerLeft = { viewModel.steerLeft(it) },
                         onSteerRight = { viewModel.steerRight(it) },
-                        onSteerAmount = { viewModel.steerAmount(it) }
+                        onSteerAmount = { viewModel.steerAmount(it) },
+                        onDirection = { x, y -> viewModel.driveStick(x, y) }
                     )
                 else
                     VehicleDPadController(

@@ -322,6 +322,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     var isGasPressed = false
     /** Fuerza del volante 0..1 (joystick analógico). */
     var steerAmount = 1f
+    /** Dirección del joystick de conducción en pantalla (x derecha, y abajo, -1..1); (0,0) = suelto. */
+    var stickX = 0f
+    var stickY = 0f
     var isBrakePressed = false
 
     internal val MAX_SPEED = 0.000017
@@ -881,12 +884,20 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                 ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.isWrecked(vehicleHealth))
                             val speedCap = if (fuelOn) MAX_SPEED * ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.speedFactor(vehicleHealth) else MAX_SPEED
                             // Velocidad y rumbo: paso puro en :shared (VehicleDriving, t37).
+                            // Joystick por dirección (arriba = sube en pantalla): manda mientras se empuja; si está suelto, los botones.
+                            val stick = ovh.gabrielhuav.pow.domain.models.map.VehicleStickDrive.input(
+                                stickX, stickY, _uiState.value.mapProvider == MapProvider.ISOMETRIC, currentRotation, currentSpeed,
+                            )
+                            val steerLeftNow = stick?.steerLeft ?: isSteeringLeftPressed
+                            val steerRightNow = stick?.steerRight ?: isSteeringRightPressed
                             val driven = ovh.gabrielhuav.pow.domain.models.map.VehicleDriving.step(
                                 ovh.gabrielhuav.pow.domain.models.map.DriveState(currentSpeed, currentRotation),
                                 ovh.gabrielhuav.pow.domain.models.map.DriveInput(
-                                    gas = isGasPressed && !engineDead, brake = isBrakePressed,
-                                    steerLeft = isSteeringLeftPressed, steerRight = isSteeringRightPressed,
-                                    holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom, steerAmount = steerAmount,
+                                    gas = (isGasPressed || stick?.gas == true) && !engineDead,
+                                    brake = stick?.brake ?: isBrakePressed,
+                                    steerLeft = steerLeftNow, steerRight = steerRightNow,
+                                    holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom,
+                                    steerAmount = stick?.steerAmount ?: steerAmount,
                                 ),
                                 speedCap, ACCELERATION, BRAKING_FRICTION,
                             )
@@ -905,7 +916,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // REBASE AUTOMÁTICO Y COLISIONES:
                             // Comportamiento variado según velocidad y movimientos:
                             val absSpeed = kotlin.math.abs(currentSpeed)
-                            val isSteeringSharply = isSteeringLeftPressed || isSteeringRightPressed
+                            val isSteeringSharply = steerLeftNow || steerRightNow
 
                             // Esquive de tráfico: acumulador puro en :shared (VehicleDodge, t37).
                             // TOMBSTONE: NO empujar la posición de los NPC cuando estás detenido (causaba
@@ -1520,6 +1531,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // Cualquier control de conducción (girar/acelerar/frenar = A, B, X) recentra en el
     // jugador si el mapa estaba descentrado. El botón Y (SALIR) NO recentra: bajarse del
     // coche es otra acción (onInteractButtonPressed).
+    fun driveStick(x: Float, y: Float) { stickX = x; stickY = y; if (x != 0f || y != 0f) recenterIfPanning() }
     fun steerAmount(amount: Float) { steerAmount = amount.coerceIn(0f, 1f) }
     fun steerLeft(pressed: Boolean) { isSteeringLeftPressed = pressed; if (pressed) recenterIfPanning() }
     fun steerRight(pressed: Boolean) { isSteeringRightPressed = pressed; if (pressed) recenterIfPanning() }

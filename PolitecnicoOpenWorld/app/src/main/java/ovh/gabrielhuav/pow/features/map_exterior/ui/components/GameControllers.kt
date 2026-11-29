@@ -71,7 +71,9 @@ fun VehicleJoystickController(
     backgroundAlpha: Float = 0.4f,
     onSteerLeft: (Boolean) -> Unit,
     onSteerRight: (Boolean) -> Unit,
-    onSteerAmount: (Float) -> Unit = {}
+    onSteerAmount: (Float) -> Unit = {},
+    /** Si se da, el joystick manda la DIRECCIÓN en pantalla (x, y de -1 a 1) y no gira el volante izq/der. */
+    onDirection: ((Float, Float) -> Unit)? = null
 ) {
     var offset by remember { mutableStateOf(Offset.Zero) }
     // Estado de dirección actual, para emitir press/release solo en los cambios.
@@ -104,6 +106,10 @@ fun VehicleJoystickController(
                     val maxRadius = (size.width / 2f) - 24.dp.toPx()
                     val distance = sqrt(raw.x * raw.x + raw.y * raw.y)
                     offset = if (distance > maxRadius) raw * (maxRadius / distance) else raw
+                    if (onDirection != null) {
+                        onDirection(offset.x / maxRadius, offset.y / maxRadius)
+                        return
+                    }
                     val span = (maxRadius - deadzone).coerceAtLeast(1f)
                     val amount = ((kotlin.math.abs(offset.x) - deadzone) / span).coerceIn(0f, 1f)
                     onSteerAmount(0.35f + 0.65f * amount)
@@ -111,8 +117,8 @@ fun VehicleJoystickController(
                 }
                 detectDragGestures(
                     onDragStart = { start -> steerFrom(start) },
-                    onDragEnd = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f) },
-                    onDragCancel = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f) },
+                    onDragEnd = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) },
+                    onDragCancel = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) },
                     onDrag = { change, _ ->
                         change.consume()
                         steerFrom(change.position)
