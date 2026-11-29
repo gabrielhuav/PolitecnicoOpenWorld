@@ -8,6 +8,12 @@ object SneakRules {
     /** Multiplicador de la distancia a la que un zombi ve al jugador agachado (se combina con clima y noche). */
     const val VISION_FACTOR = 0.45
 
+    /** Agachado se camina más despacio (como en Zomboid). */
+    const val STEP_FACTOR = 0.6
+
+    fun stepFactor(sneaking: Boolean, running: Boolean, driving: Boolean): Double =
+        if (active(sneaking, running, driving)) STEP_FACTOR else 1.0
+
     /** Agachado de verdad: lo pidió el jugador y no corre ni conduce. */
     fun active(sneaking: Boolean, running: Boolean, driving: Boolean): Boolean = sneaking && !running && !driving
 
