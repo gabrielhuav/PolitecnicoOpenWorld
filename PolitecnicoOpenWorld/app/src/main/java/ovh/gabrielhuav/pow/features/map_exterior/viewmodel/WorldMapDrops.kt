@@ -10,7 +10,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.WeaponKind
 
 // Objetos caídos (t95): botín de los cadáveres y armas que el jugador suelta. Solo memoria, como las trampas y los cuerpos.
 
-internal const val LOOT_DROP_PREFIX = SurvivalLoot.ID_PREFIX + "suelto_"
+internal const val LOOT_DROP_PREFIX = SurvivalLoot.ID_PREFIX + DropRules.ID_MARK
 
 /** Un objeto en el suelo: [uses] = usos que le quedaban si es un arma que se soltó (no se repara al recogerla). */
 internal data class DroppedLoot(

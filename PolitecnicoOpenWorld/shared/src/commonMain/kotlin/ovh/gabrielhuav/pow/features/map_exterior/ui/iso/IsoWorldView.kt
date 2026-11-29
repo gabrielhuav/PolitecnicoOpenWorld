@@ -50,6 +50,7 @@ import ovh.gabrielhuav.pow.domain.models.map.VehicleSpriteAnchor
 import ovh.gabrielhuav.pow.domain.models.map.bodyDimensions
 import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
 import ovh.gabrielhuav.pow.domain.models.survival.CorpseView
+import ovh.gabrielhuav.pow.domain.models.survival.DropRules
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.map.BuildingMaterial
@@ -713,6 +714,7 @@ fun IsoWorldView(
                     }
                 }
                 val currentLoot = lootState
+                var dropNowMs = 0L
                 for (i in currentLoot.indices) {
                     val loot = currentLoot[i]
                     val x = projection.projectX(loot.latitude, loot.longitude).toFloat()
@@ -721,6 +723,11 @@ fun IsoWorldView(
                         val r = (projection.pixelsPerMeter * 0.5).toFloat()
                         drawCircle(Color(0xCC101010), r * 1.35f, Offset(x, y))
                         drawCircle(isoLootColor(loot.kind), r, Offset(x, y))
+                        if (DropRules.isDropId(loot.id)) {
+                            if (dropNowMs == 0L) dropNowMs = ahoraMs()
+                            val phase = DropRules.ringPhase(dropNowMs)
+                            drawCircle(Color.White.copy(alpha = 0.85f * (1f - phase)), r * (1.5f + 1.2f * phase), Offset(x, y), style = Stroke(width = r * 0.22f))
+                        }
                     }
                 }
                 var actorIndex = 0

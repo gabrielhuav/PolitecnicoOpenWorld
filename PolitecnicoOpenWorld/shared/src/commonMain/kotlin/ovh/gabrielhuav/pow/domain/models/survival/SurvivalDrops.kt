@@ -39,4 +39,15 @@ object DropRules {
         if ((kind == LootKind.ARMA_BLANCA || kind == LootKind.ARMA_FUEGO) && variant >= WEAPON_VARIANT_BASE) WeaponKind.entries.getOrNull(variant - WEAPON_VARIANT_BASE) else null
 
     fun isExpired(nowMs: Long, expiresAtMs: Long): Boolean = nowMs >= expiresAtMs
+
+    /** Trozo del id que llevan los puntos caídos (el prefijo completo lo arma `:app`); la vista isométrica los marca con un anillo. */
+    const val ID_MARK = "suelto_"
+
+    fun isDropId(id: String): Boolean = id.contains(ID_MARK)
+
+    /** Periodo del latido del anillo (ms). */
+    const val RING_PERIOD_MS = 1400L
+
+    /** Fase 0..1 del anillo que late alrededor de un objeto caído. */
+    fun ringPhase(nowMs: Long): Float = ((nowMs % RING_PERIOD_MS).toFloat() / RING_PERIOD_MS)
 }
