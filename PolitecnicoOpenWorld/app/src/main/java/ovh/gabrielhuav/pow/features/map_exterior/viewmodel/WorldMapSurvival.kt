@@ -214,7 +214,7 @@ internal fun WorldMapViewModel.playerStepSize(): Double {
     if (SleepRules.isSleeping(clock, sleepUntilMs) || RecipeRules.isCrafting(clock, craftUntilMs) || TrainRules.isBusy(clock, trainUntilMs)) return 0.0
     val running = playerRunsThisStep()
     val sv = survivalManager.state.value
-    val load = if (sv.enabled) SurvivalCrafting.speedFactor(SurvivalCrafting.weightOf(sv.pack)) * FractureRules.speedFactor(sv.activeMs, sv.fractureHealsAtMs) * ConditionSpeedRules.factor(sv.needs.energy, playerHealth.toDouble()) else 1.0
+    val load = if (sv.enabled) ovh.gabrielhuav.pow.domain.models.survival.EncumbranceRules.speedFactor(sv.pack, sv.arsenal) * FractureRules.speedFactor(sv.activeMs, sv.fractureHealsAtMs) * ConditionSpeedRules.factor(sv.needs.energy, playerHealth.toDouble()) else 1.0
     val crouch = if (sv.enabled) ovh.gabrielhuav.pow.domain.models.survival.SneakRules.stepFactor(sneaking, running, false) else 1.0
     return WalkRules.stepSize(running, load * crouch, GrabRules.speedFactor(System.currentTimeMillis(), grabbedUntilMs))
 }

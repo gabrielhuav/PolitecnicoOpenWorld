@@ -62,7 +62,7 @@ object SurvivalCrafting {
 
     /** t67: hasta este peso (60 % del máximo) se camina normal; de ahí al máximo se frena hasta [MIN_SPEED_FACTOR]. */
     const val SLOW_FROM_WEIGHT = 9.6
-    const val MIN_SPEED_FACTOR = 0.85
+    const val MIN_SPEED_FACTOR = 0.6
 
     fun speedFactor(weight: Double): Double {
         if (weight <= SLOW_FROM_WEIGHT) return 1.0
