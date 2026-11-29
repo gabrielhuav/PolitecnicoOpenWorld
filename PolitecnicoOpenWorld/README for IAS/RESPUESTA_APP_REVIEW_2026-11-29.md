@@ -15,7 +15,7 @@ Confirmado con el dueño (2026-11-29): Prankedy y Rey Grupero dieron permiso; la
 ```text
 Thank you for the review. Here is the information you requested.
 
-1. Screen recording: attached in the Attachment field of this section. It was recorded on an iPhone 15 running iOS 27.2.1 with build 1.0 (2). It starts at app launch and shows the typical flow: an Arcade fight, Practice, Combos & Tutorial, Collectibles and Settings. The app has no account registration or login, no user-generated content and no paid content.
+1. Screen recording: attached in the Attachment field of this section. It was recorded on an iPhone 15 running iOS 27.2.1 with build 1.0 (2). It starts on the Home Screen, launches the app and shows the typical flow: the fighter select, an Arcade fight, Collectibles (fighters and stages), Settings and the privacy policy. The app has no account registration or login, no user-generated content and no paid content.
 
 2. Purpose and audience: POW – Titulación por Combate is a free 1v1 arcade fighting game with humor inspired by Mexican folklore (La Llorona, El Charro Negro, La Tzitzimime) and Mexico City student life. It is for teens and adults (rated 13+) who enjoy retro 2D fighting games, especially Spanish-speaking players. It offers a complete fighting game with local culture and humor that is free, has no ads or purchases and works fully offline.
 
