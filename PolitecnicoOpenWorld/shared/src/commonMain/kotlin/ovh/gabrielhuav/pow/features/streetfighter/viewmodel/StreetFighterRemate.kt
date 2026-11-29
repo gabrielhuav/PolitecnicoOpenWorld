@@ -207,6 +207,9 @@ internal fun StreetFighterViewModel.remateGateInput(
     humanControlled: Boolean,
 ): SfInput {
     if (remate.phase != SfRematePhase.WINDOW) return raw
+    // El vencimiento se procesa después de los inputs del tick. No aceptar acciones en el
+    // primer tick vencido: así el cierre por KO clásico conserva la prioridad.
+    if (now >= remate.windowUntilMs) return SfInput()
     if (idx == remate.victimIdx) return SfInput()
     val def = remate.def ?: return raw
     val me = sim.fighter(idx)
@@ -263,6 +266,8 @@ private fun StreetFighterViewModel.startRemateCinematic(sim: StreetFighterViewMo
     remate.startMs = now
     remate.nextBeat = 0
     hurtFreezeUntilMs = 0L
+    // Un proyectil lanzado durante la ventana no debe interrumpir la cinemática.
+    sim.fireballs.clear()
 
     // Colocación: algunos remates "aparecen" junto a la víctima.
     var me = sim.fighter(w)
@@ -320,7 +325,7 @@ private fun StreetFighterViewModel.applyRemateBeat(sim: StreetFighterViewModel.S
     beat.attackerState?.let { forceWithFallback(sim, w, it, now) }
     beat.victimState?.let { forceWithFallback(sim, v, it, now) }
     beat.sfx?.let { _soundEvents.tryEmit(it) }
-    beat.attackerVoice?.let { emitVoiceClip(it) }
+    beat.attackerVoice?.let { emitVoiceLines(listOf(StreetFighterViewModel.SfVoiceLine(it)), now) }
     val victim = sim.fighter(v)
     if (beat.victimHurtVoice) emitHurtVoice(victim.id, v, 0, now)
     if (beat.victimState == SfFighterState.KO) emitLossVoice(victim.id, now)

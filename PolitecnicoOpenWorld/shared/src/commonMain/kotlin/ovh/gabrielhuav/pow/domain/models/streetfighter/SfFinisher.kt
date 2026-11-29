@@ -140,6 +140,18 @@ enum class SfFinisherFx {
     ESCOM_FORMULAS,
     ESCOM_CODIGO,
     ROBOT_CIRCUITO,
+    LAZARO_BANDERA,
+    YOALLI_VIENTO,
+    PRESIDENTA_MAZO,
+    POLICIA_LUCES,
+    POLICIA_ONDA,
+    PARAMEDICO_DESCARGA,
+    GRANADERO_MEGAFONO,
+    GRANADERA_NIEBLA,
+    GRANADERO_ESCUDO,
+    PARAMEDICO_PULSO,
+    ALEXIS_SONIDO,
+    PLANCHADA_ESPECTRO,
 }
 
 /**
@@ -183,6 +195,210 @@ data class SfFinisherDef(
 object SfFinisherCatalog {
 
     val all: List<SfFinisherDef> = listOf(
+        SfFinisherDef(
+            fighter = SfFighterId.LAZARO,
+            nameEs = "ULTIMA PROMESA", nameEn = "FINAL PROMISE",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.BACK, SfFinisherToken.DOWN, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.LAZARO_BANDERA, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.IDLE, victimState = SfFighterState.STUN),
+                SfFinisherBeat(700L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SPECIAL_1_HEAVY, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.YOALLI_EHECATL,
+            nameEs = "VIENTO ANCESTRAL", nameEn = "ANCESTRAL WIND",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.FORWARD, SfFinisherToken.BACK),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.YOALLI_VIENTO, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_yoalli_ehecatl"),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2100L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.LA_PRESIDENTA,
+            nameEs = "DECRETO FINAL", nameEn = "FINAL DECREE",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.FORWARD, SfFinisherToken.DOWN, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.PRESIDENTA_MAZO, durationMs = 5200L, attackerGapPx = 65f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(850L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_la_presidenta_power"),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.POLICIA_CDMX,
+            nameEs = "CODIGO AZUL", nameEn = "CODE BLUE",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.BACK, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.POLICIA_LUCES, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.POLICIA_CDMX_HOMBRE,
+            nameEs = "ULTIMA PATRULLA", nameEn = "FINAL PATROL",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.BACK, SfFinisherToken.FORWARD, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.POLICIA_ONDA, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(900L, attackerState = SfFighterState.SPECIAL_1_HEAVY, attackerVoice = "special_policia_cdmx_hombre_power"),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.PARAMEDICO_CRUZ_ROJA,
+            nameEs = "PULSO FINAL", nameEn = "FINAL PULSE",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.DOWN, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.PARAMEDICO_DESCARGA, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(750L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.POLICIA_GRANADERO_HOMBRE,
+            nameEs = "ORDEN DE RETIRO", nameEn = "DISPERSAL ORDER",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.BACK, SfFinisherToken.DOWN, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.GRANADERO_MEGAFONO, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(850L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2100L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.POLICIA_GRANADERO_MUJER,
+            nameEs = "NUBE DE RETIRO", nameEn = "DISPERSAL CLOUD",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.BACK, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.GRANADERA_NIEBLA, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(750L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.GRANADERO,
+            nameEs = "MURO FINAL", nameEn = "FINAL WALL",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.FORWARD, SfFinisherToken.BACK, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.GRANADERO_ESCUDO, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.IDLE, victimState = SfFighterState.STUN),
+                SfFinisherBeat(850L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SPECIAL_1_HEAVY, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.PARAMEDICO,
+            nameEs = "RESCATE FINAL", nameEn = "FINAL RESCUE",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.FORWARD, SfFinisherToken.DOWN),
+                SfFinisherToken.PUNCH_MEDIUM, SfFinisherRange.CERCA,
+            ),
+            fx = SfFinisherFx.PARAMEDICO_PULSO, durationMs = 5200L, attackerGapPx = 70f,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.IDLE, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SPECIAL_1_HEAVY, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.ALEXIS_SYNTAXIS,
+            nameEs = "ULTIMA FRECUENCIA", nameEn = "FINAL FREQUENCY",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.BACK, SfFinisherToken.FORWARD, SfFinisherToken.BACK),
+                SfFinisherToken.PUNCH_LIGHT, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.ALEXIS_SONIDO, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(800L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2200L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
+        SfFinisherDef(
+            fighter = SfFighterId.LA_PLANCHADA,
+            nameEs = "GUARDIA ETERNA", nameEn = "ETERNAL VIGIL",
+            command = SfFinisherCommand(
+                listOf(SfFinisherToken.DOWN, SfFinisherToken.BACK, SfFinisherToken.FORWARD),
+                SfFinisherToken.PUNCH_HEAVY, SfFinisherRange.CUALQUIERA,
+            ),
+            fx = SfFinisherFx.PLANCHADA_ESPECTRO, durationMs = 5200L,
+            beats = listOf(
+                SfFinisherBeat(0L, attackerState = SfFighterState.TAUNT, victimState = SfFighterState.STUN),
+                SfFinisherBeat(850L, attackerState = SfFighterState.SPECIAL_1_HEAVY),
+                SfFinisherBeat(1500L, victimState = SfFighterState.HURT_BODY_HEAVY, sfx = "heavy-punch-hit", victimHurtVoice = true),
+                SfFinisherBeat(2300L, attackerState = SfFighterState.SUPER_ART, victimState = SfFighterState.HURT_HEAD_HEAVY),
+                SfFinisherBeat(3700L, victimState = SfFighterState.KO, sfx = "land"),
+                SfFinisherBeat(4100L, attackerState = SfFighterState.VICTORY),
+            ),
+        ),
         SfFinisherDef(
             fighter = SfFighterId.PAPARAZZI_1,
             nameEs = "FLASH FINAL", nameEn = "FINAL FLASH",
@@ -523,6 +739,8 @@ data class SfFinisherVisual(
     val subline: String,
     /** El texto grande parpadea (fase ACABALO). */
     val headlineBlink: Boolean,
+    /** Tiempo relativo a la cinemática para sincronizar partículas y golpes. */
+    val particleTimeMs: Long = 0L,
 )
 
 /** Curvas de la cinemática. Funciones puras de (estilo, tiempo transcurrido). */
@@ -577,7 +795,11 @@ object SfFinisherVisuals {
         return when (def.fx) {
             SfFinisherFx.BROMA, SfFinisherFx.TIENDA, SfFinisherFx.PALENQUE,
             SfFinisherFx.PAPARAZZI_FLASH, SfFinisherFx.PAPARAZZI_RAFAGA,
-            SfFinisherFx.ESCOM_FORMULAS, SfFinisherFx.ESCOM_CODIGO, SfFinisherFx.ROBOT_CIRCUITO -> SfFinisherVisual(
+            SfFinisherFx.ESCOM_FORMULAS, SfFinisherFx.ESCOM_CODIGO, SfFinisherFx.ROBOT_CIRCUITO,
+            SfFinisherFx.LAZARO_BANDERA, SfFinisherFx.YOALLI_VIENTO, SfFinisherFx.PRESIDENTA_MAZO,
+            SfFinisherFx.POLICIA_LUCES, SfFinisherFx.POLICIA_ONDA, SfFinisherFx.PARAMEDICO_DESCARGA,
+            SfFinisherFx.GRANADERO_MEGAFONO, SfFinisherFx.GRANADERA_NIEBLA, SfFinisherFx.GRANADERO_ESCUDO,
+            SfFinisherFx.PARAMEDICO_PULSO, SfFinisherFx.ALEXIS_SONIDO, SfFinisherFx.PLANCHADA_ESPECTRO -> SfFinisherVisual(
                 victimIdx = victimIdx,
                 darkness = 0.25f + 0.30f * ramp(t, 0L, 700L),
                 darkColor = when (def.fx) {
@@ -588,6 +810,13 @@ object SfFinisherVisuals {
                     SfFinisherFx.ESCOM_FORMULAS -> 0xFF112E3DL
                     SfFinisherFx.ESCOM_CODIGO -> 0xFF17263DL
                     SfFinisherFx.ROBOT_CIRCUITO -> 0xFF0B2B38L
+                    SfFinisherFx.LAZARO_BANDERA, SfFinisherFx.PRESIDENTA_MAZO -> 0xFF302419L
+                    SfFinisherFx.YOALLI_VIENTO, SfFinisherFx.PLANCHADA_ESPECTRO -> 0xFF0A3028L
+                    SfFinisherFx.POLICIA_LUCES, SfFinisherFx.POLICIA_ONDA,
+                    SfFinisherFx.GRANADERO_MEGAFONO, SfFinisherFx.GRANADERO_ESCUDO -> 0xFF101C35L
+                    SfFinisherFx.PARAMEDICO_DESCARGA, SfFinisherFx.PARAMEDICO_PULSO -> 0xFF34201FL
+                    SfFinisherFx.GRANADERA_NIEBLA -> 0xFF351B32L
+                    SfFinisherFx.ALEXIS_SONIDO -> 0xFF211334L
                     else -> 0xFF241038L
                 },
                 victimTint = when (def.fx) {
@@ -598,6 +827,18 @@ object SfFinisherVisuals {
                     SfFinisherFx.ESCOM_FORMULAS -> 0xFF72D9F5L
                     SfFinisherFx.ESCOM_CODIGO -> 0xFF83F5B9L
                     SfFinisherFx.ROBOT_CIRCUITO -> 0xFF7AF2FFL
+                    SfFinisherFx.LAZARO_BANDERA -> 0xFFF4E9CFL
+                    SfFinisherFx.YOALLI_VIENTO -> 0xFF73DE9BL
+                    SfFinisherFx.PRESIDENTA_MAZO -> 0xFFE6D298L
+                    SfFinisherFx.POLICIA_LUCES -> 0xFF83B9FFL
+                    SfFinisherFx.POLICIA_ONDA -> 0xFFA2D6FFL
+                    SfFinisherFx.PARAMEDICO_DESCARGA -> 0xFFFAE193L
+                    SfFinisherFx.GRANADERO_MEGAFONO -> 0xFF6EBEFFL
+                    SfFinisherFx.GRANADERA_NIEBLA -> 0xFFFF9ACFL
+                    SfFinisherFx.GRANADERO_ESCUDO -> 0xFFB6C8E0L
+                    SfFinisherFx.PARAMEDICO_PULSO -> 0xFFFFA5A5L
+                    SfFinisherFx.ALEXIS_SONIDO -> 0xFFD6A2FFL
+                    SfFinisherFx.PLANCHADA_ESPECTRO -> 0xFFAAFFD6L
                     else -> 0xFFFFD54AL
                 },
                 victimTintAmount = 0.45f * ramp(t, 1400L, 2500L),
@@ -663,7 +904,7 @@ object SfFinisherVisuals {
                     headlineBlink = false,
                 )
             }
-        }
+        }.copy(particleTimeMs = t)
     }
 }
 
