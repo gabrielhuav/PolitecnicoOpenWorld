@@ -298,7 +298,16 @@ fun IsoWorldView(
     val actionState by rememberUpdatedState(playerAction)
     val vehicleColorState by rememberUpdatedState(vehicleColor)
     val vehicleHealthState by rememberUpdatedState(vehicleHealth)
-    val playerVehicle = isoVehicleFor(if (vehiclePolice) NpcType.POLICE_CAR else NpcType.CAR, vehicleModel ?: CarModel.SEDAN, vehicleId.orEmpty())
+    // Todo lo que cambia seguido (niebla, coche) se lee como estado dentro del dibujo: si la lambda de drawWithCache capturara
+    // el valor suelto, cada cambio invalidaría el caché y rehornearía todos los edificios.
+    val fogVisionMetersState by rememberUpdatedState(fogVisionMeters)
+    val fogMaxFractionState by rememberUpdatedState(fogMaxFraction)
+    val fogStrengthState by rememberUpdatedState(fogStrength)
+    val vehicleModelState by rememberUpdatedState(vehicleModel)
+    val vehicleIdState by rememberUpdatedState(vehicleId)
+    val playerVehicle by rememberUpdatedState(isoVehicleFor(if (vehiclePolice) NpcType.POLICE_CAR else NpcType.CAR, vehicleModel ?: CarModel.SEDAN, vehicleId.orEmpty()))
+    // El reloj vive fuera del caché: si se creara al rehornear, `elapsed` volvería a ~0 y los rastros de IsoActorArt (que guardan marcas absolutas) quedarían en otra escala.
+    val clock = remember { TimeSource.Monotonic.markNow() }
     val layerPool = remember { IsoLayerPool(graphicsContext) }
     val density = LocalDensity.current.density.toDouble()
     val reference = remember(footprints) { footprints.firstOrNull()?.points?.firstOrNull() ?: center }
@@ -472,7 +481,6 @@ fun IsoWorldView(
         var cachedFogH = -1f
         val actors = IsoActors(512)
         var cachedFogRadius = -1f
-        val clock = TimeSource.Monotonic.markNow()
         var playerFrame: ImageBitmap? = null
         var playerMirror = false
 
@@ -522,17 +530,17 @@ fun IsoWorldView(
             if (drivingState) {
                 val sedan = art.vehicleViews(playerVehicle)
                 val carDirection = isoVehicleDirection(vehicleHeadingState)
-                playerCar = sedan?.frames?.get(carDirection.first)
-                playerCarMirror = carDirection.second
+                playerCar = sedan?.frames?.get(isoVehicleView(carDirection))
+                playerCarMirror = isoVehicleMirrored(carDirection)
             }
             val playerDepth = projection.depth(player)
             var playerCarY = playerY
             if (playerCar != null) {
-                val body = CarVariantRules.dimensionsFor(vehicleModel ?: CarModel.SEDAN, vehicleId.orEmpty())
+                val body = CarVariantRules.dimensionsFor(vehicleModelState ?: CarModel.SEDAN, vehicleIdState.orEmpty())
                 val widthPx = projection.pixelsPerMeter.toFloat() * playerVehicle.drawMeters
                 playerCarY += VehicleSpriteAnchor.groundDropPx(
                     body.lengthMeters, body.widthMeters, vehicleHeadingState.toDouble(),
-                    art.vehicleViews(playerVehicle)?.bottoms?.get(isoVehicleDirection(vehicleHeadingState).first) ?: 1f,
+                    art.vehicleViews(playerVehicle)?.bottoms?.get(isoVehicleView(isoVehicleDirection(vehicleHeadingState))) ?: 1f,
                     widthPx * playerCar.height / playerCar.width, projection.pixelsPerMeter,
                 )
             }
@@ -590,8 +598,8 @@ fun IsoWorldView(
                 } else if (npc.type == NpcType.CAR || npc.type == NpcType.POLICE_CAR) {
                     val vehicle = isoVehicleFor(npc.type, npc.carModel, npc.id)
                     val direction = isoVehicleDirection(heading)
-                    sprite = art.vehicleViews(vehicle)?.frames?.get(direction.first)
-                    mirror = direction.second
+                    sprite = art.vehicleViews(vehicle)?.frames?.get(isoVehicleView(direction))
+                    mirror = isoVehicleMirrored(direction)
                     meters = vehicle.drawMeters
                     tintable = vehicle.tintable
                     if (sprite != null) {
@@ -600,7 +608,7 @@ fun IsoWorldView(
                         val widthPx = projection.pixelsPerMeter.toFloat() * meters
                         drawY += VehicleSpriteAnchor.groundDropPx(
                             body.lengthMeters, body.widthMeters, heading.toDouble(),
-                            art.vehicleViews(vehicle)?.bottoms?.get(direction.first) ?: 1f,
+                            art.vehicleViews(vehicle)?.bottoms?.get(isoVehicleView(direction)) ?: 1f,
                             widthPx * sprite.height / sprite.width, projection.pixelsPerMeter,
                         )
                     }
@@ -743,7 +751,7 @@ fun IsoWorldView(
                 drawIsoTreesBehind(visibleTrees, treeIndex, Double.NEGATIVE_INFINITY, treePpm, left, top, right, bottom)
                 if (IsoDebugOverlay.collisionBoxes) drawIsoCollisionBoxes(
                     projection, npcState, drivingState, player, vehicleHeadingState,
-                    ovh.gabrielhuav.pow.domain.models.map.CarVariantRules.dimensionsFor(vehicleModel ?: CarModel.SEDAN, vehicleId.orEmpty()),
+                    ovh.gabrielhuav.pow.domain.models.map.CarVariantRules.dimensionsFor(vehicleModelState ?: CarModel.SEDAN, vehicleIdState.orEmpty()),
                 )
                 if (drivingState && SmokeRules.smokes(vehicleHealthState)) {
                     // Humo del motor: bocanadas grises que suben y se ensanchan (sin asignaciones: solo círculos).
@@ -758,7 +766,7 @@ fun IsoWorldView(
                     }
                 }
             }
-            val radius = IsoFogRules.radiusPx(fogVisionMeters, projection.pixelsPerMeter, scale, density.toFloat(), size.minDimension, fogMaxFraction)
+            val radius = IsoFogRules.radiusPx(fogVisionMetersState, projection.pixelsPerMeter, scale, density.toFloat(), size.minDimension, fogMaxFractionState)
             // t34: viñeta radial suave en vez de un óvalo de borde duro; el degradado se arma solo si cambia el radio o el tamaño.
             if (radius != cachedFogRadius || size.width != cachedFogW || size.height != cachedFogH) {
                 fogBrush = Brush.radialGradient(
@@ -769,7 +777,7 @@ fun IsoWorldView(
             }
             fogBrush?.let { brush ->
                 withTransform({ scale(1f, 0.5f, pivot = Offset(size.width / 2f, size.height / 2f)) }) {
-                    drawRect(brush, topLeft = Offset(0f, -size.height / 2f), size = Size(size.width, size.height * 2f), alpha = fogStrength)
+                    drawRect(brush, topLeft = Offset(0f, -size.height / 2f), size = Size(size.width, size.height * 2f), alpha = fogStrengthState)
                 }
             }
             // Indicador de amenaza (t32): una flecha roja alrededor del jugador hacia cada zombi a menos de ~12 m.
@@ -977,8 +985,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoRoute(
     }
 }
 
-/** Vista (0 = N, 1 = NE, 2 = E, 3 = SE, 4 = S) y si hay que espejarla, para un rumbo de mundo en grados. */
-internal fun isoVehicleDirection(worldHeadingDegrees: Float): Pair<Int, Boolean> {
+/** Bit de [isoVehicleDirection] que indica que la vista va espejada. */
+private const val ISO_VEHICLE_MIRROR_BIT = 8
+
+/** Vista (0 = N, 1 = NE, 2 = E, 3 = SE, 4 = S) y si hay que espejarla, empaquetadas en un Int (sin Pair: se llama por cuadro y por vehículo). */
+internal fun isoVehicleDirection(worldHeadingDegrees: Float): Int {
     val sector = isoScreenSector(isoSpriteHeading(worldHeadingDegrees.toDouble()))
     val view = when (sector) {
         0 -> 0
@@ -987,8 +998,14 @@ internal fun isoVehicleDirection(worldHeadingDegrees: Float): Pair<Int, Boolean>
         3, 5 -> 3
         else -> 4
     }
-    return view to (sector > 4)
+    return if (sector > 4) view or ISO_VEHICLE_MIRROR_BIT else view
 }
+
+/** Índice de la vista de un [isoVehicleDirection]. */
+internal fun isoVehicleView(direction: Int): Int = direction and (ISO_VEHICLE_MIRROR_BIT - 1)
+
+/** True si la vista de un [isoVehicleDirection] va espejada. */
+internal fun isoVehicleMirrored(direction: Int): Boolean = direction and ISO_VEHICLE_MIRROR_BIT != 0
 
 /** Color del marcador de botín: pizza naranja, refresco azul, tablones café y suero verde. */
 private fun isoLootColor(kind: LootKind): Color = when (kind) {

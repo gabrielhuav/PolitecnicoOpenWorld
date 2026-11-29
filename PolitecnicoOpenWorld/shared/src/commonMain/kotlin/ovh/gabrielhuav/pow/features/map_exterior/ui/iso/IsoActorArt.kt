@@ -31,6 +31,10 @@ private const val SKIN_REDUCTION = 2
 private const val VEHICLE_REDUCTION = 2
 private const val MAX_RESIDENT_SKINS = 16
 private const val MAX_RESIDENT_RUN_SKINS = 6
+/** Las 10 skins de zombi caben todas: con el tope de correr (6) la pose de ataque se descargaba y recargaba en bucle. */
+private const val MAX_RESIDENT_ATTACK_SKINS = 10
+/** Un rastro sin verse más de esto (ms) se poda al llenarse la tabla. */
+private const val TRACK_STALE_MS = 5_000L
 private const val TRACK_CAPACITY = 600
 private const val MOVE_EPSILON_METERS = 0.04
 private const val METERS_PER_DEGREE = 111_320.0
@@ -40,7 +44,7 @@ private const val TRACK_IDLE_MS = 350L
 internal const val SKIN_SLOTS = 4
 
 /** Dirección de la fila de la hoja (S, SE, E, NE, N) para cada sector de pantalla (0 = N ... 7 = NW). */
-private val SECTOR_ROW = intArrayOf(4, 3, 2, 1, 0, 1, 2, 3)
+private val SECTOR_ROW = ISO_SECTOR_ROW
 private val DIRS = arrayOf("s", "se", "e", "ne", "n")
 private val STEP_ORDER = intArrayOf(1, 2, 3, 2)
 
@@ -154,12 +158,15 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
         skins[skin]?.let { return it }
         if (loading.add(skin)) {
             scope.launch {
-                val sheet = if (skin in SHEET_SKINS) withContext(Dispatchers.Default) { loadSheet(skin) } else null
-                val frames = sheet?.walk ?: withContext(Dispatchers.Default) { loadSkin(skin) }
-                if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())?.let { sheetRuns.keys.retainAll(skins.keys) }
-                skins[skin] = frames
-                if (sheet != null) sheetRuns[skin] = sheet.run
-                loading.remove(skin)
+                try {
+                    val sheet = if (skin in SHEET_SKINS) withContext(Dispatchers.Default) { runCatching { loadSheet(skin) }.getOrNull() } else null
+                    val frames = sheet?.walk ?: withContext(Dispatchers.Default) { loadSkin(skin) }
+                    if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())?.let { sheetRuns.keys.retainAll(skins.keys) }
+                    skins[skin] = frames
+                    if (sheet != null) sheetRuns[skin] = sheet.run
+                } finally {
+                    loading.remove(skin)
+                }
             }
         }
         return null
@@ -171,10 +178,13 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
         runSkins[skin]?.let { return it }
         if (runLoading.add(skin)) {
             scope.launch {
-                val frames = withContext(Dispatchers.Default) { loadRun(skin) }
-                if (runSkins.size >= MAX_RESIDENT_RUN_SKINS) runSkins.remove(runSkins.keys.first())
-                runSkins[skin] = frames
-                runLoading.remove(skin)
+                try {
+                    val frames = withContext(Dispatchers.Default) { loadRun(skin) }
+                    if (runSkins.size >= MAX_RESIDENT_RUN_SKINS) runSkins.remove(runSkins.keys.first())
+                    runSkins[skin] = frames
+                } finally {
+                    runLoading.remove(skin)
+                }
             }
         }
         return null
@@ -186,10 +196,13 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
         attackSkins[skin]?.let { return it.getOrNull(SECTOR_ROW[t.sector]) }
         if (attackLoading.add(skin)) {
             scope.launch {
-                val frames = withContext(Dispatchers.Default) { loadAttack(skin) }
-                if (attackSkins.size >= MAX_RESIDENT_RUN_SKINS) attackSkins.remove(attackSkins.keys.first())
-                attackSkins[skin] = frames
-                attackLoading.remove(skin)
+                try {
+                    val frames = withContext(Dispatchers.Default) { loadAttack(skin) }
+                    if (attackSkins.size >= MAX_RESIDENT_ATTACK_SKINS) attackSkins.remove(attackSkins.keys.first())
+                    attackSkins[skin] = frames
+                } finally {
+                    attackLoading.remove(skin)
+                }
             }
         }
         return null
@@ -210,8 +223,14 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
             vehiclesRequested = true
             scope.launch {
                 for (v in IsoVehicle.entries) {
-                    val frames = withContext(Dispatchers.Default) { loadVehicle(v) }
-                    vehicles[v] = IsoVehicleViews(frames, FloatArray(frames.size) { opaqueBottomFraction(frames[it]) })
+                    // La lectura de píxeles (opaqueBottomFraction) también va fuera del hilo principal; un vehículo que falla no frena a los demás.
+                    val views = withContext(Dispatchers.Default) {
+                        runCatching {
+                            val frames = loadVehicle(v)
+                            IsoVehicleViews(frames, FloatArray(frames.size) { opaqueBottomFraction(frames[it]) })
+                        }.getOrNull()
+                    }
+                    if (views != null) vehicles[v] = views
                 }
             }
         }
@@ -234,7 +253,11 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
     fun track(id: String, lat: Double, lon: Double, nowMs: Long): IsoTrack {
         var t = tracks[id]
         if (t == null) {
-            if (tracks.size >= TRACK_CAPACITY) tracks.clear()
+            if (tracks.size >= TRACK_CAPACITY) {
+                // Poda los que ya no se ven; solo si todos siguen vivos se vacía la tabla (antes se vaciaba siempre y reiniciaba las animaciones).
+                tracks.values.removeAll { nowMs - it.lastSeenMs > TRACK_STALE_MS }
+                if (tracks.size >= TRACK_CAPACITY) tracks.clear()
+            }
             t = IsoTrack().also { it.lat = lat; it.lon = lon; it.anchorMs = nowMs; it.lastSeenMs = nowMs }
             tracks[id] = t
             return t
