@@ -58,6 +58,9 @@ import ovh.gabrielhuav.pow.domain.models.survival.WeaponRules
 import ovh.gabrielhuav.pow.shared.recursos.survival_ammo_found
 import ovh.gabrielhuav.pow.shared.recursos.survival_bandage_stored
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_found
+import ovh.gabrielhuav.pow.shared.recursos.survival_gear_found_feet
+import ovh.gabrielhuav.pow.shared.recursos.survival_gear_found_hands
+import ovh.gabrielhuav.pow.shared.recursos.survival_gear_found_head
 import ovh.gabrielhuav.pow.shared.recursos.survival_bleeding
 import ovh.gabrielhuav.pow.shared.recursos.survival_bandaged
 import ovh.gabrielhuav.pow.shared.recursos.survival_wound_disinfected
@@ -73,6 +76,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.GardenRules
 import ovh.gabrielhuav.pow.domain.models.survival.BarrelRules
 import ovh.gabrielhuav.pow.domain.models.survival.TorchRules
 import ovh.gabrielhuav.pow.domain.models.survival.ClothingRules
+import ovh.gabrielhuav.pow.domain.models.survival.Gear
 import ovh.gabrielhuav.pow.domain.models.survival.DismantleRules
 import ovh.gabrielhuav.pow.domain.models.survival.MapReadRules
 import ovh.gabrielhuav.pow.domain.models.survival.PondRules
@@ -347,7 +351,7 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
         }
         point.kind == LootKind.COCHE -> {
             // Cajuela de un coche estacionado: lo que hay depende de su id.
-            val gains = TrunkRules.gainsFor(point.id.removePrefix(TrunkRules.ID_PREFIX))
+            val gains = TrunkRules.gainsFor(point.id.removePrefix(TrunkRules.ID_PREFIX), crowbar = current.arsenal.equipped == WeaponKind.PALANCA)
             if (gains.isEmpty()) {
                 taken = true
                 Res.string.survival_trunk_empty
@@ -538,7 +542,25 @@ private fun WorldMapViewModel.lootContainer(): Boolean {
         if (grantConsumable(item)) gave = true
     }
     if (findBackpack()) gave = true
+    if (findGear()) gave = true
     return gave
+}
+
+/** t98: a veces un contenedor guarda un casco, guantes o botas; solo se queda si esa ranura está libre. */
+private fun WorldMapViewModel.findGear(): Boolean {
+    if (kotlin.random.Random.nextInt(100) >= Gear.FIND_PERCENT) return false
+    val zone = Gear.foundZone(kotlin.random.Random.nextInt(100))
+    val gear = survivalManager.state.value.gear
+    if (gear.has(zone)) return false
+    survivalManager.setGear(gear.with(zone, 0.0))
+    viewModelScope.launch {
+        showSurvivalPrompt(getString(when (zone) {
+            ClothingRules.BiteZone.CABEZA -> Res.string.survival_gear_found_head
+            ClothingRules.BiteZone.MANOS -> Res.string.survival_gear_found_hands
+            else -> Res.string.survival_gear_found_feet
+        }))
+    }
+    return true
 }
 
 /** t96: a veces un contenedor guarda una mochila; solo se queda si es mejor que la que ya llevas. */

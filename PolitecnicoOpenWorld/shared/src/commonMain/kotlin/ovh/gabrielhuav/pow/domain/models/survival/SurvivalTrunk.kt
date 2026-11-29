@@ -15,8 +15,17 @@ object TrunkRules {
 
     fun isTrunkKey(id: String): Boolean = id.startsWith(ID_PREFIX)
 
-    /** Lo que guarda la cajuela del coche [carId]; vacío 1 de cada 6 veces. */
-    fun gainsFor(carId: String): List<SearchGain> = baseGains(carId) + keyGains(carId)
+    /**
+     * Lo que guarda la cajuela del coche [carId]; vacío 1 de cada 6 veces. Con una palanca en la mano ([crowbar], t97) se fuerza
+     * la tapa y en 1 de cada [PRY_EVERY] cajuelas aparece además una refacción (hash aparte: no cambia cuáles están vacías).
+     */
+    fun gainsFor(carId: String, crowbar: Boolean = false): List<SearchGain> =
+        baseGains(carId) + keyGains(carId) + pryGains(carId, crowbar)
+
+    private const val PRY_EVERY = 3
+
+    private fun pryGains(carId: String, crowbar: Boolean): List<SearchGain> =
+        if (crowbar && stableHash(carId + "#palanca") % PRY_EVERY == 0) listOf(SearchGain.REFACCION) else emptyList()
 
     /** t80: 1 de cada [KEY_EVERY] cajuelas guarda además las llaves de otro coche (hash aparte: no cambia cuáles están vacías). */
     private fun keyGains(carId: String): List<SearchGain> = if (stableHash(carId + "#llave") % KEY_EVERY == 0) listOf(SearchGain.LLAVE) else emptyList()

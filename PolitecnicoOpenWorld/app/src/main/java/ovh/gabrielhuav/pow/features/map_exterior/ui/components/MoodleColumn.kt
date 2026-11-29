@@ -30,7 +30,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 /** Moodles (t11): fila de iconos con gravedad (puntos) para lo que molesta ahora; vacía si todo va bien. */
 @Composable
 fun MoodleColumn(state: WorldMapState, health: Int, modifier: Modifier = Modifier) {
-    val weight = SurvivalCrafting.weightOf(state.survivalPack)
+    // La gravedad de la carga se mide contra la capacidad de la mochila equipada (t96): con una más grande pesa menos.
+    val weight = SurvivalCrafting.weightOf(state.survivalPack) * SurvivalCrafting.MAX_WEIGHT / SurvivalCrafting.maxWeightOf(state.survivalPack)
     val moodles = remember(
         state.survivalNeeds, state.survivalStamina, state.survivalBleeding, state.survivalFractured,
         state.survivalInfection, weight, state.survivalWeather, state.nightAlpha > 0.05f, state.survivalCoat, state.isDriving, state.survivalWarm, health, state.survivalWetness,
