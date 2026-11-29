@@ -90,6 +90,14 @@ object InteriorLootBridge {
 
     /** Estado de las ventanas por clave (`WindowRules.key`): vive mientras la app, así un edificio sigue como se dejó. */
     val windowStates = java.util.concurrent.ConcurrentHashMap<String, WindowState>()
+
+    /** Suelta todas las funciones que capturan el ViewModel del mapa: se llama en su onCleared para no retenerlo (fuga). */
+    fun detach() {
+        applyGains = null; onCooldown = null; markTaken = null; sleepInBed = null
+        onWindowBroken = null; onWindowClimbed = null; spendBoards = null; boardsCarried = null
+        platesCarried = null; spendPlate = null; drinkFromTap = null; cookMeal = null
+        joinGroup = null; currentDay = null; cansCarried = null; spendCan = null
+    }
 }
 
 private const val FURNITURE_REACH_CELLS = 1.5f
