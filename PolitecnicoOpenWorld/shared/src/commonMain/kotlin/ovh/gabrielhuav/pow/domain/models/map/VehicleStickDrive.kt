@@ -16,6 +16,7 @@ data class StickDriveInput(
     val steerLeft: Boolean,
     val steerRight: Boolean,
     val steerAmount: Float,
+    val steerBoost: Float = 1f,
 )
 
 object VehicleStickDrive {
@@ -34,6 +35,11 @@ object VehicleStickDrive {
 
     /** Velocidad (unidad del juego) por encima de la cual frenar tiene sentido antes de dar la vuelta. */
     private const val MOVING_SPEED = 2e-6
+
+    /** Si el objetivo queda a más de esto y el coche va despacio, pivota en su sitio (sin gas) hasta encararlo. */
+    const val PIVOT_DEGREES = 60f
+    private const val PIVOT_SPEED = 3e-6
+    private const val PIVOT_BOOST = 6f
 
     private val SQRT_TWO = sqrt(2.0)
 
@@ -76,12 +82,16 @@ object VehicleStickDrive {
         // En reversa el volante gira al revés (VehicleDriving), así que se compensa para que el coche siga yendo al objetivo.
         val wantsRight = if (speed < 0.0) diff < 0f else diff > 0f
         val steering = abs(diff) > HOLD_DEGREES
+        // Casi parado y con el objetivo atravesado o detrás: primero se encara (sin gas) y después se acelera. Antes el coche
+        // avanzaba mientras giraba despacio y se iba en la dirección contraria a la que empujabas el joystick.
+        val pivoting = !braking && abs(diff) > PIVOT_DEGREES && abs(speed) < PIVOT_SPEED
         return StickDriveInput(
-            gas = !braking,
+            gas = !braking && !pivoting,
             brake = braking,
             steerLeft = steering && !wantsRight,
             steerRight = steering && wantsRight,
-            steerAmount = (abs(diff) / FULL_LOCK_DEGREES).coerceIn(MIN_STEER, 1f),
+            steerAmount = if (pivoting) 1f else (abs(diff) / FULL_LOCK_DEGREES).coerceIn(MIN_STEER, 1f),
+            steerBoost = if (pivoting) PIVOT_BOOST else 1f,
         )
     }
 }

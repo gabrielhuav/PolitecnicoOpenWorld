@@ -898,6 +898,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     steerLeft = steerLeftNow, steerRight = steerRightNow,
                                     holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom,
                                     steerAmount = stick?.steerAmount ?: steerAmount,
+                                    steerBoost = stick?.steerBoost ?: 1f,
                                 ),
                                 speedCap, ACCELERATION, BRAKING_FRICTION,
                             )

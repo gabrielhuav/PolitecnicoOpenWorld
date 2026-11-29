@@ -115,15 +115,21 @@ fun VehicleJoystickController(
                     onSteerAmount(0.35f + 0.65f * amount)
                     setSteer(if (offset.x < -deadzone) -1 else if (offset.x > deadzone) 1 else 0)
                 }
-                detectDragGestures(
-                    onDragStart = { start -> steerFrom(start) },
-                    onDragEnd = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) },
-                    onDragCancel = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) },
-                    onDrag = { change, _ ->
+                fun release() { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) }
+                // Responde DESDE EL PRIMER TOQUE (antes detectDragGestures esperaba a que el dedo se moviera ~8 dp, así que
+                // apoyar el pulgar en una dirección sin arrastrar no hacía nada) y sigue al dedo hasta soltarlo.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    steerFrom(down.position)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
                         change.consume()
                         steerFrom(change.position)
                     }
-                )
+                    release()
+                }
             },
         contentAlignment = Alignment.Center
     ) {

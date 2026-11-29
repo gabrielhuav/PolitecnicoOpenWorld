@@ -19,6 +19,8 @@ data class DriveInput(
     val reverseOnly: Boolean = false,
     /** Cuánto se mueve el volante (0..1): el joystick es analógico; los botones siempre mandan 1. */
     val steerAmount: Float = 1f,
+    /** Multiplica el giro (>1 = pivotar casi parado para encarar rápido el rumbo que pide el joystick). */
+    val steerBoost: Float = 1f,
 )
 
 data class DriveState(val speed: Double, val rotationDegrees: Float)
@@ -60,7 +62,7 @@ object VehicleDriving {
         var rotation = state.rotationDegrees
         if (input.steerLeft || input.steerRight) {
             val dir = if (speed >= 0) 1f else -1f
-            val degrees = steerDegrees(speed, maxSpeed) * input.steerAmount.coerceIn(0f, 1f)
+            val degrees = steerDegrees(speed, maxSpeed) * input.steerAmount.coerceIn(0f, 1f) * input.steerBoost.coerceAtLeast(1f)
             if (input.steerLeft) rotation -= degrees * dir
             if (input.steerRight) rotation += degrees * dir
         }
