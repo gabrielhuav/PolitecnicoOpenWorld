@@ -337,6 +337,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     // ─── ATROPELLO + REACCIONES DE NPC (host) ────────────────────────────────
     internal val RUN_OVER_RADIUS = 0.00003        // ~3 m alrededor del vehículo
+    internal val PERSON_BODY_RADIUS_M = 0.4       // cuerpo de un peatón para el atropello (m)
+    internal val ZOMBIE_BODY_RADIUS_M = 0.45      // cuerpo de un zombi para el atropello (m)
     internal val RUN_OVER_MIN_SPEED = MAX_SPEED * 0.18  // por debajo no hace daño (estás casi parado)
     // MIDNIGHT CLUB: los PEATONES tienen reflejos sobrehumanos — esquivan SIEMPRE salvo que vayas
     // EXTREMADAMENTE rápido (>= este umbral, casi a fondo). Los zombis no esquivan (shamblean).

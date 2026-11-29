@@ -65,7 +65,12 @@ fun WorldMapViewModel.shoveNearbyZombies() {
     lastShoveMs = now
     staminaState = StaminaRules.spend(staminaState, ShoveRules.STAMINA_COST)
     grabbedUntilMs = 0L
-    targets.forEach { (entry, to) -> remoteEntities[entry.key] = entry.value.copy(location = npcAiManager.knockbackTarget(entry.value, GeoPoint(to.first, to.second)), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now)) }
+    // Se relee el zombi vivo: la IA pudo moverlo o matarlo desde que se armó la lista, y la copia vieja pisaría ese cambio.
+    targets.forEach { (entry, to) ->
+        val live = remoteEntities[entry.key] ?: return@forEach
+        if (live.isDying) return@forEach
+        remoteEntities[entry.key] = live.copy(location = npcAiManager.knockbackTarget(live, GeoPoint(to.first, to.second)), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now))
+    }
     soundManager.playPunch()
     updateNpcsState()
 }
@@ -327,7 +332,6 @@ internal fun WorldMapViewModel.runOverNpcs(
     val isHost = isServerDelegatedHost
     val spd = kotlin.math.abs(speed)
     val damage = (spd / MAX_SPEED).toFloat().coerceIn(0f, 1f) * 120f
-    val extreme = spd >= RUN_OVER_EXTREME_SPEED
     val now = System.currentTimeMillis()
     // Vector de avance del coche y su perpendicular (para esquivar/empujar a un lado).
     val heading = Math.toRadians(_uiState.value.vehicleRotation.toDouble())
@@ -364,9 +368,9 @@ internal fun WorldMapViewModel.runOverNpcs(
         when (npc.type) {
             NpcType.PERSON -> {
                 if (spd < RUN_OVER_MIN_SPEED) continue
-                if (extreme && d <= RUN_OVER_RADIUS * 0.4) {
-                    // Vas casi A FONDO (>= RUN_OVER_EXTREME_SPEED) → los reflejos no alcanzan, lo atropellas.
-                    // Hitbox reducida (0.4) para que sea más difícil darles. Si los matas, obtienes 1 estrella.
+                // Atropello con la CARROCERÍA (no con la distancia al centro, que fallaba por delante en coches largos):
+                // si el peatón queda bajo el coche sin haber esquivado, recibe el daño según la velocidad. Si muere, 1 estrella.
+                if (d <= RUN_OVER_RADIUS * BODY_PREFILTER && playerFootprint.intersectsCircle(npc.location, PERSON_BODY_RADIUS_M)) {
                     killOrHurt(id, npc, giveStar = true); changed = true; impactWorthy = true
                     continue
                 }
@@ -390,7 +394,8 @@ internal fun WorldMapViewModel.runOverNpcs(
             }
             ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE -> {
                 if (spd < RUN_OVER_MIN_SPEED) continue
-                if (d > RUN_OVER_RADIUS) continue
+                // La carrocería, no el radio al centro: antes se mataba a ~3 m a los lados y no se tocaba a uno bajo el parachoques.
+                if (d > RUN_OVER_RADIUS * BODY_PREFILTER || !playerFootprint.intersectsCircle(npc.location, ZOMBIE_BODY_RADIUS_M)) continue
                 // Los zombis NO esquivan (shamblean): atropellables a cualquier velocidad.
                 if (npc.health - damage <= 0f) {
                     // t18/t04: un zombi atropellado cuenta como baja de su zona y abolla el coche.
@@ -573,3 +578,5 @@ private const val DYING_HOLD_MS = 5000L
 
 // Radio grueso (~55 m, en grados) para pre-filtrar vehículos candidatos a contacto con el jugador.
 private const val VEHICLE_CONTACT_COARSE_RADIUS = 0.0005
+// Prefiltro barato (veces RUN_OVER_RADIUS, ~7,5 m) antes de construir la carrocería para el atropello: evita asignaciones por tick.
+private const val BODY_PREFILTER = 2.5
