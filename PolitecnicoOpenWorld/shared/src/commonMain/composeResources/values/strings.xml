@@ -515,6 +515,7 @@
     <string name="survival_door_closed">🚪 Puerta cerrada</string>
     <string name="survival_door_barricaded">🪵 Puerta barricada</string>
     <string name="survival_door_dismantled">🪵 Barricada desmontada</string>
+    <string name="survival_door_forced">🔧 Forzaste la puerta: el candado se perdió</string>
     <string name="survival_door_broken">🧟 ¡Los zombis rompieron una barricada!</string>
     <string name="zinterior_salon_empty">🎒 ¡El salón quedó vacío! Ahí está la mochila de Prankedy.</string>
     <string name="zinterior_bed_slept">😴 Dormiste en la cama: descansaste mejor y te secaste</string>

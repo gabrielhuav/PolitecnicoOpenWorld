@@ -35,6 +35,7 @@ fun DoorMenuDialog(
     boards: Int,
     canEnter: Boolean,
     padlocks: Int = 0,
+    crowbar: Boolean = false,
     onAction: (DoorAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -66,7 +67,7 @@ fun DoorMenuDialog(
                     color = Color.LightGray,
                     fontSize = 14.sp,
                 )
-                for (action in DoorRules.actionsFor(doorState.state, boards, canEnter, padlocks)) {
+                for (action in DoorRules.actionsFor(doorState.state, boards, canEnter, padlocks, crowbar)) {
                     Button(
                         onClick = { onAction(action) },
                         modifier = Modifier.fillMaxWidth(),
@@ -82,6 +83,7 @@ fun DoorMenuDialog(
                                     DoorAction.DISMANTLE -> R.string.door_action_dismantle
                                     DoorAction.LOCK -> R.string.door_action_lock
                                     DoorAction.UNLOCK -> R.string.door_action_unlock
+                                    DoorAction.FORCE -> R.string.door_action_force
                                 },
                             ),
                         )

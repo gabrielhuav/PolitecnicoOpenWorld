@@ -7,7 +7,8 @@ package ovh.gabrielhuav.pow.domain.models.map
 data class DoorRuntime(val state: DoorState, val health: Double = 0.0)
 
 /** Lo que el jugador puede hacer con una puerta desde el menú. */
-enum class DoorAction { ENTER, OPEN, CLOSE, BARRICADE, DISMANTLE, LOCK, UNLOCK }
+// FORCE (t97) va AL FINAL: solo con una palanca en la mano abre una puerta con candado, y el candado se pierde.
+enum class DoorAction { ENTER, OPEN, CLOSE, BARRICADE, DISMANTLE, LOCK, UNLOCK, FORCE }
 
 object DoorRules {
     const val BARRICADE_HEALTH = 100.0
@@ -18,9 +19,11 @@ object DoorRules {
     /** Candado (t87, paso 5): la puerta con candado aguanta [LOCK_HEALTH] y los zombis la desgastan a [LOCK_ZOMBIE_FACTOR] de lo normal. */
     const val LOCK_HEALTH = 100.0
     const val LOCK_ZOMBIE_FACTOR = 0.5
+    /** Con el martillo en la mano la barricada queda mejor clavada y aguanta esto más (t97). */
+    const val HAMMER_FACTOR = 1.5
 
     /** Acciones disponibles según el estado; BARRICADE solo si hay tablones. */
-    fun actionsFor(state: DoorState, boards: Int, canEnter: Boolean, padlocks: Int = 0): List<DoorAction> = buildList {
+    fun actionsFor(state: DoorState, boards: Int, canEnter: Boolean, padlocks: Int = 0, crowbar: Boolean = false): List<DoorAction> = buildList {
         if (canEnter && state == DoorState.OPEN) add(DoorAction.ENTER)
         when (state) {
             DoorState.OPEN -> add(DoorAction.CLOSE)
@@ -30,11 +33,14 @@ object DoorRules {
         }
         if (state != DoorState.BARRICADED && state != DoorState.LOCKED && boards >= BOARDS_PER_BARRICADE) add(DoorAction.BARRICADE)
         if ((state == DoorState.OPEN || state == DoorState.CLOSED) && padlocks >= 1) add(DoorAction.LOCK)
+        if (state == DoorState.LOCKED && crowbar) add(DoorAction.FORCE)
     }
 
     /** Aplica la acción; devuelve null si no corresponde (p. ej. barricadar sin tablones). */
     fun apply(action: DoorAction, current: DoorRuntime, boards: Int): Pair<DoorRuntime, Int>? = when (action) {
         DoorAction.ENTER, DoorAction.LOCK, DoorAction.UNLOCK -> null
+        // Forzar con la palanca: la puerta con candado queda cerrada y el candado se pierde (no se devuelve).
+        DoorAction.FORCE -> if (current.state == DoorState.LOCKED) DoorRuntime(DoorState.CLOSED) to boards else null
         DoorAction.OPEN -> if (current.state == DoorState.CLOSED) DoorRuntime(DoorState.OPEN) to boards else null
         DoorAction.CLOSE -> if (current.state == DoorState.OPEN) DoorRuntime(DoorState.CLOSED) to boards else null
         DoorAction.BARRICADE ->

@@ -11,10 +11,12 @@ import ovh.gabrielhuav.pow.domain.models.map.DoorRules
 import ovh.gabrielhuav.pow.domain.models.map.DoorRuntime
 import ovh.gabrielhuav.pow.domain.models.map.DoorState
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
+import ovh.gabrielhuav.pow.domain.models.survival.WeaponKind
 import ovh.gabrielhuav.pow.domain.models.survival.Skill
 import ovh.gabrielhuav.pow.domain.models.survival.SkillRules
 import ovh.gabrielhuav.pow.domain.models.map.cargarColisionesConHuellas
 import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.shared.recursos.survival_door_forced
 import ovh.gabrielhuav.pow.shared.recursos.survival_door_barricaded
 import ovh.gabrielhuav.pow.shared.recursos.survival_door_broken
 import ovh.gabrielhuav.pow.shared.recursos.survival_door_closed
@@ -84,11 +86,14 @@ internal fun WorldMapViewModel.performDoorAction(action: DoorAction) {
         performLockAction(action, doorId)
         return
     }
+    if (action == DoorAction.FORCE && current.arsenal.equipped != WeaponKind.PALANCA) return
     val result = DoorRules.apply(action, doorRuntime(doorId), current.boards) ?: return
+    if (action == DoorAction.FORCE) emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.MELEE)
     // Carpintería (t15): la barricada nueva aguanta más según el nivel, y construirla da XP.
     val built = if (action == DoorAction.BARRICADE) {
         onSkillUse(Skill.CARPINTERIA, 3)
-        result.first.copy(health = result.first.health * SkillRules.barricadeFactor(skillLevel(Skill.CARPINTERIA)))
+        val hammer = if (current.arsenal.equipped == WeaponKind.MARTILLO) DoorRules.HAMMER_FACTOR else 1.0
+        result.first.copy(health = result.first.health * SkillRules.barricadeFactor(skillLevel(Skill.CARPINTERIA)) * hammer)
     } else result.first
     val doors = current.doors + (doorId to built)
     survivalManager.setDoors(result.second, doors)
@@ -101,6 +106,7 @@ internal fun WorldMapViewModel.performDoorAction(action: DoorAction) {
                     DoorAction.OPEN -> Res.string.survival_door_opened
                     DoorAction.CLOSE -> Res.string.survival_door_closed
                     DoorAction.BARRICADE -> Res.string.survival_door_barricaded
+                    DoorAction.FORCE -> Res.string.survival_door_forced
                     else -> Res.string.survival_door_dismantled
                 },
             ),

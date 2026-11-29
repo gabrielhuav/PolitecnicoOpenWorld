@@ -928,6 +928,7 @@ fun WorldMapScreen(
                 boards = uiState.survivalBoards,
                 canEnter = uiState.campusEntryDoors.firstOrNull { it.id == doorId }?.entry?.isNotEmpty() == true,
                 padlocks = uiState.survivalPack.candados,
+                crowbar = uiState.survivalArsenal.equipped == ovh.gabrielhuav.pow.domain.models.survival.WeaponKind.PALANCA,
                 onAction = { viewModel.performDoorAction(it) },
                 onDismiss = { viewModel.closeDoorMenu() },
             )

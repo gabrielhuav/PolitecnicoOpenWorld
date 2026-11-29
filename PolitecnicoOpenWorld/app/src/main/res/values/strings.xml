@@ -745,6 +745,7 @@
     <string name="door_state_locked">Puerta con candado (%1$d %%)</string>
     <string name="door_action_lock">Poner candado</string>
     <string name="door_action_unlock">Quitar candado</string>
+    <string name="door_action_force">Forzar con la palanca</string>
     <string name="pack_suture">Suturar (1 botiquín)</string>
     <string name="wm_survival_stamina">Aliento</string>
     <string name="wm_survival_car">Coche</string>

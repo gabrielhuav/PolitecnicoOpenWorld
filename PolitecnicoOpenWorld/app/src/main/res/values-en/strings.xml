@@ -741,6 +741,7 @@
     <string name="door_state_locked">Padlocked door (%1$d %%)</string>
     <string name="door_action_lock">Add padlock</string>
     <string name="door_action_unlock">Remove padlock</string>
+    <string name="door_action_force">Pry open with the crowbar</string>
     <string name="pack_suture">Suture (1 first-aid kit)</string>
     <string name="bandage_counts">🩹 Bandages %1$d</string>
     <string name="pack_use_bandage">Bandage up</string>
