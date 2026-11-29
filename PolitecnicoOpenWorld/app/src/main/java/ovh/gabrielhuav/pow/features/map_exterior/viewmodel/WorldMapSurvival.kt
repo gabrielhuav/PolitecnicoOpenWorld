@@ -287,19 +287,27 @@ private fun WorldMapViewModel.displaySurvivalPrompt(prompt: ovh.gabrielhuav.pow.
 }
 
 /** Mordida de zombi: con modo supervivencia activo puede iniciar la infección (una sola vez). */
+internal fun WorldMapViewModel.zombieBiteDefense(): Double {
+    val sv = survivalManager.state.value
+    return if (sv.enabled) ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDefense(sv.coat, sv.coatWear) else 0.0
+}
+
 internal fun WorldMapViewModel.onZombieBite() {
     if (!survivalManager.state.value.enabled || survivalPaused()) return
+    val defense = zombieBiteDefense()
+    if (defense > 0.0) survivalManager.setCoatWear(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.woreOnBite(survivalManager.state.value.coatWear, defense))
     if (System.currentTimeMillis() >= grabbedUntilMs) {
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_grabbed), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
     }
     grabbedUntilMs = GrabRules.grabbedUntil(System.currentTimeMillis())
     wakeUp(SleepRules.WAKE_METERS)
     cancelCraft(announce = true)
-    if (BleedingRules.bleedsOnBite(Random.nextDouble()) && !survivalManager.state.value.bleeding) {
+    val chanceScale = 1.0 - defense
+    if (BleedingRules.bleedsOnBite(Random.nextDouble() / chanceScale) && !survivalManager.state.value.bleeding) {
         survivalManager.setBleeding(true)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_bleeding), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
     }
-    if (!SurvivalRules.biteInfects(Random.nextDouble())) return
+    if (!SurvivalRules.biteInfects(Random.nextDouble() / chanceScale)) return
     if (survivalManager.infect()) {
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_bitten), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
     }
