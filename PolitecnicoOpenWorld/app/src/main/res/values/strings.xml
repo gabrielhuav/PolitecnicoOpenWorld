@@ -703,6 +703,10 @@
     <string name="pack_craft_kit">Craftear botiquín (2 🥤 + 1 🍕)</string>
     <string name="pack_use_kit">Usar botiquín (+40 HP)</string>
     <string name="weapons_title">Armas</string>
+    <string name="weapons_drop">Soltar arma</string>
+    <string name="pack_drop_bandage">Soltar venda</string>
+    <string name="pack_drop_pizza">Soltar pizza</string>
+    <string name="pack_drop_soda">Soltar refresco</string>
     <string name="weapons_ammo">Balas %1$d · Cartuchos %2$d</string>
     <string name="weapon_punos">Puños</string>
     <string name="weapon_palo">Palo</string>

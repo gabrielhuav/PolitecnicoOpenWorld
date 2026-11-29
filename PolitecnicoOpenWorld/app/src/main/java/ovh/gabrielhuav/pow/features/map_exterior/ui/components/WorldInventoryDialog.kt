@@ -69,6 +69,8 @@ fun WorldInventoryDialog(
     onUseKit: () -> Unit = {},
     arsenal: SurvivalArsenal? = null,
     onEquip: (WeaponKind) -> Unit = {},
+    onDropWeapon: () -> Unit = {},
+    onDropItem: (ovh.gabrielhuav.pow.domain.models.survival.LootKind) -> Unit = {},
     fuel: Double = 0.0,
     onUseFuelCan: () -> Unit = {},
     bleeding: Boolean = false,
@@ -197,6 +199,20 @@ fun WorldInventoryDialog(
                             stringResource(R.string.pack_backpack, stringResource(backpackNameRes(survivalPack.mochila))),
                             color = Color(0xFFB0BEC5), fontSize = 12.sp,
                         )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((kind, label) in listOf(
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.VENDA to R.string.pack_drop_bandage,
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.PIZZA to R.string.pack_drop_pizza,
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.REFRESCO to R.string.pack_drop_soda,
+                        )) {
+                            Button(
+                                onClick = { onDropItem(kind) },
+                                enabled = ovh.gabrielhuav.pow.domain.models.survival.DropRules.canDropFromPack(survivalPack, kind),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                            ) { Text(stringResource(label), fontSize = 12.sp) }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -432,6 +448,11 @@ fun WorldInventoryDialog(
                             ) { Text(if (WeaponCatalog.of(kind).durability > 0) "$name $uses" else name, fontSize = 12.sp) }
                         }
                     }
+                    if (arsenal.equipped != WeaponKind.PUNOS) Button(
+                        onClick = onDropWeapon,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.weapons_drop), fontSize = 12.sp) }
                 }
             }
             // ✕ CERRAR — esquina superior derecha del panel (mismo patrón que ZombieHud).

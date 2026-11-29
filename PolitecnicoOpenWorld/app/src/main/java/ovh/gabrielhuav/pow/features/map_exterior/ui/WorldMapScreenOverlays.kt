@@ -38,6 +38,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dismissVideo
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onEscomDoorFadeComplete
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onHirePrankedy
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.craftSurvivalKit
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dropEquippedWeapon
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dropPackItem
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.equipSurvivalWeapon
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.repairVehicle
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.useBandage
@@ -277,6 +279,8 @@ fun WorldMapOverlays(
             onUseKit = { viewModel.useSurvivalKit() },
             arsenal = if (uiState.survivalMode) uiState.survivalArsenal else null,
             onEquip = { viewModel.equipSurvivalWeapon(it) },
+            onDropWeapon = { viewModel.dropEquippedWeapon() },
+            onDropItem = { viewModel.dropPackItem(it) },
             fuel = uiState.survivalFuel,
             onUseFuelCan = { viewModel.useFuelCan() },
             bleeding = uiState.survivalBleeding,

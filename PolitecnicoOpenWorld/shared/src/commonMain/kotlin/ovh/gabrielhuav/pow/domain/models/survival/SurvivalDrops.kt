@@ -32,6 +32,21 @@ object DropRules {
         }
     }
 
+    /** Lo que se puede soltar desde el inventario (t99): vendas, pizza y refresco; el resto de la mochila no tiene punto de botín equivalente. */
+    fun canDropFromPack(pack: SurvivalPack, kind: LootKind): Boolean = when (kind) {
+        LootKind.VENDA -> pack.vendas > 0
+        LootKind.PIZZA -> pack.pizza > 0
+        LootKind.REFRESCO -> pack.refresco > 0
+        else -> false
+    }
+
+    /** La mochila sin una unidad de [kind]; null si no hay o no se puede soltar. */
+    fun dropFromPack(pack: SurvivalPack, kind: LootKind): SurvivalPack? = if (!canDropFromPack(pack, kind)) null else when (kind) {
+        LootKind.VENDA -> pack.copy(vendas = pack.vendas - 1)
+        LootKind.PIZZA -> pack.copy(pizza = pack.pizza - 1)
+        else -> pack.copy(refresco = pack.refresco - 1)
+    }
+
     fun weaponVariant(weapon: WeaponKind): Int = WEAPON_VARIANT_BASE + weapon.ordinal
 
     /** El arma exacta de un arma caída (variante >= [WEAPON_VARIANT_BASE]); null si es un punto de armas del mapa. */

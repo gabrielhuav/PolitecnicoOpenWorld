@@ -701,6 +701,10 @@
     <string name="pack_craft_kit">Craft medkit (2 🥤 + 1 🍕)</string>
     <string name="pack_use_kit">Use medkit (+40 HP)</string>
     <string name="weapons_title">Weapons</string>
+    <string name="weapons_drop">Drop weapon</string>
+    <string name="pack_drop_bandage">Drop bandage</string>
+    <string name="pack_drop_pizza">Drop pizza</string>
+    <string name="pack_drop_soda">Drop soda</string>
     <string name="weapons_ammo">Bullets %1$d · Shells %2$d</string>
     <string name="weapon_punos">Fists</string>
     <string name="weapon_palo">Stick</string>
