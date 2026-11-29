@@ -77,6 +77,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import ovh.gabrielhuav.pow.domain.platform.todosLosPeleadoresDesbloqueados
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBox
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
@@ -1001,7 +1002,10 @@ fun StreetFighterScreenCommon(
                         arcadeSetup && fighter == null -> CharacterSelectOverlay(
                             fighters = controller.selectableFighters(),
                             lockedFighters = controller.lockedFighters(),
-                            subtitle = stringResource(Res.string.sf_arcade_pick_you),
+                            subtitle = stringResource(
+                                if (todosLosPeleadoresDesbloqueados()) Res.string.sf_arcade_pick_you_ios
+                                else Res.string.sf_arcade_pick_you,
+                            ),
                             onSelect = { pendingFighter = it },
                             onBack = { arcadeSetup = false; sfMenu = true },
                             backText = stringResource(Res.string.sf_other_modes),

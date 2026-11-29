@@ -18,6 +18,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_HURT_STATES
+import ovh.gabrielhuav.pow.domain.platform.todosLosPeleadoresDesbloqueados
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BLOCK_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAnimation
@@ -356,7 +357,9 @@ open class StreetFighterViewModel(
     fun isFighterActuallyUnlocked(id: SfFighterId): Boolean =
         // 🆕 (2026-07-19) Con sesión Google en Firebase + Modo Desarrollador se REVELA el arte a
         // color (sin silueta pixelada). Solo en ese caso; para el resto sigue oculto.
-        revealLockedArt() || arcadeRepo.unlockedFighters().contains(id.name)
+        // 🍏 En iOS todos están disponibles desde el inicio (todosLosPeleadoresDesbloqueados).
+        revealLockedArt() || todosLosPeleadoresDesbloqueados() ||
+            arcadeRepo.unlockedFighters().contains(id.name)
 
     /** 🆕 Ajustes → "Mostrar hitboxes": dibuja las cajas push/hurt/hit sobre los peleadores. */
     fun showHitboxes(): Boolean = environment.showHitboxes
@@ -383,14 +386,15 @@ open class StreetFighterViewModel(
      */
     fun selectableFighters(): List<SfFighterId> {
         // 🍏 participantes(): sin los que esta plataforma no enseña (iOS: los paramédicos).
-        if (devUnlockAll()) return SfArcadeLadder.participantes()
+        // 🍏 En iOS, todos desde el inicio (todosLosPeleadoresDesbloqueados, ver PowModos.kt).
+        if (devUnlockAll() || todosLosPeleadoresDesbloqueados()) return SfArcadeLadder.participantes()
         val unlocked = unlockedIds()
         return SfArcadeLadder.participantes().filter { it in unlocked }
     }
 
-    /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev. */
+    /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev e iOS. */
     fun lockedFighters(): List<SfFighterId> {
-        if (devUnlockAll()) return emptyList()
+        if (devUnlockAll() || todosLosPeleadoresDesbloqueados()) return emptyList()
         val unlocked = unlockedIds()
         return SfArcadeLadder.participantes().filter { it !in unlocked }
     }

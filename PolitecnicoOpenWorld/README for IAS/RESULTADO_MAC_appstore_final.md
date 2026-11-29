@@ -36,6 +36,26 @@
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
 
+## Continuación 2026-11-29 — App Review pide información (Guideline 2.1) y build 2
+
+- **Envío del 2026-11-28 rechazado como "Information Needed"** (Guideline 2.1, `b6da07ae-…`): no es por
+  errores ni por contenido. Apple pide un video grabado en un iPhone real desde que se abre la app y
+  respuestas sobre propósito, uso, servicios externos, diferencias por región y material de terceros.
+  Respuesta lista para pegar en [`RESPUESTA_APP_REVIEW_2026-11-29.md`](RESPUESTA_APP_REVIEW_2026-11-29.md).
+- **Build 1.0 (2): todos los peleadores disponibles desde el inicio en iOS** (decisión del dueño: primera
+  versión, gratis). Regla `todosLosPeleadoresDesbloqueados()` en `PowModos.kt` (iOS sí, Android no),
+  aplicada en el selector (`selectableFighters`, `lockedFighters`, `isFighterActuallyUnlocked`). Los
+  textos del Arcade que prometían "desbloquear peleadores" tienen variante iOS (`*_ios`: elige tu
+  peleador, Medio desbloquea el mapa del rival, la campaña desbloquea escenarios). El Arcade sigue
+  desbloqueando escenarios y coleccionables. `PeleadoresDesbloqueadosTest` (2 tests).
+  `CURRENT_PROJECT_VERSION = 2`. La descripción ya dice "19 peleadores, todos disponibles desde el
+  inicio" y que el Arcade desbloquea escenarios y coleccionables.
+- Material de terceros (dueño, 2026-11-29): Prankedy y Rey Grupero dieron permiso; la música de terceros
+  se usa con permiso. ⚠️ Alexis Syntaxis: si es una persona real, conviene un permiso por escrito.
+- El video se graba con QuickTime por cable (Archivo → Nueva grabación de video → opciones → Pantalla:
+  el iPhone); hay que aceptar en la Mac "¿Permitir al accesorio conectarse?" y tener el iPhone
+  desbloqueado. QuickTime no deja que Claude pulse "Eliminar" en el aviso de guardar: eso lo hace el dueño.
+
 ## Continuación 2026-11-28 — cuenta de pago, página de soporte, paramédicos y build subido
 
 - **Página de soporte** (`support_ios_en_es.html`, ES/EN): contacto por correo, Issues de GitHub,

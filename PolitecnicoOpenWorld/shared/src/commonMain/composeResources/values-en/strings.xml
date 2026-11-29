@@ -56,12 +56,15 @@
     <!-- iOS: sin "próximamente" (Guideline 2.1). Ver avisosDeDesarrolloVisibles() en PowModos.kt -->
     <string name="sf_arcade_diff_hard_desc_ios">Aggressive AI</string>
     <string name="sf_arcade_diff_maps_hint">Win on MEDIUM to unlock the fighter; on EASY only their map</string>
+    <string name="sf_arcade_diff_maps_hint_ios">Win to unlock the rival's map</string>
     <string name="sf_arcade_diff_medium">MEDIUM</string>
     <string name="sf_arcade_diff_medium_desc">Classic AI · unlocks the fighter</string>
+    <string name="sf_arcade_diff_medium_desc_ios">Classic AI · unlocks the rival's map</string>
     <string name="sf_arcade_finish">FINISH</string>
     <string name="sf_arcade_lost">YOU LOST</string>
     <string name="sf_arcade_lost_sub">Replay the previous fight and try again</string>
     <string name="sf_arcade_pick_you">Choose your fighter (win to unlock more)</string>
+    <string name="sf_arcade_pick_you_ios">Choose your fighter</string>
     <string name="sf_arcade_progress">Fight %1$d of %2$d</string>
     <string name="sf_arcade_quit">QUIT</string>
     <string name="sf_arcade_retry">RETRY</string>
@@ -162,6 +165,7 @@
     <string name="sf_mode_ai_vs_ai_desc">CPU vs CPU at NIGHTMARE difficulty (for recording)</string>
     <string name="sf_mode_arcade">ARCADE</string>
     <string name="sf_mode_arcade_desc">Campaign: beat everyone and unlock fighters</string>
+    <string name="sf_mode_arcade_desc_ios">Campaign: beat everyone and unlock stages</string>
     <string name="sf_mode_combos">COMBOS &amp; TUTORIAL</string>
     <string name="sf_mode_combos_desc">Learn every control and combo, then practise them</string>
     <!-- 🆕 RESIT EXAM: practice for the Extraordinary moves (end-of-match finishers) -->

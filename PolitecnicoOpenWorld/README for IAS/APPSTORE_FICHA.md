@@ -57,10 +57,10 @@
 ```text
 Titulación por Combate es un juego de peleas arcade 1 contra 1 donde leyendas mexicanas e íconos de la ciudad se juegan el título a golpes.
 
-• 19 peleadores: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, policías, paparazzi, el Señor de la Tienda y más.
+• 19 peleadores, todos disponibles desde el inicio: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, policías, paparazzi, el Señor de la Tienda y más.
 • 18 escenarios inspirados en campus y lugares de México —de la Isla de las Muñecas al Mictlán—, cada uno de día, de noche y en una versión nocturna aún más oscura.
 • Controles táctiles con joystick y botones arcade: combos en cadena, dash, parry, agarres, contraataques, burlas, poderes especiales y Super Arts.
-• Arcade: sube una escalera de 15 peleas, vence a los jefes y desbloquea peleadores y escenarios.
+• Arcade: sube una escalera de 15 peleas, vence a los jefes y desbloquea escenarios y coleccionables.
 • Práctica: elige peleador, rival, dificultad y escenario.
 • Combos y Tutorial: lecciones paso a paso de cada control y de cada combo.
 • Examen Extraordinario: practica los remates sin límite de tiempo.
@@ -77,10 +77,10 @@ POW es un proyecto independiente de parodia. Los personajes inspirados en figura
 ```text
 Titulación por Combate is a 1v1 arcade fighting game where Mexican legends and city icons settle the score.
 
-• 19 fighters: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, police officers, paparazzi, the corner-store owner and more.
+• 19 fighters, all available from the start: La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Planchada, La Presidenta, police officers, paparazzi, the corner-store owner and more.
 • 18 stages inspired by Mexican campuses and landmarks —from the Island of the Dolls to the Mictlán—, each by day, by night and in an even darker night version.
 • Touch controls with a joystick and arcade buttons: chain combos, dashes, parries, throws, counters, taunts, special moves and Super Arts.
-• Arcade: climb a ladder of 15 fights, beat the bosses and unlock fighters and stages.
+• Arcade: climb a ladder of 15 fights, beat the bosses and unlock stages and collectibles.
 • Practice: pick your fighter, rival, difficulty and stage.
 • Combos & Tutorial: step-by-step lessons for every control and every combo.
 • Examen Extraordinario: practice the finishing moves with no time limit.
@@ -146,7 +146,7 @@ POW is an independent parody project. Characters inspired by public figures are 
 ## Nota para App Review (EN, para pegar)
 
 ```text
-No account or sign-in is needed, and the app works fully offline. On launch, tap "TITULACIÓN POR COMBATE" to play. "Otros modos" opens Practice, Combos & Tutorial, Examen Extraordinario, AI vs AI and Records. Some fighters and stages unlock by winning Arcade fights; all modes are available from the start.
+No account or sign-in is needed, and the app works fully offline. On launch, tap "TITULACIÓN POR COMBATE" to play. "Otros modos" opens Practice, Combos & Tutorial, Examen Extraordinario, AI vs AI and Records. All fighters and modes are available from the start; winning Arcade fights unlocks more stages and collectibles.
 
 POW – Titulación por Combate is a parody fighting game set in Mexico City universities and landmarks. Characters are fictional or parodies, not endorsements; internet creators who appear in the game (e.g., Prankedy) gave their permission. The app is not affiliated with any person or institution shown. No data collection, no ads, no in-app purchases.
 ```

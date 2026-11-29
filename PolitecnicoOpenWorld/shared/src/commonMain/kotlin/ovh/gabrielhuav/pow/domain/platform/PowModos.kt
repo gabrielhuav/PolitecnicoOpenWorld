@@ -82,6 +82,20 @@ fun sfMultijugadorDisponible(plataforma: PowPlataforma = plataformaActual): Bool
     plataforma == PowPlataforma.ANDROID
 
 /**
+ * 🍏 ¿Están **todos** los peleadores disponibles desde el primer arranque en [plataforma]?
+ *
+ * - **iOS: sí.** Decisión del dueño (2026-11-29) para la primera versión de la App Store: el juego
+ *   es gratis y se puede jugar con cualquiera desde el inicio. El Arcade sigue desbloqueando
+ *   escenarios y coleccionables.
+ * - **Android: no**, como hasta hoy: los peleadores se ganan en el Arcade (dificultad MEDIO o más).
+ *
+ * Lo leen el selector (roster y candados) y los textos del Arcade que prometían "desbloquear
+ * peleadores". El Modo Desarrollador sigue desbloqueando todo por su cuenta.
+ */
+fun todosLosPeleadoresDesbloqueados(plataforma: PowPlataforma = plataformaActual): Boolean =
+    plataforma == PowPlataforma.IOS
+
+/**
  * ¿Se pintan avisos de **"en desarrollo"** o **"próximamente"** en [plataforma]? Hoy son dos: la
  * leyenda "ALPHA = peleador de POW en desarrollo (poses aproximadas)" del selector y el
  * "recompensas próximamente" de la dificultad DIFÍCIL del Arcade.

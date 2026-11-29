@@ -56,12 +56,15 @@
     <!-- iOS: sin "próximamente" (Guideline 2.1). Ver avisosDeDesarrolloVisibles() en PowModos.kt -->
     <string name="sf_arcade_diff_hard_desc_ios">IA agresiva</string>
     <string name="sf_arcade_diff_maps_hint">Gana en MEDIO para desbloquear al personaje; en FÁCIL solo su mapa</string>
+    <string name="sf_arcade_diff_maps_hint_ios">Gana para desbloquear el mapa del rival</string>
     <string name="sf_arcade_diff_medium">MEDIO</string>
     <string name="sf_arcade_diff_medium_desc">IA clásica · desbloquea al personaje</string>
+    <string name="sf_arcade_diff_medium_desc_ios">IA clásica · desbloquea el mapa del rival</string>
     <string name="sf_arcade_finish">TERMINAR</string>
     <string name="sf_arcade_lost">PERDISTE</string>
     <string name="sf_arcade_lost_sub">Repite la pelea anterior e inténtalo de nuevo</string>
     <string name="sf_arcade_pick_you">Elige tu peleador (desbloqueas más al ganar)</string>
+    <string name="sf_arcade_pick_you_ios">Elige tu peleador</string>
     <string name="sf_arcade_progress">Pelea %1$d de %2$d</string>
     <string name="sf_arcade_quit">SALIR</string>
     <string name="sf_arcade_retry">REINTENTAR</string>
@@ -162,6 +165,7 @@
     <string name="sf_mode_ai_vs_ai_desc">CPU vs CPU a dificultad PESADILLA (para grabar)</string>
     <string name="sf_mode_arcade">ARCADE</string>
     <string name="sf_mode_arcade_desc">Campaña: derrota a todos y desbloquea peleadores</string>
+    <string name="sf_mode_arcade_desc_ios">Campaña: derrota a todos y desbloquea escenarios</string>
     <string name="sf_mode_combos">COMBOS Y TUTORIAL</string>
     <string name="sf_mode_combos_desc">Aprende todos los controles y combos, y practícalos</string>
     <!-- 🆕 EXAMEN EXTRAORDINARIO: práctica de los Extraordinarios (remates de fin de combate) -->

@@ -4,6 +4,7 @@ package ovh.gabrielhuav.pow.features.streetfighter.ui
 import androidx.compose.foundation.background
 import ovh.gabrielhuav.pow.domain.platform.avisosDeDesarrolloVisibles
 import ovh.gabrielhuav.pow.domain.platform.sfMultijugadorDisponible
+import ovh.gabrielhuav.pow.domain.platform.todosLosPeleadoresDesbloqueados
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -201,7 +202,11 @@ fun SfModeMenuOverlay(
             // ARCADE — modalidad PRINCIPAL (grande y destacada, ahora ANIMADO como en el menú principal)
             FeaturedArcadeButton(
                 text = stringResource(Res.string.sf_mode_arcade),
-                tag = stringResource(Res.string.sf_mode_arcade_desc),
+                // 🍏 En iOS los peleadores ya están todos: el Arcade desbloquea escenarios.
+                tag = stringResource(
+                    if (todosLosPeleadoresDesbloqueados()) Res.string.sf_mode_arcade_desc_ios
+                    else Res.string.sf_mode_arcade_desc,
+                ),
                 onClick = onArcade,
                 enabled = true
             )
@@ -814,7 +819,10 @@ fun ArcadeDifficultyOverlay(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(Res.string.sf_arcade_diff_maps_hint),
+                text = stringResource(
+                    if (todosLosPeleadoresDesbloqueados()) Res.string.sf_arcade_diff_maps_hint_ios
+                    else Res.string.sf_arcade_diff_maps_hint,
+                ),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
@@ -827,7 +835,10 @@ fun ArcadeDifficultyOverlay(
             )
             DifficultyOption(
                 title = stringResource(Res.string.sf_arcade_diff_medium),
-                desc = stringResource(Res.string.sf_arcade_diff_medium_desc),
+                desc = stringResource(
+                    if (todosLosPeleadoresDesbloqueados()) Res.string.sf_arcade_diff_medium_desc_ios
+                    else Res.string.sf_arcade_diff_medium_desc,
+                ),
                 onClick = { onSelect(SfCpuDifficulty.NORMAL) },
             )
             DifficultyOption(
