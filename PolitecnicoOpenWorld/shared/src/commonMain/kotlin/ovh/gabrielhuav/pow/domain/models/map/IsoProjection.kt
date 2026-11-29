@@ -58,9 +58,12 @@ class IsoProjection(
     }
 
     /** Coordenada sin altura: valores mayores quedan más lejos de la cámara. */
-    fun depth(point: GeoPoint): Double {
-        val north = (point.latitude - center.latitude) * METERS_PER_DEGREE
-        val east = (point.longitude - center.longitude) * METERS_PER_DEGREE * longitudeScale
+    fun depth(point: GeoPoint): Double = depth(point.latitude, point.longitude)
+
+    /** Igual que [depth] sin crear un [GeoPoint] (para bucles por cuadro). */
+    fun depth(latitude: Double, longitude: Double): Double {
+        val north = (latitude - center.latitude) * METERS_PER_DEGREE
+        val east = (longitude - center.longitude) * METERS_PER_DEGREE * longitudeScale
         return (east + north) * ISO_INV_SQRT_TWO
     }
 

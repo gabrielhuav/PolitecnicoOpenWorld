@@ -541,6 +541,7 @@ fun IsoWorldView(
             actors.insert(playerX, playerCarY, playerDepth, null, "", vehicleHeadingState, vehicleColorState ?: -1,
                 playerCar, playerCarMirror, playerVehicle.drawMeters, playerVehicle.tintable)
             var threatCount = 0
+            var wallNowMs = 0L
             val currentNpcs = npcState
             for (i in currentNpcs.indices) {
                 val npc = currentNpcs[i]
@@ -572,8 +573,8 @@ fun IsoWorldView(
                         val ex = (player.longitude - npc.location.longitude) * ISO_METERS_PER_DEGREE_LON
                         val ny = (player.latitude - npc.location.latitude) * ISO_METERS_PER_DEGREE_LAT
                         if (ex * ex + ny * ny < IsoHitRules.LUNGE_RANGE_M * IsoHitRules.LUNGE_RANGE_M) {
-                            val wall = ahoraMs()
-                            val pulse = if (npc.staggerUntil > wall || npc.downedUntil > wall) 0f else IsoHitRules.lungePulse(elapsed, npc.id.hashCode())
+                            if (wallNowMs == 0L) wallNowMs = ahoraMs()
+                            val pulse = if (npc.staggerUntil > wallNowMs || npc.downedUntil > wallNowMs) 0f else IsoHitRules.lungePulse(elapsed, npc.id.hashCode())
                             val toX = playerX - x
                             val toY = playerY - y
                             val len = hypot(toX, toY)
@@ -583,6 +584,8 @@ fun IsoWorldView(
                                 drawY += toY / len * shift
                                 val tilt = pulse * IsoHitRules.LUNGE_TILT_DEGREES * (if (toX >= 0f) 1f else -1f)
                                 fallProgress = tilt / ISO_FALL_DEGREES * (if (mirror) -1f else 1f)
+                                val attack = art.attackFrame(skin, track)
+                                if (attack != null) sprite = attack
                             }
                         }
                     }
@@ -640,7 +643,7 @@ fun IsoWorldView(
                 val track = art.track(corpse.id, corpse.lat, corpse.lon, elapsed)
                 art.observe(track, 0f, true, elapsed)
                 val frame = art.frame(skin, track, elapsed) ?: continue
-                actors.insert(x, y, projection.depth(GeoPoint(corpse.lat, corpse.lon)), corpse.type, corpse.id, 0f, -1, frame,
+                actors.insert(x, y, projection.depth(corpse.lat, corpse.lon), corpse.type, corpse.id, 0f, -1, frame,
                     IsoActorArt.mirrored(track.sector), 0f, false, 1f, IsoHitRules.MIN_ALPHA, false)
             }
             val ppm = projection.pixelsPerMeter.toFloat()

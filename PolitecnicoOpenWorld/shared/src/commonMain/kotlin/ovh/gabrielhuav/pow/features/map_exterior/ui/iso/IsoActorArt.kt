@@ -144,6 +144,8 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
     private val runSkins = LinkedHashMap<String, Array<ImageBitmap?>>()
     private val sheetRuns = HashMap<String, Array<ImageBitmap?>>()
     private val runLoading = HashSet<String>()
+    private val attackSkins = LinkedHashMap<String, Array<ImageBitmap?>>()
+    private val attackLoading = HashSet<String>()
     private val vehicles = HashMap<IsoVehicle, IsoVehicleViews>()
     private var vehiclesRequested = false
 
@@ -173,6 +175,21 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
                 if (runSkins.size >= MAX_RESIDENT_RUN_SKINS) runSkins.remove(runSkins.keys.first())
                 runSkins[skin] = frames
                 runLoading.remove(skin)
+            }
+        }
+        return null
+    }
+
+    /** Pose de ataque (carpeta Special: brazos al frente, boca abierta) de un zombi, cargada solo cuando alguien la necesita. */
+    fun attackFrame(skin: String, t: IsoTrack): ImageBitmap? {
+        if (!skin.startsWith(ZOMBIE_PREFIX)) return null
+        attackSkins[skin]?.let { return it.getOrNull(SECTOR_ROW[t.sector]) }
+        if (attackLoading.add(skin)) {
+            scope.launch {
+                val frames = withContext(Dispatchers.Default) { loadAttack(skin) }
+                if (attackSkins.size >= MAX_RESIDENT_RUN_SKINS) attackSkins.remove(attackSkins.keys.first())
+                attackSkins[skin] = frames
+                attackLoading.remove(skin)
             }
         }
         return null
@@ -254,6 +271,12 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
 
         fun mirrored(sector: Int): Boolean = sector >= 5
     }
+}
+
+private const val ZOMBIE_PREFIX = "ZOMBIE/"
+
+private fun loadAttack(skin: String): Array<ImageBitmap?> = Array(DIRS.size) { d ->
+    runCatching { decodificarReducido(PowAssets.bytes("SPRITES/$skin/Special/iso_${DIRS[d]}_s_1.webp"), SKIN_REDUCTION) }.getOrNull()
 }
 
 private fun loadSkin(skin: String): Array<ImageBitmap?> {
