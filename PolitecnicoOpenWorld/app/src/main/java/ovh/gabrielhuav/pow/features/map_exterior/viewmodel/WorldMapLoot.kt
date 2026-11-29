@@ -17,7 +17,6 @@ import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.RotRules
-import ovh.gabrielhuav.pow.domain.models.survival.BatteryRules
 import ovh.gabrielhuav.pow.domain.models.survival.RadioNews
 import ovh.gabrielhuav.pow.domain.models.survival.RadioRules
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
@@ -25,11 +24,9 @@ import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalItem
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalLoot
-import ovh.gabrielhuav.pow.domain.models.survival.SurvivalRules
 import ovh.gabrielhuav.pow.domain.models.survival.TrunkRules
 import ovh.gabrielhuav.pow.domain.models.interior.InteriorLoot
 import ovh.gabrielhuav.pow.domain.models.interior.WindowRules
-import ovh.gabrielhuav.pow.domain.models.survival.BailoutRules
 import ovh.gabrielhuav.pow.domain.models.survival.SleepRules
 import ovh.gabrielhuav.pow.domain.models.survival.TapResult
 import ovh.gabrielhuav.pow.domain.models.survival.WaterRules
@@ -53,18 +50,12 @@ import ovh.gabrielhuav.pow.domain.models.survival.CookRules
 import ovh.gabrielhuav.pow.domain.models.survival.CrashInjuryRules
 import ovh.gabrielhuav.pow.domain.models.survival.DayRules
 import ovh.gabrielhuav.pow.domain.models.survival.NoiseSource
-import ovh.gabrielhuav.pow.domain.models.survival.FractureRules
-import ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules
 import ovh.gabrielhuav.pow.domain.models.survival.WeaponKind
 import ovh.gabrielhuav.pow.domain.models.survival.WeaponRules
 import ovh.gabrielhuav.pow.shared.recursos.survival_ammo_found
 import ovh.gabrielhuav.pow.shared.recursos.survival_bandage_stored
-import ovh.gabrielhuav.pow.shared.recursos.survival_car_repaired
 import ovh.gabrielhuav.pow.shared.recursos.survival_coat_found
-import ovh.gabrielhuav.pow.shared.recursos.survival_bail_hit
 import ovh.gabrielhuav.pow.shared.recursos.survival_bleeding
-import ovh.gabrielhuav.pow.shared.recursos.survival_fracture
-import ovh.gabrielhuav.pow.shared.recursos.survival_car_wrecked
 import ovh.gabrielhuav.pow.shared.recursos.survival_bandaged
 import ovh.gabrielhuav.pow.shared.recursos.survival_wound_disinfected
 import ovh.gabrielhuav.pow.shared.recursos.survival_wound_sutured
@@ -118,8 +109,6 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_on
 import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_off
 import ovh.gabrielhuav.pow.shared.recursos.survival_poison_over
 import ovh.gabrielhuav.pow.domain.models.survival.PoisonRules
-import ovh.gabrielhuav.pow.shared.recursos.survival_battery_dead
-import ovh.gabrielhuav.pow.shared.recursos.survival_battery_replaced
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_day
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_off
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_on
@@ -143,7 +132,6 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_torch_lit
 import ovh.gabrielhuav.pow.shared.recursos.survival_torch_out
 import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import ovh.gabrielhuav.pow.domain.models.survival.WoundRules
-import ovh.gabrielhuav.pow.shared.recursos.survival_fuel_empty
 import ovh.gabrielhuav.pow.shared.recursos.survival_fuel_filled
 import ovh.gabrielhuav.pow.shared.recursos.survival_fuel_stored
 import ovh.gabrielhuav.pow.shared.recursos.survival_weapon_found
@@ -154,7 +142,6 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_building_searched
 import ovh.gabrielhuav.pow.shared.recursos.survival_container_looted
 import ovh.gabrielhuav.pow.shared.recursos.survival_item_stored
 import ovh.gabrielhuav.pow.shared.recursos.survival_item_used
-import ovh.gabrielhuav.pow.shared.recursos.survival_kit_crafted
 import ovh.gabrielhuav.pow.shared.recursos.survival_kit_used
 import ovh.gabrielhuav.pow.shared.recursos.survival_not_needed
 import ovh.gabrielhuav.pow.shared.recursos.survival_pack_full
@@ -165,7 +152,6 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_pack_full
 private const val LOOT_COOLDOWN_MS = 10 * 60 * 1000L
 private const val CONTAINER_COOLDOWN_MS = 30 * 60 * 1000L
 private const val CONTAINER_BULLETS = 2
-private const val VEHICLE_CRASH_COOLDOWN_MS = 400L
 /** Si no hay calle a menos de esto (grados, ~65 m) del centro de la celda, esa celda no trae botín. */
 private const val LOOT_MAX_SNAP_DEGREES = 0.0006
 /** Los edificios registrables se muestran a menos de esto (grados, ~110 m) del jugador. */
@@ -202,11 +188,13 @@ internal fun WorldMapViewModel.refreshSurvivalLoot() {
     ensureSearchBuildings()
     val now = SystemClock.elapsedRealtime()
     var respawned = false
-    val iterator = lootTaken.entries.iterator()
-    while (iterator.hasNext()) {
-        if (iterator.next().value <= now) {
-            iterator.remove()
-            respawned = true
+    synchronized(lootTaken) {
+        val iterator = lootTaken.entries.iterator()
+        while (iterator.hasNext()) {
+            if (iterator.next().value <= now) {
+                iterator.remove()
+                respawned = true
+            }
         }
     }
     val key = cellKey(location.latitude, location.longitude)
@@ -235,27 +223,27 @@ internal fun WorldMapViewModel.refreshSurvivalLoot() {
         if (lootTaken.containsKey(id)) continue
         anchored.add(LootPoint(id, LootKind.COCHE, npc.location.latitude, npc.location.longitude))
     }
-    for ((id, pos) in traps) {
+    for ((id, pos) in traps.snapshot()) {
         if (abs(pos.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(pos.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.TRAMPA, pos.first, pos.second))
     }
-    for ((id, plot) in plots) {
+    for ((id, plot) in plots.snapshot()) {
         if (abs(plot.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(plot.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.HUERTO, plot.first, plot.second))
     }
-    for ((id, barrel) in barrels) {
+    for ((id, barrel) in barrels.snapshot()) {
         if (abs(barrel.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(barrel.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.BARRIL, barrel.first, barrel.second))
     }
-    for ((id, corpse) in corpses) {
+    for ((id, corpse) in corpses.snapshot()) {
         if (abs(corpse.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(corpse.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.CADAVER, corpse.first, corpse.second))
     }
-    for ((id, fence) in fences) {
+    for ((id, fence) in fences.snapshot()) {
         if (abs(fence.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(fence.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.VALLA, fence.first, fence.second))
     }
-    for ((id, fire) in campfires) {
+    for ((id, fire) in campfires.snapshot()) {
         if (abs(fire.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(fire.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.FOGATA, fire.first, fire.second))
     }
@@ -359,87 +347,12 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
                 }
             }
         }
-        point.kind == LootKind.TRAMPA -> {
-            // X sobre una trampa la desarma y devuelve el tablón.
-            if (traps.remove(point.id) != null) {
-                survivalManager.addBoards(1)
-                taken = false
-                lootCellKey = Long.MIN_VALUE
-                Res.string.survival_trap_dismantled
-            } else Res.string.survival_not_needed
-        }
-        point.kind == LootKind.HUERTO -> {
-            // X sobre un huerto: si ya maduró se cosecha (comida cruda y una semilla); si no, dice cuánto falta.
-            val plot = plots[point.id]
-            val nowMs = SystemClock.elapsedRealtime()
-            if (plot == null) Res.string.survival_not_needed
-            else if (!GardenRules.isRipe(nowMs, plot.third)) {
-                viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_garden_growing, GardenRules.secondsLeft(nowMs, plot.third).toInt())) }
-                return
-            } else {
-                val after = GardenRules.harvest(current.pack)
-                if (after == null) Res.string.survival_pack_full
-                else {
-                    survivalManager.setPack(after)
-                    plots.remove(point.id)
-                    lootCellKey = Long.MIN_VALUE
-                    taken = false
-                    Res.string.survival_garden_harvested
-                }
-            }
-        }
-        point.kind == LootKind.BARRIL -> {
-            // X sobre un barril: bebe un trago si hay agua y sed; si no, dice cuánta tiene.
-            val barrel = barrels[point.id]
-            if (barrel == null) Res.string.survival_not_needed
-            else when (BarrelRules.check(barrel.third, current.needs.thirst)) {
-                TapResult.DRANK -> {
-                    survivalManager.setNeeds(WaterRules.drink(current.needs))
-                    barrels[point.id] = barrel.copy(third = BarrelRules.afterSip(barrel.third))
-                    taken = false
-                    Res.string.survival_barrel_drank
-                }
-                else -> {
-                    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_barrel_level, BarrelRules.sips(barrel.third))) }
-                    return
-                }
-            }
-        }
-        point.kind == LootKind.CADAVER -> {
-            // X sobre un cadáver: lo quema si hay una fogata encendida cerca; si no, lo entierra con un tablón.
-            val corpse = corpses[point.id]
-            val nowMs = SystemClock.elapsedRealtime()
-            val fireLit = corpse != null && campfires.values.any { CampfireRules.isLit(nowMs, it.third) && CorpseRules.nearFire(corpse.first, corpse.second, it.first, it.second) }
-            if (corpse == null) Res.string.survival_not_needed
-            else when (CorpseRules.action(fireLit, current.boards)) {
-                CorpseAction.BURN -> removeCorpse(point.id).let { taken = false; Res.string.survival_corpse_burned }
-                CorpseAction.BURY -> {
-                    survivalManager.addBoards(-CorpseRules.BURY_BOARDS)
-                    removeCorpse(point.id)
-                    taken = false
-                    Res.string.survival_corpse_buried
-                }
-                CorpseAction.NONE -> Res.string.survival_corpse_need
-            }
-        }
-        point.kind == LootKind.VALLA -> {
-            // X sobre una valla propia: se trepa y se cae al otro lado; puede cortar (algo de vida y sangrado).
-            val fence = fences[point.id]
-            val here = _uiState.value.currentLocation
-            if (fence == null || here == null || !FenceRules.canClimb(here.latitude, here.longitude, fence.first, fence.second)) Res.string.survival_not_needed
-            else {
-                val exit = FenceRules.climbExit(here.latitude, here.longitude, fence.first, fence.second)
-                _uiState.update { it.copy(currentLocation = GeoPoint(exit.first, exit.second)) }
-                climbWindowByHand()
-                taken = false
-                Res.string.survival_fence_climbed
-            }
-        }
-        point.kind == LootKind.FOGATA -> {
-            // X junto a la fogata cocina lo que lleves (sin gastar la fogata, que se apaga sola).
-            val near = campfires[point.id]?.let { CampfireRules.warms(_uiState.value.currentLocation?.latitude ?: 0.0, _uiState.value.currentLocation?.longitude ?: 0.0, it.first, it.second) } == true
-            if (near) stoveMessage(cookMeal()) else Res.string.survival_not_needed
-        }
+        point.kind == LootKind.TRAMPA -> lootTrap(point)
+        point.kind == LootKind.HUERTO -> lootGarden(point, current) ?: return
+        point.kind == LootKind.BARRIL -> lootBarrel(point, current) ?: return
+        point.kind == LootKind.CADAVER -> lootCorpse(point, current)
+        point.kind == LootKind.VALLA -> lootFence(point)
+        point.kind == LootKind.FOGATA -> lootCampfire(point)
         point.kind == LootKind.EDIFICIO -> {
             // Con supervivencia el edificio se abre: se entra a su interior procedural y ahí se registran los muebles.
             if (enterBuildingInterior(point)) return
@@ -515,6 +428,80 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
         refreshSurvivalLoot()
     }
     viewModelScope.launch { showSurvivalPrompt(getString(message)) }
+}
+
+/*
+ * Puntos de botín que son objetos que el jugador armó (trampa, huerto, barril, cadáver, valla, fogata). Ninguno gasta el
+ * punto (`taken` siempre false); devuelven el aviso a mostrar, o null si ya avisaron por su cuenta (no se repite el mensaje).
+ */
+
+/** X sobre una trampa la desarma y devuelve el tablón. */
+private fun WorldMapViewModel.lootTrap(point: LootPoint): org.jetbrains.compose.resources.StringResource {
+    if (traps.remove(point.id) == null) return Res.string.survival_not_needed
+    survivalManager.addBoards(1)
+    lootCellKey = Long.MIN_VALUE
+    return Res.string.survival_trap_dismantled
+}
+
+/** X sobre un huerto: si ya maduró se cosecha (comida cruda y una semilla); si no, dice cuánto falta. */
+private fun WorldMapViewModel.lootGarden(point: LootPoint, current: SurvivalSubState): org.jetbrains.compose.resources.StringResource? {
+    val plot = plots[point.id] ?: return Res.string.survival_not_needed
+    val nowMs = SystemClock.elapsedRealtime()
+    if (!GardenRules.isRipe(nowMs, plot.third)) {
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_garden_growing, GardenRules.secondsLeft(nowMs, plot.third).toInt())) }
+        return null
+    }
+    val after = GardenRules.harvest(current.pack) ?: return Res.string.survival_pack_full
+    survivalManager.setPack(after)
+    plots.remove(point.id)
+    lootCellKey = Long.MIN_VALUE
+    return Res.string.survival_garden_harvested
+}
+
+/** X sobre un barril: bebe un trago si hay agua y sed; si no, dice cuánta tiene. */
+private fun WorldMapViewModel.lootBarrel(point: LootPoint, current: SurvivalSubState): org.jetbrains.compose.resources.StringResource? {
+    val barrel = barrels[point.id] ?: return Res.string.survival_not_needed
+    if (BarrelRules.check(barrel.third, current.needs.thirst) != TapResult.DRANK) {
+        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_barrel_level, BarrelRules.sips(barrel.third))) }
+        return null
+    }
+    survivalManager.setNeeds(WaterRules.drink(current.needs))
+    barrels[point.id] = barrel.copy(third = BarrelRules.afterSip(barrel.third))
+    return Res.string.survival_barrel_drank
+}
+
+/** X sobre un cadáver: lo quema si hay una fogata encendida cerca; si no, lo entierra con un tablón. */
+private fun WorldMapViewModel.lootCorpse(point: LootPoint, current: SurvivalSubState): org.jetbrains.compose.resources.StringResource {
+    val corpse = corpses[point.id] ?: return Res.string.survival_not_needed
+    val nowMs = SystemClock.elapsedRealtime()
+    val fireLit = synchronized(campfires) { campfires.values.any { CampfireRules.isLit(nowMs, it.third) && CorpseRules.nearFire(corpse.first, corpse.second, it.first, it.second) } }
+    return when (CorpseRules.action(fireLit, current.boards)) {
+        CorpseAction.BURN -> { removeCorpse(point.id); Res.string.survival_corpse_burned }
+        CorpseAction.BURY -> {
+            survivalManager.addBoards(-CorpseRules.BURY_BOARDS)
+            removeCorpse(point.id)
+            Res.string.survival_corpse_buried
+        }
+        CorpseAction.NONE -> Res.string.survival_corpse_need
+    }
+}
+
+/** X sobre una valla propia: se trepa y se cae al otro lado; puede cortar (algo de vida y sangrado). */
+private fun WorldMapViewModel.lootFence(point: LootPoint): org.jetbrains.compose.resources.StringResource {
+    val fence = fences[point.id]
+    val here = _uiState.value.currentLocation
+    if (fence == null || here == null || !FenceRules.canClimb(here.latitude, here.longitude, fence.first, fence.second)) return Res.string.survival_not_needed
+    val exit = FenceRules.climbExit(here.latitude, here.longitude, fence.first, fence.second)
+    _uiState.update { it.copy(currentLocation = GeoPoint(exit.first, exit.second)) }
+    climbWindowByHand()
+    return Res.string.survival_fence_climbed
+}
+
+/** X junto a la fogata cocina lo que lleves (sin gastar la fogata, que se apaga sola). */
+private fun WorldMapViewModel.lootCampfire(point: LootPoint): org.jetbrains.compose.resources.StringResource {
+    val here = _uiState.value.currentLocation
+    val near = campfires[point.id]?.let { CampfireRules.warms(here?.latitude ?: 0.0, here?.longitude ?: 0.0, it.first, it.second) } == true
+    return if (near) stoveMessage(cookMeal()) else Res.string.survival_not_needed
 }
 
 /**
@@ -775,88 +762,6 @@ internal fun WorldMapViewModel.sutureWound() {
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wound_sutured)) }
 }
 
-/** Un choque a [speed]: baja la salud del coche (con enfriamiento) y avisa una vez al destruirse. */
-internal fun WorldMapViewModel.damageVehicle(speed: Double, againstWall: Boolean) {
-    val now = SystemClock.elapsedRealtime()
-    if (now - lastVehicleCrashMs < VEHICLE_CRASH_COOLDOWN_MS) return
-    val after = VehicleHealthRules.crash(vehicleHealth, speed, MAX_SPEED, againstWall)
-    if (after == vehicleHealth) return
-    lastVehicleCrashMs = now
-    vehicleHealth = after
-    if (survivalManager.state.value.enabled) {
-        // t04: un choque fuerte también lastima al jugador (nunca por debajo del piso de vida del modo).
-        val hurt = CrashInjuryRules.damage(speed, MAX_SPEED, againstWall)
-        if (hurt > 0.0) combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), hurt).toFloat() }
-    }
-    if (survivalManager.state.value.enabled && FractureRules.fracturesOnCrash(speed, MAX_SPEED, kotlin.random.Random.nextDouble())) {
-        val st = survivalManager.state.value
-        if (!FractureRules.isFractured(st.activeMs, st.fractureHealsAtMs)) {
-            survivalManager.setFractureHealsAt(FractureRules.healsAt(st.activeMs))
-            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fracture), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
-        }
-    }
-    if (VehicleHealthRules.isWrecked(after) && !vehicleWreckAnnounced) {
-        vehicleWreckAnnounced = true
-        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_wrecked)) }
-    }
-}
-
-/** t10: bajar de un coche en movimiento lastima según la velocidad: golpe (vida), corte (sangrado) o caída (fractura). */
-internal fun WorldMapViewModel.applyBailoutInjury(speed: Double) {
-    if (!survivalManager.state.value.enabled) return
-    val injury = BailoutRules.injuryOnBailout(speed, MAX_SPEED, kotlin.random.Random.nextDouble()) ?: return
-    combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), injury.damage).toFloat() }
-    when {
-        BailoutRules.causesBleeding(injury.kind) -> {
-            survivalManager.setBleeding(true)
-            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_bleeding), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
-        }
-        BailoutRules.causesFracture(injury.kind) -> {
-            val st = survivalManager.state.value
-            if (!FractureRules.isFractured(st.activeMs, st.fractureHealsAtMs)) survivalManager.setFractureHealsAt(FractureRules.healsAt(st.activeMs))
-            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fracture), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
-        }
-        else -> viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_bail_hit)) }
-    }
-}
-
-/** Atropellar a un zombi abolla el coche un poco (t04); sin enfriamiento porque cada zombi muerto cuenta una vez. */
-internal fun WorldMapViewModel.damageVehicleRunOver(speed: Double) {
-    if (!survivalManager.state.value.enabled) return
-    val after = VehicleHealthRules.runOver(vehicleHealth, speed, MAX_SPEED)
-    if (after == vehicleHealth) return
-    vehicleHealth = after
-    if (VehicleHealthRules.isWrecked(after) && !vehicleWreckAnnounced) {
-        vehicleWreckAnnounced = true
-        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_wrecked)) }
-    }
-}
-
-/** Repara el coche con un tablón (desde el inventario): +[VehicleHealthRules.REPAIR_PER_BOARD] % de salud. */
-internal fun WorldMapViewModel.repairVehicle() {
-    val state = survivalManager.state.value
-    if (state.boards <= 0 || vehicleHealth >= VehicleHealthRules.MAX) return
-    survivalManager.addBoards(-1)
-    vehicleHealth = (VehicleHealthRules.repair(vehicleHealth) + ovh.gabrielhuav.pow.domain.models.survival.SkillRules.repairBonus(skillLevel(ovh.gabrielhuav.pow.domain.models.survival.Skill.CARPINTERIA))).coerceAtMost(VehicleHealthRules.MAX)
-    onSkillUse(ovh.gabrielhuav.pow.domain.models.survival.Skill.CARPINTERIA, 2)
-    vehicleWreckAnnounced = false
-    survivalManager.setVehicleHealth(vehicleHealth)
-    soundManager.playItem()
-    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_repaired)) }
-}
-
-/** Repara el coche con una refacción (t87): +[VehicleHealthRules.REPAIR_PER_PART] % y sirve aunque esté destruido. */
-internal fun WorldMapViewModel.repairVehicleWithPart() {
-    val state = survivalManager.state.value
-    if (state.pack.refacciones <= 0 || vehicleHealth >= VehicleHealthRules.MAX) return
-    survivalManager.setPack(state.pack.copy(refacciones = state.pack.refacciones - 1))
-    vehicleHealth = VehicleHealthRules.repairWithPart(vehicleHealth)
-    vehicleWreckAnnounced = false
-    survivalManager.setVehicleHealth(vehicleHealth)
-    soundManager.playItem()
-    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_repaired)) }
-}
-
 /** Planta una semilla (t87) en la posición del jugador: madura en [GardenRules.GROW_MS]. */
 internal fun WorldMapViewModel.plantSeed() {
     val state = survivalManager.state.value
@@ -908,9 +813,12 @@ internal fun WorldMapViewModel.registerCorpse(at: GeoPoint, npcId: String = "", 
     publishCorpses()
 }
 
+/** Copia de un mapa compartido con el bucle de juego: el bucle (Default) y la UI (Main) lo tocan, así que se itera sobre la copia. */
+internal fun <K, V> MutableMap<K, V>.snapshot(): List<Pair<K, V>> = synchronized(this) { entries.map { it.key to it.value } }
+
 /** Publica los cuerpos en el estado para la vista; solo se llama al cambiar la lista (sin asignaciones por cuadro). */
 internal fun WorldMapViewModel.publishCorpses() {
-    val list = corpses.map { (key, c) ->
+    val list = corpses.snapshot().map { (key, c) ->
         val info = corpseInfo[key]
         CorpseView(info?.first.orEmpty(), NpcType.ZOMBIE, c.first, c.second, info?.second ?: 0f, c.third)
     }
@@ -924,7 +832,7 @@ internal fun WorldMapViewModel.updateCorpses(night: Boolean) {
     if (!CorpseRules.dueToStink(nowMs, lastStinkMs)) return
     lastStinkMs = nowMs
     val rain = survivalManager.state.value.weather == Weather.RAIN
-    for (corpse in corpses.values) {
+    for ((_, corpse) in corpses.snapshot()) {
         if (CorpseRules.stinks(nowMs, corpse.third)) npcAiManager.queueSurvivalNoise(NoiseEvent(corpse.first, corpse.second, NoiseSource.PESTE, night, rain))
     }
 }
@@ -1049,9 +957,10 @@ internal fun WorldMapViewModel.washSelf() {
     val state = survivalManager.state.value
     val here = _uiState.value.currentLocation ?: return
     if (!state.enabled || state.grime <= 0.0) return
-    val entry = barrels.entries
-        .filter { kotlin.math.hypot(it.value.first - here.latitude, it.value.second - here.longitude) <= GrimeRules.BARREL_NEAR_DEG }
-        .minByOrNull { kotlin.math.hypot(it.value.first - here.latitude, it.value.second - here.longitude) }
+    val entry = barrels.snapshot()
+        .filter { kotlin.math.hypot(it.second.first - here.latitude, it.second.second - here.longitude) <= GrimeRules.BARREL_NEAR_DEG }
+        .minByOrNull { kotlin.math.hypot(it.second.first - here.latitude, it.second.second - here.longitude) }
+        ?.let { java.util.AbstractMap.SimpleEntry(it.first, it.second) }
     if (entry == null || !GrimeRules.canWash(state.grime, BarrelRules.sips(entry.value.third))) {
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wash_no_water)) }
         return
@@ -1067,7 +976,7 @@ internal fun WorldMapViewModel.updateGrime(exposed: Boolean, seconds: Double) {
     val state = survivalManager.state.value
     val here = _uiState.value.currentLocation ?: return
     val rain = exposed && state.weather == Weather.RAIN
-    val corpseNear = corpses.values.any { kotlin.math.hypot(it.first - here.latitude, it.second - here.longitude) <= GrimeRules.CORPSE_NEAR_DEG }
+    val corpseNear = synchronized(corpses) { corpses.values.any { kotlin.math.hypot(it.first - here.latitude, it.second - here.longitude) <= GrimeRules.CORPSE_NEAR_DEG } }
     survivalManager.setGrime(GrimeRules.step(state.grime, rain, corpseNear, seconds))
 }
 
@@ -1211,49 +1120,7 @@ internal fun WorldMapViewModel.updateTorch() {
 internal fun WorldMapViewModel.updateBarrels(seconds: Double) {
     val weather = survivalManager.state.value.weather
     if (weather != Weather.RAIN || barrels.isEmpty()) return
-    for ((id, b) in barrels.entries.toList()) barrels[id] = b.copy(third = BarrelRules.fill(b.third, weather, seconds))
-}
-
-/** Un paso del bucle de conduccion: gasta la bateria parado con el motor en marcha, la recarga rodando y avisa una vez al quedarse sin ella. */
-internal fun WorldMapViewModel.stepBattery(speed: Double) {
-    vehicleBattery = BatteryRules.step(vehicleBattery, speed, MAX_SPEED)
-    if (BatteryRules.isDead(vehicleBattery) && !batteryDeadAnnounced) {
-        batteryDeadAnnounced = true
-        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_battery_dead)) }
-    }
-}
-
-/** Cambia la bateria del coche gastando una refaccion (t25). */
-internal fun WorldMapViewModel.replaceBattery() {
-    val state = survivalManager.state.value
-    if (!state.enabled || !BatteryRules.canReplace(vehicleBattery, state.pack.refacciones)) return
-    survivalManager.setPack(state.pack.copy(refacciones = state.pack.refacciones - BatteryRules.PARTS_TO_REPLACE))
-    vehicleBattery = BatteryRules.replaced()
-    batteryDeadAnnounced = false
-    survivalManager.setVehicleBattery(vehicleBattery)
-    soundManager.playItem()
-    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_battery_replaced)) }
-}
-
-/** Un paso del bucle de conducción: baja el tanque y avisa una vez al quedarse sin gasolina. */
-internal fun WorldMapViewModel.burnFuel(speed: Double) {
-    fuelTank = FuelRules.burn(fuelTank, speed, MAX_SPEED)
-    if (FuelRules.isEmpty(fuelTank) && !fuelEmptyAnnounced) {
-        fuelEmptyAnnounced = true
-        viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fuel_empty)) }
-    }
-}
-
-/** Usa un bidón guardado (desde el inventario): +[FuelRules.CAN_FILL] % de tanque. */
-internal fun WorldMapViewModel.useFuelCan() {
-    val pack = survivalManager.state.value.pack
-    if (pack.bidones <= 0 || fuelTank >= FuelRules.MAX) return
-    survivalManager.setPack(pack.copy(bidones = pack.bidones - 1))
-    fuelTank = FuelRules.refill(fuelTank)
-    fuelEmptyAnnounced = false
-    survivalManager.setFuel(fuelTank)
-    soundManager.playItem()
-    viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fuel_filled)) }
+    for ((id, b) in barrels.snapshot()) barrels[id] = b.copy(third = BarrelRules.fill(b.third, weather, seconds))
 }
 
 /** Equipa un arma que el jugador ya tiene (desde el inventario). */
