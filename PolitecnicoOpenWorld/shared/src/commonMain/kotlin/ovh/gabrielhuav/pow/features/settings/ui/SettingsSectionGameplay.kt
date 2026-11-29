@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyle
 import ovh.gabrielhuav.pow.features.settings.viewmodel.SettingsState
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.*
@@ -26,6 +27,7 @@ import ovh.gabrielhuav.pow.shared.recursos.*
 @Composable
 internal fun SettingsSectionGameplay(
     state: SettingsState,
+    onStyleChanged: (GameStyle) -> Unit,
     onSurvivalChanged: (Boolean) -> Unit,
     onDensityChanged: (Float) -> Unit,
     onEmojiLodChanged: (Boolean) -> Unit,
@@ -33,12 +35,40 @@ internal fun SettingsSectionGameplay(
     onOptimize: () -> Unit,
 ) {
     Column {
-        SettingsSwitch(
-            stringResource(Res.string.settings_survival_title),
-            stringResource(Res.string.settings_survival_desc),
-            state.survivalMode,
-            onSurvivalChanged,
-        )
+        // Estilo de juego: Clásico (como la versión anterior) o Zomboid (isométrico + supervivencia).
+        Text(stringResource(Res.string.settings_style_title), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.settings_style_desc), color = Color(0xFFB0B0B0), fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            GameStyle.entries.forEach { style ->
+                val selected = state.gameStyle == style
+                Button(
+                    onClick = { if (!selected) onStyleChanged(style) },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selected) Color(0xFF6B1C3A) else Color(0xFF2A2A2A),
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        stringResource(if (style == GameStyle.CLASICO) Res.string.settings_style_classic else Res.string.settings_style_zomboid),
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        if (state.gameStyle == GameStyle.ZOMBOID) {
+            SettingsSwitch(
+                stringResource(Res.string.settings_survival_title),
+                stringResource(Res.string.settings_survival_desc),
+                state.survivalMode,
+                onSurvivalChanged,
+            )
+        } else {
+            Text(stringResource(Res.string.settings_style_classic_note), color = Color(0xFFB0B0B0), fontSize = 12.sp)
+        }
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = onOptimize,

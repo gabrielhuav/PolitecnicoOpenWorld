@@ -789,7 +789,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     val now = SystemClock.elapsedRealtime()
     if (now - lastSurvivalSettingCheckMs >= 1000L) {
         lastSurvivalSettingCheckMs = now
-        survivalManager.setEnabled(settingsRepository.getSurvivalMode())
+        survivalManager.setEnabled(settingsRepository.getEffectiveSurvivalMode())
     }
     val s = _uiState.value
     val paused = survivalPaused()

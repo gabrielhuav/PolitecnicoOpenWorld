@@ -34,6 +34,7 @@ internal fun SettingsContent(
         }
         SettingsCategory.Gameplay -> SettingsSectionGameplay(
             state = state,
+            onStyleChanged = controller::changeGameStyle,
             onSurvivalChanged = controller::toggleSurvivalMode,
             onDensityChanged = {
                 controller.changeNpcDensity(it)

@@ -411,6 +411,11 @@
     <string name="settings_map_isometric">Vista isométrica (experimental)</string>
     <string name="settings_survival_title">Modo supervivencia</string>
     <string name="settings_survival_desc">Activa hambre, sed, cansancio e infección en el mundo abierto.</string>
+    <string name="settings_style_title">Estilo de juego</string>
+    <string name="settings_style_desc">Clásico es la versión anterior: mapa plano, sin supervivencia. Zomboid es la nueva: vista isométrica y supervivencia.</string>
+    <string name="settings_style_classic">Clásico</string>
+    <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_classic_note">En el estilo Clásico la supervivencia está apagada. Elige Zomboid para activarla.</string>
     <string name="survival_bitten">🧟 ¡Te mordieron! Podrías estar infectado</string>
     <string name="survival_no_money">💵 No te alcanza el dinero</string>
     <string name="survival_not_needed">No lo necesitas ahora</string>

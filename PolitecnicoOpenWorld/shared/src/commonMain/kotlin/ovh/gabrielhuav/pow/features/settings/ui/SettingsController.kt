@@ -36,6 +36,7 @@ interface SettingsController {
     fun changeControlsLayout(layout: ControlsLayout)
     fun toggleRoadNetwork(enabled: Boolean)
     fun toggleSurvivalMode(enabled: Boolean)
+    fun changeGameStyle(style: ovh.gabrielhuav.pow.domain.models.settings.GameStyle)
     fun changeNpcDensity(value: Float)
     fun toggleNpcEmojiLod(enabled: Boolean)
     fun toggleNpcFullEmoji(enabled: Boolean)

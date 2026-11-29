@@ -162,7 +162,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // completedMissions). El estado de FASE de misión (objetivo/subtítulos/ruta/…) sigue en el VM
     // (entrelazado con el game loop — PARTE B, ver CHECKPOINT_SENIOR_refactor.md).
     internal val campaignManager = CampaignManager()
-    internal val survivalManager = SurvivalManager(settingsRepository.getSurvivalMode())
+    internal val survivalManager = SurvivalManager(settingsRepository.getEffectiveSurvivalMode())
     internal var lastSurvivalUpdateMs = 0L
     internal var lastSurvivalSettingCheckMs = 0L
     internal var doorEnterBypass = false

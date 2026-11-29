@@ -9,6 +9,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
 import ovh.gabrielhuav.pow.features.settings.models.ControlsLayout
 import ovh.gabrielhuav.pow.features.settings.models.SettingsCategory
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyle
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyleRules
 import ovh.gabrielhuav.pow.features.settings.ui.SettingsController
 import ovh.gabrielhuav.pow.presentation.PowViewModel
 
@@ -24,7 +26,10 @@ open class SettingsViewModel(
             val scale = repository.getControlsScale()
             val swap = repository.getSwapControls()
             val layout = repository.getControlsLayout()
+            val style = repository.getGameStyle()
             SettingsState(
+                gameStyle = style,
+                mapProvider = GameStyleRules.mapProvider(style),
                 controlType = type,
                 controlsScale = scale,
                 swapControls = swap,
@@ -137,6 +142,14 @@ open class SettingsViewModel(
     }
 
     // ─── Jugabilidad: población de NPCs (persisten al instante, como la red vial) ──
+    // Estilo de juego: guarda el estilo y deriva el proveedor de mapa y la supervivencia (Zomboid la enciende, Clásico la apaga).
+    override fun changeGameStyle(style: GameStyle) {
+        val survival = GameStyleRules.survivalAllowed(style)
+        repository.saveGameStyle(style)
+        repository.saveSurvivalMode(survival)
+        _state.update { it.copy(gameStyle = style, survivalMode = survival, mapProvider = GameStyleRules.mapProvider(style)) }
+    }
+
     override fun toggleSurvivalMode(enabled: Boolean) {
         _state.update { it.copy(survivalMode = enabled) }
         repository.saveSurvivalMode(enabled)

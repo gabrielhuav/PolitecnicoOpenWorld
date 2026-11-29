@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.features.settings.viewmodel
 
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyle
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyleRules
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
 import ovh.gabrielhuav.pow.features.settings.models.ControlsLayout
@@ -33,6 +35,7 @@ data class SettingsState(
 
     // ─── Jugabilidad: población de NPCs ──────────────────────────────────────
     val survivalMode: Boolean = false,
+    val gameStyle: GameStyle = GameStyleRules.DEFAULT, // Clásico (como main) o Zomboid (isométrico + supervivencia)
     val npcDensity: Float = 1.0f,        // multiplicador de cantidad de NPCs (0.4–1.6)
     val npcEmojiLod: Boolean = false,    // "Optimizar dibujado de NPCs": NPCs lejanos como emoji
     val npcFullEmoji: Boolean = false,   // "Optimizar para gama baja": TODOS los NPCs como emoji

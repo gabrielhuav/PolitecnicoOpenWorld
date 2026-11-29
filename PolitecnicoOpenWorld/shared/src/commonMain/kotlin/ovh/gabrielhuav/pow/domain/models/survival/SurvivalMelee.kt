@@ -13,6 +13,9 @@ object MeleeRules {
     /** Retroceso de un zombi golpeado que sigue en pie (~3 m, antes ~8 m). */
     const val KNOCKBACK_DEG = 0.00003
 
+    /** Retroceso del golpe original (estilo CLÁSICO, antes del cambio): ~8 m. */
+    const val CLASSIC_KNOCKBACK_DEG = 0.00007
+
     /** Mientras tambalea el zombi no avanza ni muerde. */
     const val STAGGER_MS = 600L
 
@@ -25,12 +28,12 @@ object MeleeRules {
     }
 
     /** Posición de un zombi empujado `KNOCKBACK_DEG` lejos del jugador; sin dirección conocida se queda donde está. */
-    fun knockedTo(lat: Double, lon: Double, fromLat: Double, fromLon: Double): Pair<Double, Double> {
+    fun knockedTo(lat: Double, lon: Double, fromLat: Double, fromLon: Double, deg: Double = KNOCKBACK_DEG): Pair<Double, Double> {
         val dLat = lat - fromLat
         val dLon = lon - fromLon
         val d = sqrt(dLat * dLat + dLon * dLon)
         if (d < 1e-9) return lat to lon
-        return (lat + dLat / d * KNOCKBACK_DEG) to (lon + dLon / d * KNOCKBACK_DEG)
+        return (lat + dLat / d * deg) to (lon + dLon / d * deg)
     }
 
     /** Tiempo en el suelo tras un derribo; un pisotón lo mantiene tumbado mientras dure. */

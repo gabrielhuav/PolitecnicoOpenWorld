@@ -414,6 +414,8 @@ sin UI). El **Modo Diseñador en web** tiene paridad con los nativos: lápices �
 (`refreshDesignerControls` en el HTML; `notifyLandmarkSelected/Moved` en `MapJsBridge` →
 `selectLandmark`/`moveLandmarkTo`); el seleccionado se tinta vía `setSelectedLandmark`.
 
+> **Actualización (2026-11-28, t91):** el default de la rama ya no es `CARTO_VOYAGER`: lo deriva el **estilo de juego** guardado (`GameStyleRules.mapProvider`: ZOMBOID = `ISOMETRIC`, CLASICO = `OSM_WEB`, el de `main`). El proveedor sigue sin persistirse; lo que se persiste es el estilo (`SettingsRepository.getGameStyle`). `SettingsViewModel` lo aplica en `init` y en `changeGameStyle`. Ver `MUNDO/04_MAP_EXTERIOR.md`.
+
 ## 9. Default provider = `CARTO_VOYAGER` (no persistido)
 
 El nativo osmdroid (default z22 + reescalado z19) es el render más pesado en equipos débiles, así que el

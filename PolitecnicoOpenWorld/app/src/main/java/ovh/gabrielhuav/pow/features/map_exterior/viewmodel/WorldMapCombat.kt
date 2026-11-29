@@ -104,6 +104,9 @@ fun WorldMapViewModel.performPlayerAttack() {
     viewModelScope.launch(Dispatchers.Default) {
         delay(if (weapon.isFirearm) 60L else 300L)
         val playerLoc = _uiState.value.currentLocation ?: return@launch
+        // Estilo ZOMBOID (supervivencia encendida): arco frontal, tambaleo, derribo, pisotón, espalda y retroceso con paredes.
+        // Estilo CLÁSICO (supervivencia apagada): el golpe original, al más cercano en cualquier dirección.
+        val zomboid = survivalManager.state.value.enabled
         // PRANKEDY hostil: el jugador puede defenderse golpeándolo. Si lo mata, desaparece
         // y reaparece tras un tiempo (lo gestiona PrankedyManager; el render lo oculta al
         // quedar su location en null).
@@ -176,11 +179,11 @@ fun WorldMapViewModel.performPlayerAttack() {
                         (it.value.type == NpcType.PERSON || it.value.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE) &&
                         distance(playerLoc, it.value.location) <= radius &&
                         // Como en Zomboid: solo se golpea lo que está al frente, no a la espalda.
-                        MeleeRules.inFront(
+                        (!zomboid || MeleeRules.inFront(
                             _uiState.value.isPlayerFacingRight,
                             it.value.location.latitude - playerLoc.latitude,
                             it.value.location.longitude - playerLoc.longitude,
-                        )
+                        ))
             }
             .minByOrNull { distance(playerLoc, it.value.location) }
         if (targetNpcEntry != null) {
@@ -212,9 +215,9 @@ fun WorldMapViewModel.performPlayerAttack() {
                 onSkillUse(if (weapon.isFirearm) Skill.PUNTERIA else Skill.COMBATE)
                 // PISOTÓN: un zombi en el suelo recibe el golpe multiplicado (solo cuerpo a cuerpo).
                 val hitNow = System.currentTimeMillis()
-                val stomping = currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm && MeleeRules.isDown(hitNow, currentNpc.downedUntil)
+                val stomping = zomboid && currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm && MeleeRules.isDown(hitNow, currentNpc.downedUntil)
                 // GOLPE POR LA ESPALDA: el zombi que te da la espalda no te ve venir y recibe más daño (cuerpo a cuerpo).
-                val fromBehind = currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm &&
+                val fromBehind = zomboid && currentNpc.type == NpcType.ZOMBIE && !weapon.isFirearm &&
                     MeleeRules.fromBehind(currentNpc.facingRight, currentNpc.location.longitude, playerLoc.longitude)
                 val dealt = when {
                     stomping -> MeleeRules.stompDamage(damage)
@@ -253,19 +256,28 @@ fun WorldMapViewModel.performPlayerAttack() {
                     // El Host lo retoma desde remoteEntities en el siguiente tick (recoil visible).
                     val isZombieHit = currentNpc.type == NpcType.ZOMBIE
                     // DERRIBO: un golpe contundente fuerte (>= 50 % de su vida máxima) tumba al zombi; en el suelo no retrocede.
-                    val knocksDown = isZombieHit && !weapon.isFirearm && (stomping || MeleeRules.knocksDown(weapon.kind, damage, currentNpc.maxHealth))
+                    val knocksDown = zomboid && isZombieHit && !weapon.isFirearm && (stomping || MeleeRules.knocksDown(weapon.kind, damage, currentNpc.maxHealth))
                     val knockedLoc = if (isZombieHit && !knocksDown) {
-                        val to = MeleeRules.knockedTo(
-                            currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
-                        )
-                        // Sin atravesar paredes ni edificios: si algo se interpone, se queda en el último punto libre.
-                        npcAiManager.knockbackTarget(currentNpc, GeoPoint(to.first, to.second))
+                        if (zomboid) {
+                            val to = MeleeRules.knockedTo(
+                                currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
+                            )
+                            // Sin atravesar paredes ni edificios: si algo se interpone, se queda en el último punto libre.
+                            npcAiManager.knockbackTarget(currentNpc, GeoPoint(to.first, to.second))
+                        } else {
+                            // CLÁSICO: el empujón original (~8 m en línea recta, sin revisar paredes).
+                            val to = MeleeRules.knockedTo(
+                                currentNpc.location.latitude, currentNpc.location.longitude, playerLoc.latitude, playerLoc.longitude,
+                                MeleeRules.CLASSIC_KNOCKBACK_DEG,
+                            )
+                            GeoPoint(to.first, to.second)
+                        }
                     } else currentNpc.location
                     remoteEntities[npcId] = currentNpc.copy(
                         location = knockedLoc,
                         health = newHealth,
                         // El zombi golpeado tambalea: no avanza ni muerde durante STAGGER_MS.
-                        staggerUntil = if (isZombieHit) MeleeRules.staggerUntil(System.currentTimeMillis()) else currentNpc.staggerUntil,
+                        staggerUntil = if (zomboid && isZombieHit) MeleeRules.staggerUntil(System.currentTimeMillis()) else currentNpc.staggerUntil,
                         downedUntil = if (knocksDown) MeleeRules.downedUntil(hitNow) else currentNpc.downedUntil,
                         aggroUntil = if (retaliate) System.currentTimeMillis() + NpcAiManager.AGGRO_DURATION_MS else currentNpc.aggroUntil
                     )

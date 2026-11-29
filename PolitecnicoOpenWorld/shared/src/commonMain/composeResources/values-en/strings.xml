@@ -411,6 +411,11 @@
     <string name="settings_map_isometric">Isometric view (experimental)</string>
     <string name="settings_survival_title">Survival mode</string>
     <string name="settings_survival_desc">Enable hunger, thirst, fatigue and infection in the open world.</string>
+    <string name="settings_style_title">Game style</string>
+    <string name="settings_style_desc">Classic is the previous version: flat map, no survival. Zomboid is the new one: isometric view and survival.</string>
+    <string name="settings_style_classic">Classic</string>
+    <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_classic_note">Survival is off in the Classic style. Pick Zomboid to turn it on.</string>
     <string name="survival_bitten">🧟 You were bitten! You may be infected</string>
     <string name="survival_no_money">💵 Not enough money</string>
     <string name="survival_not_needed">You do not need that right now</string>
