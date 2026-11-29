@@ -166,8 +166,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var lastSurvivalUpdateMs = 0L
     internal var lastSurvivalSettingCheckMs = 0L
     internal var doorEnterBypass = false
-    internal var lootCellKey = Long.MIN_VALUE
-    internal val lootTaken = HashMap<String, Long>()
+    @Volatile internal var lootCellKey = Long.MIN_VALUE
+    internal val lootTaken: MutableMap<String, Long> = java.util.Collections.synchronizedMap(HashMap())
     /** Edificios registrables (t06), calculados una vez de las huellas del campus. */
     internal var searchBuildings: List<ovh.gabrielhuav.pow.domain.models.survival.SearchableBuilding>? = null
     internal var buildingFootprintsAsked = false
@@ -320,6 +320,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     var isSteeringLeftPressed = false
     var isSteeringRightPressed = false
     var isGasPressed = false
+    /** Fuerza del volante 0..1 (joystick analógico). */
+    var steerAmount = 1f
     var isBrakePressed = false
 
     internal val MAX_SPEED = 0.000017
@@ -355,7 +357,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal val ZOMBIE_BITE_TO_PLAYER_DMG = ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules.DAMAGE
     /** Aviso previo de la mordida (t32): último contacto con un zombi y cuándo puede morder por primera vez. */
     internal var lastZombieContactMs = 0L
-    internal var zombieBiteReadyAtMs = 0L
+    @Volatile internal var zombieBiteReadyAtMs = 0L
     // Racha de golpes que le has dado a CADA NPC. A partir de RELENTLESS_HIT_STREAK
     // golpes seguidos, el NPC agresivo se vuelve IMPLACABLE: te persigue y golpea sin
     // parar hasta matarte (o hasta que muera). Cuanto más agresivo seas, peor para ti.
@@ -457,27 +459,27 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var blackoutAnnounced = false
     internal var waterCutAnnounced = false
     /** t14: fogatas encendidas (id → posición y hasta cuándo arden, reloj real). */
-    internal val campfires = HashMap<String, Triple<Double, Double, Long>>()
+    internal val campfires: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var campfireCounter = 0
     /** t05: supervivientes rescatados (0..3), cuándo avisaron y dispararon por última vez (reloj real). */
-    internal var groupSize = 0
+    @Volatile internal var groupSize = 0
     internal var groupLastWarnMs = 0L
     internal var groupLastShotMs = 0L
     /** t09: trampas de latas puestas (id → posición). */
-    internal val traps = LinkedHashMap<String, Pair<Double, Double>>()
+    internal val traps: MutableMap<String, Pair<Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     /** Huertos plantados (t87): id -> (lat, lon, instante de siembra en elapsedRealtime). Solo memoria. */
-    internal val plots = LinkedHashMap<String, Triple<Double, Double, Long>>()
+    internal val plots: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var plotCounter = 0
     /** Barriles de lluvia (t87): id -> (lat, lon, nivel en tragos). Solo memoria. */
-    internal val barrels = LinkedHashMap<String, Triple<Double, Double, Double>>()
+    internal val barrels: MutableMap<String, Triple<Double, Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var barrelCounter = 0
     /** Cadáveres de zombis (t25): id -> (lat, lon, instante de la baja en elapsedRealtime). Solo memoria. */
-    internal val corpses = LinkedHashMap<String, Triple<Double, Double, Long>>()
+    internal val corpses: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var corpseCounter = 0
     /** Datos para dibujar cada cadáver: id de corpses -> (id del NPC, rumbo). Se mantiene junto a [corpses]. */
-    internal val corpseInfo = HashMap<String, Pair<String, Float>>()
+    internal val corpseInfo: MutableMap<String, Pair<String, Float>> = java.util.Collections.synchronizedMap(HashMap())
     /** Vallas que arma el jugador (t25): id -> (lat, lon). Solo memoria; solo bloquean al jugador a pie. */
-    internal val fences = LinkedHashMap<String, Pair<Double, Double>>()
+    internal val fences: MutableMap<String, Pair<Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var fenceCounter = 0
     internal var lastStinkMs = 0L
     internal var radioLastMs = 0L
@@ -531,7 +533,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     @Volatile internal var carDoorLockedUntilMs = 0L
     internal var lastVehicleCrashMs = 0L
     /** Aliento a pie en modo supervivencia (t11); no se guarda. */
-    internal var staminaState = ovh.gabrielhuav.pow.domain.models.survival.StaminaState()
+    @Volatile internal var staminaState = ovh.gabrielhuav.pow.domain.models.survival.StaminaState()
     @Volatile internal var staminaMovedThisSecond = false
 
     // ─── REJUGAR MISIONES (registro de misiones) — lógica en WorldMapMissionLog.kt ────
@@ -882,7 +884,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                 ovh.gabrielhuav.pow.domain.models.map.DriveInput(
                                     gas = isGasPressed && !engineDead, brake = isBrakePressed,
                                     steerLeft = isSteeringLeftPressed, steerRight = isSteeringRightPressed,
-                                    holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom,
+                                    holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom, steerAmount = steerAmount,
                                 ),
                                 speedCap, ACCELERATION, BRAKING_FRICTION,
                             )
@@ -893,7 +895,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             val angleRad = Math.toRadians(currentRotation.toDouble())
                             // Un grado de longitud mide menos que uno de latitud: sin dividir entre cos(lat) el coche iba ~6 % más lento
                             // hacia el este/oeste y su rumbo real no coincidía con el de su huella (en metros).
-                            val dx = kotlin.math.sin(angleRad) * currentSpeed / kotlin.math.cos(Math.toRadians(location.latitude))
+                            val dx = kotlin.math.sin(angleRad) * currentSpeed * ovh.gabrielhuav.pow.domain.models.map.VehicleDriving.longitudeScale(location.latitude)
                             val dy = kotlin.math.cos(angleRad) * currentSpeed
 
                             var tempLoc = GeoPoint(location.latitude + dy, location.longitude + dx)
@@ -1482,6 +1484,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.detach()
         stopGameLoop()
         routeCalculationJob?.cancel()
         routeRetryJob?.cancel()
@@ -1515,6 +1518,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // Cualquier control de conducción (girar/acelerar/frenar = A, B, X) recentra en el
     // jugador si el mapa estaba descentrado. El botón Y (SALIR) NO recentra: bajarse del
     // coche es otra acción (onInteractButtonPressed).
+    fun steerAmount(amount: Float) { steerAmount = amount.coerceIn(0f, 1f) }
     fun steerLeft(pressed: Boolean) { isSteeringLeftPressed = pressed; if (pressed) recenterIfPanning() }
     fun steerRight(pressed: Boolean) { isSteeringRightPressed = pressed; if (pressed) recenterIfPanning() }
     fun accelerate(pressed: Boolean) { isGasPressed = pressed; if (pressed) recenterIfPanning() }

@@ -23,7 +23,7 @@ object VehicleRoadClamp {
     const val ALIGN_MAX_DEGREES = 60f
     private const val LAUNCH_SPEED_FRACTION = 0.15
     private const val LAUNCH_DRAG = 0.95
-    private const val OFF_ROAD_DRAG = 0.6
+    private const val OFF_ROAD_DRAG = 0.85
     private const val MAX_PULL = 0.3
 
     fun corridorRadius(dodging: Boolean, autoCentering: Boolean): Double =

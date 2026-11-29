@@ -1,5 +1,9 @@
 package ovh.gabrielhuav.pow.domain.models.map
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+
 // Paso puro de velocidad y rumbo del coche del jugador (antes inline en WorldMapViewModel.startGameLoop, t37).
 // No toca calles, NPC ni colisiones: eso sigue en el game loop. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
@@ -13,30 +17,37 @@ data class DriveInput(
     val holdForBoarding: Boolean = false,
     /** Cerca de la ESCOM en la escolta: solo reversa. */
     val reverseOnly: Boolean = false,
+    /** Cuánto se mueve el volante (0..1): el joystick es analógico; los botones siempre mandan 1. */
+    val steerAmount: Float = 1f,
 )
 
 data class DriveState(val speed: Double, val rotationDegrees: Float)
 
 object VehicleDriving {
     private const val STEER_DEGREES_PER_TICK = 2f
-
-    /** Con el coche casi parado el volante gira poco (no pivota sobre su sitio), pero algo para poder zafarse. */
+    /** Con el coche casi parado el volante gira poco (más lento que en marcha), pero algo para poder zafarse. */
     private const val STEER_MIN_FRACTION = 0.35
     /** Velocidad (fracción de la máxima) a partir de la cual el volante responde al 100 % (antes de endurecerse). */
     private const val STEER_FULL_AT = 0.2
     /** A velocidad máxima el volante cierra hasta este tanto menos (para no volcar en recta). */
     private const val STEER_HIGH_SPEED_LOSS = 0.4
+    private const val GAS_FALLOFF = 0.75
+    private const val REVERSE_FRACTION = 2.0
 
     /** Cuánto gira el volante este tick: escala con la velocidad, como un coche de verdad. */
     fun steerDegrees(speed: Double, maxSpeed: Double): Float {
         if (maxSpeed <= 0.0) return STEER_DEGREES_PER_TICK
-        val ratio = (kotlin.math.abs(speed) / maxSpeed).coerceIn(0.0, 1.0)
+        val ratio = (abs(speed) / maxSpeed).coerceIn(0.0, 1.0)
         val response = STEER_MIN_FRACTION + (1.0 - STEER_MIN_FRACTION) * (ratio / STEER_FULL_AT).coerceAtMost(1.0)
         val highSpeed = 1.0 - STEER_HIGH_SPEED_LOSS * ratio
         return (STEER_DEGREES_PER_TICK * response * highSpeed).toFloat()
     }
-    private const val GAS_FALLOFF = 0.75
-    private const val REVERSE_FRACTION = 2.0
+
+    /**
+     * Factor que convierte un avance en grados de latitud en grados de longitud a esa [latitudeDegrees]: un grado de
+     * longitud mide menos que uno de latitud, así que el avance este/oeste se divide entre cos(lat).
+     */
+    fun longitudeScale(latitudeDegrees: Double): Double = 1.0 / cos(latitudeDegrees * PI / 180.0)
 
     fun step(
         state: DriveState,
@@ -49,7 +60,7 @@ object VehicleDriving {
         var rotation = state.rotationDegrees
         if (input.steerLeft || input.steerRight) {
             val dir = if (speed >= 0) 1f else -1f
-            val degrees = steerDegrees(speed, maxSpeed)
+            val degrees = steerDegrees(speed, maxSpeed) * input.steerAmount.coerceIn(0f, 1f)
             if (input.steerLeft) rotation -= degrees * dir
             if (input.steerRight) rotation += degrees * dir
         }

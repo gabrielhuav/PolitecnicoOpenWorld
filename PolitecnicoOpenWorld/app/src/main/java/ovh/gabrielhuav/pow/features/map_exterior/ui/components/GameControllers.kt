@@ -70,7 +70,8 @@ fun VehicleJoystickController(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.4f,
     onSteerLeft: (Boolean) -> Unit,
-    onSteerRight: (Boolean) -> Unit
+    onSteerRight: (Boolean) -> Unit,
+    onSteerAmount: (Float) -> Unit = {}
 ) {
     var offset by remember { mutableStateOf(Offset.Zero) }
     // Estado de dirección actual, para emitir press/release solo en los cambios.
@@ -94,17 +95,27 @@ fun VehicleJoystickController(
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
             .pointerInput(Unit) {
-                val deadzone = 18.dp.toPx()
+                val deadzone = 10.dp.toPx()
+                // Posición ABSOLUTA respecto al centro (antes se acumulaba el arrastre y se perdía el primer tramo del
+                // toque, así que el volante respondía tarde) y volante analógico: más lejos del centro, más giro.
+                fun steerFrom(position: Offset) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val raw = position - center
+                    val maxRadius = (size.width / 2f) - 24.dp.toPx()
+                    val distance = sqrt(raw.x * raw.x + raw.y * raw.y)
+                    offset = if (distance > maxRadius) raw * (maxRadius / distance) else raw
+                    val span = (maxRadius - deadzone).coerceAtLeast(1f)
+                    val amount = ((kotlin.math.abs(offset.x) - deadzone) / span).coerceIn(0f, 1f)
+                    onSteerAmount(0.35f + 0.65f * amount)
+                    setSteer(if (offset.x < -deadzone) -1 else if (offset.x > deadzone) 1 else 0)
+                }
                 detectDragGestures(
-                    onDragEnd = { offset = Offset.Zero; setSteer(0) },
-                    onDragCancel = { offset = Offset.Zero; setSteer(0) },
-                    onDrag = { change, dragAmount ->
+                    onDragStart = { start -> steerFrom(start) },
+                    onDragEnd = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f) },
+                    onDragCancel = { offset = Offset.Zero; setSteer(0); onSteerAmount(1f) },
+                    onDrag = { change, _ ->
                         change.consume()
-                        val newOffset = offset + dragAmount
-                        val maxRadius = (size.width / 2f) - 24.dp.toPx()
-                        val distance = sqrt(newOffset.x * newOffset.x + newOffset.y * newOffset.y)
-                        offset = if (distance > maxRadius) newOffset * (maxRadius / distance) else newOffset
-                        setSteer(if (offset.x < -deadzone) -1 else if (offset.x > deadzone) 1 else 0)
+                        steerFrom(change.position)
                     }
                 )
             },
