@@ -19,6 +19,22 @@ data class DriveState(val speed: Double, val rotationDegrees: Float)
 
 object VehicleDriving {
     private const val STEER_DEGREES_PER_TICK = 2f
+
+    /** Con el coche casi parado el volante gira poco (no pivota sobre su sitio), pero algo para poder zafarse. */
+    private const val STEER_MIN_FRACTION = 0.35
+    /** Velocidad (fracción de la máxima) a partir de la cual el volante responde al 100 % (antes de endurecerse). */
+    private const val STEER_FULL_AT = 0.2
+    /** A velocidad máxima el volante cierra hasta este tanto menos (para no volcar en recta). */
+    private const val STEER_HIGH_SPEED_LOSS = 0.4
+
+    /** Cuánto gira el volante este tick: escala con la velocidad, como un coche de verdad. */
+    fun steerDegrees(speed: Double, maxSpeed: Double): Float {
+        if (maxSpeed <= 0.0) return STEER_DEGREES_PER_TICK
+        val ratio = (kotlin.math.abs(speed) / maxSpeed).coerceIn(0.0, 1.0)
+        val response = STEER_MIN_FRACTION + (1.0 - STEER_MIN_FRACTION) * (ratio / STEER_FULL_AT).coerceAtMost(1.0)
+        val highSpeed = 1.0 - STEER_HIGH_SPEED_LOSS * ratio
+        return (STEER_DEGREES_PER_TICK * response * highSpeed).toFloat()
+    }
     private const val GAS_FALLOFF = 0.75
     private const val REVERSE_FRACTION = 2.0
 
@@ -33,8 +49,9 @@ object VehicleDriving {
         var rotation = state.rotationDegrees
         if (input.steerLeft || input.steerRight) {
             val dir = if (speed >= 0) 1f else -1f
-            if (input.steerLeft) rotation -= STEER_DEGREES_PER_TICK * dir
-            if (input.steerRight) rotation += STEER_DEGREES_PER_TICK * dir
+            val degrees = steerDegrees(speed, maxSpeed)
+            if (input.steerLeft) rotation -= degrees * dir
+            if (input.steerRight) rotation += degrees * dir
         }
         if (input.gas && !input.holdForBoarding && !input.reverseOnly) {
             val ratio = (speed / maxSpeed).coerceIn(0.0, 1.0)

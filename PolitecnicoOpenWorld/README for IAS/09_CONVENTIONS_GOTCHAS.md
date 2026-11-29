@@ -415,6 +415,7 @@ sin UI). El **Modo Diseñador en web** tiene paridad con los nativos: lápices �
 `selectLandmark`/`moveLandmarkTo`); el seleccionado se tinta vía `setSelectedLandmark`.
 
 > **Actualización (2026-11-28, t91):** el default de la rama ya no es `CARTO_VOYAGER`: lo deriva el **estilo de juego** guardado (`GameStyleRules.mapProvider`: ZOMBOID = `ISOMETRIC`, CLASICO = `OSM_WEB`, el de `main`). El proveedor sigue sin persistirse; lo que se persiste es el estilo (`SettingsRepository.getGameStyle`). `SettingsViewModel` lo aplica en `init` y en `changeGameStyle`. Ver `MUNDO/04_MAP_EXTERIOR.md`.
+> **Conducción (2026-11-28, t92):** el volante ya no gira a ritmo fijo: `VehicleDriving.steerDegrees` lo escala con la velocidad (casi parado gira 35 %, se endurece hasta 60 % a tope), y el avance en longitud se divide entre `cos(lat)` (un grado de longitud mide menos que uno de latitud): antes el coche iba ~6 % más lento al este/oeste y su rumbo real no coincidía con el de su huella en metros.
 
 ## 9. Default provider = `CARTO_VOYAGER` (no persistido)
 

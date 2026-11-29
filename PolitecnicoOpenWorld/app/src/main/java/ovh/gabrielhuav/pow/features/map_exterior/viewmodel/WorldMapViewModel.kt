@@ -891,7 +891,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             if (fuelOn) { burnFuel(currentSpeed); stepBattery(currentSpeed) }
 
                             val angleRad = Math.toRadians(currentRotation.toDouble())
-                            val dx = kotlin.math.sin(angleRad) * currentSpeed
+                            // Un grado de longitud mide menos que uno de latitud: sin dividir entre cos(lat) el coche iba ~6 % más lento
+                            // hacia el este/oeste y su rumbo real no coincidía con el de su huella (en metros).
+                            val dx = kotlin.math.sin(angleRad) * currentSpeed / kotlin.math.cos(Math.toRadians(location.latitude))
                             val dy = kotlin.math.cos(angleRad) * currentSpeed
 
                             var tempLoc = GeoPoint(location.latitude + dy, location.longitude + dx)
