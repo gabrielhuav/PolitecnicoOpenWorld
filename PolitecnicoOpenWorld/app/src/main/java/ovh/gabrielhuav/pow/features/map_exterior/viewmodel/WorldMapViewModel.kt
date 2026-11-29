@@ -481,6 +481,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     /** Cadáveres de zombis (t25): id -> (lat, lon, instante de la baja en elapsedRealtime). Solo memoria. */
     internal val corpses: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
     internal var corpseCounter = 0
+    /** Objetos caídos (t95): id -> objeto en el suelo (botín de cadáveres y armas soltadas). Solo memoria. */
+    internal val drops: MutableMap<String, DroppedLoot> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var dropCounter = 0
     /** Datos para dibujar cada cadáver: id de corpses -> (id del NPC, rumbo). Se mantiene junto a [corpses]. */
     internal val corpseInfo: MutableMap<String, Pair<String, Float>> = java.util.Collections.synchronizedMap(HashMap())
     /** Vallas que arma el jugador (t25): id -> (lat, lon). Solo memoria; solo bloquean al jugador a pie. */

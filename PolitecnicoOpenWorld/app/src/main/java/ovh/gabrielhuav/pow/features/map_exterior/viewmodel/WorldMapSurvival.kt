@@ -226,6 +226,7 @@ fun WorldMapViewModel.resetSurvivalForNewGame() {
     sneaking = false
     corpses.clear()
     corpseInfo.clear()
+    drops.clear()
     publishCorpses()
     fences.clear()
     torchUntilMs = 0L

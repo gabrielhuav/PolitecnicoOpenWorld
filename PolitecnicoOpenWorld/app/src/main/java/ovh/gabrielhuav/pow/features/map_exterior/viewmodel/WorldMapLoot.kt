@@ -19,6 +19,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.RotRules
 import ovh.gabrielhuav.pow.domain.models.survival.RadioNews
 import ovh.gabrielhuav.pow.domain.models.survival.RadioRules
+import ovh.gabrielhuav.pow.domain.models.survival.DropRules
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootPoint
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
@@ -239,6 +240,11 @@ internal fun WorldMapViewModel.refreshSurvivalLoot() {
         if (abs(corpse.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(corpse.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.CADAVER, corpse.first, corpse.second))
     }
+    for ((id, drop) in drops.snapshot()) {
+        if (DropRules.isExpired(now, drop.expiresAtMs)) continue
+        if (abs(drop.latitude - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(drop.longitude - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
+        anchored.add(LootPoint(id, drop.kind, drop.latitude, drop.longitude, drop.variant))
+    }
     for ((id, fence) in fences.snapshot()) {
         if (abs(fence.first - location.latitude) > BUILDING_VISIBLE_DEGREES || abs(fence.second - location.longitude) > BUILDING_VISIBLE_DEGREES) continue
         anchored.add(LootPoint(id, LootKind.VALLA, fence.first, fence.second))
@@ -288,7 +294,10 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
         point.kind == LootKind.ARMA_BLANCA || point.kind == LootKind.ARMA_FUEGO -> {
             val weapon = SurvivalLoot.weaponFor(point.kind, point.variant)
             if (weapon != null) {
-                survivalManager.setArsenal(WeaponRules.pickUp(current.arsenal, weapon))
+                val picked = WeaponRules.pickUp(current.arsenal, weapon)
+                // Un arma soltada conserva sus usos: no se repara dejandola en el suelo y recogiendola.
+                val keptUses = drops[id]?.uses
+                survivalManager.setArsenal(if (keptUses == null) picked else picked.copy(weapons = picked.weapons.map { if (it.kind == weapon) it.copy(uses = keptUses) else it }))
                 taken = true
             }
             Res.string.survival_weapon_found
@@ -421,6 +430,7 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
         }
     }
     if (taken) {
+        if (id.startsWith(LOOT_DROP_PREFIX)) drops.remove(id)
         soundManager.playItem()
         lootTaken[id] = SystemClock.elapsedRealtime() + when (point.kind) { LootKind.CONTENEDOR -> CONTAINER_COOLDOWN_MS; LootKind.EDIFICIO -> BuildingSearchRules.COOLDOWN_MS; LootKind.COCHE -> TrunkRules.COOLDOWN_MS; else -> LOOT_COOLDOWN_MS }
         collectiblesManager.clearNearby()
@@ -811,6 +821,7 @@ internal fun WorldMapViewModel.registerCorpse(at: GeoPoint, npcId: String = "", 
     corpseInfo[key] = npcId to heading
     lootCellKey = Long.MIN_VALUE
     publishCorpses()
+    rollCorpseDrop(at, npcId, corpseCounter)
 }
 
 /** Copia de un mapa compartido con el bucle de juego: el bucle (Default) y la UI (Main) lo tocan, así que se itera sobre la copia. */
