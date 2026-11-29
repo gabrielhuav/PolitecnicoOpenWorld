@@ -119,6 +119,7 @@ fun WorldInventoryDialog(
     onCraftCampfire: () -> Unit = {},
     onCraftTrap: () -> Unit = {},
     coat: Boolean = false,
+    gear: ovh.gabrielhuav.pow.domain.models.survival.Gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(),
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(Color(0x88000000))
@@ -230,6 +231,9 @@ fun WorldInventoryDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_craft_splint), fontSize = 12.sp) }
                     if (coat) Text(stringResource(R.string.pack_coat_on), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.CABEZA)) Text(stringResource(R.string.pack_gear_head), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.MANOS)) Text(stringResource(R.string.pack_gear_hands), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.PIES)) Text(stringResource(R.string.pack_gear_feet), color = Color(0xFF80CBC4), fontSize = 12.sp)
                 }
                 // Libro de recetas (t16): qué se puede hacer y con qué; las que piden estufa o fogata se hacen con X.
                 if (survivalPack != null) {

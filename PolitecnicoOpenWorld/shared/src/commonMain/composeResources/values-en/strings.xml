@@ -482,6 +482,9 @@
     <string name="survival_fracture">🦴 You broke a bone! You walk slower for a while (or use a medkit)</string>
     <string name="survival_hotwire">🔧 You hotwired the car: the engine was noisy</string>
     <string name="survival_coat_found">🧥 You found a coat: it keeps the cold off</string>
+    <string name="survival_gear_found_head">🧢 You found a helmet: it guards your head from bites</string>
+    <string name="survival_gear_found_hands">🧤 You found gloves: they guard your hands from bites</string>
+    <string name="survival_gear_found_feet">🥾 You found boots: they guard your feet from bites</string>
     <string name="survival_occupation_hint">💼 Pick your trade in the inventory (hold Y): boxer, soldier or carpenter</string>
     <string name="survival_fuel_pumping">⛽ Pumping fuel…</string>
     <string name="survival_fuel_full">⛽ Tank full</string>

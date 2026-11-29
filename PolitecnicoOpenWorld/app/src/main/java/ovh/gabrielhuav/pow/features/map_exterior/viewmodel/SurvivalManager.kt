@@ -14,6 +14,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalRules
 import ovh.gabrielhuav.pow.domain.models.survival.BleedingRules
 import ovh.gabrielhuav.pow.domain.models.survival.ClothingRules
+import ovh.gabrielhuav.pow.domain.models.survival.Gear
 import ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.BatteryRules
@@ -61,6 +62,8 @@ data class SurvivalSubState(
     val flashlightCharge: Double = FlashlightRules.START_CHARGE,
     /** Lleva un abrigo puesto (t12): resta un nivel de frío. */
     val coat: Boolean = false,
+    /** Prendas de cabeza, manos y pies (t98). */
+    val gear: Gear = Gear(),
     /** Humedad de la ropa (0-100, t11): la lluvia la sube y el tiempo o el coche la bajan. */
     val wetness: Double = 0.0,
     /** Fractura (t10): `activeMs` en que sana; 0 = sin fractura. */
@@ -206,6 +209,11 @@ class SurvivalManager(enabled: Boolean = false) {
         if (mutableState.value.vehicleBattery != value) mutableState.update { it.copy(vehicleBattery = value) }
     }
 
+    fun setGear(gear: Gear) {
+        val value = gear.sanitized()
+        if (mutableState.value.gear != value) mutableState.update { it.copy(gear = value) }
+    }
+
     fun setCoatWear(wear: Double) {
         val value = ClothingRules.sanitized(wear)
         if (mutableState.value.coatWear != value) mutableState.update { it.copy(coatWear = value) }
@@ -232,7 +240,7 @@ class SurvivalManager(enabled: Boolean = false) {
         bleeding: Boolean = false, vehicleHealth: Double = VehicleHealthRules.MAX, activeMs: Long = 0L,
         skills: SurvivalSkills = SurvivalSkills(), occupation: Occupation = Occupation.NINGUNO,
         fractureHealsAtMs: Long = 0L, coat: Boolean = false, wetness: Double = 0.0, woundDirt: Double = 0.0,
-        coatWear: Double = 0.0, flashlightCharge: Double = FlashlightRules.START_CHARGE, grime: Double = 0.0,
+        coatWear: Double = 0.0, flashlightCharge: Double = FlashlightRules.START_CHARGE, grime: Double = 0.0, gear: Gear = Gear(),
     ) {
         mutableState.value = SurvivalSubState(
             arsenal = WeaponRules.sanitized(arsenal),
@@ -241,6 +249,7 @@ class SurvivalManager(enabled: Boolean = false) {
             woundDirt = WoundRules.sanitized(woundDirt),
             coat = coat,
             coatWear = ClothingRules.sanitized(coatWear),
+            gear = gear.sanitized(),
             grime = GrimeRules.sanitized(grime),
             flashlightCharge = FlashlightRules.sanitized(flashlightCharge),
             wetness = WetnessRules.sanitized(wetness),

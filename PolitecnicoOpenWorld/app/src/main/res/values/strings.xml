@@ -674,6 +674,9 @@
     <string name="pack_craft_trap">Trampa de latas (1 tablón + 1 refresco)</string>
     <string name="pack_craft_splint">Férula (1 tablón + 1 venda)</string>
     <string name="pack_coat_on">🧥 Abrigo puesto</string>
+    <string name="pack_gear_head">🧢 Casco puesto</string>
+    <string name="pack_gear_hands">🧤 Guantes puestos</string>
+    <string name="pack_gear_feet">🥾 Botas puestas</string>
     <string name="ctx_board_car">Y: subir al coche</string>
     <string name="wm_survival_paused">En pausa</string>
     <string name="wm_survival_infection">Infección</string>

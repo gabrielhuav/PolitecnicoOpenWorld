@@ -206,6 +206,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                 survivalWoundDirt = survival.woundDirt,
                 survivalTorch = survival.torch,
                 survivalCoat = survival.coat,
+                survivalGear = survival.gear,
                 survivalCoatWear = survival.coatWear,
                 survivalGrime = survival.grime,
                 survivalVehicleBattery = survival.vehicleBattery,

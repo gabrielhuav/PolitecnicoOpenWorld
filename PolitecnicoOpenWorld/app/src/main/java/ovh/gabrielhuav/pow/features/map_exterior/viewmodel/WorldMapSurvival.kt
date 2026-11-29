@@ -287,15 +287,19 @@ private fun WorldMapViewModel.displaySurvivalPrompt(prompt: ovh.gabrielhuav.pow.
 }
 
 /** Mordida de zombi: con modo supervivencia activo puede iniciar la infección (una sola vez). */
-internal fun WorldMapViewModel.zombieBiteDefense(): Double {
+internal fun WorldMapViewModel.zombieBiteZone(): ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone =
+    ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.zoneOf(Random.nextDouble())
+
+/** Defensa de la ropa en la zona mordida (t98): torso = abrigo; cabeza, manos y pies = prendas de [Gear]. */
+internal fun WorldMapViewModel.zombieBiteDefense(zone: ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone): Double {
     val sv = survivalManager.state.value
-    return if (sv.enabled) ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDefense(sv.coat, sv.coatWear) else 0.0
+    return if (sv.enabled) ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDefense(zone, sv.coat, sv.coatWear, sv.gear) else 0.0
 }
 
-internal fun WorldMapViewModel.onZombieBite() {
+internal fun WorldMapViewModel.onZombieBite(zone: ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone = zombieBiteZone()) {
     if (!survivalManager.state.value.enabled || survivalPaused()) return
-    val defense = zombieBiteDefense()
-    if (defense > 0.0) survivalManager.setCoatWear(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.woreOnBite(survivalManager.state.value.coatWear, defense))
+    val defense = zombieBiteDefense(zone)
+    if (defense > 0.0) wearOnBite(zone, defense)
     if (System.currentTimeMillis() >= grabbedUntilMs) {
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_grabbed), ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.HIGH) }
     }
@@ -884,4 +888,14 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     val deltaMs = elapsed.coerceAtMost(1000L)
     val advanced = survivalManager.advance(deltaMs, true, false, activity, s.nightAlpha > 0.05f, warm, groupSize) ?: return
     combatManager.updateHealth { health -> survivalManager.healthAfter(health, advanced, deltaMs) }
+}
+
+/** La ropa de la zona mordida se gasta al frenar la mordida (t98); una prenda que llega a 100 se rompe. */
+private fun WorldMapViewModel.wearOnBite(zone: ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone, defense: Double) {
+    val state = survivalManager.state.value
+    if (zone == ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.TORSO) {
+        survivalManager.setCoatWear(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.woreOnBite(state.coatWear, defense))
+    } else {
+        survivalManager.setGear(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.gearAfterBite(state.gear, zone))
+    }
 }

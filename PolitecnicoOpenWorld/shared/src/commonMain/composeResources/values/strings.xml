@@ -482,6 +482,9 @@
     <string name="survival_fracture">🦴 ¡Te fracturaste! Caminas más lento un rato (o usa un botiquín)</string>
     <string name="survival_hotwire">🔧 Le hiciste el puente al coche: el motor hizo ruido</string>
     <string name="survival_coat_found">🧥 Encontraste un abrigo: te protege del frío</string>
+    <string name="survival_gear_found_head">🧢 Encontraste un casco: protege la cabeza de las mordidas</string>
+    <string name="survival_gear_found_hands">🧤 Encontraste guantes: protegen las manos de las mordidas</string>
+    <string name="survival_gear_found_feet">🥾 Encontraste botas: protegen los pies de las mordidas</string>
     <string name="survival_occupation_hint">💼 Elige tu oficio en el inventario (mantén Y): boxeador, soldado o carpintero</string>
     <string name="survival_fuel_pumping">⛽ Surtiendo gasolina…</string>
     <string name="survival_fuel_full">⛽ Tanque lleno</string>

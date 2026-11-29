@@ -672,6 +672,9 @@
     <string name="pack_craft_trap">Can trap (1 board + 1 soda)</string>
     <string name="pack_craft_splint">Splint (1 board + 1 bandage)</string>
     <string name="pack_coat_on">🧥 Coat on</string>
+    <string name="pack_gear_head">🧢 Helmet on</string>
+    <string name="pack_gear_hands">🧤 Gloves on</string>
+    <string name="pack_gear_feet">🥾 Boots on</string>
     <string name="ctx_board_car">Y: get in the car</string>
     <string name="wm_survival_paused">Paused</string>
     <string name="wm_survival_infection">Infection</string>

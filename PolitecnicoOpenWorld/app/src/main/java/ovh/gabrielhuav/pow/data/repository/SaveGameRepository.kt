@@ -84,6 +84,10 @@ data class GameSaveData(
     val survivalCoat: Boolean = false,
     // Desgaste del abrigo (0-100).
     val survivalCoatWear: Double = 0.0,
+    // Prendas de cabeza, manos y pies (`Gear.encode`: 0 = sin prenda, desgaste + 1 si la lleva).
+    val survivalGearHead: Double = 0.0,
+    val survivalGearHands: Double = 0.0,
+    val survivalGearFeet: Double = 0.0,
     // Mugre del cuerpo y la ropa (0-100).
     val survivalGrime: Double = 0.0,
     // Gasolina y salud de los coches estacionados (`CarStateRules.encode`).

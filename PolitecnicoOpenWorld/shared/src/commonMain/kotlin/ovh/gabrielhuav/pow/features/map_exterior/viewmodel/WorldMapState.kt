@@ -78,6 +78,7 @@ data class WorldMapState(
     /** t20: hay un coche al alcance de Y (subir); lo calcula `updateContextActionTick` a ~4 Hz. */
     val nearCar: Boolean = false,
     val survivalCoat: Boolean = false,
+    val survivalGear: ovh.gabrielhuav.pow.domain.models.survival.Gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(),
     val survivalCoatWear: Double = 0.0,
     val survivalGrime: Double = 0.0,
     // Agachado (sigilo): solo memoria.

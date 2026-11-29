@@ -327,6 +327,7 @@ fun WorldMapOverlays(
             onCraftCampfire = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.FOGATA) },
             onCraftTrap = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.TRAMPA) },
             coat = uiState.survivalCoat,
+            gear = uiState.survivalGear,
         )
     }
 }

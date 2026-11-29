@@ -120,6 +120,9 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         survivalBleeding = sv.bleeding,
         survivalCoat = sv.coat,
         survivalCoatWear = sv.coatWear,
+        survivalGearHead = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.head),
+        survivalGearHands = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.hands),
+        survivalGearFeet = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.feet),
         survivalGrime = sv.grime,
         survivalWetness = sv.wetness,
         survivalCarStates = CarStateRules.encode(carStates),
@@ -223,6 +226,11 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
         data.survivalWetness,
         woundDirt = data.survivalWoundDirt,
         coatWear = data.survivalCoatWear,
+        gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearHead),
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearHands),
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearFeet),
+        ),
         grime = data.survivalGrime,
         flashlightCharge = data.survivalFlashlightCharge,
     )

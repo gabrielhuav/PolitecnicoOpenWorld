@@ -542,7 +542,7 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
             if (!ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules.canBite(now, zombieBiteReadyAtMs, lastZombieBiteMs)) continue
             lastZombieBiteMs = now
             npcContactCooldowns[id] = now
-            viewModelScope.launch(Dispatchers.Main) { takeDamage(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDamage(ZOMBIE_BITE_TO_PLAYER_DMG, zombieBiteDefense())); onZombieBite() }
+            viewModelScope.launch(Dispatchers.Main) { val zone = zombieBiteZone(); takeDamage(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDamage(ZOMBIE_BITE_TO_PLAYER_DMG, zombieBiteDefense(zone))); onZombieBite(zone) }
             continue
         }
         val last = npcContactCooldowns[id] ?: 0L
