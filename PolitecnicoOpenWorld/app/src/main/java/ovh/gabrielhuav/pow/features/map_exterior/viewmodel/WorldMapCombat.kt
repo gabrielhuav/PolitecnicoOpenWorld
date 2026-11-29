@@ -252,14 +252,17 @@ fun WorldMapViewModel.performPlayerAttack() {
                         fearUntil = if (live.type == NpcType.PERSON) System.currentTimeMillis() + DYING_HOLD_MS else live.fearUntil,
                     )
                     updateNpcsState()
-                    delay(1000L)
-                    remoteEntities.remove(npcId)
-                    try {
-                        webSocketManager?.sendMessage(
-                            jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to npcId))
-                        )
-                    } catch (e: Exception) { Log.e("Combat", "Error enviando NPC_DESTROY para npcId=$npcId", e) }
-                    updateNpcsState()
+                    // En una corrutina aparte: con varios blancos por golpe, esperar aquí retrasaba 1 s el golpe al siguiente (h64).
+                    viewModelScope.launch {
+                        delay(1000L)
+                        remoteEntities.remove(npcId)
+                        try {
+                            webSocketManager?.sendMessage(
+                                jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to npcId))
+                            )
+                        } catch (e: Exception) { Log.e("Combat", "Error enviando NPC_DESTROY para npcId=$npcId", e) }
+                        updateNpcsState()
+                    }
                 } else {
                     // CONTRAATAQUE: si el NPC golpeado sobrevive y es AGGRESSIVE, entra
                     // en estado de embestida hacia el jugador (lo persigue, visual) Y
