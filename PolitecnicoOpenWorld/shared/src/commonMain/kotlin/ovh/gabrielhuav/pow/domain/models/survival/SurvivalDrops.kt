@@ -32,7 +32,7 @@ object DropRules {
         }
     }
 
-    /** Lo que se puede soltar desde el inventario (t99): vendas, pizza y refresco; el resto de la mochila no tiene punto de botín equivalente. */
+    /** Lo que se puede soltar desde el inventario (t95): vendas, pizza y refresco; el resto de la mochila no tiene punto de botín equivalente. */
     fun canDropFromPack(pack: SurvivalPack, kind: LootKind): Boolean = when (kind) {
         LootKind.VENDA -> pack.vendas > 0
         LootKind.PIZZA -> pack.pizza > 0

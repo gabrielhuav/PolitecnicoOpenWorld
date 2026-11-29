@@ -43,7 +43,7 @@ internal fun WorldMapViewModel.rollCorpseDrop(at: GeoPoint, npcId: String, seria
     addDrop(at.latitude + DROP_OFFSET_DEGREES, at.longitude, drop.kind, drop.variant)
 }
 
-/** Suelta una unidad de [kind] de la mochila (t99): queda en el suelo como objeto caído y se recoge con X. */
+/** Suelta una unidad de [kind] de la mochila (t95): queda en el suelo como objeto caído y se recoge con X. */
 internal fun WorldMapViewModel.dropPackItem(kind: LootKind): Boolean {
     val state = survivalManager.state.value
     if (!state.enabled) return false
