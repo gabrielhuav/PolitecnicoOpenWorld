@@ -15,7 +15,12 @@ object VehicleRoadClamp {
     const val CORRIDOR_RADIUS = 0.00004
     const val CORRIDOR_RADIUS_WIDE = 0.000045
     const val SLIDE_ENTRY_FACTOR = 1.25
-    const val SLIDE_BASE_KEEP = 0.85
+    const val SLIDE_BASE_KEEP = 0.95
+
+    /** Cuánto del giro hacia el rumbo de la calle se corrige por tick cuando el coche roza el borde sin volante. */
+    const val ALIGN_RATE = 0.2f
+    /** Más allá de esta diferencia no hay seguimiento de calle: es un choque de frente o una maniobra. */
+    const val ALIGN_MAX_DEGREES = 60f
     private const val LAUNCH_SPEED_FRACTION = 0.15
     private const val LAUNCH_DRAG = 0.95
     private const val OFF_ROAD_DRAG = 0.6
@@ -53,6 +58,23 @@ object VehicleRoadClamp {
             ),
             speed * drag,
         )
+    }
+
+    /**
+     * Ayuda de conducción: si el ajuste a la calzada desvió al coche (roza el borde), gira su rumbo hacia el que de verdad
+     * siguió, así el coche queda paralelo a la calle en vez de ir en diagonal contra el borde perdiendo velocidad.
+     */
+    fun alignedHeading(rotationDegrees: Float, from: GeoPoint, to: GeoPoint, speed: Double): Float {
+        if (speed <= 0.0) return rotationDegrees
+        val north = to.latitude - from.latitude
+        val east = (to.longitude - from.longitude) * kotlin.math.cos(from.latitude * kotlin.math.PI / 180.0)
+        if (sqrt(north * north + east * east) < 1e-9) return rotationDegrees
+        val target = (kotlin.math.atan2(east, north) * 180.0 / kotlin.math.PI).toFloat()
+        var diff = (target - rotationDegrees) % 360f
+        if (diff > 180f) diff -= 360f
+        if (diff < -180f) diff += 360f
+        if (abs(diff) > ALIGN_MAX_DEGREES) return rotationDegrees
+        return rotationDegrees + diff * ALIGN_RATE
     }
 
     private fun dist(a: GeoPoint, b: GeoPoint): Double {

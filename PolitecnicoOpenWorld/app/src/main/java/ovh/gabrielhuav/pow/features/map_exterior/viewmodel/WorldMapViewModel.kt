@@ -946,6 +946,10 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             )
                             currentSpeed = roadClamp.speed
                             val finalLoc = roadClamp.location
+                            // Roza el borde sin volante: el coche se alinea con la calle en vez de ir en diagonal contra ella.
+                            if (!isSteeringSharply && finalLoc != tempLoc) {
+                                currentRotation = ovh.gabrielhuav.pow.domain.models.map.VehicleRoadClamp.alignedHeading(currentRotation, location, finalLoc, currentSpeed)
+                            }
 
                             // La aduana se aplica DESPUÉS del ajuste de carretera: ese ajuste no
                             // puede empujar la carrocería a través de una barda o edificio. Si el coche
