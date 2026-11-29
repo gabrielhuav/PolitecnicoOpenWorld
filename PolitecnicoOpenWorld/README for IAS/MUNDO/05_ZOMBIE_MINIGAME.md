@@ -66,6 +66,7 @@ autoritativos del servidor** (`MultiplayerInteriores/`); **offline: simulación 
 > (`mission2BackpackTaken`) → `ZombieGameScreen` dispara `onMission2BackpackRecovered` →
 > `completeMission2Backpack()` en el VM del mundo (cableado en AppNavGraph). `loadRoom` re-arma la escena
 > al reentrar (si saliste sin la mochila, vuelve a haber clase; la lata NO se re-siembra: es de inventario).
+> **Posición de la mochila (2026-11-28, como un objeto suelto de Zomboid):** `M2_BACKPACK_X_FRAC` 0,507 × `M2_BACKPACK_Y_FRAC` 0,379 del salón (`ZombieGameConstants.kt`): una celda libre del pasillo, alcanzable desde la entrada y con sus 8 vecinas libres; antes caía en 0,50 × 0,42, dentro de un pupitre bloqueado de la matriz `escom_salon_m2`. Sin verla en pantalla (la M2 exige el flujo completo del Modo Historia).
 > El objetivo lo muestra `interiorObjective = M2_RECUPERAR_MOCHILA` (ObjectivesWidget; 🆕 también con
 > `startRoom=lobby_campus` si `mission2Phase==PHASE_BACKPACK`). Ver `CAMPAIGN/02_MISSION_2.md`.
 > **🆕 MISIÓN 2 · FASE 1 "ESCONDERSE" EN EL LOBBY (2026-07-08):** la fase 1 se juega DENTRO del

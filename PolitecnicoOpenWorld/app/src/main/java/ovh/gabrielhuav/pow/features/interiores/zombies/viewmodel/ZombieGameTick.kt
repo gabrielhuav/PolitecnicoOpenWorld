@@ -245,8 +245,10 @@ internal fun ZombieInteriorViewModel.tickOffline(s: ZombieGameState, now: Long) 
 
         val spawnBackpack = inM2Salon && s.mission2StinkThrown && steppedAmbient.isEmpty() &&
             s.mission2BackpackX == null && !s.mission2BackpackTaken
-        val bpX = if (spawnBackpack) room.worldWidth * 0.50f else s.mission2BackpackX
-        val bpY = if (spawnBackpack) room.worldHeight * 0.42f else s.mission2BackpackY
+        // La mochila queda en el suelo del pasillo (celda libre y alcanzable de la matriz, con las 8 vecinas libres), como un
+        // objeto suelto de Zomboid, y no dentro de un pupitre (antes en 0,50 x 0,42 caía en una celda bloqueada).
+        val bpX = if (spawnBackpack) room.worldWidth * M2_BACKPACK_X_FRAC else s.mission2BackpackX
+        val bpY = if (spawnBackpack) room.worldHeight * M2_BACKPACK_Y_FRAC else s.mission2BackpackY
         val bpNear = bpX != null && bpY != null && !s.mission2BackpackTaken &&
             hypot(bpX - s.playerX, bpY - s.playerY) <= ITEM_PICKUP_DIST * 1.6f
  
