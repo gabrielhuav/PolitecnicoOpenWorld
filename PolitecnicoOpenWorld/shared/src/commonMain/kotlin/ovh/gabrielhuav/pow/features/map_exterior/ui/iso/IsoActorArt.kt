@@ -63,7 +63,7 @@ private const val CAT_SKIN = "NPC/Iso/cat"
 private val RIOT_COP_SKINS = arrayOf("POLICE/Iso/granadero_hombre", "POLICE/Iso/granadero_mujer")
 
 /** Skins en una sola hoja `SPRITES/<skin>_sheet.webp`: fila = dirección (S..N), columna 0 idle, 1-3 caminar, 4-6 correr, 7 acción. */
-private val SHEET_SKINS = setOf(PARAMEDIC_SKIN, PRANKEDY_SKIN, RIOT_COP_SKINS[0], RIOT_COP_SKINS[1])
+private val SHEET_SKINS = setOf(PARAMEDIC_SKIN, PRANKEDY_SKIN, RIOT_COP_SKINS[0], RIOT_COP_SKINS[1], CAT_SKIN)
 private const val SHEET_COLUMNS = 8
 private const val SHEET_RUN_FIRST = 4
 

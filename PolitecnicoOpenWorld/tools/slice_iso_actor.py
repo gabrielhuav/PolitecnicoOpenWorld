@@ -24,7 +24,7 @@ VEHICULO (hoja de 1 fila x 5 vistas: N, NE, E, SE, S):
 USO:
   pip install pillow numpy scipy
   python tools/slice_iso_actor.py character <hoja.png> <out_dir>
-  python tools/slice_iso_actor.py sheet     <hoja.png> <salida.webp>
+  python tools/slice_iso_actor.py sheet     <hoja.png> <salida.webp> [--body-h N]   (N = alto medio de caminar; 200 por defecto, 68 el gato)
   python tools/slice_iso_actor.py vehicle   <hoja.png> <out_dir>
 """
 import os
@@ -118,12 +118,15 @@ def character(sheet, out_dir):
 SHEET_CW, SHEET_CH = CW + 1, CH + 1
 
 
-def character_sheet(sheet, out_file):
-    """Una sola hoja WebP (8x5 celdas fijas) con idle, caminar, correr y accion de cada direccion."""
+def character_sheet(sheet, out_file, body_h=STD_BODY_H):
+    """Una sola hoja WebP (8x5 celdas fijas) con idle, caminar, correr y accion de cada direccion.
+
+    body_h = alto medio de caminar en px (200 = persona; un animal pequeno usa menos, p. ej. 68 para el gato).
+    """
     arr = np.array(Image.open(sheet).convert("RGBA"))
     crops = figures(arr, len(DIRS), COLS)
     walk_heights = [crops[(r, c)].shape[0] for r in range(len(DIRS)) for c in ACTIONS[1][2]]
-    scale = STD_BODY_H / float(np.median(walk_heights))
+    scale = body_h / float(np.median(walk_heights))
     out = Image.new("RGBA", (SHEET_CW * COLS, SHEET_CH * len(DIRS)), (0, 0, 0, 0))
     for r in range(len(DIRS)):
         for c in range(COLS):
@@ -152,7 +155,15 @@ def vehicle(sheet, out_dir):
 
 if __name__ == "__main__":
     modes = {"character": character, "vehicle": vehicle, "sheet": character_sheet}
-    if len(sys.argv) != 4 or sys.argv[1] not in modes:
+    args = sys.argv[1:]
+    body_h = None
+    if len(args) == 5 and args[3] == "--body-h" and args[0] == "sheet":
+        body_h = float(args[4])
+        args = args[:3]
+    if len(args) != 3 or args[0] not in modes:
         print(__doc__)
         sys.exit(1)
-    modes[sys.argv[1]](sys.argv[2], sys.argv[3])
+    if body_h is not None:
+        modes[args[0]](args[1], args[2], body_h)
+    else:
+        modes[args[0]](args[1], args[2])

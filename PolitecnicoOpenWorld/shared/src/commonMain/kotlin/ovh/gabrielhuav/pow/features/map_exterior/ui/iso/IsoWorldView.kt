@@ -123,8 +123,6 @@ private const val ISO_MIN_PERSON_PX = 44f
 private const val ISO_METERS_PER_DEGREE_LAT = 111_320.0
 private const val ISO_METERS_PER_DEGREE_LON = 104_800.0
 
-/** El gato usa la misma hoja de personaje: se dibuja a ~1/4 del alto de una persona. */
-private const val ISO_CAT_SIZE = 0.42f
 private const val ISO_MAX_SPRITE_BOOST = 2.5f
 
 // Hoja del jugador al estándar POW (tools/slice_iso_player.py): 5 direcciones x 8 cuadros.
@@ -904,7 +902,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoActor(
             val fall = actors.fall[index]
             val filter = if (actors.hurt[index]) ISO_HURT_TINT else if (type == NpcType.ZOMBIE) ISO_ZOMBIE_TINT else null
             withTransform({ if (fall != 0f) rotate(if (actors.mirrors[index]) -ISO_FALL_DEGREES * fall else ISO_FALL_DEGREES * fall, pivot = Offset(x, y)) }) {
-                drawIsoPlayerFrame(sprite, x, y, pixelsPerMeter * personBoost * (if (type == NpcType.CAT) ISO_CAT_SIZE else 1f), actors.mirrors[index], filter, actors.alphas[index])
+                drawIsoPlayerFrame(sprite, x, y, pixelsPerMeter * personBoost, actors.mirrors[index], filter, actors.alphas[index])
             }
         }
         return
