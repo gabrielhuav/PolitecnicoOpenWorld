@@ -1113,7 +1113,7 @@ internal fun WorldMapViewModel.updateRadio() {
             RadioNews.POWER -> getString(Res.string.survival_radio_power, BlackoutRules.FROM_DAY)
             RadioNews.WATER -> getString(Res.string.survival_radio_water, WaterRules.CUT_FROM_DAY)
             RadioNews.TIP -> getString(Res.string.survival_radio_tip)
-        }, priority = ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.LOW)
+        }, priority = ovh.gabrielhuav.pow.domain.models.survival.PromptPriority.NORMAL)
     }
 }
 
