@@ -77,7 +77,7 @@ private fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint
         }
         return true
     }
-    if (fences.values.any { FenceRules.blocks(from.latitude, from.longitude, target.latitude, target.longitude, it.first, it.second) }) return true
+    if (synchronized(fences) { fences.values.any { FenceRules.blocks(from.latitude, from.longitude, target.latitude, target.longitude, it.first, it.second) } }) return true
     val contact = firstVehicleCircleContact(from, target, PLAYER_FOOT_COLLIDER.radiusMeters, worldVehicleColliders())
     if (contact != null) {
         if (BuildConfig.DEBUG) Log.d("WorldCollision", "actor=player-foot collider=circle reason=traffic id=${contact.id} blocked=$target")

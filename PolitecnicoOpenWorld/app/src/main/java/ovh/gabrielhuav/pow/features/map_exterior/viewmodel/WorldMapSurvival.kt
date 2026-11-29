@@ -394,8 +394,9 @@ private fun WorldMapViewModel.placeTrap() {
 private fun WorldMapViewModel.updateTraps(s: WorldMapState) {
     if (traps.isEmpty()) return
     val here = s.currentLocation
-    val iterator = traps.entries.iterator()
     var fired = false
+    synchronized(traps) {
+    val iterator = traps.entries.iterator()
     while (iterator.hasNext()) {
         val (_, pos) = iterator.next()
         val hit = remoteEntities.values.any { it.type == NpcType.ZOMBIE && !it.isDying && TrapRules.triggers(pos.first, pos.second, it.location.latitude, it.location.longitude) }
@@ -407,6 +408,7 @@ private fun WorldMapViewModel.updateTraps(s: WorldMapState) {
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_trap_fired)) }
         }
     }
+    }
     if (fired) lootCellKey = Long.MIN_VALUE
 }
 
@@ -416,15 +418,17 @@ private fun WorldMapViewModel.updateCampfires(s: WorldMapState): Boolean {
     val here = s.currentLocation
     var warm = false
     var expired = false
-    val iterator = campfires.entries.iterator()
-    while (iterator.hasNext()) {
-        val (id, fire) = iterator.next()
-        if (!CampfireRules.isLit(now, fire.third)) {
-            iterator.remove()
-            expired = true
-            continue
+    synchronized(campfires) {
+        val iterator = campfires.entries.iterator()
+        while (iterator.hasNext()) {
+            val (_, fire) = iterator.next()
+            if (!CampfireRules.isLit(now, fire.third)) {
+                iterator.remove()
+                expired = true
+                continue
+            }
+            if (here != null && CampfireRules.warms(here.latitude, here.longitude, fire.first, fire.second)) warm = true
         }
-        if (here != null && CampfireRules.warms(here.latitude, here.longitude, fire.first, fire.second)) warm = true
     }
     if (expired) lootCellKey = Long.MIN_VALUE
     if (s.survivalWarm != warm) _uiState.update { it.copy(survivalWarm = warm) }
