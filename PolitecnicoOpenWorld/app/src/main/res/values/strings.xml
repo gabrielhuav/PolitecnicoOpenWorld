@@ -692,6 +692,11 @@
     <string name="howto_title">🎮 Cómo jugar</string>
     <string name="howto_body">• Joystick: caminar. B: golpear o disparar. Y: subir al coche; mantén Y: inventario.\n• X: buscar edificios, abrir puertas, recoger, usar muebles, ventanas y superviviente.\n• X mantenido: empujar a los zombis pegados.\n• Hambre, sed y energía bajan; el frío, la lluvia y la ropa mojada también cuentan.\n• Los edificios se buscan por fuera y se entra por su puerta; adentro hay camas, grifos, estufa y generador.\n• Sin agua desde el día 5 y sin luz desde el día 3.\n• Ruido y hordas: los disparos y el claxon atraen zombis.</string>
     <string name="pack_weight">⚖️ Peso: %1$.1f / %2$.1f</string>
+    <string name="pack_backpack">🎒 Mochila: %1$s</string>
+    <string name="backpack_none">Sin mochila</string>
+    <string name="backpack_escolar">Escolar</string>
+    <string name="backpack_deportiva">Deportiva</string>
+    <string name="backpack_excursion">Excursión</string>
     <string name="pack_craft_kit">Craftear botiquín (2 🥤 + 1 🍕)</string>
     <string name="pack_use_kit">Usar botiquín (+40 HP)</string>
     <string name="weapons_title">Armas</string>

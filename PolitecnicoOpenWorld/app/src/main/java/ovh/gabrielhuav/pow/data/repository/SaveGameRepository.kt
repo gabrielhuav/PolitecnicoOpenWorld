@@ -111,6 +111,8 @@ data class GameSaveData(
     val survivalSemillas: Int = 0,
     // Pilas de la mochila y batería de la linterna (t25).
     val survivalPilas: Int = 0,
+    // Mochila equipada (t96), por nombre; vacío = sin mochila.
+    val survivalBackpack: String = "",
     val survivalFlashlightCharge: Double = 60.0,
     val survivalWoundDirt: Double = 0.0,
     val survivalPowered: String = "",

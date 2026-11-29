@@ -17,6 +17,8 @@ import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.FuelRules
 import ovh.gabrielhuav.pow.domain.models.survival.GrimeRules
 import ovh.gabrielhuav.pow.domain.models.survival.RotRules
+import ovh.gabrielhuav.pow.domain.models.survival.BackpackKind
+import ovh.gabrielhuav.pow.domain.models.survival.BackpackRules
 import ovh.gabrielhuav.pow.domain.models.survival.RadioNews
 import ovh.gabrielhuav.pow.domain.models.survival.RadioRules
 import ovh.gabrielhuav.pow.domain.models.survival.DropRules
@@ -110,6 +112,9 @@ import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_on
 import ovh.gabrielhuav.pow.shared.recursos.survival_sneak_off
 import ovh.gabrielhuav.pow.shared.recursos.survival_poison_over
 import ovh.gabrielhuav.pow.domain.models.survival.PoisonRules
+import ovh.gabrielhuav.pow.shared.recursos.survival_backpack_deportiva
+import ovh.gabrielhuav.pow.shared.recursos.survival_backpack_escolar
+import ovh.gabrielhuav.pow.shared.recursos.survival_backpack_excursion
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_day
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_off
 import ovh.gabrielhuav.pow.shared.recursos.survival_radio_on
@@ -532,7 +537,25 @@ private fun WorldMapViewModel.lootContainer(): Boolean {
     for (item in arrayOf(SurvivalItem.PIZZA, SurvivalItem.REFRESCO, SurvivalItem.SUERO)) {
         if (grantConsumable(item)) gave = true
     }
+    if (findBackpack()) gave = true
     return gave
+}
+
+/** t96: a veces un contenedor guarda una mochila; solo se queda si es mejor que la que ya llevas. */
+private fun WorldMapViewModel.findBackpack(): Boolean {
+    if (kotlin.random.Random.nextInt(100) >= BackpackRules.FIND_PERCENT) return false
+    val found = BackpackRules.foundKind(kotlin.random.Random.nextInt(100))
+    val pack = survivalManager.state.value.pack
+    if (!BackpackRules.isUpgrade(pack.mochila, found)) return false
+    survivalManager.setPack(pack.copy(mochila = found))
+    viewModelScope.launch {
+        showSurvivalPrompt(getString(when (found) {
+            BackpackKind.ESCOLAR -> Res.string.survival_backpack_escolar
+            BackpackKind.DEPORTIVA -> Res.string.survival_backpack_deportiva
+            else -> Res.string.survival_backpack_excursion
+        }))
+    }
+    return true
 }
 
 /** Da un consumible: se usa si hace falta ahora y, si no, se guarda en la mochila; false si no cupo. */

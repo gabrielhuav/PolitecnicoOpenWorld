@@ -564,6 +564,9 @@
     <string name="zinterior_key_test_first">🔒 You can't discard this key yet. Try it on the door first (Lab 2).</string>
     <string name="zinterior_key_discarded">🗑️ Key discarded. Look for another in Lab 1 (←).</string>
     <string name="survival_pack_full">🎒 Pack full: you can't carry more weight</string>
+    <string name="survival_backpack_escolar">🎒 You found a school backpack (+6 capacity)</string>
+    <string name="survival_backpack_deportiva">🎒 You found a sports backpack (+10 capacity, 55% lighter)</string>
+    <string name="survival_backpack_excursion">🎒 You found a hiking backpack (+16 capacity, 70% lighter)</string>
     <string name="survival_pack_trimmed">🎒 Your saved pack was too heavy: some items were left behind</string>
     <string name="survival_barrel_built">🛢️ You built a barrel: it collects water when it rains</string>
     <string name="survival_barrel_level">🛢️ It holds %1$d sips of water (rain fills it, or you are not thirsty)</string>

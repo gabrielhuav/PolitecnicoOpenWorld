@@ -29,6 +29,8 @@ data class SurvivalPack(
     val semillas: Int = 0,
     /** Pilas (t25, pieza 3): recargan la linterna. */
     val pilas: Int = 0,
+    /** Mochila equipable (t96): amplía la capacidad y aligera lo que va dentro. Se guarda por nombre. */
+    val mochila: BackpackKind = BackpackKind.NINGUNA,
 )
 
 object SurvivalCrafting {
@@ -70,10 +72,13 @@ object SurvivalCrafting {
         return 1.0 - t * (1.0 - MIN_SPEED_FACTOR)
     }
 
-    private fun fits(pack: SurvivalPack, extra: Double): Boolean = weightOf(pack) + extra <= MAX_WEIGHT
+    /** Peso máximo que admite esta mochila (el base más lo que amplía la equipada). */
+    fun maxWeightOf(pack: SurvivalPack): Double = BackpackRules.maxWeight(MAX_WEIGHT, pack.mochila)
+
+    private fun fits(pack: SurvivalPack, extra: Double): Boolean = weightOf(pack) + extra <= maxWeightOf(pack)
 
     /** La mochila ya no admite ni un bidón (el objeto más pesado). */
-    fun isHeavy(pack: SurvivalPack): Boolean = weightOf(pack) + WEIGHT_BIDON > MAX_WEIGHT
+    fun isHeavy(pack: SurvivalPack): Boolean = weightOf(pack) + WEIGHT_BIDON > maxWeightOf(pack)
 
     /** t68: no se pudo añadir por el peso (y no porque el tipo ya esté en su tope). */
     fun vendaBlockedByWeight(pack: SurvivalPack): Boolean = pack.vendas < MAX_PER_ITEM && !fits(pack, WEIGHT_VENDA)
@@ -140,8 +145,8 @@ object SurvivalCrafting {
      */
     fun fitToWeight(pack: SurvivalPack): SurvivalPack {
         var p = pack
-        while (weightOf(p) > MAX_WEIGHT) {
-            val excess = weightOf(p) - MAX_WEIGHT
+        while (weightOf(p) > maxWeightOf(p)) {
+            val excess = weightOf(p) - maxWeightOf(p)
             val options = ArrayList<Pair<Double, SurvivalPack>>(5)
             if (p.vendas > 0) options.add(WEIGHT_VENDA to p.copy(vendas = p.vendas - 1))
             if (p.pizza > 0) options.add(WEIGHT_PIZZA to p.copy(pizza = p.pizza - 1))
@@ -168,5 +173,6 @@ object SurvivalCrafting {
         pack.bidones.coerceIn(0, FuelRules.MAX_CANS), pack.vendas.coerceIn(0, MAX_PER_ITEM),
         pack.cruda.coerceIn(0, MAX_PER_ITEM), pack.sucia.coerceIn(0, MAX_PER_ITEM), pack.chapas.coerceIn(0, MAX_PER_ITEM),
         pack.llaves.coerceIn(0, MAX_PER_ITEM), pack.libros.coerceIn(0, MAX_PER_ITEM), pack.antisepticos.coerceIn(0, MAX_PER_ITEM), pack.candados.coerceIn(0, MAX_PER_ITEM), pack.refacciones.coerceIn(0, MAX_PER_ITEM), pack.semillas.coerceIn(0, MAX_PER_ITEM), pack.pilas.coerceIn(0, MAX_PER_ITEM),
+        pack.mochila,
     ))
 }

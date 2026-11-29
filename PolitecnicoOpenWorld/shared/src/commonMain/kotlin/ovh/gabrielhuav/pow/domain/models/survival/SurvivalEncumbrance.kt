@@ -27,5 +27,6 @@ object EncumbranceRules {
     fun carried(pack: SurvivalPack, arsenal: SurvivalArsenal): Double = SurvivalCrafting.weightOf(pack) + armsWeight(arsenal)
 
     /** Factor de velocidad a pie por el peso total (1 = sin frenar). */
-    fun speedFactor(pack: SurvivalPack, arsenal: SurvivalArsenal): Double = SurvivalCrafting.speedFactor(carried(pack, arsenal))
+    fun speedFactor(pack: SurvivalPack, arsenal: SurvivalArsenal): Double =
+        SurvivalCrafting.speedFactor(BackpackRules.feltWeight(carried(pack, arsenal), pack.mochila))
 }

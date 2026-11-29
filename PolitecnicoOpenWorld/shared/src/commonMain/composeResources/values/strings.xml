@@ -564,6 +564,9 @@
     <string name="zinterior_key_test_first">🔒 No puedes desechar esta llave todavía. Pruébala primero en la puerta (Lab 2).</string>
     <string name="zinterior_key_discarded">🗑️ Llave desechada. Busca otra en el Laboratorio 1 (←).</string>
     <string name="survival_pack_full">🎒 Mochila llena: no puedes cargar más peso</string>
+    <string name="survival_backpack_escolar">🎒 Encontraste una mochila escolar (+6 de capacidad)</string>
+    <string name="survival_backpack_deportiva">🎒 Encontraste una mochila deportiva (+10 de capacidad, aligera 55 %)</string>
+    <string name="survival_backpack_excursion">🎒 Encontraste una mochila de excursión (+16 de capacidad, aligera 70 %)</string>
     <string name="survival_pack_trimmed">🎒 Tu mochila guardada pesaba demasiado: se dejaron algunos objetos</string>
     <string name="survival_barrel_built">🛢️ Armaste un barril: junta agua cuando llueve</string>
     <string name="survival_barrel_level">🛢️ Tiene %1$d tragos de agua (llueve para llenarlo o ya no tienes sed)</string>

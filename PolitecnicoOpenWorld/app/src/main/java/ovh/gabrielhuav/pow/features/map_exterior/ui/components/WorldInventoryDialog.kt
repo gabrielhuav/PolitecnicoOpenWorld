@@ -46,6 +46,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.Skill
 import ovh.gabrielhuav.pow.domain.models.survival.SkillRules
 import ovh.gabrielhuav.pow.domain.models.survival.SleepRules
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalSkills
+import ovh.gabrielhuav.pow.domain.models.survival.BackpackKind
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalArsenal
 import ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack
@@ -187,9 +188,15 @@ fun WorldInventoryDialog(
                         Text(stringResource(R.string.pack_raw_counts, survivalPack.cruda, survivalPack.sucia), color = Color.White, fontSize = 14.sp)
                     }
                     Text(
-                        stringResource(R.string.pack_weight, SurvivalCrafting.weightOf(survivalPack).toFloat(), SurvivalCrafting.MAX_WEIGHT.toFloat()),
-                        color = if (SurvivalCrafting.weightOf(survivalPack) >= SurvivalCrafting.MAX_WEIGHT) Color(0xFFE57373) else Color(0xFFB0BEC5), fontSize = 12.sp,
+                        stringResource(R.string.pack_weight, SurvivalCrafting.weightOf(survivalPack).toFloat(), SurvivalCrafting.maxWeightOf(survivalPack).toFloat()),
+                        color = if (SurvivalCrafting.weightOf(survivalPack) >= SurvivalCrafting.maxWeightOf(survivalPack)) Color(0xFFE57373) else Color(0xFFB0BEC5), fontSize = 12.sp,
                     )
+                    if (survivalPack.mochila != BackpackKind.NINGUNA) {
+                        Text(
+                            stringResource(R.string.pack_backpack, stringResource(backpackNameRes(survivalPack.mochila))),
+                            color = Color(0xFFB0BEC5), fontSize = 12.sp,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = onCraftKit,
@@ -435,6 +442,13 @@ fun WorldInventoryDialog(
             ) { Text("✕", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+private fun backpackNameRes(kind: BackpackKind): Int = when (kind) {
+    BackpackKind.NINGUNA -> R.string.backpack_none
+    BackpackKind.ESCOLAR -> R.string.backpack_escolar
+    BackpackKind.DEPORTIVA -> R.string.backpack_deportiva
+    BackpackKind.EXCURSION -> R.string.backpack_excursion
 }
 
 private fun weaponNameRes(kind: WeaponKind): Int = when (kind) {
