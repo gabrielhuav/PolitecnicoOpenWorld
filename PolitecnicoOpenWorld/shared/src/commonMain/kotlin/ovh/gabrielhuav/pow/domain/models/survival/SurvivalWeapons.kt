@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.domain.models.survival
 
+// Alcances cuerpo a cuerpo (t93, auditoría vs Zomboid): ~2-3 m (antes 8-10 m; en PZ el bate llega a 1,25 casillas).
 // Armas y munición del modo supervivencia (t01): catálogo, arsenal del jugador y reglas puras. Las armas cuerpo a
 // cuerpo se desgastan; las de fuego gastan munición y hacen ruido de disparo. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
@@ -23,13 +24,13 @@ data class WeaponSpec(
 
 object WeaponCatalog {
     private val specs = mapOf(
-        WeaponKind.PUNOS to WeaponSpec(WeaponKind.PUNOS, 15f, 9.0, 1200L, null, 0),
-        WeaponKind.PALO to WeaponSpec(WeaponKind.PALO, 25f, 10.0, 1100L, null, 18),
-        WeaponKind.BATE to WeaponSpec(WeaponKind.BATE, 40f, 10.0, 1300L, null, 30),
-        WeaponKind.CUCHILLO to WeaponSpec(WeaponKind.CUCHILLO, 30f, 8.0, 800L, null, 24),
+        WeaponKind.PUNOS to WeaponSpec(WeaponKind.PUNOS, 15f, 2.5, 1200L, null, 0),
+        WeaponKind.PALO to WeaponSpec(WeaponKind.PALO, 25f, 2.8, 1100L, null, 18),
+        WeaponKind.BATE to WeaponSpec(WeaponKind.BATE, 40f, 3.0, 1300L, null, 30),
+        WeaponKind.CUCHILLO to WeaponSpec(WeaponKind.CUCHILLO, 30f, 2.2, 800L, null, 24),
         WeaponKind.PISTOLA to WeaponSpec(WeaponKind.PISTOLA, 35f, 28.0, 700L, AmmoKind.BALAS, 0),
         WeaponKind.ESCOPETA to WeaponSpec(WeaponKind.ESCOPETA, 80f, 16.0, 1500L, AmmoKind.CARTUCHOS, 0),
-        WeaponKind.PALO_CLAVOS to WeaponSpec(WeaponKind.PALO_CLAVOS, 35f, 10.0, 1100L, null, 22),
+        WeaponKind.PALO_CLAVOS to WeaponSpec(WeaponKind.PALO_CLAVOS, 35f, 2.8, 1100L, null, 22),
     )
 
     fun of(kind: WeaponKind): WeaponSpec = specs.getValue(kind)

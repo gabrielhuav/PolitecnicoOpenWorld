@@ -16,6 +16,9 @@ object MeleeRules {
     /** Retroceso del golpe original (estilo CLÁSICO, antes del cambio): ~8 m. */
     const val CLASSIC_KNOCKBACK_DEG = 0.00007
 
+    /** Radio de contacto del estilo Zomboid (t93): un NPC hostil solo hace daño pegado al jugador (~2 m; antes ~6,7 m). */
+    const val CONTACT_RADIUS_DEG = 0.000018
+
     /** Mientras tambalea el zombi no avanza ni muerde. */
     const val STAGGER_MS = 600L
 

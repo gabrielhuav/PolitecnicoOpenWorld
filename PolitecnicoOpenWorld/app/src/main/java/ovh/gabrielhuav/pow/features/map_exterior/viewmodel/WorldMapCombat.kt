@@ -91,7 +91,8 @@ fun WorldMapViewModel.performPlayerAttack() {
         survivalManager.setArsenal(shot.arsenal)
         if (shot.outcome == ShotOutcome.BROKE) viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_weapon_broke)) }
     }
-    val radius = if (weapon.kind == WeaponKind.PUNOS) ATTACK_RADIUS else WeaponRules.rangeDegrees(weapon)
+    // Estilo Zomboid (supervivencia encendida): el alcance sale del arma (~2-3 m). Clásico conserva el de siempre con los puños.
+    val radius = if (weapon.kind == WeaponKind.PUNOS && !survivalManager.state.value.enabled) ATTACK_RADIUS else WeaponRules.rangeDegrees(weapon)
     // Con supervivencia el daño crece con el nivel de la habilidad (puntería con armas de fuego, combate con el resto).
     val damage = if (survivalManager.state.value.enabled) {
         weapon.damage * ovh.gabrielhuav.pow.domain.models.survival.SkillRules.damageFactor(skillLevel(if (weapon.isFirearm) Skill.PUNTERIA else Skill.COMBATE)).toFloat() *
@@ -510,6 +511,8 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
     // SIN gate de host: el daño se aplica a TU PROPIO jugador en TU cliente, seas o no
     // el host de zona (el host solo decide quién SIMULA la IA, no quién recibe daño).
     val now = System.currentTimeMillis()
+    // Estilo Zomboid: el contacto es pegado al jugador; Clásico conserva el radio original.
+    val contactRadius = if (survivalManager.state.value.enabled) MeleeRules.CONTACT_RADIUS_DEG else NPC_CONTACT_RADIUS
     for ((id, npc) in remoteEntities) {
         // Un NPC que ya se está desplomando no pega (antes un civil agresivo muerto seguía golpeando ~1 s).
         if (npc.isDying || npc.health <= 0f) continue
@@ -521,7 +524,7 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
         val isZombie = npc.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.ZOMBIE && npc.health > 0f &&
                 npc.zombieRole != ovh.gabrielhuav.pow.domain.models.map.ZombieRole.SCOUT
         if (!isAggroPerson && !isAggroCop && !isZombie) continue
-        if (distance(playerLoc, npc.location) > NPC_CONTACT_RADIUS) continue
+        if (distance(playerLoc, npc.location) > contactRadius) continue
         if (_uiState.value.isDriving) continue // en coche no te golpean (te bajan, no te pegan)
         // Mordida de zombi: cooldown GLOBAL (daño moderado aunque te rodeen muchos).
         if (isZombie) {
@@ -543,7 +546,7 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
     // global. Antes no hacían daño al jugador (R8). Solo en escolta/persecución y fuera del coche.
     if (!_uiState.value.isDriving &&
         (isCampaignEscortActive() || isMission1ChaseActive()) &&
-        campaignEscortPolice.copTouching(playerLoc.latitude, playerLoc.longitude, NPC_CONTACT_RADIUS)) {
+        campaignEscortPolice.copTouching(playerLoc.latitude, playerLoc.longitude, contactRadius)) {
         val lastCampaign = npcContactCooldowns["CAMPAIGN_COP"] ?: 0L
         if (now - lastCampaign >= NPC_CONTACT_COOLDOWN_MS) {
             npcContactCooldowns["CAMPAIGN_COP"] = now
@@ -565,7 +568,7 @@ private fun WorldMapViewModel.startRelentlessAttacker(npcId: String) {
             // Mantener vivo el aggro para que NO deje de perseguir.
             remoteEntities[npcId] = npc.copy(aggroUntil = System.currentTimeMillis() + NpcAiManager.AGGRO_DURATION_MS)
             val pl = _uiState.value.currentLocation
-            if (pl != null && !_uiState.value.isDriving && distance(pl, npc.location) <= ATTACK_RADIUS) {
+            if (pl != null && !_uiState.value.isDriving && distance(pl, npc.location) <= (if (survivalManager.state.value.enabled) MeleeRules.CONTACT_RADIUS_DEG else ATTACK_RADIUS)) {
                 takeDamage(NPC_CONTACT_DAMAGE)
             }
         }
