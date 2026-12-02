@@ -8,7 +8,9 @@ import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 
 // ────────────────────────────────────────────────────────────────────────────
-// BONUS STAGES: arte real del blanco (atlas WebP + JSON). Lo genera `tools/slice_sf_bonus_props.py`.
+// BONUS STAGES: arte real del blanco. Cada bonus trae un atlas WebP + un JSON en assets/STREETFIGHTER/BONUS/
+// (`<nombre>.webp` + `<nombre>.json`, formato abajo) que el juego carga directo. Viven en una carpeta propia
+// y NO en IMAGES/DATA porque no son atlas de peleadores (el CI exige receta para esos).
 // Si el atlas no existe o falla al decodificar, `loadBonusArt` devuelve null y el renderer cae
 // al placeholder dibujado por código: el bonus se juega igual.
 // ────────────────────────────────────────────────────────────────────────────
@@ -29,25 +31,25 @@ class SfBonusArt(val image: ImageBitmap, val data: SfBonusAtlasData, val effects
 
 private val bonusJson = Json { ignoreUnknownKeys = true }
 
-private fun loadAtlas(imageFile: String, jsonFile: String) = SfBonusArt(
-    image = decodificarReducido(PowAssets.bytes("STREETFIGHTER/IMAGES/$imageFile"), 1),
+private fun loadAtlas(name: String) = SfBonusArt(
+    image = decodificarReducido(PowAssets.bytes("STREETFIGHTER/BONUS/$name.webp"), 1),
     data = bonusJson.decodeFromString(
         SfBonusAtlasData.serializer(),
-        PowAssets.texto("STREETFIGHTER/DATA/$jsonFile"),
+        PowAssets.texto("STREETFIGHTER/BONUS/$name.json"),
     ),
 )
 
 /** Carga el atlas del bonus [kind]; null si aún no tiene arte o si algo falla (NUNCA tumba el juego). */
 internal fun loadBonusArt(kind: SfBonusKind): SfBonusArt? = runCatching {
     when (kind) {
-        SfBonusKind.IMPRESORA -> loadAtlas("BonusImpresora.webp", "bonus_impresora.json")
+        SfBonusKind.IMPRESORA -> loadAtlas("impresora")
         SfBonusKind.PINATA -> {
-            val body = loadAtlas("BonusPinata.webp", "bonus_pinata.json")
+            val body = loadAtlas("pinata")
             // Los dulces/confeti son un extra: si fallan, la piñata se dibuja igual sin ráfaga de dulces.
-            val candy = runCatching { loadAtlas("BonusDulces.webp", "bonus_dulces.json") }.getOrNull()
+            val candy = runCatching { loadAtlas("dulces") }.getOrNull()
             SfBonusArt(body.image, body.data, effects = candy)
         }
-        SfBonusKind.COSTAL -> loadAtlas("BonusCostal.webp", "bonus_costal.json")
-        SfBonusKind.EXAMENES -> loadAtlas("BonusExamen.webp", "bonus_examen.json")
+        SfBonusKind.COSTAL -> loadAtlas("costal")
+        SfBonusKind.EXAMENES -> loadAtlas("examen")
     }
 }.getOrNull()

@@ -44,21 +44,31 @@
   guarda el bonus pendiente solo al GANAR.
 
 ## Arte
-Hoja fuente en `newSFAssets/BonusStages/Impresora/Impresora_01_Estados.jpeg` →
-`python3 tools/slice_sf_bonus_props.py` (solo Pillow; `--list` = dry-run) → `IMAGES/BonusImpresora.webp` +
-`DATA/bonus_impresora.json` (`estado-1..6` + `destruida`; `drawScale` 0.5 → 130 px en juego). Si el atlas falta
-o falla, el renderer cae al placeholder y el bonus se juega igual.
+Cada bonus carga su arte **directo** de `app/src/main/assets/STREETFIGHTER/BONUS/`: un atlas `<nombre>.webp` (RGBA, fondo
+transparente) y su `<nombre>.json`. No hay herramienta de recorte en el repo ni paso de build: para cambiar el arte se
+reemplaza el WebP y se ajusta el JSON.
 
-**Piñata:** `Pinata/Pinata_01_Estados` (estado-1..4 + rota-1/2) y `Pinata/Pinata_02_Dulces` (dulce-1..14 +
-confeti-1..4) → `python3 tools/slice_sf_bonus_props.py pinata dulces` → `BonusPinata`/`BonusDulces` (webp + json).
-Los estados anclan en la PUNTA DE LA CUERDA (se dibujan rotados alrededor de ese pivote); el daño elige el cuadro
-(`SfBonusRules.pinataFrameKey`). Al romperse caen las 2 mitades y sale una ráfaga de dulces y confeti
-(`SfBonusEffects`, puro y determinista por tiempo). El recortador detecta las celdas como regiones de lo que NO es el
-verde de fondo (sirve con o sin paneles). Las anclas (`origin`) se pueden ajustar a mano
-en el JSON. Costal: `Costal/Costal_01_Estados` (golpe-1..5, rompe-1..3; todos anclan en la PUNTA DE LA CADENA, que no cae al centro
-cuando el costal se balancea) y Examen: `Examen/Examen_01_Hojas` (hoja-1..4, rota-1..4, piso-1..2) →
-`python3 tools/slice_sf_bonus_props.py costal examen`. Para agregar otro bonus: tipo en `SfBonusKind`, números en `SfBonusRules`, dibujo en
-`SfBonusStageRenderer` y poner `implemented = true`.
+| Bonus | Archivos | Cuadros |
+|---|---|---|
+| Impresora | `impresora` | `estado-1..6` (reposo ×2 y 4 fases de daño), `destruida` |
+| Piñata | `pinata` + `dulces` (efectos) | `estado-1..4`, `rota-1/2` · `dulce-1..14`, `confeti-1..4` |
+| Costal | `costal` | `golpe-1..5`, `rompe-1..3` |
+| Lluvia de exámenes | `examen` | `hoja-1..4`, `rota-1..4`, `piso-1..2` |
+
+Formato del JSON: `{ "drawScale": 0.5, "frames": { "<cuadro>": { "src": [x, y, w, h], "origin": [ox, oy] } } }`.
+`src` es el recorte dentro del WebP (px), `origin` el ancla dentro de ese recorte (px del atlas) y `drawScale` la escala con
+que se dibuja (los atlas van al doble del tamaño de juego: 0.5). Anclas: la impresora, centro-abajo; los estados de la piñata
+y el costal, **la punta de la cuerda/cadena** (se dibujan rotados alrededor de ese pivote); piezas sueltas (mitades, dulces,
+hojas, confeti), el centro.
+
+Los atlas viven en `STREETFIGHTER/BONUS/` y **no** en `IMAGES/` ni `DATA/` a propósito: no son atlas de peleadores y el CI
+(`sf-fighter-assets.yml`) exige una receta reproducible para los JSON con `frames` que aparecen en `DATA/`. iOS los incluye
+solo (el `rsync` copia todo `STREETFIGHTER/`). Si falta un atlas o falla al decodificar, `loadBonusArt` devuelve null y el
+renderer dibuja un placeholder por código: el bonus se juega igual.
+
+Se generaron una sola vez a partir de hojas con fondo croma verde (una por bonus, en `newSFAssets/BonusStages/<Bonus>/`),
+que se conservan como referencia del arte original; el juego no las usa. Para agregar otro bonus: tipo en `SfBonusKind`,
+números en `SfBonusRules`, dibujo en `SfBonusStageRenderer`, atlas en `BONUS/` y `implemented = true`.
 
 ## Limitación conocida: cámara y salto
 En un bonus la cámara es FIJA, pero `drawScene` conserva el parallax vertical del fondo al saltar (`jumpFrac`, según la

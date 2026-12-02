@@ -216,7 +216,7 @@ object SfBonusRules {
     }
 
     /**
-     * Clave del cuadro del atlas de la IMPRESORA (`bonus_impresora.json`): en reposo alterna
+     * Clave del cuadro del atlas de la IMPRESORA (`STREETFIGHTER/BONUS/impresora.json`): en reposo alterna
      * `estado-1`/`estado-2` cada 500 ms; las fases de daño 1..4 son `estado-3..estado-6`; y
      * `destruida` cuando ya no tiene vida.
      */
