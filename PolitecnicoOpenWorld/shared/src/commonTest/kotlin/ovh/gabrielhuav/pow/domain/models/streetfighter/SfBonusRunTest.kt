@@ -153,6 +153,104 @@ class SfBonusRunTest {
     }
 
     @Test
+    fun `el combo del costal cuenta golpes seguidos y se reinicia al pasar la ventana`() {
+        var run = SfBonusRun.start(SfBonusKind.COSTAL, SfCpuDifficulty.NORMAL) // ventana 800 ms
+        run = run.applyHit(20, now = 0L)
+        assertEquals(1, run.combo)
+        run = run.tick(500L).applyHit(20, now = 500L)
+        assertEquals(2, run.combo)
+        assertEquals(2, run.visual().combo)
+        run = run.tick(900L)
+        assertEquals(0, run.visual().combo) // expiró: no se muestra
+        run = run.applyHit(20, now = 1_400L)
+        assertEquals(1, run.combo)
+        assertEquals(2, run.bestCombo)
+        assertEquals(60, run.totalDamage)
+    }
+
+    @Test
+    fun `la nota del costal mezcla combo maximo y dano total`() {
+        val base = SfBonusRun.start(SfBonusKind.COSTAL, SfCpuDifficulty.NORMAL)
+        val over = base.copy(elapsedMs = base.timeLimitMs)
+        val b = assertNotNull(over.copy(bestCombo = 10, totalDamage = 350).result())
+        assertEquals(0.5f, b.score, eps)
+        assertEquals(SfBonusGrade.B, b.grade)
+        assertEquals(10, b.bestCombo)
+        assertEquals(350, b.totalDamage)
+        val s = assertNotNull(over.copy(bestCombo = 20, totalDamage = 700).result())
+        assertEquals(1f, s.score, eps)
+        assertEquals(SfBonusGrade.S, s.grade)
+        val c = assertNotNull(over.copy(bestCombo = 2, totalDamage = 60).result())
+        assertEquals(SfBonusGrade.C, c.grade)
+        assertFalse(c.destroyed)
+    }
+
+    @Test
+    fun `el costal solo se rompe al terminar con nota S o A`() {
+        val base = SfBonusRun.start(SfBonusKind.COSTAL, SfCpuDifficulty.NORMAL)
+        val over = base.copy(elapsedMs = base.timeLimitMs)
+        assertFalse(base.visual().breaks)
+        assertTrue(over.copy(bestCombo = 20, totalDamage = 700).visual().breaks)
+        assertFalse(over.copy(bestCombo = 2, totalDamage = 60).visual().breaks)
+        val printerOver = fresh().let { it.copy(elapsedMs = it.timeLimitMs) }
+        assertFalse(printerOver.visual().breaks)
+    }
+
+    @Test
+    fun `el costal no termina por vida`() {
+        var run = SfBonusRun.start(SfBonusKind.COSTAL, SfCpuDifficulty.NORMAL)
+        repeat(200) { run = run.applyHit(28, now = it.toLong()) }
+        assertFalse(run.finished)
+    }
+
+    @Test
+    fun `hitByAttack golpea el blanco solo si las cajas se tocan`() {
+        val run = fresh()
+        val touching = SfBox(run.target.box.x - 10f, run.target.box.y + 10f, 30f, 20f)
+        val far = SfBox(0f, 0f, 10f, 10f)
+        val hit = assertNotNull(run.hitByAttack(touching, damage = 20, now = 5L))
+        assertEquals(530, hit.target.hp)
+        assertEquals(1, hit.hits)
+        assertNull(run.hitByAttack(far, damage = 20, now = 5L))
+        assertNull(run.tick(40_000L).hitByAttack(touching, damage = 20, now = 6L)) // ya terminó
+    }
+
+    @Test
+    fun `hitByFireball golpea el blanco solo si la caja del proyectil lo toca`() {
+        val run = fresh()
+        val onTarget = SfBox(run.target.box.x + 20f, run.target.box.y + 20f, 30f, 24f)
+        assertEquals(530, assertNotNull(run.hitByFireball(onTarget, damage = 20, now = 5L)).target.hp)
+        assertNull(run.hitByFireball(SfBox(0f, 0f, 30f, 24f), damage = 20, now = 5L))
+    }
+
+    @Test
+    fun `en la lluvia de examenes tick hace caer hojas y un golpe las rompe`() {
+        var run = SfBonusRun.start(SfBonusKind.EXAMENES, SfCpuDifficulty.NORMAL)
+        assertEquals(30_000L, run.timeLimitMs)
+        repeat(60) { run = run.tick(10L) } // 600 ms: ya cayó la primera
+        val sheet = run.rain.sheets.single()
+        val hit = assertNotNull(run.hitByAttack(SfExamRainRules.sheetBox(sheet), damage = 12, now = 600L))
+        assertEquals(1, hit.rain.hits)
+        assertEquals(1, hit.hits)
+        assertNull(hit.hitByAttack(SfExamRainRules.sheetBox(sheet), damage = 12, now = 610L)) // ya rota
+        assertFalse(hit.finished)
+    }
+
+    @Test
+    fun `el super rompe todas las hojas en el aire y la nota sale del puntaje de la lluvia`() {
+        val run = SfBonusRun.start(SfBonusKind.EXAMENES, SfCpuDifficulty.NORMAL)
+        assertEquals(SfBonusRules.targetBox(SfBonusKind.EXAMENES), run.superBox())
+        assertEquals(fresh().target.box, fresh().superBox())
+        val rain = SfExamRain(hitPoints = 3, missPoints = 1, hits = 3, misses = 1)
+        val over = run.copy(elapsedMs = run.timeLimitMs, rain = rain)
+        val r = assertNotNull(over.result())
+        assertEquals(0.75f, r.score, eps)
+        assertEquals(SfBonusGrade.S, r.grade)
+        assertEquals(3, r.sheetHits)
+        assertEquals(1, r.sheetMisses)
+    }
+
+    @Test
     fun `attackTouches usa solapamiento de cajas`() {
         val target = fresh().target
         val inside = SfBox(target.box.x - 10f, target.box.y + 10f, 30f, 20f)

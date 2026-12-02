@@ -29,9 +29,8 @@ class SfBonusStageTest {
     fun `bonusAfterFight devuelve la impresora tras la 4 y nada tras las demas`() {
         assertEquals(SfBonusKind.IMPRESORA, SfBonusSchedule.bonusAfterFight(4))
         assertEquals(SfBonusKind.PINATA, SfBonusSchedule.bonusAfterFight(6))
-        // Costal y Exámenes están en el calendario pero aún no implementados.
-        assertNull(SfBonusSchedule.bonusAfterFight(10))
-        assertNull(SfBonusSchedule.bonusAfterFight(13))
+        assertEquals(SfBonusKind.COSTAL, SfBonusSchedule.bonusAfterFight(10))
+        assertEquals(SfBonusKind.EXAMENES, SfBonusSchedule.bonusAfterFight(13))
         assertNull(SfBonusSchedule.bonusAfterFight(5))
         assertNull(SfBonusSchedule.bonusAfterFight(16))
         assertNull(SfBonusSchedule.bonusAfterFight(0))
@@ -47,11 +46,90 @@ class SfBonusStageTest {
     }
 
     @Test
-    fun `impresora y pinata son los bonus implementados`() {
-        assertEquals(
-            listOf(SfBonusKind.IMPRESORA, SfBonusKind.PINATA),
-            SfBonusKind.entries.filter { it.implemented },
-        )
+    fun `los cuatro bonus estan implementados`() {
+        assertEquals(SfBonusKind.entries.toList(), SfBonusKind.entries.filter { it.implemented })
+    }
+
+    @Test
+    fun `costal y examenes duran lo mismo que la impresora`() {
+        listOf(SfBonusKind.COSTAL, SfBonusKind.EXAMENES).forEach { k ->
+            assertEquals(40_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.BASICA))
+            assertEquals(30_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.NORMAL))
+            assertEquals(25_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.AVANZADA))
+            assertEquals(25_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.PESADILLA))
+            // Estos blancos no se rompen durante la partida: la vida es enorme a propósito.
+            assertEquals(SfBonusRules.UNBREAKABLE_HP, SfBonusRules.targetHp(k, SfCpuDifficulty.NORMAL))
+        }
+    }
+
+    @Test
+    fun `la caja del costal mide 56x80 a la altura del torso y centrada`() {
+        val box = SfBonusRules.targetBox(SfBonusKind.COSTAL)
+        assertEquals(56f, box.width)
+        assertEquals(80f, box.height)
+        assertEquals(SfConstants.STAGE_FLOOR - 120f, box.y)
+        assertEquals(SfConstants.STAGE_PADDING + SfConstants.STAGE_WIDTH / 2f, box.x + box.width / 2f)
+    }
+
+    @Test
+    fun `la ventana del combo se acorta con la dificultad`() {
+        assertEquals(1_000L, SfBonusRules.comboWindowMs(SfCpuDifficulty.BASICA))
+        assertEquals(800L, SfBonusRules.comboWindowMs(SfCpuDifficulty.NORMAL))
+        assertEquals(650L, SfBonusRules.comboWindowMs(SfCpuDifficulty.AVANZADA))
+        assertEquals(650L, SfBonusRules.comboWindowMs(SfCpuDifficulty.PESADILLA))
+    }
+
+    @Test
+    fun `cuadro del costal tras un golpe segun el dano y el tiempo`() {
+        assertEquals("golpe-1", SfBonusRules.costalFrameKey(sinceHitMs = -1L, lastDamage = 0))
+        assertEquals("golpe-2", SfBonusRules.costalFrameKey(sinceHitMs = 0L, lastDamage = 12))
+        assertEquals("golpe-3", SfBonusRules.costalFrameKey(sinceHitMs = 50L, lastDamage = 16))
+        assertEquals("golpe-3", SfBonusRules.costalFrameKey(sinceHitMs = 109L, lastDamage = 20))
+        assertEquals("golpe-4", SfBonusRules.costalFrameKey(sinceHitMs = 50L, lastDamage = 28))
+        assertEquals("golpe-5", SfBonusRules.costalFrameKey(sinceHitMs = 110L, lastDamage = 12))
+        assertEquals("golpe-5", SfBonusRules.costalFrameKey(sinceHitMs = 219L, lastDamage = 28))
+        assertEquals("golpe-1", SfBonusRules.costalFrameKey(sinceHitMs = 220L, lastDamage = 28))
+    }
+
+    @Test
+    fun `cuadro de la ruptura del costal por tiempo`() {
+        assertEquals("rompe-1", SfBonusRules.costalBreakFrameKey(0L))
+        assertEquals("rompe-1", SfBonusRules.costalBreakFrameKey(349L))
+        assertEquals("rompe-2", SfBonusRules.costalBreakFrameKey(350L))
+        assertEquals("rompe-2", SfBonusRules.costalBreakFrameKey(799L))
+        assertEquals("rompe-3", SfBonusRules.costalBreakFrameKey(800L))
+        assertEquals("rompe-3", SfBonusRules.costalBreakFrameKey(10_000L))
+    }
+
+    @Test
+    fun `el balanceo del costal nace en cero llega a su maximo y se apaga`() {
+        assertEquals(0f, SfBonusRules.costalSwingDeg(-1L))
+        assertEquals(0f, SfBonusRules.costalSwingDeg(0L), 0.01f)
+        val peak = 10f * (1f - 125f / 900f)
+        assertEquals(peak, SfBonusRules.costalSwingDeg(125L), 0.01f)
+        assertEquals(0f, SfBonusRules.costalSwingDeg(900L), 0.01f)
+        assertEquals(0f, SfBonusRules.costalSwingDeg(5_000L))
+    }
+
+    @Test
+    fun `el rival oculto se estaciona segun el bonus`() {
+        val center = SfConstants.STAGE_PADDING + SfConstants.STAGE_WIDTH / 2f
+        // Blancos de un solo lugar: el centro de reposo, sin importar dónde esté el jugador.
+        listOf(SfBonusKind.IMPRESORA, SfBonusKind.PINATA, SfBonusKind.COSTAL).forEach { k ->
+            assertEquals(center, SfBonusRules.rivalParkX(k, playerX = 510f), 0.01f)
+            assertEquals(center, SfBonusRules.rivalParkX(k, playerX = 900f), 0.01f)
+        }
+        // Exámenes: a 70 px del jugador, hacia el centro (para que siempre mire a la lluvia).
+        assertEquals(570f, SfBonusRules.rivalParkX(SfBonusKind.EXAMENES, playerX = 500f), 0.01f)
+        assertEquals(570f, SfBonusRules.rivalParkX(SfBonusKind.EXAMENES, playerX = center), 0.01f)
+        assertEquals(630f, SfBonusRules.rivalParkX(SfBonusKind.EXAMENES, playerX = 700f), 0.01f)
+    }
+
+    @Test
+    fun `hit recuerda el dano del ultimo golpe`() {
+        val t = SfBonusTarget(anyBox, hp = 100, hpMax = 100)
+        assertEquals(0, t.lastDamage)
+        assertEquals(20, t.hit(20, now = 5L).lastDamage)
     }
 
     @Test
@@ -108,7 +186,8 @@ class SfBonusStageTest {
         assertEquals(rest.y, moved.y)
         assertEquals(rest.width, moved.width)
         assertEquals(rest.height, moved.height)
-        assertEquals(rest.x + SfBonusRules.swing(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL, 550L).offsetX, moved.x, 0.01f)
+        val offset = SfBonusRules.swing(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL, 550L).offsetX
+        assertEquals(rest.x + offset, moved.x, 0.01f)
         assertEquals(
             SfBonusRules.targetBox(SfBonusKind.IMPRESORA),
             SfBonusRules.targetBoxAt(SfBonusKind.IMPRESORA, SfCpuDifficulty.NORMAL, 5_000L),

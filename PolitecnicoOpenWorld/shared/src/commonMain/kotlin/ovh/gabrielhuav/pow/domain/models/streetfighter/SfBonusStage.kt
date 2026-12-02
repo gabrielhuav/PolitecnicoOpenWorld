@@ -6,7 +6,7 @@ import kotlin.math.sin
 // BONUS STAGES del arcade (rondas de bonificación). Modelos PUROS: sin Android ni UI.
 // ⚠️ NO confundir con los poderes bonus (BONUS_POWER_*, `bonusPowerCount`): esos son
 // movimientos extra de cada peleador. Aquí "bonus stage" = ronda aparte entre peleas.
-// Ver ROADMAP_3RD_STRIKE.md §4 y los docs de diseño de los bonus stages.
+// Ver README for IAS/SF/BONUS_STAGES.md.
 
 /**
  * Tipos de bonus stage, de FÁCIL a DIFÍCIL. [implemented] = ya existe jugable; los que no,
@@ -15,8 +15,8 @@ import kotlin.math.sin
 enum class SfBonusKind(val implemented: Boolean) {
     IMPRESORA(true),
     PINATA(true),
-    COSTAL(false),
-    EXAMENES(false),
+    COSTAL(true),
+    EXAMENES(true),
     ;
 
     companion object {
@@ -54,10 +54,13 @@ object SfBonusRules {
     /** Dónde nace el jugador (a la izquierda del blanco, mirando a la derecha). */
     const val PLAYER_START_X = 510f
 
+    /** Vida de los blancos que NO se rompen durante la partida (costal, lluvia de exámenes). */
+    const val UNBREAKABLE_HP = 1_000_000
+
     private const val STAGE_CENTER_X = SfConstants.STAGE_PADDING + SfConstants.STAGE_WIDTH / 2f
 
     fun timeLimitMs(kind: SfBonusKind, base: SfCpuDifficulty): Long = when (kind) {
-        SfBonusKind.IMPRESORA -> when (base) {
+        SfBonusKind.IMPRESORA, SfBonusKind.COSTAL, SfBonusKind.EXAMENES -> when (base) {
             SfCpuDifficulty.BASICA -> 40_000L
             SfCpuDifficulty.NORMAL -> 30_000L
             else -> 25_000L
@@ -67,7 +70,6 @@ object SfBonusRules {
             SfCpuDifficulty.NORMAL -> 25_000L
             else -> 20_000L
         }
-        else -> 30_000L // placeholder de los bonus aún no implementados
     }
 
     fun targetHp(kind: SfBonusKind, base: SfCpuDifficulty): Int = when (kind) {
@@ -81,18 +83,37 @@ object SfBonusRules {
             SfCpuDifficulty.NORMAL -> 400
             else -> 500
         }
-        else -> 550 // placeholder de los bonus aún no implementados
+        SfBonusKind.COSTAL, SfBonusKind.EXAMENES -> UNBREAKABLE_HP
     }
 
     /**
      * Caja del blanco EN REPOSO, en coordenadas de MUNDO y centrada en el escenario. La impresora se
-     * apoya en el piso; la piñata cuelga a la altura del torso/cabeza del jugador.
+     * apoya en el piso; la piñata y el costal cuelgan a la altura del torso/cabeza del jugador; para la
+     * lluvia de exámenes es la franja por donde caen las hojas.
      */
     fun targetBox(kind: SfBonusKind): SfBox = when (kind) {
         SfBonusKind.IMPRESORA -> centeredOnFloor(width = 130f, height = 105f)
         SfBonusKind.PINATA -> SfBox(STAGE_CENTER_X - 35f, SfConstants.STAGE_FLOOR - 120f, 70f, 70f)
-        else -> centeredOnFloor(width = 70f, height = 70f) // placeholder
+        SfBonusKind.COSTAL -> SfBox(STAGE_CENTER_X - 28f, SfConstants.STAGE_FLOOR - 120f, 56f, 80f)
+        SfBonusKind.EXAMENES -> SfBox(STAGE_CENTER_X - 120f, 0f, 240f, SfConstants.STAGE_FLOOR)
     }
+
+    /**
+     * Dónde se estaciona el rival oculto (el `Sim` exige dos peleadores). Blancos de un solo lugar: el
+     * centro de reposo (así el jugador se orienta hacia él y el empuje lo vuelve un obstáculo fijo).
+     * Lluvia de exámenes: a [EXAM_RIVAL_DISTANCE] px del jugador, hacia el centro, para que el jugador
+     * mire siempre hacia donde caen las hojas.
+     */
+    fun rivalParkX(kind: SfBonusKind, playerX: Float): Float = when (kind) {
+        SfBonusKind.EXAMENES ->
+            if (playerX < STAGE_CENTER_X) playerX + EXAM_RIVAL_DISTANCE else playerX - EXAM_RIVAL_DISTANCE
+        else -> STAGE_CENTER_X
+    }
+
+    /** Distancia a la que el rival oculto sigue al jugador en la lluvia de exámenes. */
+    const val EXAM_RIVAL_DISTANCE = 70f
+
+    // ── Piñata ───────────────────────────────────────────────────────────────────────────────────
 
     /** Largo del péndulo de la piñata (de la punta de la cuerda al centro del cuerpo), en px de juego. */
     const val PINATA_ROPE_PX = 62f
@@ -134,6 +155,55 @@ object SfBonusRules {
         else -> "estado-4"
     }
 
+    // ── Costal ───────────────────────────────────────────────────────────────────────────────────
+
+    /** Distancia de la punta de la cadena al centro de la caja del costal, en px de juego. */
+    const val COSTAL_PIVOT_DROP_PX = 67f
+
+    /** Combo con el que se llena la mitad "combo" de la nota del costal. */
+    const val COSTAL_COMBO_TARGET = 20
+
+    /** Daño total con el que se llena la mitad "daño" de la nota del costal. */
+    const val COSTAL_DAMAGE_TARGET = 700
+
+    /** Retraso del resultado cuando el costal se rompe (nota S/A), para que se vea la ruptura. */
+    const val COSTAL_BREAK_DELAY_MS = 1_600L
+
+    /** Tiempo máximo entre dos golpes para que cuenten como combo. Más corto = más difícil. */
+    fun comboWindowMs(base: SfCpuDifficulty): Long = when (base) {
+        SfCpuDifficulty.BASICA -> 1_000L
+        SfCpuDifficulty.NORMAL -> 800L
+        else -> 650L
+    }
+
+    /**
+     * Cuadro del costal tras un golpe: el de impacto según el daño (<16 ligero, <24 medio, si no fuerte)
+     * 110 ms, el de rebote otros 110 ms y luego el de reposo. [sinceHitMs] < 0 = nunca lo han golpeado.
+     */
+    fun costalFrameKey(sinceHitMs: Long, lastDamage: Int): String = when {
+        sinceHitMs < 0L -> "golpe-1"
+        sinceHitMs < 110L -> when {
+            lastDamage < 16 -> "golpe-2"
+            lastDamage < 24 -> "golpe-3"
+            else -> "golpe-4"
+        }
+        sinceHitMs < 220L -> "golpe-5"
+        else -> "golpe-1"
+    }
+
+    /** Cuadro de la ruptura del costal según el tiempo desde que terminó la partida. */
+    fun costalBreakFrameKey(sinceFinishMs: Long): String = when {
+        sinceFinishMs < 350L -> "rompe-1"
+        sinceFinishMs < 800L -> "rompe-2"
+        else -> "rompe-3"
+    }
+
+    /** Balanceo del costal tras un golpe (grados; positivo = hacia +x): ≤10° y se apaga en 900 ms. */
+    fun costalSwingDeg(sinceHitMs: Long): Float {
+        if (sinceHitMs < 0L || sinceHitMs >= 900L) return 0f
+        return 10f * sin(2.0 * PI * sinceHitMs / 500.0).toFloat() * (1f - sinceHitMs / 900f)
+    }
+
     private fun centeredOnFloor(width: Float, height: Float) =
         SfBox(STAGE_CENTER_X - width / 2f, SfConstants.STAGE_FLOOR - height, width, height)
 
@@ -165,8 +235,8 @@ object SfBonusRules {
 data class SfBonusSwing(val angleDeg: Float, val offsetX: Float)
 
 /**
- * Blanco golpeable que NO es un peleador (impresora, piñata…). [box] está en coordenadas de mundo.
- * Inmutable: se actualiza con [hit].
+ * Blanco golpeable que NO es un peleador (impresora, piñata, costal…). [box] está en coordenadas de
+ * mundo. Inmutable: se actualiza con [hit].
  */
 data class SfBonusTarget(
     val box: SfBox,
@@ -174,6 +244,8 @@ data class SfBonusTarget(
     val hpMax: Int,
     /** Instante (ms de juego) del último golpe; sirve para sacudirlo. -1 = nunca. */
     val lastHitMs: Long = -1L,
+    /** Daño del último golpe (el costal elige su cuadro de impacto con esto). */
+    val lastDamage: Int = 0,
 ) {
     val destroyed: Boolean get() = hp <= 0
 
@@ -185,5 +257,5 @@ data class SfBonusTarget(
     val damagePhase: Int get() = (damagedFraction * 5f).toInt().coerceAtMost(4)
 
     fun hit(damage: Int, now: Long): SfBonusTarget =
-        copy(hp = (hp - damage).coerceAtLeast(0), lastHitMs = now)
+        copy(hp = (hp - damage).coerceAtLeast(0), lastHitMs = now, lastDamage = damage)
 }
