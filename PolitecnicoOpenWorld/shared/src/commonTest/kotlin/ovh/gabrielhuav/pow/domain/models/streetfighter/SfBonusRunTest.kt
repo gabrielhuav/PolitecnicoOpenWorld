@@ -122,6 +122,37 @@ class SfBonusRunTest {
     }
 
     @Test
+    fun `la pinata cambia de lugar al avanzar el reloj y la impresora no`() {
+        val pinata = SfBonusRun.start(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL)
+        val rest = pinata.target.box
+        val moved = pinata.tick(550L)
+        assertEquals(SfBonusRules.targetBoxAt(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL, 550L), moved.target.box)
+        assertTrue(moved.target.box.x > rest.x + 20f)
+        assertEquals(rest.y, moved.target.box.y)
+        assertEquals(fresh().target.box, fresh().tick(5_000L).target.box)
+    }
+
+    @Test
+    fun `visual lleva el angulo del vaiven`() {
+        val v = SfBonusRun.start(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL).tick(550L).visual()
+        assertEquals(SfBonusRules.PINATA_SWING_DEG, v.swingDeg, 0.01f)
+        assertEquals(0f, fresh().tick(550L).visual().swingDeg)
+    }
+
+    @Test
+    fun `la pinata se califica con la misma formula de la impresora`() {
+        val base = SfBonusRun.start(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL)
+        assertEquals(25_000L, base.timeLimitMs)
+        val done = base.copy(
+            target = base.target.hit(base.target.hpMax, now = 1L),
+            elapsedMs = base.timeLimitMs - 12_500L,
+        )
+        val r = assertNotNull(done.result())
+        assertEquals(0.75f, r.score, eps)
+        assertEquals(SfBonusGrade.S, r.grade)
+    }
+
+    @Test
     fun `attackTouches usa solapamiento de cajas`() {
         val target = fresh().target
         val inside = SfBox(target.box.x - 10f, target.box.y + 10f, 30f, 20f)

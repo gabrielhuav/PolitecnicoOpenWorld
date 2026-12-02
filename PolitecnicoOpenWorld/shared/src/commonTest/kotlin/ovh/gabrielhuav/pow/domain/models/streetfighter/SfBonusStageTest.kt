@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.domain.models.streetfighter
 
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,8 +28,10 @@ class SfBonusStageTest {
     @Test
     fun `bonusAfterFight devuelve la impresora tras la 4 y nada tras las demas`() {
         assertEquals(SfBonusKind.IMPRESORA, SfBonusSchedule.bonusAfterFight(4))
-        // Piñata, Costal y Exámenes están en el calendario pero aún no implementados.
-        assertNull(SfBonusSchedule.bonusAfterFight(6))
+        assertEquals(SfBonusKind.PINATA, SfBonusSchedule.bonusAfterFight(6))
+        // Costal y Exámenes están en el calendario pero aún no implementados.
+        assertNull(SfBonusSchedule.bonusAfterFight(10))
+        assertNull(SfBonusSchedule.bonusAfterFight(13))
         assertNull(SfBonusSchedule.bonusAfterFight(5))
         assertNull(SfBonusSchedule.bonusAfterFight(16))
         assertNull(SfBonusSchedule.bonusAfterFight(0))
@@ -43,8 +47,82 @@ class SfBonusStageTest {
     }
 
     @Test
-    fun `la impresora es el unico bonus implementado en v1`() {
-        assertEquals(listOf(SfBonusKind.IMPRESORA), SfBonusKind.entries.filter { it.implemented })
+    fun `impresora y pinata son los bonus implementados`() {
+        assertEquals(
+            listOf(SfBonusKind.IMPRESORA, SfBonusKind.PINATA),
+            SfBonusKind.entries.filter { it.implemented },
+        )
+    }
+
+    @Test
+    fun `pinata tiempo y vida por dificultad`() {
+        val k = SfBonusKind.PINATA
+        assertEquals(30_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.BASICA))
+        assertEquals(25_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.NORMAL))
+        assertEquals(20_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.AVANZADA))
+        assertEquals(20_000L, SfBonusRules.timeLimitMs(k, SfCpuDifficulty.PESADILLA))
+        assertEquals(300, SfBonusRules.targetHp(k, SfCpuDifficulty.BASICA))
+        assertEquals(400, SfBonusRules.targetHp(k, SfCpuDifficulty.NORMAL))
+        assertEquals(500, SfBonusRules.targetHp(k, SfCpuDifficulty.AVANZADA))
+        assertEquals(500, SfBonusRules.targetHp(k, SfCpuDifficulty.PESADILLA))
+    }
+
+    @Test
+    fun `la caja en reposo de la pinata mide 70x70 a la altura del torso y centrada`() {
+        val box = SfBonusRules.targetBox(SfBonusKind.PINATA)
+        assertEquals(70f, box.width)
+        assertEquals(70f, box.height)
+        assertEquals(SfConstants.STAGE_FLOOR - 120f, box.y)
+        assertEquals(SfConstants.STAGE_PADDING + SfConstants.STAGE_WIDTH / 2f, box.x + box.width / 2f)
+    }
+
+    @Test
+    fun `el vaiven de la pinata va de cero al maximo y a la otra banda`() {
+        val k = SfBonusKind.PINATA
+        val d = SfCpuDifficulty.NORMAL // periodo 2200 ms
+        val maxOffset = (SfBonusRules.PINATA_ROPE_PX * sin(SfBonusRules.PINATA_SWING_DEG * PI / 180.0)).toFloat()
+        assertEquals(0f, SfBonusRules.swing(k, d, 0L).angleDeg, 0.01f)
+        assertEquals(0f, SfBonusRules.swing(k, d, 0L).offsetX, 0.01f)
+        assertEquals(SfBonusRules.PINATA_SWING_DEG, SfBonusRules.swing(k, d, 550L).angleDeg, 0.01f)
+        assertEquals(maxOffset, SfBonusRules.swing(k, d, 550L).offsetX, 0.01f)
+        assertEquals(0f, SfBonusRules.swing(k, d, 1100L).angleDeg, 0.01f)
+        assertEquals(-SfBonusRules.PINATA_SWING_DEG, SfBonusRules.swing(k, d, 1650L).angleDeg, 0.01f)
+    }
+
+    @Test
+    fun `la dificultad acorta el periodo del vaiven y la impresora no se balancea`() {
+        val k = SfBonusKind.PINATA
+        assertEquals(2600L, SfBonusRules.swingPeriodMs(k, SfCpuDifficulty.BASICA))
+        assertEquals(2200L, SfBonusRules.swingPeriodMs(k, SfCpuDifficulty.NORMAL))
+        assertEquals(1800L, SfBonusRules.swingPeriodMs(k, SfCpuDifficulty.AVANZADA))
+        assertEquals(1800L, SfBonusRules.swingPeriodMs(k, SfCpuDifficulty.PESADILLA))
+        val still = SfBonusRules.swing(SfBonusKind.IMPRESORA, SfCpuDifficulty.NORMAL, 777L)
+        assertEquals(0f, still.angleDeg)
+        assertEquals(0f, still.offsetX)
+    }
+
+    @Test
+    fun `targetBoxAt mueve la caja solo en horizontal`() {
+        val rest = SfBonusRules.targetBox(SfBonusKind.PINATA)
+        val moved = SfBonusRules.targetBoxAt(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL, 550L)
+        assertEquals(rest.y, moved.y)
+        assertEquals(rest.width, moved.width)
+        assertEquals(rest.height, moved.height)
+        assertEquals(rest.x + SfBonusRules.swing(SfBonusKind.PINATA, SfCpuDifficulty.NORMAL, 550L).offsetX, moved.x, 0.01f)
+        assertEquals(
+            SfBonusRules.targetBox(SfBonusKind.IMPRESORA),
+            SfBonusRules.targetBoxAt(SfBonusKind.IMPRESORA, SfCpuDifficulty.NORMAL, 5_000L),
+        )
+    }
+
+    @Test
+    fun `cuadro de la pinata por fase de dano`() {
+        assertEquals("estado-1", SfBonusRules.pinataFrameKey(0))
+        assertEquals("estado-2", SfBonusRules.pinataFrameKey(1))
+        assertEquals("estado-2", SfBonusRules.pinataFrameKey(2))
+        assertEquals("estado-3", SfBonusRules.pinataFrameKey(3))
+        assertEquals("estado-4", SfBonusRules.pinataFrameKey(4))
+        assertEquals("estado-4", SfBonusRules.pinataFrameKey(9)) // fuera de rango: la última
     }
 
     @Test

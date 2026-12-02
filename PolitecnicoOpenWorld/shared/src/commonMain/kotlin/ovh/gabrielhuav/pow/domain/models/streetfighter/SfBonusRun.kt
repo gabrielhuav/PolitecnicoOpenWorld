@@ -13,15 +13,23 @@ data class SfBonusRun(
     val timeLimitMs: Long,
     val elapsedMs: Long = 0L,
     val hits: Int = 0,
+    /** Dificultad base del arcade: fija la velocidad del vaivén de los blancos colgados. */
+    val base: SfCpuDifficulty = SfCpuDifficulty.NORMAL,
 ) {
     val remainingMs: Long get() = (timeLimitMs - elapsedMs).coerceAtLeast(0L)
 
     /** Termina al destruir el blanco o al agotarse el tiempo. */
     val finished: Boolean get() = target.destroyed || elapsedMs >= timeLimitMs
 
-    /** Avanza el reloj [dtMs] (no pasa del límite). No hace nada si ya terminó. */
-    fun tick(dtMs: Long): SfBonusRun =
-        if (finished) this else copy(elapsedMs = (elapsedMs + dtMs).coerceAtMost(timeLimitMs))
+    /**
+     * Avanza el reloj [dtMs] (no pasa del límite) y corre la caja del blanco según su vaivén (la
+     * impresora no se mueve). No hace nada si ya terminó.
+     */
+    fun tick(dtMs: Long): SfBonusRun {
+        if (finished) return this
+        val e = (elapsedMs + dtMs).coerceAtMost(timeLimitMs)
+        return copy(elapsedMs = e, target = target.copy(box = SfBonusRules.targetBoxAt(kind, base, e)))
+    }
 
     /** Aplica un golpe de [damage] al blanco. No hace nada si ya terminó. */
     fun applyHit(damage: Int, now: Long): SfBonusRun =
@@ -60,6 +68,7 @@ data class SfBonusRun(
                 hpMax = SfBonusRules.targetHp(kind, base),
             ),
             timeLimitMs = SfBonusRules.timeLimitMs(kind, base),
+            base = base,
         )
     }
 }
@@ -81,6 +90,8 @@ data class SfBonusVisual(
     val remainingMs: Long,
     val timeLimitMs: Long,
     val hits: Int,
+    /** Ángulo actual del vaivén (grados); 0 si el blanco no cuelga. */
+    val swingDeg: Float = 0f,
 )
 
 fun SfBonusRun.visual(): SfBonusVisual = SfBonusVisual(
@@ -89,6 +100,7 @@ fun SfBonusRun.visual(): SfBonusVisual = SfBonusVisual(
     remainingMs = remainingMs,
     timeLimitMs = timeLimitMs,
     hits = hits,
+    swingDeg = SfBonusRules.swing(kind, base, elapsedMs).angleDeg,
 )
 
 /** Detección de golpes contra un [SfBonusTarget]: cruce de cajas en coordenadas de mundo. */

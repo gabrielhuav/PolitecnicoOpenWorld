@@ -1,5 +1,8 @@
 package ovh.gabrielhuav.pow.domain.models.streetfighter
 
+import kotlin.math.PI
+import kotlin.math.sin
+
 // BONUS STAGES del arcade (rondas de bonificación). Modelos PUROS: sin Android ni UI.
 // ⚠️ NO confundir con los poderes bonus (BONUS_POWER_*, `bonusPowerCount`): esos son
 // movimientos extra de cada peleador. Aquí "bonus stage" = ronda aparte entre peleas.
@@ -11,7 +14,7 @@ package ovh.gabrielhuav.pow.domain.models.streetfighter
  */
 enum class SfBonusKind(val implemented: Boolean) {
     IMPRESORA(true),
-    PINATA(false),
+    PINATA(true),
     COSTAL(false),
     EXAMENES(false),
     ;
@@ -59,6 +62,11 @@ object SfBonusRules {
             SfCpuDifficulty.NORMAL -> 30_000L
             else -> 25_000L
         }
+        SfBonusKind.PINATA -> when (base) {
+            SfCpuDifficulty.BASICA -> 30_000L
+            SfCpuDifficulty.NORMAL -> 25_000L
+            else -> 20_000L
+        }
         else -> 30_000L // placeholder de los bonus aún no implementados
     }
 
@@ -68,13 +76,62 @@ object SfBonusRules {
             SfCpuDifficulty.NORMAL -> 550
             else -> 700
         }
+        SfBonusKind.PINATA -> when (base) {
+            SfCpuDifficulty.BASICA -> 300
+            SfCpuDifficulty.NORMAL -> 400
+            else -> 500
+        }
         else -> 550 // placeholder de los bonus aún no implementados
     }
 
-    /** Caja del blanco en coordenadas de MUNDO: centrada en el escenario y apoyada en el piso. */
+    /**
+     * Caja del blanco EN REPOSO, en coordenadas de MUNDO y centrada en el escenario. La impresora se
+     * apoya en el piso; la piñata cuelga a la altura del torso/cabeza del jugador.
+     */
     fun targetBox(kind: SfBonusKind): SfBox = when (kind) {
         SfBonusKind.IMPRESORA -> centeredOnFloor(width = 130f, height = 105f)
+        SfBonusKind.PINATA -> SfBox(STAGE_CENTER_X - 35f, SfConstants.STAGE_FLOOR - 120f, 70f, 70f)
         else -> centeredOnFloor(width = 70f, height = 70f) // placeholder
+    }
+
+    /** Largo del péndulo de la piñata (de la punta de la cuerda al centro del cuerpo), en px de juego. */
+    const val PINATA_ROPE_PX = 62f
+
+    /** Ángulo máximo del vaivén de la piñata, en grados. */
+    const val PINATA_SWING_DEG = 28f
+
+    /** Periodo del vaivén en ms (0 = el blanco no se mueve). Más corto = más difícil. */
+    fun swingPeriodMs(kind: SfBonusKind, base: SfCpuDifficulty): Long = when (kind) {
+        SfBonusKind.PINATA -> when (base) {
+            SfCpuDifficulty.BASICA -> 2_600L
+            SfCpuDifficulty.NORMAL -> 2_200L
+            else -> 1_800L
+        }
+        else -> 0L
+    }
+
+    /** Vaivén del blanco al tiempo [elapsedMs]: ángulo (para dibujar rotado) y desplazamiento horizontal. */
+    fun swing(kind: SfBonusKind, base: SfCpuDifficulty, elapsedMs: Long): SfBonusSwing {
+        val period = swingPeriodMs(kind, base)
+        if (period <= 0L) return SfBonusSwing(0f, 0f)
+        val angleDeg = PINATA_SWING_DEG * sin(2.0 * PI * elapsedMs / period).toFloat()
+        val offsetX = PINATA_ROPE_PX * sin(angleDeg * PI / 180.0).toFloat()
+        return SfBonusSwing(angleDeg, offsetX)
+    }
+
+    /** Caja del blanco en el instante [elapsedMs]: la de reposo, corrida por el vaivén. */
+    fun targetBoxAt(kind: SfBonusKind, base: SfCpuDifficulty, elapsedMs: Long): SfBox {
+        val rest = targetBox(kind)
+        val offset = swing(kind, base, elapsedMs).offsetX
+        return if (offset == 0f) rest else rest.copy(x = rest.x + offset)
+    }
+
+    /** Cuadro del atlas de la PIÑATA viva según la fase de daño: entera, con grieta, con hueco, casi rota. */
+    fun pinataFrameKey(phase: Int): String = when {
+        phase <= 0 -> "estado-1"
+        phase <= 2 -> "estado-2"
+        phase == 3 -> "estado-3"
+        else -> "estado-4"
     }
 
     private fun centeredOnFloor(width: Float, height: Float) =
@@ -103,6 +160,9 @@ object SfBonusRules {
     fun grantsFullSuper(grade: SfBonusGrade): Boolean =
         grade == SfBonusGrade.S || grade == SfBonusGrade.A
 }
+
+/** Vaivén de un blanco colgado: [angleDeg] para dibujarlo rotado y [offsetX] para su caja de golpe. */
+data class SfBonusSwing(val angleDeg: Float, val offsetX: Float)
 
 /**
  * Blanco golpeable que NO es un peleador (impresora, piñata…). [box] está en coordenadas de mundo.

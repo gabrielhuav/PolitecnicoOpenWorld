@@ -78,7 +78,9 @@ fun StreetFighterViewModel.startBonusStage(
  */
 internal fun StreetFighterViewModel.tickBonusStage(sim: StreetFighterViewModel.Sim, dtMs: Long, now: Long) {
     val run = bonusRun ?: return
-    val box = run.target.box
+    // Se estaciona en el centro de REPOSO del blanco (no sigue su vaivén): así el jugador se orienta
+    // hacia él y el empuje de peleadores lo vuelve un obstáculo fijo.
+    val box = SfBonusRules.targetBox(run.kind)
     sim.setFighter(
         1,
         sim.p1.copy(
