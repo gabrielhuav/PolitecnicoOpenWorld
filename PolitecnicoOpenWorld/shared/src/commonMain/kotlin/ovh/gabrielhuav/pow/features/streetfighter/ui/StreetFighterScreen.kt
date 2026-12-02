@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBox
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
@@ -1352,6 +1353,24 @@ fun StreetFighterScreenCommon(
                 onRetry = controller::arcadeRetry,
                 onExit = controller::arcadeExit,
             )
+        }
+
+        // 🆕 BONUS STAGE: botón SALTAR (debajo de pausa/salir) mientras se juega y pantalla de
+        // resultado al terminar. La recompensa (súper lleno) solo aplica si viene del arcade.
+        if (state.bonusStageActive) {
+            val bonusResult = state.bonusResult
+            if (bonusResult == null) {
+                SfBonusSkipButton(
+                    onSkip = controller::bonusSkip,
+                    modifier = Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(end = 4.dp, top = 44.dp),
+                )
+            } else {
+                SfBonusResultOverlay(
+                    result = bonusResult,
+                    rewardSuper = state.bonusFromArcade && SfBonusRules.grantsFullSuper(bonusResult.grade),
+                    onContinue = controller::bonusContinue,
+                )
+            }
         }
 
         // Menú de fin de pelea (VERSUS / online; en arcade lo sustituye ArcadeResultOverlay)

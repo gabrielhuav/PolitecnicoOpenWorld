@@ -6,6 +6,8 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeContinue
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusContinue
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusSkip
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeExit
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeRetry
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.comboSheet
@@ -113,6 +115,8 @@ class OfflineStreetFighterController(
     override fun discardArcadeSession() = viewModel.discardArcadeSession()
     override fun resumeArcadeSession() = viewModel.resumeArcadeSession()
     override fun arcadeContinue() = viewModel.arcadeContinue()
+    override fun bonusSkip() = viewModel.bonusSkip()
+    override fun bonusContinue() = viewModel.bonusContinue()
     override fun arcadeRetry() = viewModel.arcadeRetry()
     override fun arcadeExit() = viewModel.arcadeExit()
 }

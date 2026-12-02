@@ -111,4 +111,8 @@ interface StreetFighterController {
     fun arcadeContinue()
     fun arcadeRetry()
     fun arcadeExit()
+
+    // 🆕 BONUS STAGES: SALTAR / CONTINUAR (ver StreetFighterBonusStage.kt)
+    fun bonusSkip()
+    fun bonusContinue()
 }
