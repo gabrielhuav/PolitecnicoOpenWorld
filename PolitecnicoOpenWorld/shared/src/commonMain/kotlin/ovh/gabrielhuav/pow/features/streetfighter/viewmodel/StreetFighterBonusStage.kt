@@ -62,6 +62,8 @@ fun StreetFighterViewModel.startBonusStage(
         cameraY = SfBonusRules.CAMERA_Y,
         // arcadeActive queda en false A PROPÓSITO: el checkpoint del arcade (con el bonus pendiente)
         // no debe sobrescribirse mientras se juega el bonus.
+        // El fondo: desde el arcade, el mapa de la pelea ganada; en práctica, null (lo elige el menú).
+        arcadeMapFile = if (fromArcade) arcadeMapCurrent else null,
         bonusStageActive = true,
         bonusVisual = run.visual(),
         bonusResult = null,

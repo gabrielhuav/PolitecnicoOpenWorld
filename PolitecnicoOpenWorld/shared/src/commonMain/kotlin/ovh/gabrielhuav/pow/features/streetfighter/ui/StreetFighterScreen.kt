@@ -334,7 +334,8 @@ fun StreetFighterScreenCommon(
     // mapa (ligado al rival); ONLINE el del ANFITRIÓN; si no, el elegido offline en el selector.
     val effectiveBgFile = when {
         state.gauntletRunning && state.gauntletMapFile != null -> state.gauntletMapFile
-        (state.arcadeActive || state.aiVsAi) && state.arcadeMapFile != null -> state.arcadeMapFile
+        // 🆕 BONUS STAGE desde el arcade: se queda en el mapa de la pelea que acaba de ganar el jugador.
+        (state.arcadeActive || state.aiVsAi || state.bonusStageActive) && state.arcadeMapFile != null -> state.arcadeMapFile
         state.onlineStatus != SfOnlineStatus.OFF && state.onlineMapFile != null -> state.onlineMapFile
         else -> chosenBgFile
     }
