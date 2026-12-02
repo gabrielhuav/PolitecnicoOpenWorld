@@ -25,6 +25,8 @@ No modificar `hurtScale` para compensar arte incorrecto.
 
 ## Por dónde empezar
 
+**Bonus stages (2026-12-01):** rondas de bonificación entre peleas del arcade (hoy la Impresora). Diseño, reglas, archivos y arte en [BONUS_STAGES.md](BONUS_STAGES.md).
+
 **CI de peleadores (2026-11-04):** [Tutorial de recortes, QA y GitHub Actions](CI_CD_agregar_peleador.md).
 Las recetas versionadas viven en `tools/sf_fighters/`; el workflow exige reconstrucción
 reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparación.
