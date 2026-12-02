@@ -9,6 +9,10 @@ Solo usa Pillow (no hace falta numpy). Uso, desde PolitecnicoOpenWorld/:
     python3 tools/slice_sf_bonus_props.py            # recorta y empaqueta
     python3 tools/slice_sf_bonus_props.py --list     # dry-run: solo cuenta celdas
 
+Tambien procesa las hojas de la PINATA (`pinata`: 4 estados + 2 mitades rotas) y sus DULCES (`dulces`:
+14 dulces + 4 confetis) con un detector de celdas generico (componentes conectados de lo que NO es el verde de
+fondo; sirve con o sin paneles). Uso:  python3 tools/slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|all]
+
 Hechos de la hoja entregada (ver docs del bonus stage): es JPEG; las celdas son un verde claro
 (~#00FD02) sobre un fondo verde mas oscuro (~#01C501); trae 7 cuadros en `ESTADOS` (6 en la primera
 fila + 1 variante suelta en la segunda) y 1 en `DESTRUIDA`. El verde interior del objeto (pantallita,
@@ -67,7 +71,7 @@ def light_green_mask(im: Image.Image) -> Image.Image:
     return ImageChops.multiply(ImageChops.multiply(mr, mg), mb)
 
 
-def components(mask: Image.Image, step: int = 4, min_side: int = 40):
+def components(mask: Image.Image, step: int = 4, min_side: int = 40, thresh: int = 128):
     """Cajas (x0, y0, x1, y1) en px ORIGINALES de las regiones conectadas del mask.
 
     Se trabaja a 1/step de resolucion para que el etiquetado sea rapido. Cada PANEL de verde claro es
@@ -76,7 +80,7 @@ def components(mask: Image.Image, step: int = 4, min_side: int = 40):
     son verde claro y quedan fuera.
     """
     sw, sh = mask.width // step, mask.height // step
-    small = mask.resize((sw, sh), Image.BOX).point(lambda v: 255 if v >= 128 else 0)
+    small = mask.resize((sw, sh), Image.BOX).point(lambda v: 255 if v >= thresh else 0)
     data = small.tobytes()
     seen = bytearray(sw * sh)
     boxes = []
@@ -160,7 +164,7 @@ def drop_specks(alpha: Image.Image, min_area: int) -> int:
     return dropped
 
 
-def cut_out(cell: Image.Image):
+def cut_out(cell: Image.Image, wide_key: bool = False, inset: int = 0):
     """Fondo verde -> transparente y limpieza del halo. El verde INTERIOR del objeto se conserva.
 
     1) Relleno por inundacion desde las esquinas: quita el fondo conectado al exterior.
@@ -169,12 +173,21 @@ def cut_out(cell: Image.Image):
     3) Banda de 3 px junto a lo transparente: lo claramente verde sale; el resto pierde el tinte verde.
     4) Se descartan las motas sueltas (< MIN_SPECK_PX).
     Devuelve (RGBA recortado al contenido, nº de pixeles de objeto).
+
+    `wide_key` (hojas de piñata/dulces): la clave de color global es mas ancha (g>=200, r<=130, b<=120 y verde
+    dominante) para tambien quitar el verde CLARO de los paneles; `inset` > 0 agrega semillas del relleno
+    dentro del recorte (a ese margen de las esquinas, solo si el pixel es verde) para limpiar el panel.
     """
     w, h = cell.size
     flooded = cell.copy()
-    for seed in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)):
-        if flooded.getpixel(seed) != MARKER:
-            ImageDraw.floodfill(flooded, seed, MARKER, thresh=FLOOD_THRESH)
+    seeds = [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]
+    if inset > 0:
+        seeds += [(inset, inset), (w - 1 - inset, inset), (inset, h - 1 - inset), (w - 1 - inset, h - 1 - inset)]
+    for seed in seeds:
+        sr, sg, sb = flooded.getpixel(seed)
+        if (sr, sg, sb) == MARKER or not (sg > sr + 40 and sg > sb + 40):
+            continue                    # ya relleno, o no es verde (podria ser el objeto): no se usa de semilla
+        ImageDraw.floodfill(flooded, seed, MARKER, thresh=FLOOD_THRESH)
 
     fr, fg, fb = flooded.split()
     marker = ImageChops.multiply(
@@ -182,10 +195,22 @@ def cut_out(cell: Image.Image):
         fb.point(lambda v: 255 if v > 250 else 0),
     )
     r, g, b = cell.split()
-    key = ImageChops.multiply(
-        ImageChops.multiply(r.point(lambda v: 255 if v < 45 else 0), g.point(lambda v: 255 if v > 180 else 0)),
-        b.point(lambda v: 255 if v < 45 else 0),
-    )
+    if wide_key:
+        key = ImageChops.multiply(
+            ImageChops.multiply(r.point(lambda v: 255 if v <= 130 else 0), g.point(lambda v: 255 if v >= 200 else 0)),
+            ImageChops.multiply(
+                b.point(lambda v: 255 if v <= 120 else 0),
+                ImageChops.multiply(
+                    ImageChops.subtract(g, r).point(lambda v: 255 if v >= 90 else 0),
+                    ImageChops.subtract(g, b).point(lambda v: 255 if v >= 90 else 0),
+                ),
+            ),
+        )
+    else:
+        key = ImageChops.multiply(
+            ImageChops.multiply(r.point(lambda v: 255 if v < 45 else 0), g.point(lambda v: 255 if v > 180 else 0)),
+            b.point(lambda v: 255 if v < 45 else 0),
+        )
     clear = ImageChops.lighter(marker, key)
 
     band = ImageChops.subtract(clear.filter(ImageFilter.MaxFilter(7)), clear)
@@ -232,10 +257,9 @@ def pack(frames: dict):
     return atlas, out, factor
 
 
-def contact_sheet(atlas: Image.Image, frames: dict):
+def contact_sheet(atlas: Image.Image, frames: dict, out_path: Path = OUT_CONTACT, cols: int = 4):
     cell_w = max(f["src"][2] for f in frames.values()) + 20
     cell_h = max(f["src"][3] for f in frames.values()) + 40
-    cols = 4
     rows = (len(frames) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (60, 60, 70))
     d = ImageDraw.Draw(sheet)
@@ -244,12 +268,11 @@ def contact_sheet(atlas: Image.Image, frames: dict):
         x, y, w, h = f["src"]
         sheet.paste(atlas.crop((x, y, x + w, y + h)), (cx + 10, cy + 20), atlas.crop((x, y, x + w, y + h)))
         d.text((cx + 10, cy + 4), name, fill=(255, 255, 255))
-    OUT_CONTACT.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(OUT_CONTACT)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path)
 
 
-def main():
-    list_only = "--list" in sys.argv
+def run_impresora(list_only: bool = False):
     src = find_source()
     im = Image.open(src).convert("RGB")
     cells = detect_cells(im)
@@ -293,6 +316,152 @@ def main():
     print(f"Factor de escala {factor:.4f}; atlas {atlas.width}x{atlas.height} -> {OUT_ATLAS}")
     print(f"JSON -> {OUT_JSON}")
     print(f"Hoja de contacto -> {OUT_CONTACT}")
+
+
+# ── Hojas de la PINATA y de los DULCES (celdas por componentes de "no es el verde de fondo") ─────────────
+
+BONUS_SRC = REPO / "newSFAssets" / "BonusStages"
+PINATA_ESTADO_WIDTH = 180   # ancho (px de atlas) de estado-1; en juego se dibuja a 0.5 -> 90 px
+DULCES_FACTOR = 0.2         # escala unica de dulces y confetis (un dulce ~44 px de atlas -> ~22 en juego)
+
+
+def bg_mask(im: Image.Image) -> Image.Image:
+    """255 donde el pixel es EXACTAMENTE el verde de fondo (~#00FF00); los paneles claros no entran."""
+    r, g, b = im.split()
+    return ImageChops.multiply(
+        ImageChops.multiply(r.point(lambda v: 255 if v < 14 else 0), g.point(lambda v: 255 if v > 240 else 0)),
+        b.point(lambda v: 255 if v < 16 else 0),
+    )
+
+
+def title_mask(im: Image.Image) -> Image.Image:
+    """255 donde el pixel es el amarillo puro de los titulos de la hoja (no son arte)."""
+    r, g, b = im.split()
+    return ImageChops.multiply(
+        ImageChops.multiply(r.point(lambda v: 255 if v > 240 else 0), g.point(lambda v: 255 if v > 240 else 0)),
+        b.point(lambda v: 255 if v < 60 else 0),
+    )
+
+
+def free_cells(im: Image.Image, merge_gap: int):
+    """[(fila, columna, caja)] de las celdas de una hoja: regiones de lo que no es fondo ni titulo.
+
+    `merge_gap` > 0 une trozos cercanos (dulces que caen junto a su piñata); con 0 los paneles contiguos
+    quedan separados. Las celdas con un lado < 160 px (motas, restos de titulos) se descartan.
+    """
+    mask = ImageChops.invert(ImageChops.lighter(bg_mask(im), title_mask(im)))
+    boxes = components(mask, step=4, min_side=1, thresh=16)
+    if merge_gap > 0:
+        grown = merge_overlapping([(b[0] - merge_gap, b[1] - merge_gap, b[2] + merge_gap, b[3] + merge_gap) for b in boxes])
+        boxes = [(b[0] + merge_gap, b[1] + merge_gap, b[2] - merge_gap, b[3] - merge_gap) for b in grown]
+    boxes = [b for b in boxes if b[2] - b[0] >= 160 and b[3] - b[1] >= 160]
+    rows, cells = [], []
+    for box in sorted(boxes, key=lambda b: (b[1], b[0])):
+        if not rows or box[1] - rows[-1][0] > 150:
+            rows.append([box[1], []])
+        rows[-1][1].append(box)
+    for ri, (_top, row) in enumerate(rows):
+        for ci, box in enumerate(sorted(row, key=lambda b: b[0])):
+            cells.append((ri, ci, box))
+    return cells
+
+
+def pack_generic(frames: dict, factor: float, origin_mode: dict):
+    """Tira horizontal; `origin_mode[nombre]` = "top" (centro-arriba) o "center" (centro del cuadro)."""
+    scaled = {}
+    for name, im in frames.items():
+        w, h = max(1, round(im.width * factor)), max(1, round(im.height * factor))
+        scaled[name] = im.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
+    height = max(im.height for im in scaled.values())
+    width = sum(im.width + ATLAS_PAD for im in scaled.values())
+    atlas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    out, x = {}, 0
+    for name, im in scaled.items():
+        atlas.paste(im, (x, 0))
+        oy = 0 if origin_mode.get(name, "center") == "top" else im.height // 2
+        out[name] = {"src": [x, 0, im.width, im.height], "origin": [im.width // 2, oy]}
+        x += im.width + ATLAS_PAD
+    return atlas, out
+
+
+# nombre del archivo fuente, atlas/json de salida, fusion de trozos y nombres por (fila, columna)
+FREE_SHEETS = {
+    "pinata": {
+        "src": "Pinata/Pinata_01_Estados",
+        "atlas": "BonusPinata", "json": "bonus_pinata",
+        # Sin fusion de trozos: el ruido JPEG de los titulos pegaba todo en una sola celda. Los dulces que caen
+        # junto a la piñata se recogen con un margen de recorte amplio (menor que la separacion entre cuadros).
+        "merge_gap": 0, "pad": 30,
+        "names": {(0, 0): "estado-1", (0, 1): "estado-2", (0, 2): "estado-3", (0, 3): "estado-4",
+                  (1, 0): "rota-1", (1, 1): "rota-2"},
+        "top": {"estado-1", "estado-2", "estado-3", "estado-4"},   # el pivote es la punta de la cuerda
+    },
+    "dulces": {
+        "src": "Pinata/Pinata_02_Dulces",
+        "atlas": "BonusDulces", "json": "bonus_dulces",
+        "merge_gap": 0, "pad": 14,
+        "names": {**{(0, i): f"dulce-{i + 1}" for i in range(8)},
+                  **{(1, i): f"dulce-{i + 9}" for i in range(6)},
+                  **{(2, i): f"confeti-{i + 1}" for i in range(4)}},
+        "top": set(),
+    },
+}
+
+
+def run_free_sheet(key: str, list_only: bool = False):
+    spec = FREE_SHEETS[key]
+    src = next((BONUS_SRC / f"{spec['src']}.{e}" for e in ("png", "jpeg", "jpg") if (BONUS_SRC / f"{spec['src']}.{e}").exists()), None)
+    if src is None:
+        sys.exit(f"No encuentro {spec['src']}.(png|jpeg|jpg) en {BONUS_SRC}")
+    im = Image.open(src).convert("RGB")
+    cells = free_cells(im, spec["merge_gap"])
+    kept, unnamed = {}, []
+    for ri, ci, box in cells:
+        pad = spec["pad"]
+        padded = (max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad))
+        rgba, content = cut_out(im.crop(padded), wide_key=True, inset=pad + 3)
+        if content < MIN_CONTENT_PX:
+            continue                                   # panel vacio
+        name = spec["names"].get((ri, ci))
+        if name is None:
+            unnamed.append((ri, ci))
+        else:
+            kept[name] = rgba
+    print(f"[{key}] Fuente: {src.name}: {len(cells)} celdas detectadas, {len(kept)} con contenido y nombre")
+    if unnamed:
+        print(f"AVISO: celdas con contenido sin nombre (fila, col): {unnamed}")
+    missing = [n for n in spec["names"].values() if n not in kept]
+    if missing:
+        sys.exit(f"FALTAN cuadros: {missing} (revisa la deteccion de celdas; no se empaqueta)")
+    if list_only:
+        return
+    ordered = {n: kept[n] for n in spec["names"].values()}
+    factor = PINATA_ESTADO_WIDTH / ordered["estado-1"].width if key == "pinata" else DULCES_FACTOR
+    atlas, frames = pack_generic(ordered, factor, {n: "top" for n in spec["top"]})
+    out_atlas = ASSETS / "IMAGES" / f"{spec['atlas']}.webp"
+    out_json = ASSETS / "DATA" / f"{spec['json']}.json"
+    out_atlas.parent.mkdir(parents=True, exist_ok=True)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(out_atlas, "WEBP", lossless=True)
+    out_json.write_text(
+        json.dumps({"drawScale": DRAW_SCALE, "frames": frames}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    contact = HERE / "_contact_sheets" / f"bonus_{key}_contact.png"
+    contact_sheet(atlas, frames, contact, cols=6)
+    print(f"[{key}] factor {factor:.4f}; atlas {atlas.width}x{atlas.height} -> {out_atlas}")
+    print(f"[{key}] JSON -> {out_json}\n[{key}] contacto -> {contact}")
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    list_only = "--list" in sys.argv
+    which = args[0] if args else "all"
+    if which not in ("all", "impresora", *FREE_SHEETS):
+        sys.exit("Uso: slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|all]")
+    if which in ("all", "impresora"):
+        run_impresora(list_only)
+    for key in FREE_SHEETS:
+        if which in ("all", key):
+            run_free_sheet(key, list_only)
 
 
 if __name__ == "__main__":
