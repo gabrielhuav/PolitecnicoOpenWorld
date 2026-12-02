@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusResult
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusVisual
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfConstants
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfDirection
@@ -167,6 +169,15 @@ data class StreetFighterState(
     val extraordinarioActive: Boolean = false,
     /** Pasos, progreso, jerga y mensaje del intento. null fuera del modo. */
     override val extraordinarioHud: SfExtraordinarioHud? = null,
+
+    // ─── 🆕 BONUS STAGES (ronda de bonificación; ver StreetFighterBonusStage.kt) ───
+    val bonusStageActive: Boolean = false,
+    /** Foto del blanco/tiempo del bonus en curso. null fuera del modo. La llena el VM cada tick. */
+    override val bonusVisual: SfBonusVisual? = null,
+    /** Resultado (nota) cuando el bonus terminó; null mientras se juega. */
+    val bonusResult: SfBonusResult? = null,
+    /** El bonus viene del arcade (da recompensa y sigue con la siguiente pelea) o es práctica suelta. */
+    val bonusFromArcade: Boolean = false,
 
     // ─── 🆕 MULTIJUGADOR 1v1 (servidor MultiplayerSF/ en Render, relay puro) ───
     val onlineStatus: SfOnlineStatus = SfOnlineStatus.OFF,

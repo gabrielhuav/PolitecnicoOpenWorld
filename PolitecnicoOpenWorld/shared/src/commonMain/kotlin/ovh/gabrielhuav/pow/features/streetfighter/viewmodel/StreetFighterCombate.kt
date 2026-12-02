@@ -70,6 +70,8 @@ internal fun StreetFighterViewModel.updateStageConstraints(sim: StreetFighterVie
 internal fun StreetFighterViewModel.clampFighterToStage(f: SfFighter): SfFighter = SfPhysics.clampToStage(f)
 
 internal fun StreetFighterViewModel.updateAttackBoxCollided(sim: StreetFighterViewModel.Sim, idx: Int, now: Long) {
+    // 🆕 BONUS STAGE: los golpes se cruzan con el blanco del bonus, no con el rival (oculto).
+    if (bonusRun != null) { bonusAttackCollided(sim, idx, now); return }
     val attacker = sim.fighter(idx)
     val meta = attackMeta[attacker.state] ?: return
     if (attacker.attackStruck) return
@@ -126,6 +128,7 @@ internal fun StreetFighterViewModel.chargeSuper(f: SfFighter, amount: Int): Int 
  * lanzamiento tiene su propia animación de recibirlo.
  */
 internal fun StreetFighterViewModel.applyThrow(sim: StreetFighterViewModel.Sim, attackerIdx: Int, defenderIdx: Int, now: Long) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -173,6 +176,7 @@ internal fun StreetFighterViewModel.applyCounterThrow(
     victimIdx: Int,
     now: Long,
 ) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     var counter = sim.fighter(counterIdx)
     var victim = sim.fighter(victimIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -209,6 +213,7 @@ internal fun StreetFighterViewModel.applyCounterThrow(
  * ([SfFighterState.POWER_THROW]) en vez de THROW.
  */
 internal fun StreetFighterViewModel.applyPowerThrow(sim: StreetFighterViewModel.Sim, attackerIdx: Int, defenderIdx: Int, now: Long) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -249,6 +254,7 @@ internal fun StreetFighterViewModel.applyAttackHit(
     hitPos: Pair<Float, Float>?,
     now: Long,
 ) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val defenderIdx = 1 - attackerIdx
     var attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
