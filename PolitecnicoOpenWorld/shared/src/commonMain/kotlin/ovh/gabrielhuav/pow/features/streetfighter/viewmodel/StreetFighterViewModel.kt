@@ -417,6 +417,8 @@ open class StreetFighterViewModel(
     internal var bonusAfterStep: Int = 0
     /** Recompensa pendiente: la siguiente pelea de arcade nace con el súper lleno. */
     internal var bonusSuperCarry: Boolean = false
+    /** Tiempo de juego en que terminó el bonus en curso (-1 = sigue); el costal se rompe desde ahí. */
+    internal var bonusFinishedAtMs: Long = -1L
 
     // Frame data por peleador (cache perezoso por identidad; soporta CUALQUIER SfFighterId)
     private val dataCache = mutableMapOf<SfFighterId, SfFighterData>()
@@ -1080,7 +1082,8 @@ open class StreetFighterViewModel(
             // 🆕 REMATE: velo/tinte/partículas/rótulos del "ACABALO" y de la cinemática.
             finisherVisual = this@StreetFighterViewModel.remateVisual(sim, now),
             extraordinarioHud = this@StreetFighterViewModel.extraordinarioHud(sim, now),
-            bonusVisual = this@StreetFighterViewModel.bonusRun?.visual(),
+            bonusVisual = this@StreetFighterViewModel.bonusRun?.visual()
+                ?.copy(finishedAtMs = this@StreetFighterViewModel.bonusFinishedAtMs),
         )
     }
 

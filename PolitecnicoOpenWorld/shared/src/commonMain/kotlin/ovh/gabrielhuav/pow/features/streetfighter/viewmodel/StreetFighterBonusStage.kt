@@ -1,6 +1,5 @@
 package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
-import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusHit
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRun
@@ -49,6 +48,7 @@ fun StreetFighterViewModel.startBonusStage(
     val run = SfBonusRun.start(kind, base)
     bonusRun = run
     bonusSuperCarry = false
+    bonusFinishedAtMs = -1L
     roundIntroUntilMs = 0L // sin banner "RONDA 1 / PELEA"
     val box = run.target.box
     val s0 = StreetFighterState()
@@ -78,13 +78,13 @@ fun StreetFighterViewModel.startBonusStage(
  */
 internal fun StreetFighterViewModel.tickBonusStage(sim: StreetFighterViewModel.Sim, dtMs: Long, now: Long) {
     val run = bonusRun ?: return
-    // Se estaciona en el centro de REPOSO del blanco (no sigue su vaivén): así el jugador se orienta
-    // hacia él y el empuje de peleadores lo vuelve un obstáculo fijo.
-    val box = SfBonusRules.targetBox(run.kind)
+    // El rival oculto se estaciona donde diga la regla del bonus: en el centro de REPOSO del blanco (el
+    // jugador se orienta hacia él y el empuje lo vuelve un obstáculo fijo) o, en la lluvia de exámenes,
+    // junto al jugador y hacia el centro.
     sim.setFighter(
         1,
         sim.p1.copy(
-            x = box.x + box.width / 2f,
+            x = SfBonusRules.rivalParkX(run.kind, sim.p0.x),
             y = SfConstants.STAGE_FLOOR,
             velocityX = 0f,
             velocityY = 0f,
@@ -93,22 +93,26 @@ internal fun StreetFighterViewModel.tickBonusStage(sim: StreetFighterViewModel.S
         ),
     )
     if (run.finished) {
-        publishBonusResultOnce(run)
+        publishBonusResultOnce(run, now)
         return
     }
     val next = run.tick(dtMs)
     bonusRun = next
-    if (next.finished) publishBonusResultOnce(next)
+    if (next.finished) publishBonusResultOnce(next, now)
 }
 
-private fun StreetFighterViewModel.publishBonusResultOnce(run: SfBonusRun) {
-    if (_state.value.bonusResult == null) _state.value = _state.value.copy(bonusResult = run.result())
+/** Publica el resultado una sola vez y anota CUÁNDO terminó (el costal se rompe a partir de ese instante). */
+private fun StreetFighterViewModel.publishBonusResultOnce(run: SfBonusRun, now: Long) {
+    if (_state.value.bonusResult != null) return
+    bonusFinishedAtMs = now
+    _state.value = _state.value.copy(bonusResult = run.result())
 }
 
 /**
  * Cruza el golpe del JUGADOR con el blanco (el equivalente de `updateAttackBoxCollided` contra un
  * peleador). Un solo daño por ataque: `attackStruck` se marca al conectar. El Súper Art no trae caja
- * de golpe y se auto-conecta, como en el combate normal.
+ * de golpe y se auto-conecta, como en el combate normal (cubre todo el blanco o, en la lluvia, toda la
+ * franja de hojas). Qué se golpea (el blanco o las hojas) lo decide `SfBonusRun.hitByAttack`.
  */
 internal fun StreetFighterViewModel.bonusAttackCollided(sim: StreetFighterViewModel.Sim, idx: Int, now: Long) {
     val run = bonusRun ?: return
@@ -117,20 +121,18 @@ internal fun StreetFighterViewModel.bonusAttackCollided(sim: StreetFighterViewMo
     val meta = attackMeta[attacker.state] ?: return
     if (attacker.attackStruck) return
     val hit = frameDef(attacker).hit
-    val contactX: Float
-    val contactY: Float
-    if (hit == null) {
+    val attackBox = if (hit == null) {
         if (!SfSuperArt.canAutoConnect(attacker, sim.fighter(1), animOf(attacker).size)) return
-        contactX = run.target.box.x + run.target.box.width / 2f
-        contactY = run.target.box.y + run.target.box.height / 2f
+        run.superBox()
     } else {
         if (hit[2] == 0 || hit[3] == 0) return
-        val attackBox = SfBox.fromList(hit).toWorld(attacker.x, attacker.y, attacker.direction)
-        if (!SfBonusHit.attackTouches(attackBox, run.target)) return
-        val t = run.target.box
-        contactX = (maxOf(attackBox.x, t.x) + minOf(attackBox.x + attackBox.width, t.x + t.width)) / 2f
-        contactY = (maxOf(attackBox.y, t.y) + minOf(attackBox.y + attackBox.height, t.y + t.height)) / 2f
+        SfBox.fromList(hit).toWorld(attacker.x, attacker.y, attacker.direction)
     }
+    val updated = run.hitByAttack(attackBox, SfDamage.forAttack(attacker.state, meta.strength), now) ?: return
+    // Punto del chispazo: centro de la zona donde la caja de golpe cruza el blanco (o de la caja misma).
+    val t = if (run.kind == SfBonusKind.EXAMENES) attackBox else run.target.box
+    val contactX = (maxOf(attackBox.x, t.x) + minOf(attackBox.x + attackBox.width, t.x + t.width)) / 2f
+    val contactY = (maxOf(attackBox.y, t.y) + minOf(attackBox.y + attackBox.height, t.y + t.height)) / 2f
     sim.setFighter(
         0,
         attacker.copy(
@@ -138,7 +140,7 @@ internal fun StreetFighterViewModel.bonusAttackCollided(sim: StreetFighterViewMo
             superMeter = chargeSuper(attacker, SfConstants.SUPER_METER_ON_HIT),
         ),
     )
-    bonusRun = run.applyHit(SfDamage.forAttack(attacker.state, meta.strength), now)
+    bonusRun = updated
     sim.splashes.add(
         SfHitSplash(x = contactX, y = contactY, playerId = 0, strength = meta.strength, animationTimerMs = now),
     )
@@ -150,12 +152,12 @@ internal fun StreetFighterViewModel.bonusFireballs(sim: StreetFighterViewModel.S
     SfFireballs.advance(
         sim.fireballs, now, dt, sim.camX, StreetFighterViewModel.MAX_FIREBALLS_TOTAL,
         hitArea = { fb ->
-            val run = bonusRun
             val fbBox = fireballBox.toWorld(fb.x, fb.y, fb.direction)
-            if (run != null && !run.finished && SfBonusHit.fireballTouches(fbBox, run.target)) SfHurtArea.BODY else null
+            if (bonusRun?.hitByFireball(fbBox, fb.strength.damage, now) != null) SfHurtArea.BODY else null
         },
         onHit = { fb, _ ->
-            bonusRun = bonusRun?.applyHit(fb.strength.damage, now)
+            val fbBox = fireballBox.toWorld(fb.x, fb.y, fb.direction)
+            bonusRun = bonusRun?.let { it.hitByFireball(fbBox, fb.strength.damage, now) ?: it }
             sim.splashes.add(
                 SfHitSplash(x = fb.x, y = fb.y, playerId = 0, strength = fb.strength, animationTimerMs = now),
             )
