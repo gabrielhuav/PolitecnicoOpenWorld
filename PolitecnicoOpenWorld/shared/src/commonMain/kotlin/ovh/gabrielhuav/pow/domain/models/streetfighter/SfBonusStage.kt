@@ -88,6 +88,17 @@ object SfBonusRules {
         else -> SfBonusGrade.C
     }
 
+    /**
+     * Clave del cuadro del atlas de la IMPRESORA (`bonus_impresora.json`): en reposo alterna
+     * `estado-1`/`estado-2` cada 500 ms; las fases de daño 1..4 son `estado-3..estado-6`; y
+     * `destruida` cuando ya no tiene vida.
+     */
+    fun printerFrameKey(phase: Int, destroyed: Boolean, nowMs: Long): String = when {
+        destroyed -> "destruida"
+        phase <= 0 -> if ((nowMs / 500L) % 2L == 0L) "estado-1" else "estado-2"
+        else -> "estado-${phase.coerceAtMost(4) + 2}"
+    }
+
     /** Solo S y A conceden el súper lleno en la siguiente pelea. */
     fun grantsFullSuper(grade: SfBonusGrade): Boolean =
         grade == SfBonusGrade.S || grade == SfBonusGrade.A

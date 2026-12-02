@@ -132,6 +132,8 @@ fun DrawScope.drawScene(
     alphaFallback: AlphaFallback? = null,
     // 🆕 (2026-07-21) Submuestreo de los atlas de peleador en gama baja (1f = completo).
     sheetScale: Float = 1f,
+    // 🆕 BONUS STAGE: arte real del blanco (null = placeholder por código).
+    bonusArt: SfBonusArt? = null,
 ) {
     val framing = framingForBg(bgFile) // 🆕 zoom/anclaje por escenario (Facultad de Medicina…)
     val scale = minOf(size.width / SfConstants.SCENE_WIDTH, size.height / SfConstants.SCENE_HEIGHT)
@@ -206,7 +208,7 @@ fun DrawScope.drawScene(
     state.extraordinarioHud?.takeIf { it.showZone }?.let { hud -> drawJerga(ctx, hud.zone, hud.inRange) }
 
     // ---- 🆕 BONUS STAGE: el blanco (impresora, piñata…) va detrás del jugador ----
-    state.bonusVisual?.let { drawBonusTarget(ctx, it, t) }
+    state.bonusVisual?.let { drawBonusTarget(ctx, it, t, bonusArt) }
 
     // ---- Peleadores (sheet según el personaje del snapshot) ----
     // 🆕 (2026-07-21) PLACEHOLDER ALPHA: si al peleador le falta la hoja del movimiento en

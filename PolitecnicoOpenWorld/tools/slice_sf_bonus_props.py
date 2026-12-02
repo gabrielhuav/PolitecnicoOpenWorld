@@ -1,0 +1,299 @@
+"""Recorta la hoja de la IMPRESORA del bonus stage y la empaqueta como atlas WebP + JSON.
+
+Entrada : newSFAssets/BonusStages/Impresora/Impresora_01_Estados.(jpeg|jpg|png)  (raiz del REPO)
+Salida  : app/src/main/assets/STREETFIGHTER/IMAGES/BonusImpresora.webp
+          app/src/main/assets/STREETFIGHTER/DATA/bonus_impresora.json
+          tools/_contact_sheets/bonus_impresora_contact.png   (QA visual, NO va al APK)
+
+Solo usa Pillow (no hace falta numpy). Uso, desde PolitecnicoOpenWorld/:
+    python3 tools/slice_sf_bonus_props.py            # recorta y empaqueta
+    python3 tools/slice_sf_bonus_props.py --list     # dry-run: solo cuenta celdas
+
+Hechos de la hoja entregada (ver docs del bonus stage): es JPEG; las celdas son un verde claro
+(~#00FD02) sobre un fondo verde mas oscuro (~#01C501); trae 7 cuadros en `ESTADOS` (6 en la primera
+fila + 1 variante suelta en la segunda) y 1 en `DESTRUIDA`. El verde interior del objeto (pantallita,
+LED) NO se pierde: solo se vuelve transparente el verde CONECTADO al exterior (relleno por
+inundacion desde las esquinas de cada celda), y se limpia el halo verde del borde.
+
+Cuadros que se empaquetan: estado-1..estado-6 (reposo y 4 fases de dano) + destruida.
+La variante suelta de la 2a fila NO se empaqueta.
+"""
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+HERE = Path(__file__).resolve().parent                 # .../PolitecnicoOpenWorld/tools
+PROJECT = HERE.parent                                  # .../PolitecnicoOpenWorld (proyecto Android)
+REPO = PROJECT.parent                                  # raiz del repo
+SRC_DIR = REPO / "newSFAssets" / "BonusStages" / "Impresora"
+ASSETS = PROJECT / "app" / "src" / "main" / "assets" / "STREETFIGHTER"
+OUT_ATLAS = ASSETS / "IMAGES" / "BonusImpresora.webp"
+OUT_JSON = ASSETS / "DATA" / "bonus_impresora.json"
+OUT_CONTACT = HERE / "_contact_sheets" / "bonus_impresora_contact.png"
+
+TARGET_WIDTH = 260          # ancho (px de atlas) de la impresora intacta; en juego se dibuja a DRAW_SCALE
+DRAW_SCALE = 0.5            # 260 * 0.5 = 130 px = SfBonusRules.targetBox(IMPRESORA).width
+FLOOD_THRESH = 70           # tolerancia (suma |dR|+|dG|+|dB|) para el verde de fondo con ruido JPEG
+MARKER = (255, 0, 255)      # color temporal del relleno; no existe en el arte
+MIN_SPECK_PX = 100           # manchas sueltas menores a esto (px originales) son motas del generador
+MIN_CONTENT_PX = 5000       # una celda con menos pixeles de objeto se considera vacia
+ATLAS_PAD = 2
+
+# (indice de fila, indice de columna) -> nombre del cuadro. None = se detecta pero no se empaqueta.
+CELL_NAMES = {
+    (0, 0): "estado-1", (0, 1): "estado-2", (0, 2): "estado-3",
+    (0, 3): "estado-4", (0, 4): "estado-5", (0, 5): "estado-6",
+    (1, 0): None,                     # variante intacta con raya roja: sin uso
+    (2, 0): "destruida",
+}
+
+
+def find_source() -> Path:
+    for ext in ("png", "jpeg", "jpg"):
+        p = SRC_DIR / f"Impresora_01_Estados.{ext}"
+        if p.exists():
+            return p
+    sys.exit(f"No encuentro Impresora_01_Estados.(png|jpeg|jpg) en {SRC_DIR}")
+
+
+def light_green_mask(im: Image.Image) -> Image.Image:
+    """255 donde el pixel es el verde CLARO de los paneles de las celdas (~#00FD02)."""
+    r, g, bl = im.split()
+    mr = r.point(lambda v: 255 if v < 60 else 0)
+    mg = g.point(lambda v: 255 if v > 235 else 0)
+    mb = bl.point(lambda v: 255 if v < 60 else 0)
+    return ImageChops.multiply(ImageChops.multiply(mr, mg), mb)
+
+
+def components(mask: Image.Image, step: int = 4, min_side: int = 40):
+    """Cajas (x0, y0, x1, y1) en px ORIGINALES de las regiones conectadas del mask.
+
+    Se trabaja a 1/step de resolucion para que el etiquetado sea rapido. Cada PANEL de verde claro es
+    una region (el verde oscuro que los separa los mantiene desconectados). Se usan los paneles y no
+    el objeto porque el arte se sale de su panel y a veces toca al vecino. Los titulos amarillos no
+    son verde claro y quedan fuera.
+    """
+    sw, sh = mask.width // step, mask.height // step
+    small = mask.resize((sw, sh), Image.BOX).point(lambda v: 255 if v >= 128 else 0)
+    data = small.tobytes()
+    seen = bytearray(sw * sh)
+    boxes = []
+    for start in range(sw * sh):
+        if not data[start] or seen[start]:
+            continue
+        stack = [start]
+        seen[start] = 1
+        x0 = x1 = start % sw
+        y0 = y1 = start // sw
+        while stack:
+            i = stack.pop()
+            x, y = i % sw, i // sw
+            x0, x1, y0, y1 = min(x0, x), max(x1, x), min(y0, y), max(y1, y)
+            for j, ok in ((i - 1, x > 0), (i + 1, x < sw - 1), (i - sw, y > 0), (i + sw, y < sh - 1)):
+                if ok and data[j] and not seen[j]:
+                    seen[j] = 1
+                    stack.append(j)
+        if x1 - x0 + 1 >= min_side and y1 - y0 + 1 >= min_side:
+            boxes.append((x0 * step, y0 * step, (x1 + 1) * step, (y1 + 1) * step))
+    return boxes
+
+
+def merge_overlapping(boxes):
+    """Une las cajas que se solapan: un objeto que toca los bordes puede partir su panel en trozos."""
+    boxes = list(boxes)
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b = boxes[i], boxes[j]
+                if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
+                    boxes[i] = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+                    del boxes[j]
+                    merged = True
+                    break
+            if merged:
+                break
+    return boxes
+
+
+def detect_cells(im: Image.Image):
+    """Devuelve [(fila, columna, (x0, y0, x1, y1))]: filas por cercania del borde superior."""
+    boxes = sorted(merge_overlapping(components(light_green_mask(im))), key=lambda b: (b[1], b[0]))
+    rows, cells = [], []
+    for box in boxes:
+        if not rows or box[1] - rows[-1][0] > 150:
+            rows.append([box[1], []])
+        rows[-1][1].append(box)
+    for ri, (_top, row) in enumerate(rows):
+        for ci, box in enumerate(sorted(row, key=lambda b: b[0])):
+            cells.append((ri, ci, box))
+    return cells
+
+
+def drop_specks(alpha: Image.Image, min_area: int) -> int:
+    """Pone alfa 0 en las manchas sueltas de menos de min_area px (motas del generador). Devuelve cuantas."""
+    w, h = alpha.size
+    data = bytearray(alpha.tobytes())
+    seen = bytearray(w * h)
+    dropped = 0
+    for start in range(w * h):
+        if not data[start] or seen[start]:
+            continue
+        stack, comp = [start], [start]
+        seen[start] = 1
+        while stack:
+            i = stack.pop()
+            x, y = i % w, i // w
+            for j, ok in ((i - 1, x > 0), (i + 1, x < w - 1), (i - w, y > 0), (i + w, y < h - 1)):
+                if ok and data[j] and not seen[j]:
+                    seen[j] = 1
+                    stack.append(j)
+                    comp.append(j)
+        if len(comp) < min_area:
+            for i in comp:
+                data[i] = 0
+            dropped += 1
+    alpha.frombytes(bytes(data))
+    return dropped
+
+
+def cut_out(cell: Image.Image):
+    """Fondo verde -> transparente y limpieza del halo. El verde INTERIOR del objeto se conserva.
+
+    1) Relleno por inundacion desde las esquinas: quita el fondo conectado al exterior.
+    2) Clave de color global (r<45, g>180, b<45): quita tambien los parches de fondo ATRAPADOS entre
+       cables o papeles. La pantallita y el LED son verdes mas apagados/azulados y no entran.
+    3) Banda de 3 px junto a lo transparente: lo claramente verde sale; el resto pierde el tinte verde.
+    4) Se descartan las motas sueltas (< MIN_SPECK_PX).
+    Devuelve (RGBA recortado al contenido, nº de pixeles de objeto).
+    """
+    w, h = cell.size
+    flooded = cell.copy()
+    for seed in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)):
+        if flooded.getpixel(seed) != MARKER:
+            ImageDraw.floodfill(flooded, seed, MARKER, thresh=FLOOD_THRESH)
+
+    fr, fg, fb = flooded.split()
+    marker = ImageChops.multiply(
+        ImageChops.multiply(fr.point(lambda v: 255 if v > 250 else 0), fg.point(lambda v: 255 if v < 5 else 0)),
+        fb.point(lambda v: 255 if v > 250 else 0),
+    )
+    r, g, b = cell.split()
+    key = ImageChops.multiply(
+        ImageChops.multiply(r.point(lambda v: 255 if v < 45 else 0), g.point(lambda v: 255 if v > 180 else 0)),
+        b.point(lambda v: 255 if v < 45 else 0),
+    )
+    clear = ImageChops.lighter(marker, key)
+
+    band = ImageChops.subtract(clear.filter(ImageFilter.MaxFilter(7)), clear)
+    rgb = cell.copy()
+    px = rgb.load()
+    alpha = ImageChops.invert(clear)
+    ap = alpha.load()
+    bp = band.load()
+    for y in range(h):
+        for x in range(w):
+            if not bp[x, y]:
+                continue
+            pr, pg, pb = px[x, y]
+            if pg > max(pr, pb) + 25:
+                ap[x, y] = 0                       # halo claramente verde: fuera
+            elif pg > max(pr, pb):
+                px[x, y] = (pr, max(pr, pb), pb)   # despill: le quita el tinte verde al borde
+    drop_specks(alpha, MIN_SPECK_PX)
+    content_px = alpha.tobytes().count(b"\xff")
+    rgba = rgb.convert("RGBA")
+    rgba.putalpha(alpha)
+    bbox = alpha.point(lambda v: 255 if v > 0 else 0).getbbox()
+    return (rgba.crop(bbox) if bbox else rgba), content_px
+
+
+def pack(frames: dict):
+    """Tira horizontal con un solo factor de escala; devuelve (atlas, json_frames)."""
+    first = frames["estado-1"]
+    factor = TARGET_WIDTH / first.width
+    scaled = {}
+    for name, im in frames.items():
+        w = max(1, round(im.width * factor))
+        h = max(1, round(im.height * factor))
+        scaled[name] = im.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
+    height = max(im.height for im in scaled.values())
+    width = sum(im.width + ATLAS_PAD for im in scaled.values())
+    atlas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    out, x = {}, 0
+    for name, im in scaled.items():
+        atlas.paste(im, (x, 0))
+        # Ancla: centro-abajo de la base de la impresora (centro del cuadro, borde inferior).
+        out[name] = {"src": [x, 0, im.width, im.height], "origin": [im.width // 2, im.height]}
+        x += im.width + ATLAS_PAD
+    return atlas, out, factor
+
+
+def contact_sheet(atlas: Image.Image, frames: dict):
+    cell_w = max(f["src"][2] for f in frames.values()) + 20
+    cell_h = max(f["src"][3] for f in frames.values()) + 40
+    cols = 4
+    rows = (len(frames) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (60, 60, 70))
+    d = ImageDraw.Draw(sheet)
+    for i, (name, f) in enumerate(frames.items()):
+        cx, cy = (i % cols) * cell_w, (i // cols) * cell_h
+        x, y, w, h = f["src"]
+        sheet.paste(atlas.crop((x, y, x + w, y + h)), (cx + 10, cy + 20), atlas.crop((x, y, x + w, y + h)))
+        d.text((cx + 10, cy + 4), name, fill=(255, 255, 255))
+    OUT_CONTACT.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(OUT_CONTACT)
+
+
+def main():
+    list_only = "--list" in sys.argv
+    src = find_source()
+    im = Image.open(src).convert("RGB")
+    cells = detect_cells(im)
+    kept, cut, unnamed = {}, 0, []
+    estados = 0
+    for ri, ci, box in cells:
+        pad = 14  # margen: recoge lo que se sale del panel; las esquinas siguen siendo fondo (semilla del relleno)
+        padded = (max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad))
+        rgba, content = cut_out(im.crop(padded))
+        if content < MIN_CONTENT_PX:
+            continue                                   # celda vacia
+        if ri in (0, 1):
+            estados += 1
+        name = CELL_NAMES.get((ri, ci), "?")
+        if name == "?":
+            unnamed.append((ri, ci))
+        elif name is not None:
+            kept[name] = rgba
+            cut += 1
+    destruidas = sum(1 for (ri, _c, _b) in cells if ri == 2)
+    print(f"Fuente: {src}")
+    print(f"ESTADOS: {estados} celdas con contenido ({sum(1 for n in kept if n.startswith('estado'))} usadas), "
+          f"DESTRUIDA: {destruidas}")
+    if unnamed:
+        print(f"AVISO: celdas con contenido sin nombre (fila, col): {unnamed}")
+    missing = [n for n in [*(f"estado-{i}" for i in range(1, 7)), "destruida"] if n not in kept]
+    if missing:
+        sys.exit(f"FALTAN cuadros: {missing} (revisa la deteccion de celdas; no se empaqueta)")
+    if list_only:
+        return
+    ordered = {n: kept[n] for n in [*(f"estado-{i}" for i in range(1, 7)), "destruida"]}
+    atlas, frames, factor = pack(ordered)
+    OUT_ATLAS.parent.mkdir(parents=True, exist_ok=True)
+    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(OUT_ATLAS, "WEBP", lossless=True)
+    OUT_JSON.write_text(
+        json.dumps({"drawScale": DRAW_SCALE, "frames": frames}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    contact_sheet(atlas, frames)
+    print(f"Factor de escala {factor:.4f}; atlas {atlas.width}x{atlas.height} -> {OUT_ATLAS}")
+    print(f"JSON -> {OUT_JSON}")
+    print(f"Hoja de contacto -> {OUT_CONTACT}")
+
+
+if __name__ == "__main__":
+    main()

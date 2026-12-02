@@ -95,6 +95,23 @@ class SfBonusStageTest {
     }
 
     @Test
+    fun `cuadro de la impresora por fase de dano`() {
+        assertEquals("estado-3", SfBonusRules.printerFrameKey(phase = 1, destroyed = false, nowMs = 0L))
+        assertEquals("estado-4", SfBonusRules.printerFrameKey(phase = 2, destroyed = false, nowMs = 0L))
+        assertEquals("estado-5", SfBonusRules.printerFrameKey(phase = 3, destroyed = false, nowMs = 0L))
+        assertEquals("estado-6", SfBonusRules.printerFrameKey(phase = 4, destroyed = false, nowMs = 0L))
+        assertEquals("destruida", SfBonusRules.printerFrameKey(phase = 4, destroyed = true, nowMs = 0L))
+    }
+
+    @Test
+    fun `en reposo la impresora alterna dos cuadros cada 500 ms`() {
+        assertEquals("estado-1", SfBonusRules.printerFrameKey(phase = 0, destroyed = false, nowMs = 0L))
+        assertEquals("estado-1", SfBonusRules.printerFrameKey(phase = 0, destroyed = false, nowMs = 499L))
+        assertEquals("estado-2", SfBonusRules.printerFrameKey(phase = 0, destroyed = false, nowMs = 500L))
+        assertEquals("estado-1", SfBonusRules.printerFrameKey(phase = 0, destroyed = false, nowMs = 1000L))
+    }
+
+    @Test
     fun `notas por puntaje`() {
         assertEquals(SfBonusGrade.S, SfBonusRules.grade(0.75f))
         assertEquals(SfBonusGrade.A, SfBonusRules.grade(0.749f))

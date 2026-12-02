@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusVisual
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfConstants
 import kotlin.math.sin
@@ -60,23 +61,48 @@ private fun DrawScope.sceneRect(ctx: SceneCtx, color: Color, x: Float, y: Float,
         size = Size(w * ctx.scale, h * ctx.scale),
     )
 
-/** Dibuja el blanco del bonus (placeholder por código) con su fase de daño visible. */
-internal fun DrawScope.drawBonusTarget(ctx: SceneCtx, visual: SfBonusVisual, nowMs: Long) {
+/**
+ * Dibuja el blanco del bonus con su fase de daño visible: con el arte real ([art]) si está cargado
+ * y trae el cuadro; si no, con el placeholder por código.
+ */
+internal fun DrawScope.drawBonusTarget(ctx: SceneCtx, visual: SfBonusVisual, nowMs: Long, art: SfBonusArt? = null) {
     val target = visual.target
     val box = target.box
     val sinceHit = nowMs - target.lastHitMs
     val shaking = target.lastHitMs >= 0L && sinceHit in 0L..BONUS_SHAKE_MS
     val x = box.x + if (shaking) (if ((nowMs / 30L) % 2L == 0L) 2f else -2f) else 0f
     when (visual.kind) {
-        SfBonusKind.IMPRESORA ->
-            if (target.destroyed) {
+        SfBonusKind.IMPRESORA -> {
+            val key = SfBonusRules.printerFrameKey(target.damagePhase, target.destroyed, nowMs)
+            val frame = art?.data?.frames?.get(key)
+            if (art != null && frame != null) {
+                drawBonusSprite(ctx, art, frame, anchorX = x + box.width / 2f, anchorY = box.y + box.height)
+            } else if (target.destroyed) {
                 drawPrinterWreck(ctx, x, box.y, box.width, box.height, nowMs)
             } else {
                 drawPrinter(ctx, x, box.y, box.width, box.height, target.damagePhase, nowMs)
             }
+        }
         // Los demás bonus aún no tienen dibujo propio: una caja neutra evita un blanco invisible.
         else -> worldRect(ctx, BODY, x, box.y, box.width, box.height)
     }
+}
+
+/** Dibuja un cuadro del atlas con su ancla (centro-abajo del objeto) en (anchorX, anchorY) de MUNDO. */
+private fun DrawScope.drawBonusSprite(
+    ctx: SceneCtx,
+    art: SfBonusArt,
+    frame: SfBonusAtlasFrame,
+    anchorX: Float,
+    anchorY: Float,
+) {
+    val s = art.data.drawScale
+    drawSpriteScaled(
+        ctx, art.image, frame.src,
+        anchorX - ctx.camX - frame.origin[0] * s,
+        anchorY - ctx.camY - frame.origin[1] * s,
+        frame.src[2] * s, frame.src[3] * s,
+    )
 }
 
 private fun DrawScope.drawPrinter(ctx: SceneCtx, x: Float, y: Float, w: Float, h: Float, phase: Int, nowMs: Long) {

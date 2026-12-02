@@ -311,6 +311,14 @@ fun StreetFighterScreenCommon(
         themeImages + (fightAssets?.sheets ?: emptyMap())
     }
     val alphaFallback = fightAssets?.alpha
+    // 🆕 BONUS STAGES: arte real del blanco; mientras carga (o si falla) se dibuja el placeholder.
+    var bonusArt by remember { mutableStateOf<SfBonusArt?>(null) }
+    val bonusKindActive = state.bonusVisual?.kind
+    LaunchedEffect(bonusKindActive) {
+        bonusArt = bonusKindActive?.let { kind ->
+            withContext(kotlinx.coroutines.Dispatchers.Default) { loadBonusArt(kind) }
+        }
+    }
     val playerContentH = fightAssets?.contentH?.get(playerId) ?: emptyMap()
     val cpuContentH = fightAssets?.contentH?.get(cpuId) ?: emptyMap()
 
@@ -483,6 +491,7 @@ fun StreetFighterScreenCommon(
                     playerSilhouette = !controller.isFighterActuallyUnlocked(state.player.id),
                     alphaFallback = alphaFallback,
                     sheetScale = sheetSampleScale,
+                    bonusArt = bonusArt,
                 )
             }
         }
