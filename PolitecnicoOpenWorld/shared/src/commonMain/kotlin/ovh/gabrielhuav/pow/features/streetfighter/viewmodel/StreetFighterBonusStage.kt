@@ -179,6 +179,8 @@ private fun StreetFighterViewModel.exitBonus() {
     bonusRun = null
     if (fromArcade && afterStep > 0) {
         bonusAfterStep = 0
+        // El bonus ya se jugó/saltó: el checkpoint deja de recordarlo (un solo write, entre pantallas).
+        persistArcadeCheckpoint(afterStep + 1)
         startArcadeStep(afterStep + 1)
     } else {
         backToCharacterSelect()

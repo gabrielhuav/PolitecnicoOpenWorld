@@ -14,6 +14,12 @@ enum class SfBonusKind(val implemented: Boolean) {
     PINATA(false),
     COSTAL(false),
     EXAMENES(false),
+    ;
+
+    companion object {
+        /** Tipo a partir del `name` guardado en la sesión; null si está vacío o es desconocido. */
+        fun fromName(name: String): SfBonusKind? = entries.firstOrNull { it.name == name }
+    }
 }
 
 /** Nota del bonus. S/A conceden el medidor de súper lleno en la siguiente pelea. */

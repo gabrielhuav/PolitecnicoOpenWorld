@@ -34,6 +34,15 @@ class SfBonusStageTest {
     }
 
     @Test
+    fun `fromName devuelve el tipo guardado o null si esta vacio o es desconocido`() {
+        assertEquals(SfBonusKind.IMPRESORA, SfBonusKind.fromName("IMPRESORA"))
+        assertEquals(SfBonusKind.PINATA, SfBonusKind.fromName("PINATA")) // parsea aunque aún no esté implementado
+        assertNull(SfBonusKind.fromName(""))
+        assertNull(SfBonusKind.fromName("XYZ"))
+        assertNull(SfBonusKind.fromName("impresora")) // distingue mayúsculas: se guarda `name`
+    }
+
+    @Test
     fun `la impresora es el unico bonus implementado en v1`() {
         assertEquals(listOf(SfBonusKind.IMPRESORA), SfBonusKind.entries.filter { it.implemented })
     }

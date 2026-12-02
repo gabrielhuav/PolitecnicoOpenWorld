@@ -2,6 +2,9 @@ package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
 import kotlinx.coroutines.launch
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusSchedule
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfConstants
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
@@ -44,7 +47,7 @@ internal fun StreetFighterViewModel.persistArcadeSession(s: StreetFighterState =
  * 0-0. Antes aquí se BORRABA la sesión → cerrar la app en la pantalla GANASTE/PERDISTE
  * perdía la campaña entera (escalera re-aleatorizada desde el escalón 1).
  */
-internal fun StreetFighterViewModel.persistArcadeCheckpoint(nextStep: Int) {
+internal fun StreetFighterViewModel.persistArcadeCheckpoint(nextStep: Int, pendingBonus: SfBonusKind? = null) {
     if (arcadeLadder.isEmpty()) return
     val idx = nextStep.coerceIn(1, arcadeLadder.size)
     val stepData = arcadeLadder[idx - 1]
@@ -60,6 +63,8 @@ internal fun StreetFighterViewModel.persistArcadeCheckpoint(nextStep: Int) {
             difficulty = arcadeDifficultyForStep(stepData).name,
             baseDifficulty = arcadeChosenDifficulty.name,
             paused = true,
+            // 🆕 BONUS STAGES: si tras la pelea ganada toca un bonus, se recuerda para reiniciarlo al retomar.
+            pendingBonus = pendingBonus?.name.orEmpty(),
         ),
     )
 }
@@ -100,6 +105,15 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
     arcadeMapCurrent = ses.mapFile
         ?: arcadeLadder.getOrNull(ses.step - 1)?.mapFile
         ?: SfArcadeLadder.MAP_FIRST
+    // 🆕 BONUS STAGES: si se cerró la app con un bonus pendiente (tras ganar la pelea ses.step - 1),
+    // se REINICIA ese bonus desde cero y al terminarlo sigue la pelea ses.step.
+    val pendingKind = SfBonusKind.fromName(ses.pendingBonus)?.takeIf { it.implemented }
+    if (pendingKind != null && ses.step > 1) {
+        bonusAfterStep = ses.step - 1
+        bonusSuperCarry = false
+        startBonusStage(pendingKind, arcadeChosenDifficulty, player, fromArcade = true)
+        return true
+    }
     val stepData = arcadeLadder[ses.step - 1]
     val diff = savedDiff
     resetInternals()
@@ -141,6 +155,8 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
 fun StreetFighterViewModel.startArcade(playerId: SfFighterId, difficulty: SfCpuDifficulty = SfCpuDifficulty.NORMAL) {
     arcadePlayer = playerId
     arcadeLossStreak = 0 // 🆕 campaña nueva: racha de derrotas a cero
+    bonusSuperCarry = false // 🆕 BONUS: sin recompensa ni bonus pendiente de otra campaña
+    bonusAfterStep = 0
     // PESADILLA del selector de práctica se trata como Difícil (apocalipsis + IA dura)
     arcadeChosenDifficulty = when (difficulty) {
         SfCpuDifficulty.PESADILLA -> SfCpuDifficulty.AVANZADA
@@ -165,8 +181,14 @@ internal fun StreetFighterViewModel.startArcadeStep(step: Int) {
     cpuIntensity = SfArcadeLadder.intensityForStep(idx, arcadeLadder.size)
     roundIntroUntilMs = StreetFighterViewModel.ROUND_INTRO_MS // banner "RONDA 1 / PELEA"
     val base = StreetFighterState()
+    // 🆕 BONUS STAGES: nota S/A → esta pelea nace con el súper lleno (se consume una sola vez).
+    val superCarry = bonusSuperCarry
+    bonusSuperCarry = false
     _state.value = base.copy(
-        player = base.player.copy(id = arcadePlayer),
+        player = base.player.copy(
+            id = arcadePlayer,
+            superMeter = if (superCarry) SfConstants.SUPER_METER_MAX else base.player.superMeter,
+        ),
         cpu = base.cpu.copy(id = stepData.rival),
         inCharacterSelect = false,
         showRoundIntro = true,
@@ -234,7 +256,10 @@ internal fun StreetFighterViewModel.handleArcadeMatchEnd(winnerIdx: Int) {
     // escalón (mismo que tomaría Continuar/Reintentar). Solo la final completada limpia.
     when (outcome) {
         SfArcadeOutcome.COMPLETED -> arcadeRepo.clearSession()
-        SfArcadeOutcome.WON -> persistArcadeCheckpoint(s.arcadeStep + 1)
+        SfArcadeOutcome.WON -> persistArcadeCheckpoint(
+            s.arcadeStep + 1,
+            pendingBonus = SfBonusSchedule.bonusAfterFight(s.arcadeStep), // 🆕 solo al GANAR
+        )
         // 🆕 (2026-07-22) Retrocede el checkpoint SOLO a la 3ª derrota seguida; si no, se queda.
         else -> persistArcadeCheckpoint(
             if (arcadeLossStreak >= 3) (s.arcadeStep - 1).coerceAtLeast(1) else s.arcadeStep,
@@ -248,6 +273,12 @@ fun StreetFighterViewModel.arcadeContinue() {
     val s = _state.value
     if (!s.arcadeActive) return
     if (s.arcadeOutcome == SfArcadeOutcome.COMPLETED) { arcadeExit(); return }
+    // 🆕 BONUS STAGES: tras ciertas peleas ganadas toca un bonus ANTES de la siguiente pelea.
+    SfBonusSchedule.bonusAfterFight(s.arcadeStep)?.let { kind ->
+        bonusAfterStep = s.arcadeStep
+        startBonusStage(kind, arcadeChosenDifficulty, arcadePlayer, fromArcade = true)
+        return
+    }
     startArcadeStep(s.arcadeStep + 1)
 }
 
