@@ -937,9 +937,9 @@ open class StreetFighterViewModel(
         // 🆕 (2026-07-18j) Tampoco en SHOWCASE: el guion completo (~68 s con la metamorfosis de
         // La Presidenta) supera los ~66 s reales del timer → TIME OVER cortaba los pasos finales.
         // 🆕 REMATE: el reloj tampoco corre durante "ACABALO" ni la cinemática.
-        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive &&
-            !s.extraordinarioActive && bonusRun == null
-        ) {
+        // Los modos de práctica sin rival real (Examen Extraordinario y bonus stages) llevan su propio reloj.
+        val ownClock = s.extraordinarioActive || bonusRun != null
+        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive && !ownClock) {
             updateTimer(sim, now)
         }
 
