@@ -11,7 +11,7 @@ Solo usa Pillow (no hace falta numpy). Uso, desde PolitecnicoOpenWorld/:
 
 Tambien procesa las hojas de la PINATA (`pinata`: 4 estados + 2 mitades rotas) y sus DULCES (`dulces`:
 14 dulces + 4 confetis) con un detector de celdas generico (componentes conectados de lo que NO es el verde de
-fondo; sirve con o sin paneles). Uso:  python3 tools/slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|all]
+fondo; sirve con o sin paneles). Uso:  python3 tools/slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|costal|examen|all]
 
 Hechos de la hoja entregada (ver docs del bonus stage): es JPEG; las celdas son un verde claro
 (~#00FD02) sobre un fondo verde mas oscuro (~#01C501); trae 7 cuadros en `ESTADOS` (6 en la primera
@@ -182,7 +182,10 @@ def cut_out(cell: Image.Image, wide_key: bool = False, inset: int = 0):
     flooded = cell.copy()
     seeds = [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]
     if inset > 0:
-        seeds += [(inset, inset), (w - 1 - inset, inset), (inset, h - 1 - inset), (w - 1 - inset, h - 1 - inset)]
+        # Varias profundidades: el panel puede traer un borde mas claro (~12 px) y una sola semilla caeria en el.
+        for d in (inset, inset + 10, inset + 22, inset + 38):
+            if 2 * d < min(w, h):
+                seeds += [(d, d), (w - 1 - d, d), (d, h - 1 - d), (w - 1 - d, h - 1 - d)]
     for seed in seeds:
         sr, sg, sb = flooded.getpixel(seed)
         if (sr, sg, sb) == MARKER or not (sg > sr + 40 and sg > sb + 40):
@@ -323,6 +326,8 @@ def run_impresora(list_only: bool = False):
 BONUS_SRC = REPO / "newSFAssets" / "BonusStages"
 PINATA_ESTADO_WIDTH = 180   # ancho (px de atlas) de estado-1; en juego se dibuja a 0.5 -> 90 px
 DULCES_FACTOR = 0.2         # escala unica de dulces y confetis (un dulce ~44 px de atlas -> ~22 en juego)
+COSTAL_HEIGHT = 220         # alto (px de atlas) del costal en reposo con su cadena; en juego 0.5 -> 110 px
+EXAMEN_HOJA_WIDTH = 72      # ancho (px de atlas) de una hoja de examen; en juego 0.5 -> 36 px
 
 
 def bg_mask(im: Image.Image) -> Image.Image:
@@ -343,14 +348,15 @@ def title_mask(im: Image.Image) -> Image.Image:
     )
 
 
-def free_cells(im: Image.Image, merge_gap: int):
+def free_cells(im: Image.Image, merge_gap: int, step: int = 4):
     """[(fila, columna, caja)] de las celdas de una hoja: regiones de lo que no es fondo ni titulo.
 
+    `step` = reduccion del etiquetado (2 si hay lineas finas de fondo entre un encabezado y los paneles).
     `merge_gap` > 0 une trozos cercanos (dulces que caen junto a su piñata); con 0 los paneles contiguos
     quedan separados. Las celdas con un lado < 160 px (motas, restos de titulos) se descartan.
     """
     mask = ImageChops.invert(ImageChops.lighter(bg_mask(im), title_mask(im)))
-    boxes = components(mask, step=4, min_side=1, thresh=16)
+    boxes = components(mask, step=step, min_side=1, thresh=16)
     if merge_gap > 0:
         grown = merge_overlapping([(b[0] - merge_gap, b[1] - merge_gap, b[2] + merge_gap, b[3] + merge_gap) for b in boxes])
         boxes = [(b[0] + merge_gap, b[1] + merge_gap, b[2] - merge_gap, b[3] - merge_gap) for b in grown]
@@ -367,7 +373,8 @@ def free_cells(im: Image.Image, merge_gap: int):
 
 
 def pack_generic(frames: dict, factor: float, origin_mode: dict):
-    """Tira horizontal; `origin_mode[nombre]` = "top" (centro-arriba) o "center" (centro del cuadro)."""
+    """Tira horizontal; `origin_mode[nombre]` = "top" (centro-arriba), "chain" (arriba, en la x del extremo superior
+    del objeto: la punta de la cadena de un costal que se balancea) o "center" (centro del cuadro)."""
     scaled = {}
     for name, im in frames.items():
         w, h = max(1, round(im.width * factor)), max(1, round(im.height * factor))
@@ -378,8 +385,14 @@ def pack_generic(frames: dict, factor: float, origin_mode: dict):
     out, x = {}, 0
     for name, im in scaled.items():
         atlas.paste(im, (x, 0))
-        oy = 0 if origin_mode.get(name, "center") == "top" else im.height // 2
-        out[name] = {"src": [x, 0, im.width, im.height], "origin": [im.width // 2, oy]}
+        mode = origin_mode.get(name, "center")
+        ox, oy = im.width // 2, (0 if mode in ("top", "chain") else im.height // 2)
+        if mode == "chain":
+            alpha = im.getchannel("A")
+            xs = [px for row in range(min(8, im.height)) for px in range(im.width) if alpha.getpixel((px, row)) > 128]
+            if xs:
+                ox = round(sum(xs) / len(xs))
+        out[name] = {"src": [x, 0, im.width, im.height], "origin": [ox, oy]}
         x += im.width + ATLAS_PAD
     return atlas, out
 
@@ -395,6 +408,7 @@ FREE_SHEETS = {
         "names": {(0, 0): "estado-1", (0, 1): "estado-2", (0, 2): "estado-3", (0, 3): "estado-4",
                   (1, 0): "rota-1", (1, 1): "rota-2"},
         "top": {"estado-1", "estado-2", "estado-3", "estado-4"},   # el pivote es la punta de la cuerda
+        "factor": ("estado-1", "width", PINATA_ESTADO_WIDTH),
     },
     "dulces": {
         "src": "Pinata/Pinata_02_Dulces",
@@ -404,6 +418,24 @@ FREE_SHEETS = {
                   **{(1, i): f"dulce-{i + 9}" for i in range(6)},
                   **{(2, i): f"confeti-{i + 1}" for i in range(4)}},
         "top": set(),
+        "factor": DULCES_FACTOR,
+    },
+    "costal": {
+        "src": "Costal/Costal_01_Estados",
+        "atlas": "BonusCostal", "json": "bonus_costal",
+        "merge_gap": 0, "pad": 30,
+        # La hoja trae una mancha borrosa de mas en la esquina de ROMPE: sin nombre, se ignora.
+        "names": {**{(0, i): f"golpe-{i + 1}" for i in range(5)}, **{(1, i): f"rompe-{i + 1}" for i in range(3)}},
+        "chain": {f"golpe-{i}" for i in range(1, 6)} | {f"rompe-{i}" for i in range(1, 4)},
+        "factor": ("golpe-1", "height", COSTAL_HEIGHT),
+    },
+    "examen": {
+        "src": "Examen/Examen_01_Hojas",
+        "atlas": "BonusExamen", "json": "bonus_examen",
+        "merge_gap": 0, "pad": 14, "step": 2,
+        "names": {**{(0, i): f"hoja-{i + 1}" for i in range(4)}, **{(1, i): f"rota-{i + 1}" for i in range(4)},
+                  (2, 0): "piso-1", (2, 1): "piso-2"},
+        "factor": ("hoja-1", "width", EXAMEN_HOJA_WIDTH),
     },
 }
 
@@ -414,12 +446,19 @@ def run_free_sheet(key: str, list_only: bool = False):
     if src is None:
         sys.exit(f"No encuentro {spec['src']}.(png|jpeg|jpg) en {BONUS_SRC}")
     im = Image.open(src).convert("RGB")
-    cells = free_cells(im, spec["merge_gap"])
+    cells = free_cells(im, spec["merge_gap"], spec.get("step", 4))
+    titles = title_mask(im).filter(ImageFilter.MaxFilter(7))   # titulos amarillos (con su suavizado JPEG)
     kept, unnamed = {}, []
     for ri, ci, box in cells:
         pad = spec["pad"]
         padded = (max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad))
-        rgba, content = cut_out(im.crop(padded), wide_key=True, inset=pad + 3)
+        crop = im.crop(padded)
+        # Restos de titulo que caen en el MARGEN del recorte (fuera de la caja de la celda): se pintan de fondo.
+        stray = titles.crop(padded)
+        ImageDraw.Draw(stray).rectangle(
+            [box[0] - padded[0], box[1] - padded[1], box[2] - padded[0] - 1, box[3] - padded[1] - 1], fill=0)
+        crop.paste((0, 255, 0), mask=stray)
+        rgba, content = cut_out(crop, wide_key=True, inset=pad + 3)
         if content < MIN_CONTENT_PX:
             continue                                   # panel vacio
         name = spec["names"].get((ri, ci))
@@ -436,8 +475,14 @@ def run_free_sheet(key: str, list_only: bool = False):
     if list_only:
         return
     ordered = {n: kept[n] for n in spec["names"].values()}
-    factor = PINATA_ESTADO_WIDTH / ordered["estado-1"].width if key == "pinata" else DULCES_FACTOR
-    atlas, frames = pack_generic(ordered, factor, {n: "top" for n in spec["top"]})
+    fspec = spec["factor"]
+    if isinstance(fspec, tuple):
+        ref, dim, px = fspec
+        factor = px / (ordered[ref].width if dim == "width" else ordered[ref].height)
+    else:
+        factor = fspec
+    modes = {**{n: "top" for n in spec.get("top", ())}, **{n: "chain" for n in spec.get("chain", ())}}
+    atlas, frames = pack_generic(ordered, factor, modes)
     out_atlas = ASSETS / "IMAGES" / f"{spec['atlas']}.webp"
     out_json = ASSETS / "DATA" / f"{spec['json']}.json"
     out_atlas.parent.mkdir(parents=True, exist_ok=True)
@@ -456,7 +501,7 @@ def main():
     list_only = "--list" in sys.argv
     which = args[0] if args else "all"
     if which not in ("all", "impresora", *FREE_SHEETS):
-        sys.exit("Uso: slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|all]")
+        sys.exit("Uso: slice_sf_bonus_props.py [--list] [impresora|pinata|dulces|costal|examen|all]")
     if which in ("all", "impresora"):
         run_impresora(list_only)
     for key in FREE_SHEETS:
