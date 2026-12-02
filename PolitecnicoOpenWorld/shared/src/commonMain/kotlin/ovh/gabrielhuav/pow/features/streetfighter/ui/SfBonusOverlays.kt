@@ -29,6 +29,7 @@ import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_continue
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_destroyed
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_impresora
+import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_pinata
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_reward_super
 import ovh.gabrielhuav.pow.shared.recursos.sf_back
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_skip
@@ -108,6 +109,7 @@ fun SfBonusSkipButton(onSkip: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun sfBonusKindLabel(kind: SfBonusKind): String = when (kind) {
     SfBonusKind.IMPRESORA -> stringResource(Res.string.sf_bonus_impresora)
+    SfBonusKind.PINATA -> stringResource(Res.string.sf_bonus_pinata)
     else -> kind.name
 }
 

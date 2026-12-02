@@ -139,7 +139,9 @@ internal fun StreetFighterViewModel.bonusAttackCollided(sim: StreetFighterViewMo
         ),
     )
     bonusRun = run.applyHit(SfDamage.forAttack(attacker.state, meta.strength), now)
-    sim.splashes.add(SfHitSplash(x = contactX, y = contactY, playerId = 0, strength = meta.strength, animationTimerMs = now))
+    sim.splashes.add(
+        SfHitSplash(x = contactX, y = contactY, playerId = 0, strength = meta.strength, animationTimerMs = now),
+    )
     _soundEvents.tryEmit("${meta.strength.name.lowercase()}-${meta.type.name.lowercase()}-hit")
 }
 
@@ -154,7 +156,9 @@ internal fun StreetFighterViewModel.bonusFireballs(sim: StreetFighterViewModel.S
         },
         onHit = { fb, _ ->
             bonusRun = bonusRun?.applyHit(fb.strength.damage, now)
-            sim.splashes.add(SfHitSplash(x = fb.x, y = fb.y, playerId = 0, strength = fb.strength, animationTimerMs = now))
+            sim.splashes.add(
+                SfHitSplash(x = fb.x, y = fb.y, playerId = 0, strength = fb.strength, animationTimerMs = now),
+            )
             _soundEvents.tryEmit("${fb.strength.name.lowercase()}-punch-hit")
         },
     )

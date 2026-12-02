@@ -3,8 +3,13 @@ package ovh.gabrielhuav.pow.features.streetfighter.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusEffects
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusVisual
@@ -30,6 +35,10 @@ private val TRAY = Color(0xFF5E6772)
 private val PAPER = Color(0xFFF5F5F5)
 private val SMOKE = Color(0xFF9E9E9E)
 private val SPARK = Color(0xFFFFE082)
+private val ROPE = Color(0xFFB59A6B)
+private val CANDY_COLORS = listOf(
+    Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFFC107), Color(0xFFFB8C00), Color(0xFFEC407A),
+)
 
 // Helpers en coordenadas de MUNDO (se mueven con la cámara).
 private fun DrawScope.worldRect(ctx: SceneCtx, color: Color, wx: Float, wy: Float, ww: Float, wh: Float) =
@@ -84,8 +93,124 @@ internal fun DrawScope.drawBonusTarget(ctx: SceneCtx, visual: SfBonusVisual, now
                 drawPrinter(ctx, x, box.y, box.width, box.height, target.damagePhase, nowMs)
             }
         }
+        SfBonusKind.PINATA -> drawPinata(ctx, visual, nowMs, art)
         // Los demás bonus aún no tienen dibujo propio: una caja neutra evita un blanco invisible.
         else -> worldRect(ctx, BODY, x, box.y, box.width, box.height)
+    }
+}
+
+/**
+ * Dibuja un cuadro de [art] con su ancla en ([anchorX], [anchorY]) de MUNDO, rotado [rotationDeg] grados
+ * (positivo = horario en pantalla) alrededor de ([pivotX], [pivotY]) de MUNDO, con opacidad [alpha] y
+ * escala extra [scaleMul].
+ */
+private fun DrawScope.drawAtlasFrame(
+    ctx: SceneCtx,
+    art: SfBonusArt,
+    frame: SfBonusAtlasFrame,
+    anchorX: Float,
+    anchorY: Float,
+    rotationDeg: Float = 0f,
+    pivotX: Float = anchorX,
+    pivotY: Float = anchorY,
+    alpha: Float = 1f,
+    scaleMul: Float = 1f,
+) {
+    val s = art.data.drawScale * scaleMul
+    val left = ctx.ox + (anchorX - ctx.camX - frame.origin[0] * s) * ctx.scale
+    val top = ctx.oy + (anchorY - ctx.camY - frame.origin[1] * s) * ctx.scale
+    val pivot = Offset(ctx.ox + (pivotX - ctx.camX) * ctx.scale, ctx.oy + (pivotY - ctx.camY) * ctx.scale)
+    rotate(degrees = rotationDeg, pivot = pivot) {
+        drawImage(
+            image = art.image,
+            srcOffset = IntOffset(frame.src[0], frame.src[1]),
+            srcSize = IntSize(frame.src[2], frame.src[3]),
+            dstOffset = IntOffset(left.toInt(), top.toInt()),
+            dstSize = IntSize((frame.src[2] * s * ctx.scale).toInt(), (frame.src[3] * s * ctx.scale).toInt()),
+            alpha = alpha.coerceIn(0f, 1f),
+            filterQuality = FilterQuality.None,
+        )
+    }
+}
+
+/**
+ * La PIÑATA: cuelga de una cuerda desde arriba de la pantalla y se dibuja rotada alrededor de la punta de
+ * la cuerda (el pivote). Al romperse, las dos mitades caen y salen dulces y confeti (efectos puros por
+ * tiempo). Sin atlas, un placeholder por código.
+ */
+private fun DrawScope.drawPinata(ctx: SceneCtx, visual: SfBonusVisual, nowMs: Long, art: SfBonusArt?) {
+    val target = visual.target
+    val rest = SfBonusRules.targetBox(SfBonusKind.PINATA)
+    val pivotX = rest.x + rest.width / 2f
+    val bodyCenterY = rest.y + rest.height / 2f
+    val pivotY = bodyCenterY - SfBonusRules.PINATA_ROPE_PX
+    if (!target.destroyed) {
+        worldLine(ctx, ROPE, pivotX, ctx.camY - 20f, pivotX, pivotY, 1.5f) // la cuerda sube hasta arriba
+        val sinceHit = nowMs - target.lastHitMs
+        val jitter = if (target.lastHitMs >= 0L && sinceHit in 0L..BONUS_SHAKE_MS) {
+            if ((nowMs / 30L) % 2L == 0L) 4f else -4f
+        } else {
+            0f
+        }
+        // Compose rota en sentido horario con ángulo positivo; el vaivén positivo va hacia +x (antihorario).
+        val rotation = -(visual.swingDeg + jitter)
+        val frame = art?.data?.frames?.get(SfBonusRules.pinataFrameKey(target.damagePhase))
+        if (art != null && frame != null) {
+            drawAtlasFrame(ctx, art, frame, anchorX = pivotX, anchorY = pivotY, rotationDeg = rotation)
+        } else {
+            val cx = target.box.x + target.box.width / 2f
+            val cy = target.box.y + target.box.height / 2f
+            worldLine(ctx, ROPE, pivotX, pivotY, cx, cy, 1.5f)
+            worldDot(ctx, Color(0xFFEC407A), cx, cy, 24f)
+            worldDot(ctx, Color(0xFFFFC107), cx, cy, 12f)
+        }
+    } else {
+        val since = nowMs - target.lastHitMs
+        val cx = target.box.x + target.box.width / 2f
+        val cy = target.box.y + target.box.height / 2f
+        drawPinataBurst(ctx, art, cx, cy, since)
+    }
+}
+
+/** Mitades que caen + ráfaga de dulces y confeti, a partir de ([cx], [cy]) de MUNDO. */
+private fun DrawScope.drawPinataBurst(ctx: SceneCtx, art: SfBonusArt?, cx: Float, cy: Float, sinceMs: Long) {
+    val (left, right) = SfBonusEffects.halves(sinceMs)
+    val halfFrames = listOf(left to art?.data?.frames?.get("rota-1"), right to art?.data?.frames?.get("rota-2"))
+    for ((half, frame) in halfFrames) {
+        if (art != null && frame != null) {
+            drawAtlasFrame(
+                ctx, art, frame, anchorX = cx + half.dx, anchorY = cy + half.dy,
+                rotationDeg = half.rotationDeg, alpha = half.alpha,
+            )
+        }
+    }
+    val candy = art?.effects
+    val candyCount = candy?.data?.frames?.keys?.count { it.startsWith("dulce-") } ?: 0
+    val pieces = if (candy != null) candyCount else CANDY_COLORS.size
+    val particles = SfBonusEffects.burst(count = 24, spriteCount = pieces, sinceMs = sinceMs)
+    for (p in particles) {
+        val frame = candy?.data?.frames?.get("dulce-${p.spriteIndex + 1}")
+        if (candy != null && frame != null) {
+            drawAtlasFrame(
+                ctx, candy, frame, anchorX = cx + p.dx, anchorY = cy + p.dy,
+                rotationDeg = p.rotationDeg, alpha = p.alpha,
+            )
+        } else {
+            val color = CANDY_COLORS[p.spriteIndex % CANDY_COLORS.size].copy(alpha = p.alpha)
+            worldDot(ctx, color, cx + p.dx, cy + p.dy, 2.5f)
+        }
+    }
+    // Soplido de confeti: crece y se desvanece en los primeros ~700 ms.
+    val puff = (sinceMs / 700f).coerceIn(0f, 1f)
+    if (candy != null && puff < 1f) {
+        listOf("confeti-1" to -16f, "confeti-3" to 16f).forEach { (name, offsetX) ->
+            candy.data.frames[name]?.let {
+                drawAtlasFrame(
+                    ctx, candy, it, anchorX = cx + offsetX, anchorY = cy - 10f,
+                    alpha = 1f - puff, scaleMul = 1f + puff * 1.4f,
+                )
+            }
+        }
     }
 }
 

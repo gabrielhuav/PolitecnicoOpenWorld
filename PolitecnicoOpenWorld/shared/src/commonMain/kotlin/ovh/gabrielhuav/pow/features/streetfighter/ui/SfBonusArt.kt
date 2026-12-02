@@ -21,21 +21,32 @@ data class SfBonusAtlasFrame(val src: List<Int>, val origin: List<Int>)
 @Serializable
 data class SfBonusAtlasData(val drawScale: Float = 0.5f, val frames: Map<String, SfBonusAtlasFrame>)
 
-/** Arte cargado de un bonus: la imagen del atlas y la tabla de cuadros. */
-class SfBonusArt(val image: ImageBitmap, val data: SfBonusAtlasData)
+/**
+ * Arte cargado de un bonus: la imagen del atlas y la tabla de cuadros. [effects] es un segundo atlas
+ * opcional con piezas de efectos (los dulces y el confeti de la piñata).
+ */
+class SfBonusArt(val image: ImageBitmap, val data: SfBonusAtlasData, val effects: SfBonusArt? = null)
 
 private val bonusJson = Json { ignoreUnknownKeys = true }
+
+private fun loadAtlas(imageFile: String, jsonFile: String) = SfBonusArt(
+    image = decodificarReducido(PowAssets.bytes("STREETFIGHTER/IMAGES/$imageFile"), 1),
+    data = bonusJson.decodeFromString(
+        SfBonusAtlasData.serializer(),
+        PowAssets.texto("STREETFIGHTER/DATA/$jsonFile"),
+    ),
+)
 
 /** Carga el atlas del bonus [kind]; null si aún no tiene arte o si algo falla (NUNCA tumba el juego). */
 internal fun loadBonusArt(kind: SfBonusKind): SfBonusArt? = runCatching {
     when (kind) {
-        SfBonusKind.IMPRESORA -> SfBonusArt(
-            image = decodificarReducido(PowAssets.bytes("STREETFIGHTER/IMAGES/BonusImpresora.webp"), 1),
-            data = bonusJson.decodeFromString(
-                SfBonusAtlasData.serializer(),
-                PowAssets.texto("STREETFIGHTER/DATA/bonus_impresora.json"),
-            ),
-        )
+        SfBonusKind.IMPRESORA -> loadAtlas("BonusImpresora.webp", "bonus_impresora.json")
+        SfBonusKind.PINATA -> {
+            val body = loadAtlas("BonusPinata.webp", "bonus_pinata.json")
+            // Los dulces/confeti son un extra: si fallan, la piñata se dibuja igual sin ráfaga de dulces.
+            val candy = runCatching { loadAtlas("BonusDulces.webp", "bonus_dulces.json") }.getOrNull()
+            SfBonusArt(body.image, body.data, effects = candy)
+        }
         else -> null
     }
 }.getOrNull()
