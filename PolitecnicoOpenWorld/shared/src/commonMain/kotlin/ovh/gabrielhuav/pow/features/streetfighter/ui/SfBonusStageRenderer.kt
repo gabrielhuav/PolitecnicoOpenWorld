@@ -13,6 +13,9 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusEffects
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusVisual
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfExamRainRules
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfExamSheet
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfSheetState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfConstants
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfTheme
 import kotlin.math.sin
@@ -36,6 +39,7 @@ private val PAPER = Color(0xFFF5F5F5)
 private val SMOKE = Color(0xFF9E9E9E)
 private val SPARK = Color(0xFFFFE082)
 private val ROPE = Color(0xFFB59A6B)
+private val CHAIN = Color(0xFF9AA0A6)
 private val CANDY_COLORS = listOf(
     Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFFC107), Color(0xFFFB8C00), Color(0xFFEC407A),
 )
@@ -94,8 +98,8 @@ internal fun DrawScope.drawBonusTarget(ctx: SceneCtx, visual: SfBonusVisual, now
             }
         }
         SfBonusKind.PINATA -> drawPinata(ctx, visual, nowMs, art)
-        // Los demás bonus aún no tienen dibujo propio: una caja neutra evita un blanco invisible.
-        else -> worldRect(ctx, BODY, x, box.y, box.width, box.height)
+        SfBonusKind.COSTAL -> drawCostal(ctx, visual, nowMs, art)
+        SfBonusKind.EXAMENES -> drawExamRain(ctx, visual, art)
     }
 }
 
@@ -169,6 +173,91 @@ private fun DrawScope.drawPinata(ctx: SceneCtx, visual: SfBonusVisual, nowMs: Lo
         val cx = target.box.x + target.box.width / 2f
         val cy = target.box.y + target.box.height / 2f
         drawPinataBurst(ctx, art, cx, cy, since)
+    }
+}
+
+/**
+ * El COSTAL: cuelga de una cadena desde arriba de la pantalla. Tras un golpe muestra el cuadro de impacto
+ * (según el daño), el de rebote y se balancea un poco alrededor de la punta de la cadena. Si la partida
+ * terminó con nota S/A, se ROMPE (`rompe-1..3`) antes de que aparezca el resultado. Sin atlas, placeholder.
+ */
+private fun DrawScope.drawCostal(ctx: SceneCtx, visual: SfBonusVisual, nowMs: Long, art: SfBonusArt?) {
+    val target = visual.target
+    val rest = SfBonusRules.targetBox(SfBonusKind.COSTAL)
+    val pivotX = rest.x + rest.width / 2f
+    val pivotY = rest.y + rest.height / 2f - SfBonusRules.COSTAL_PIVOT_DROP_PX
+    worldLine(ctx, CHAIN, pivotX, ctx.camY - 20f, pivotX, pivotY, 1.5f) // la cadena sube hasta arriba
+    val breaking = visual.breaks && visual.finishedAtMs >= 0L
+    val sinceHit = if (target.lastHitMs >= 0L) nowMs - target.lastHitMs else -1L
+    val key = if (breaking) {
+        SfBonusRules.costalBreakFrameKey(nowMs - visual.finishedAtMs)
+    } else {
+        SfBonusRules.costalFrameKey(sinceHit, target.lastDamage)
+    }
+    // Compose rota en sentido horario con ángulo positivo; el balanceo positivo va hacia +x (antihorario).
+    val rotation = if (breaking) 0f else -SfBonusRules.costalSwingDeg(sinceHit)
+    val frame = art?.data?.frames?.get(key)
+    if (art != null && frame != null) {
+        drawAtlasFrame(ctx, art, frame, anchorX = pivotX, anchorY = pivotY, rotationDeg = rotation)
+    } else {
+        worldRect(ctx, OUTLINE, rest.x + 9f, rest.y - 1f, rest.width - 18f, rest.height + 2f)
+        worldRect(ctx, Color(0xFFC62828), rest.x + 10f, rest.y, rest.width - 20f, rest.height)
+        worldRect(ctx, Color(0xFFFFC107), rest.x + 10f, rest.y + rest.height * 0.35f, rest.width - 20f, 20f)
+    }
+}
+
+/**
+ * La LLUVIA DE EXÁMENES: cada hoja cae girando (la dorada es distinta); al romperla se parte en dos mitades
+ * que caen y se desvanecen; si toca el piso queda tirada (hoja caída o bola de papel) y se desvanece. Sin
+ * atlas, rectángulos por código.
+ */
+private fun DrawScope.drawExamRain(ctx: SceneCtx, visual: SfBonusVisual, art: SfBonusArt?) {
+    val elapsedMs = visual.timeLimitMs - visual.remainingMs // tiempo de partida, el mismo de resolvedAtMs
+    for (sheet in visual.sheets) {
+        when (sheet.state) {
+            SfSheetState.FALLING -> drawFallingSheet(ctx, sheet, art)
+            SfSheetState.HIT -> drawBrokenSheet(ctx, sheet, art, elapsedMs - sheet.resolvedAtMs)
+            SfSheetState.MISSED -> drawLostSheet(ctx, sheet, art, elapsedMs - sheet.resolvedAtMs)
+        }
+    }
+}
+
+private fun sheetFrameKey(sheet: SfExamSheet) = if (sheet.golden) "hoja-4" else "hoja-${sheet.variant + 1}"
+
+private fun DrawScope.drawFallingSheet(ctx: SceneCtx, sheet: SfExamSheet, art: SfBonusArt?) {
+    val frame = art?.data?.frames?.get(sheetFrameKey(sheet))
+    if (art != null && frame != null) {
+        drawAtlasFrame(ctx, art, frame, anchorX = sheet.x, anchorY = sheet.y, rotationDeg = sheet.rotationDeg)
+    } else {
+        val box = SfExamRainRules.sheetBox(sheet)
+        worldRect(ctx, if (sheet.golden) Color(0xFFFFC107) else PAPER, box.x, box.y, box.width, box.height)
+    }
+}
+
+private fun DrawScope.drawBrokenSheet(ctx: SceneCtx, sheet: SfExamSheet, art: SfBonusArt?, sinceMs: Long) {
+    val fade = 1f - sinceMs.toFloat() / SfExamRainRules.KEEP_RESOLVED_MS
+    val (left, right) = SfBonusEffects.halves(sinceMs)
+    val names = if (sheet.golden) "rota-3" to "rota-4" else "rota-1" to "rota-2"
+    listOf(Triple(names.first, left, -8f), Triple(names.second, right, 8f)).forEach { (name, half, offsetX) ->
+        val frame = art?.data?.frames?.get(name)
+        if (art != null && frame != null) {
+            drawAtlasFrame(
+                ctx, art, frame, anchorX = sheet.x + offsetX + half.dx * 0.6f, anchorY = sheet.y + half.dy * 0.6f,
+                rotationDeg = half.rotationDeg, alpha = fade,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawLostSheet(ctx: SceneCtx, sheet: SfExamSheet, art: SfBonusArt?, sinceMs: Long) {
+    val fade = (1f - (sinceMs - 600f) / 300f).coerceIn(0f, 1f)
+    val frame = art?.data?.frames?.get(if (sheet.variant % 2 == 0) "piso-1" else "piso-2")
+    if (art != null && frame != null) {
+        val halfHeight = frame.src[3] * art.data.drawScale / 2f
+        val anchorY = SfConstants.STAGE_FLOOR - 4f - halfHeight
+        drawAtlasFrame(ctx, art, frame, anchorX = sheet.x, anchorY = anchorY, alpha = fade)
+    } else {
+        worldRect(ctx, PAPER.copy(alpha = fade), sheet.x - 16f, SfConstants.STAGE_FLOOR - 6f, 32f, 4f)
     }
 }
 
@@ -297,25 +386,39 @@ private fun DrawScope.drawSmoke(ctx: SceneCtx, cx: Float, baseY: Float, count: I
  * tiempo restante en la fuente arcade del HUD. Parpadea en los últimos 5 s.
  */
 internal fun DrawScope.drawBonusHud(ctx: SceneCtx, theme: SfTheme, hud: ImageBitmap, visual: SfBonusVisual) {
-    val frac = (visual.target.hp.toFloat() / visual.target.hpMax.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-    val w = 160f
-    val x = (SfConstants.SCENE_WIDTH - w) / 2f
-    val y = 16f
-    sceneRect(ctx, Color(0xFF202020), x - 1f, y - 1f, w + 2f, 10f)
-    sceneRect(
-        ctx,
-        when {
-            frac > 0.5f -> Color(0xFF66BB6A)
-            frac > 0.25f -> Color(0xFFFFCA28)
-            else -> Color(0xFFEF5350)
-        },
-        x, y, w * frac, 8f,
-    )
+    // Barra de vida solo en los bonus que se ROMPEN (impresora y piñata); el costal y la lluvia no la usan.
+    if (visual.kind == SfBonusKind.IMPRESORA || visual.kind == SfBonusKind.PINATA) {
+        val frac = (visual.target.hp.toFloat() / visual.target.hpMax.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+        val w = 160f
+        val x = (SfConstants.SCENE_WIDTH - w) / 2f
+        val y = 16f
+        sceneRect(ctx, Color(0xFF202020), x - 1f, y - 1f, w + 2f, 10f)
+        sceneRect(
+            ctx,
+            when {
+                frac > 0.5f -> Color(0xFF66BB6A)
+                frac > 0.25f -> Color(0xFFFFCA28)
+                else -> Color(0xFFEF5350)
+            },
+            x, y, w * frac, 8f,
+        )
+    }
     val secs = ((visual.remainingMs + 999L) / 1000L).toInt()
     val blinkOff = secs <= 5 && (visual.remainingMs / 250L) % 2L == 0L
     if (!blinkOff) {
         val text = secs.toString()
         val sizeMul = 1.5f
         drawFontText(ctx, theme, hud, text, (SfConstants.SCENE_WIDTH - text.length * 12f * sizeMul) / 2f, 30f, sizeMul)
+    }
+    // Marcador propio del bonus, bajo el tiempo: combo en curso (costal) o aciertos/total (lluvia).
+    val extra = when (visual.kind) {
+        SfBonusKind.COSTAL -> if (visual.combo >= 2) "X${visual.combo}" else null
+        SfBonusKind.EXAMENES -> "${visual.sheetHits}/${visual.sheetHits + visual.sheetMisses}"
+        else -> null
+    }
+    if (extra != null) {
+        val sizeMul = 1.2f
+        val extraX = (SfConstants.SCENE_WIDTH - extra.length * 12f * sizeMul) / 2f
+        drawFontText(ctx, theme, hud, extra, extraX, 52f, sizeMul)
     }
 }

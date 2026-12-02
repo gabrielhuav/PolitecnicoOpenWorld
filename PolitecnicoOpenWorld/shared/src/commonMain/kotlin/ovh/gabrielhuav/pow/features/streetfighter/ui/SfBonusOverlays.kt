@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,12 +26,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusResult
 import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_best_combo
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_continue
+import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_costal
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_destroyed
+import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_examenes
+import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_exam_hits
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_impresora
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_pinata
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_reward_super
@@ -52,8 +61,18 @@ fun SfBonusResultOverlay(
     result: SfBonusResult,
     rewardSuper: Boolean,
     onContinue: () -> Unit,
+    delayMs: Long = 0L,
 ) {
     val bg = remember { Brush.verticalGradient(listOf(Color(0xFF3B0D1B), Color(0xFF0D0D11))) }
+    // Con retraso (el costal que se rompe) la escena se ve primero y el resultado aparece después.
+    var ready by remember(result) { mutableStateOf(delayMs <= 0L) }
+    LaunchedEffect(result) {
+        if (!ready) {
+            delay(delayMs)
+            ready = true
+        }
+    }
+    if (!ready) return
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -74,6 +93,17 @@ fun SfBonusResultOverlay(
                 color = if (result.destroyed) Color(0xFF81C784) else Color(0xFFEF9A9A),
                 fontSize = 24.sp, fontWeight = FontWeight.Black,
             )
+            val stats = when (result.kind) {
+                SfBonusKind.COSTAL -> stringResource(Res.string.sf_bonus_best_combo, result.bestCombo)
+                SfBonusKind.EXAMENES -> stringResource(
+                    Res.string.sf_bonus_exam_hits, result.sheetHits, result.sheetHits + result.sheetMisses,
+                )
+                else -> null
+            }
+            if (stats != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(text = stats, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+            }
             Spacer(modifier = Modifier.height(12.dp))
             SfGradeBadge(result.grade.name)
             if (rewardSuper) {
@@ -110,7 +140,8 @@ fun SfBonusSkipButton(onSkip: () -> Unit, modifier: Modifier = Modifier) {
 fun sfBonusKindLabel(kind: SfBonusKind): String = when (kind) {
     SfBonusKind.IMPRESORA -> stringResource(Res.string.sf_bonus_impresora)
     SfBonusKind.PINATA -> stringResource(Res.string.sf_bonus_pinata)
-    else -> kind.name
+    SfBonusKind.COSTAL -> stringResource(Res.string.sf_bonus_costal)
+    SfBonusKind.EXAMENES -> stringResource(Res.string.sf_bonus_examenes)
 }
 
 /** Selector del bonus a practicar (menú de práctica): un botón por bonus disponible + volver. */

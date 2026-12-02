@@ -168,6 +168,10 @@
     <!-- Bonus stages (rondas de bonificación del arcade) -->
     <string name="sf_bonus_impresora">IMPRESORA</string>
     <string name="sf_bonus_pinata">PIÑATA</string>
+    <string name="sf_bonus_costal">COSTAL</string>
+    <string name="sf_bonus_examenes">LLUVIA DE EXÁMENES</string>
+    <string name="sf_bonus_best_combo">Combo máximo: %1$d</string>
+    <string name="sf_bonus_exam_hits">Hojas rotas: %1$d de %2$d</string>
     <string name="sf_bonus_destroyed">¡DESTRUIDA!</string>
     <string name="sf_bonus_time_up">SE ACABÓ EL TIEMPO</string>
     <string name="sf_bonus_reward_super">Empiezas la siguiente pelea con el súper lleno</string>

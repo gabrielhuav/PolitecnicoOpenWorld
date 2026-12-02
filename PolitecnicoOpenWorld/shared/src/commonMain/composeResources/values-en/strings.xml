@@ -168,6 +168,10 @@
     <!-- Bonus stages (arcade bonus rounds) -->
     <string name="sf_bonus_impresora">PRINTER</string>
     <string name="sf_bonus_pinata">PIÑATA</string>
+    <string name="sf_bonus_costal">PUNCHING BAG</string>
+    <string name="sf_bonus_examenes">EXAM RAIN</string>
+    <string name="sf_bonus_best_combo">Best combo: %1$d</string>
+    <string name="sf_bonus_exam_hits">Sheets hit: %1$d of %2$d</string>
     <string name="sf_bonus_destroyed">DESTROYED!</string>
     <string name="sf_bonus_time_up">TIME IS UP</string>
     <string name="sf_bonus_reward_super">You start the next fight with a full super meter</string>

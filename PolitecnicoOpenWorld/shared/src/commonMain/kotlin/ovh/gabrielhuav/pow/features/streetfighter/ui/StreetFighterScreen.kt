@@ -1431,6 +1431,7 @@ fun StreetFighterScreenCommon(
                     result = bonusResult,
                     rewardSuper = state.bonusFromArcade && SfBonusRules.grantsFullSuper(bonusResult.grade),
                     onContinue = controller::bonusContinue,
+                    delayMs = if (state.bonusVisual?.breaks == true) SfBonusRules.COSTAL_BREAK_DELAY_MS else 0L,
                 )
             }
         }

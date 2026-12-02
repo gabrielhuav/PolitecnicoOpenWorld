@@ -47,6 +47,7 @@ internal fun loadBonusArt(kind: SfBonusKind): SfBonusArt? = runCatching {
             val candy = runCatching { loadAtlas("BonusDulces.webp", "bonus_dulces.json") }.getOrNull()
             SfBonusArt(body.image, body.data, effects = candy)
         }
-        else -> null
+        SfBonusKind.COSTAL -> loadAtlas("BonusCostal.webp", "bonus_costal.json")
+        SfBonusKind.EXAMENES -> loadAtlas("BonusExamen.webp", "bonus_examen.json")
     }
 }.getOrNull()
