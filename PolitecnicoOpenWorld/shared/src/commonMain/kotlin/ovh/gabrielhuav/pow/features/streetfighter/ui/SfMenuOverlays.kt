@@ -165,6 +165,7 @@ fun SfModeMenuOverlay(
     onAiVsAi: () -> Unit,
     onCombos: () -> Unit, // 🆕 (2026-07-21) hoja de combos + tutorial interactivo
     onExtraordinario: () -> Unit, // 🆕 EXAMEN EXTRAORDINARIO: práctica de Extraordinarios
+    onBonus: () -> Unit, // 🆕 BONUS STAGES: práctica de las rondas de bonificación
     onMultiplayer: () -> Unit,
     onGauntletAll: () -> Unit,
     onGauntletArcade: () -> Unit,
@@ -272,6 +273,21 @@ fun SfModeMenuOverlay(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.sf_mode_extraordinario_desc),
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+            )
+            // 🆕 BONUS STAGES: practicar cada ronda de bonificación sin pasar por el arcade.
+            Spacer(modifier = Modifier.height(10.dp))
+            PowButton(
+                text = stringResource(Res.string.sf_mode_bonus),
+                onClick = onBonus,
+                color = Color(0xFF2E5D6B),
+                modifier = Modifier.fillMaxWidth(0.68f),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.sf_mode_bonus_desc),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,

@@ -30,7 +30,9 @@ import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_continue
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_destroyed
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_impresora
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_reward_super
+import ovh.gabrielhuav.pow.shared.recursos.sf_back
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_skip
+import ovh.gabrielhuav.pow.shared.recursos.sf_mode_bonus
 import ovh.gabrielhuav.pow.shared.recursos.sf_bonus_time_up
 import ovh.gabrielhuav.pow.ui.components.PowButton
 
@@ -60,10 +62,7 @@ fun SfBonusResultOverlay(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(
-                text = when (result.kind) {
-                    SfBonusKind.IMPRESORA -> stringResource(Res.string.sf_bonus_impresora)
-                    else -> result.kind.name
-                },
+                text = sfBonusKindLabel(result.kind),
                 color = Color(0xFFD4AF37), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -103,4 +102,42 @@ fun SfBonusSkipButton(onSkip: () -> Unit, modifier: Modifier = Modifier) {
             .clickable(onClick = onSkip)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+/** Nombre localizado del bonus. Los aún sin texto propio muestran el nombre del tipo. */
+@Composable
+fun sfBonusKindLabel(kind: SfBonusKind): String = when (kind) {
+    SfBonusKind.IMPRESORA -> stringResource(Res.string.sf_bonus_impresora)
+    else -> kind.name
+}
+
+/** Selector del bonus a practicar (menú de práctica): un botón por bonus disponible + volver. */
+@Composable
+fun SfBonusKindPicker(
+    kinds: List<SfBonusKind>,
+    onPick: (SfBonusKind) -> Unit,
+    onBack: () -> Unit,
+) {
+    val bg = remember { Brush.verticalGradient(listOf(Color(0xFF3B0D1B), Color(0xFF0D0D11))) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(bg)
+            .clickable(enabled = true, onClick = {}),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(
+                text = stringResource(Res.string.sf_mode_bonus),
+                color = Color(0xFFD4AF37), fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            kinds.forEach { kind ->
+                PowButton(text = sfBonusKindLabel(kind), onClick = { onPick(kind) })
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            PowButton(text = stringResource(Res.string.sf_back), onClick = onBack)
+        }
+    }
 }

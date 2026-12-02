@@ -172,6 +172,9 @@
     <string name="sf_bonus_reward_super">You start the next fight with a full super meter</string>
     <string name="sf_bonus_continue">CONTINUE</string>
     <string name="sf_bonus_skip">SKIP</string>
+    <string name="sf_mode_bonus">BONUS</string>
+    <string name="sf_mode_bonus_desc">Practise the arcade bonus rounds without fighting</string>
+    <string name="sf_bonus_pick_fighter">PICK A FIGHTER</string>
     <string name="sf_extra_pick_fighter">Who takes the resit exam?</string>
     <string name="sf_extra_steps">STEPS</string>
     <string name="sf_extra_hide_steps">HIDE</string>

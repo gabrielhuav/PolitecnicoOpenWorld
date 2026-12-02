@@ -172,6 +172,9 @@
     <string name="sf_bonus_reward_super">Empiezas la siguiente pelea con el súper lleno</string>
     <string name="sf_bonus_continue">CONTINUAR</string>
     <string name="sf_bonus_skip">SALTAR</string>
+    <string name="sf_mode_bonus">BONUS</string>
+    <string name="sf_mode_bonus_desc">Practica las rondas de bonificación del arcade, sin pelear</string>
+    <string name="sf_bonus_pick_fighter">ELIGE PELEADOR</string>
     <string name="sf_extra_pick_fighter">¿Quién presenta el extraordinario?</string>
     <string name="sf_extra_steps">PASOS</string>
     <string name="sf_extra_hide_steps">OCULTAR</string>

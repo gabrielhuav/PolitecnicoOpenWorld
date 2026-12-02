@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBox
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
@@ -770,6 +771,9 @@ fun StreetFighterScreenCommon(
         var comboFighter by remember { mutableStateOf<SfFighterId?>(null) }
         // 🆕 EXAMEN EXTRAORDINARIO: selector propio (solo peleadores con Extraordinario).
         var extraSetup by remember { mutableStateOf(false) }
+        // 🆕 BONUS STAGES (práctica): primero se elige el bonus, luego el peleador.
+        var bonusSetup by remember { mutableStateOf(false) }
+        var bonusKind by remember { mutableStateOf<SfBonusKind?>(null) }
         // 🆕 (2026-07-22) MEMORIA DEL MODO: al salir de una pelea se vuelve al selector DEL
         // MISMO modo (antes SIEMPRE forzaba el selector de Arcade). Se registra al LANZAR
         // cada modo; "menu" = gauntlet/showcase (no tienen selector propio) → menú de modos.
@@ -780,10 +784,13 @@ fun StreetFighterScreenCommon(
                 sfMenu = false
                 aiVsAiSetup = false
                 extraSetup = false
+                bonusSetup = false
+                bonusKind = null
                 when (lastLaunchedMode) {
                     "arcade" -> arcadeSetup = true
                     "aivsai" -> aiVsAiSetup = true
                     "extra" -> extraSetup = true // 🆕 volver = selector del examen
+                    "bonus" -> bonusSetup = true // 🆕 volver = selector de bonus
                     "practice" -> Unit // el selector de práctica es la rama default
                     "combos" -> showComboSheet = true // vuelve a la hoja del peleador probado
                     else -> sfMenu = true
@@ -971,6 +978,18 @@ fun StreetFighterScreenCommon(
                                 pendingRival = null
                                 pendingDifficulty = null
                             },
+                            onBonus = {
+                                controller.stopAudioShowcase()
+                                sfMenu = false
+                                arcadeSetup = false
+                                aiVsAiSetup = false
+                                extraSetup = false
+                                bonusKind = null
+                                bonusSetup = true
+                                pendingFighter = null
+                                pendingRival = null
+                                pendingDifficulty = null
+                            },
                             onMultiplayer = {
                                 controller.stopAudioShowcase()
                                 showOnlineMenu = true
@@ -1058,6 +1077,39 @@ fun StreetFighterScreenCommon(
                             lowEnd = lowEnd,
                             isActuallyUnlocked = { controller.isFighterActuallyUnlocked(it) },
                         )
+                        // 🆕 BONUS STAGES (práctica): elegir el bonus y luego el peleador. El escenario
+                        // sale AL AZAR entre los desbloqueados, igual que en el Examen Extraordinario.
+                        bonusSetup -> {
+                            val kind = bonusKind
+                            if (kind == null) {
+                                SfBonusKindPicker(
+                                    kinds = SfBonusKind.entries.filter { it.implemented },
+                                    onPick = { bonusKind = it },
+                                    onBack = { bonusSetup = false; sfMenu = true },
+                                )
+                            } else {
+                                CharacterSelectOverlay(
+                                    fighters = controller.selectableFighters(),
+                                    lockedFighters = controller.lockedFighters(),
+                                    subtitle = stringResource(Res.string.sf_bonus_pick_fighter),
+                                    onSelect = { f ->
+                                        val unlocked = controller.unlockedMaps()
+                                        val pool = if (controller.devUnlockAll()) {
+                                            theme.fullBackgrounds.map { it.file }
+                                        } else {
+                                            theme.fullBackgrounds.map { it.file }.filter { it in unlocked }
+                                        }
+                                        chosenBgFile = pool.randomOrNull() ?: theme.fullBackgrounds.firstOrNull()?.file
+                                        lastLaunchedMode = "bonus"
+                                        bonusSetup = false
+                                        controller.startBonusStage(kind, f)
+                                    },
+                                    onBack = { bonusKind = null },
+                                    lowEnd = lowEnd,
+                                    isActuallyUnlocked = { controller.isFighterActuallyUnlocked(it) },
+                                )
+                            }
+                        }
                         // 🆕 EXAMEN EXTRAORDINARIO: solo peleadores con Extraordinario; rival y
                         // escenario AL AZAR (entre desbloqueados, o todos en Modo Dev).
                         extraSetup -> {

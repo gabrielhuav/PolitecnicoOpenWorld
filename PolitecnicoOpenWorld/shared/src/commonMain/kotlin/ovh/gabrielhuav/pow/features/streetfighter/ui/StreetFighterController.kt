@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterState
@@ -115,4 +116,7 @@ interface StreetFighterController {
     // 🆕 BONUS STAGES: SALTAR / CONTINUAR (ver StreetFighterBonusStage.kt)
     fun bonusSkip()
     fun bonusContinue()
+
+    /** Práctica suelta de un bonus desde el menú (dificultad NORMAL, sin recompensa de arcade). */
+    fun startBonusStage(kind: SfBonusKind, playerId: SfFighterId)
 }

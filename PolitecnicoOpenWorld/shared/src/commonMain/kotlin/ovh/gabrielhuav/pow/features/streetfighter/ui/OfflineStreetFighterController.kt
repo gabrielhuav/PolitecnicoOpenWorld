@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.features.streetfighter.ui
 
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
@@ -15,6 +16,7 @@ import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.cycleShowcaseSpeed
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.dismissGauntletReport
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.exitTutorial
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.extraordinarioFighters
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBonusStage
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startExtraordinario
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.goToPreviousShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.replayCurrentShowcaseAudio
@@ -117,6 +119,8 @@ class OfflineStreetFighterController(
     override fun arcadeContinue() = viewModel.arcadeContinue()
     override fun bonusSkip() = viewModel.bonusSkip()
     override fun bonusContinue() = viewModel.bonusContinue()
+    override fun startBonusStage(kind: SfBonusKind, playerId: SfFighterId) =
+        viewModel.startBonusStage(kind, SfCpuDifficulty.NORMAL, playerId, fromArcade = false)
     override fun arcadeRetry() = viewModel.arcadeRetry()
     override fun arcadeExit() = viewModel.arcadeExit()
 }
