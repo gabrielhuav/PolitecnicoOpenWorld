@@ -1,0 +1,112 @@
+package ovh.gabrielhuav.pow.domain.models.streetfighter
+
+// BONUS STAGES del arcade (rondas de bonificación). Modelos PUROS: sin Android ni UI.
+// ⚠️ NO confundir con los poderes bonus (BONUS_POWER_*, `bonusPowerCount`): esos son
+// movimientos extra de cada peleador. Aquí "bonus stage" = ronda aparte entre peleas.
+// Ver ROADMAP_3RD_STRIKE.md §4 y los docs de diseño de los bonus stages.
+
+/**
+ * Tipos de bonus stage, de FÁCIL a DIFÍCIL. [implemented] = ya existe jugable; los que no,
+ * quedan en el calendario pero NO se disparan (así se activan uno a uno sin tocar el arcade).
+ */
+enum class SfBonusKind(val implemented: Boolean) {
+    IMPRESORA(true),
+    PINATA(false),
+    COSTAL(false),
+    EXAMENES(false),
+}
+
+/** Nota del bonus. S/A conceden el medidor de súper lleno en la siguiente pelea. */
+enum class SfBonusGrade { S, A, B, C }
+
+/** CALENDARIO: qué bonus va tras ganar cada pelea del arcade (final de cada grupo de rivales). */
+object SfBonusSchedule {
+    val AFTER_FIGHT: Map<Int, SfBonusKind> = mapOf(
+        4 to SfBonusKind.IMPRESORA,
+        6 to SfBonusKind.PINATA,
+        10 to SfBonusKind.COSTAL,
+        13 to SfBonusKind.EXAMENES,
+    )
+
+    /** Bonus a jugar tras ganar la pelea [step], o null si no hay (o aún no está implementado). */
+    fun bonusAfterFight(step: Int): SfBonusKind? = AFTER_FIGHT[step]?.takeIf { it.implemented }
+}
+
+/**
+ * Reglas y números del bonus. Todo son CONSTANTES AJUSTABLES jugando: el balance se afina
+ * en dispositivo. `base` es la dificultad elegida del arcade (Fácil=BASICA, Medio=NORMAL,
+ * Difícil=AVANZADA).
+ */
+object SfBonusRules {
+    /** Cámara FIJA del bonus (el escenario no scrollea). */
+    const val CAMERA_X = 449f
+    const val CAMERA_Y = 17f
+
+    /** Dónde nace el jugador (a la izquierda del blanco, mirando a la derecha). */
+    const val PLAYER_START_X = 510f
+
+    private const val STAGE_CENTER_X = SfConstants.STAGE_PADDING + SfConstants.STAGE_WIDTH / 2f
+
+    fun timeLimitMs(kind: SfBonusKind, base: SfCpuDifficulty): Long = when (kind) {
+        SfBonusKind.IMPRESORA -> when (base) {
+            SfCpuDifficulty.BASICA -> 40_000L
+            SfCpuDifficulty.NORMAL -> 30_000L
+            else -> 25_000L
+        }
+        else -> 30_000L // placeholder de los bonus aún no implementados
+    }
+
+    fun targetHp(kind: SfBonusKind, base: SfCpuDifficulty): Int = when (kind) {
+        SfBonusKind.IMPRESORA -> when (base) {
+            SfCpuDifficulty.BASICA -> 400
+            SfCpuDifficulty.NORMAL -> 550
+            else -> 700
+        }
+        else -> 550 // placeholder de los bonus aún no implementados
+    }
+
+    /** Caja del blanco en coordenadas de MUNDO: centrada en el escenario y apoyada en el piso. */
+    fun targetBox(kind: SfBonusKind): SfBox = when (kind) {
+        SfBonusKind.IMPRESORA -> centeredOnFloor(width = 130f, height = 105f)
+        else -> centeredOnFloor(width = 70f, height = 70f) // placeholder
+    }
+
+    private fun centeredOnFloor(width: Float, height: Float) =
+        SfBox(STAGE_CENTER_X - width / 2f, SfConstants.STAGE_FLOOR - height, width, height)
+
+    /** Nota a partir de un puntaje 0..1. */
+    fun grade(score: Float): SfBonusGrade = when {
+        score >= 0.75f -> SfBonusGrade.S
+        score >= 0.6f -> SfBonusGrade.A
+        score >= 0.4f -> SfBonusGrade.B
+        else -> SfBonusGrade.C
+    }
+
+    /** Solo S y A conceden el súper lleno en la siguiente pelea. */
+    fun grantsFullSuper(grade: SfBonusGrade): Boolean =
+        grade == SfBonusGrade.S || grade == SfBonusGrade.A
+}
+
+/**
+ * Blanco golpeable que NO es un peleador (impresora, piñata…). [box] está en coordenadas de mundo.
+ * Inmutable: se actualiza con [hit].
+ */
+data class SfBonusTarget(
+    val box: SfBox,
+    val hp: Int,
+    val hpMax: Int,
+    /** Instante (ms de juego) del último golpe; sirve para sacudirlo. -1 = nunca. */
+    val lastHitMs: Long = -1L,
+) {
+    val destroyed: Boolean get() = hp <= 0
+
+    /** Fracción de daño recibido 0..1. */
+    val damagedFraction: Float
+        get() = if (hpMax <= 0) 1f else ((hpMax - hp).toFloat() / hpMax.toFloat()).coerceIn(0f, 1f)
+
+    /** Fase visual de daño 0..4 (cada 20 % de daño sube una fase; la destruida se pinta aparte). */
+    val damagePhase: Int get() = (damagedFraction * 5f).toInt().coerceAtMost(4)
+
+    fun hit(damage: Int, now: Long): SfBonusTarget =
+        copy(hp = (hp - damage).coerceAtLeast(0), lastHitMs = now)
+}
