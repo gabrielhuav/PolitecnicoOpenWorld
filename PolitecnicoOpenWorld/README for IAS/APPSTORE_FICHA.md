@@ -1,14 +1,16 @@
 # 🍏 Ficha de la App Store — Titulación por Combate (borrador listo para pegar)
 
-> Preparado el 2026-11-22 para la primera versión de iOS (**1.0 (1)**, bundle `ovh.gabrielhuav.POW`).
-> Todo lo de aquí se pega en App Store Connect cuando exista la cuenta de pago; nada se ha subido.
+> ✅ **Publicada en la App Store el 2026-11-30** (versión 1.0, build 2):
+> https://apps.apple.com/mx/app/pow-titulaci%C3%B3n-por-combate/id6840441613
+> Preparado el 2026-11-22 para la primera versión de iOS (**1.0 (1)**, bundle `ovh.gabrielhuav.POW`);
+> todo lo de aquí ya está en App Store Connect.
 > Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
 > resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
 ## ✅ Llenado en App Store Connect (2026-11-28, con permiso del dueño)
 
 - **Versión 1.0, Español (México) e Inglés (EE. UU.):** texto promocional, descripción, palabras clave y
-  URL de soporte; compilación **1** elegida; "Es necesario iniciar sesión" desmarcado; nota para la
+  URL de soporte; compilación **1** elegida (desde el 2026-11-29, la **2**); "Es necesario iniciar sesión" desmarcado; nota para la
   revisión; publicación automática al aprobarse (la que trae App Store Connect).
 - **Información de la app:** subtítulo ES/EN, categoría Juegos → Acción, derechos sobre el contenido "Sí,
   contiene contenido de terceros y tengo los derechos necesarios".
@@ -21,9 +23,8 @@
   (autorizado por el dueño).
 - **Precio y disponibilidad:** gratis; **174 países, todos menos China continental** (decisión del dueño),
   y los que Apple agregue después; Mac con Apple silicon y Apple Vision Pro **desmarcados**.
-- **Falta, lo hace el dueño:** arrastrar las 13 capturas (8 iPhone 6,9″ y 5 iPad 13″), el copyright con
-  su nombre legal, sus datos de contacto para la revisión y, cuando él diga, "Añadir a revisión" →
-  enviar.
+- ✅ **Hecho después:** las 13 capturas (8 iPhone 6,9″ y 5 iPad 13″), copyright, contacto para la revisión
+  y envío (2026-11-28); build 2, descripciones nuevas, nota de 6 puntos, video y reenvío (2026-11-29).
 
 ## Datos de la app
 

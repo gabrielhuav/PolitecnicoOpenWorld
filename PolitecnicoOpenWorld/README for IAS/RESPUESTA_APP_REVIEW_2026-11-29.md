@@ -1,7 +1,11 @@
 # Respuesta a App Review — Guideline 2.1 "Information Needed" (2026-11-29)
 
-Envío `b6da07ae-3b59-4fff-8b0b-11e2d31992a8`, versión 1.0 (1). **No es un rechazo por errores ni por
-contenido:** Apple pide información. No hace falta otro build. Pasos:
+> ✅ **Resuelto:** reenviado el 2026-11-29 a las 11:52 con el build **1.0 (2)**, esta nota y el video;
+> Apple lo aprobó y la app está **en la App Store desde el 2026-11-30**.
+
+Envío `b6da07ae-3b59-4fff-8b0b-11e2d31992a8`, versión 1.0 (1). **No era un rechazo por errores ni por
+contenido:** Apple pedía información. Al final sí hubo otro build (el 2, con todos los peleadores desde el
+inicio, decisión del dueño). Pasos:
 
 1. Grabar un video **en un iPhone real** con el iOS más reciente (sección "Video").
 2. Pegar el texto de abajo en **Información para el equipo de revisión de apps → Notas** (reemplaza la
@@ -29,6 +33,10 @@ Thank you for the review. Here is the information you requested.
 ```
 
 ## Video (lo graba el dueño en su iPhone)
+
+> **Así se hizo al final:** build 1.0 (2) Release instalado con `devicectl` (sin TestFlight); grabación
+> con el propio iPhone, porque QuickTime por cable se corta al girar a horizontal; video pasado a la Mac
+> con Captura de Imagen (no con AirDrop) y adjuntado desde el selector de archivos del sistema.
 
 1. **Instalar el build que revisó Apple:** App Store Connect → TestFlight → Pruebas internas → crear un
    grupo, agregarte y activar el build 1. En el iPhone: app **TestFlight** → instalar POW. (El perfil

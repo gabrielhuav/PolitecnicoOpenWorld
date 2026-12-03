@@ -2,13 +2,18 @@
 
 > Ejecutado por Claude Code en la Mac del dueño siguiendo `PROMPT_MAC_appstore_final.md` (ya retirado;
 > su §7, los pasos de App Store Connect, está copiada al final de este documento).
-> Rama `ios/appstore-final` (commits locales, **sin push**: el dueño publica con GitHub Desktop), creada
-> sobre la cabeza del **PR #189** (`2f436a70`) porque el PR #189 **aún no estaba unido** a `main`. Se
-> probó la rama del PR, no `main`. El PR de esta rama conviene abrirlo cuando #189 esté unido.
+> Rama `ios/appstore-final` (el dueño la publica con GitHub Desktop), creada sobre la cabeza del
+> **PR #189** (`2f436a70`) porque el PR #189 **aún no estaba unido** a `main`. Se probó la rama del PR,
+> no `main`. El 2026-12-03 el dueño pidió abrir el PR sin esperar al #189: lleva también sus 26 commits
+> hasta `2f436a70` (no los 284 que se subieron al #189 después). Se une sin conflictos con `main` y con
+> la cabeza actual del #189.
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ¿Lista para subir? **Build 1.0 (1) subido (2026-11-28, 17:11)** — falta que Apple lo procese, llenar la ficha y enviar
+## ✅ Publicada: **POW 1.0 (2) está en la App Store desde el 2026-11-30**
+
+- ✅ **En la App Store:** https://apps.apple.com/mx/app/pow-titulaci%C3%B3n-por-combate/id6840441613
+  (gratis, iPhone y iPad, iOS 16 o más, 174 países). Aprobada tras el reenvío del 2026-11-29 (abajo).
 
 - ✅ **Bundle listo:** tests en verde (**383** iOS + **383** JVM + **164** app, 2026-11-28),
   Release compila para iPhone y simulador, manifiesto de privacidad medido contra el binario, decisiones
@@ -52,9 +57,23 @@
   inicio" y que el Arcade desbloquea escenarios y coleccionables.
 - Material de terceros (dueño, 2026-11-29): Prankedy y Rey Grupero dieron permiso; la música de terceros
   se usa con permiso. ⚠️ Alexis Syntaxis: si es una persona real, conviene un permiso por escrito.
-- El video se graba con QuickTime por cable (Archivo → Nueva grabación de video → opciones → Pantalla:
-  el iPhone); hay que aceptar en la Mac "¿Permitir al accesorio conectarse?" y tener el iPhone
-  desbloqueado. QuickTime no deja que Claude pulse "Eliminar" en el aviso de guardar: eso lo hace el dueño.
+- **Video para App Review:** QuickTime por cable no sirve, porque la grabación se corta en cuanto el
+  iPhone gira a horizontal (las peleas van en horizontal). Lo que funcionó: build 1.0 (2) Release
+  instalado en el iPhone 15 (iOS 27.2.1) con `devicectl`; el dueño grabó con la Grabación de pantalla del
+  Centro de control; el video pasó a la Mac con Captura de Imagen (USB, iPhone desbloqueado): 1 min 58 s,
+  157 MB, empieza en la pantalla de inicio. El navegador del panel no puede elegir archivos de la Mac:
+  Claude abrió "Seleccionar archivo" y el dueño eligió el video en el selector del sistema.
+- **Build 1.0 (2)** subido el 2026-11-29 a las 11:20 ("Lista para enviar"). En la versión 1.0: build 2,
+  descripciones ES/EN nuevas, la nota de 6 puntos en "Notas" y el video en "Archivo adjunto".
+- **Reenviado el 2026-11-29 a las 11:52** por el dueño → "Pendiente de revisión". Ojo: "Actualizar
+  revisión", en la página de la versión, lleva a la página del envío; ahí el elemento ya decía "1.0 (2) ·
+  Listo para revisión", pero el envío siguió en "Problemas sin resolver" hasta pulsar **"Volver a enviar a
+  revisión de apps"**.
+- **Aprobada y publicada el 2026-11-30** (la API pública de Apple da las 21:00 UTC, 15:00 en CDMX).
+- ⚠️ **La ficha de la App Store dice solo "Inglés" como idioma:** el bundle no declara el español
+  (`CFBundleDevelopmentRegion = $(DEVELOPMENT_LANGUAGE)` con `developmentRegion = en`, sin
+  `CFBundleLocalizations` ni carpetas `.lproj`; los textos van en Compose Resources). Para la próxima
+  versión: declarar `es` y `en` en `iosApp/Info.plist` (probablemente basta con `CFBundleLocalizations`).
 
 ## Continuación 2026-11-28 — cuenta de pago, página de soporte, paramédicos y build subido
 
@@ -335,7 +354,7 @@ paramédico (oculto en iOS) y la del selector trae la leyenda ALPHA.
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
 8. Enviar a revisión **solo cuando el dueño lo diga**, con la nota al revisor.
 
-## Lo que falta para la App Store (actualizado 2026-11-28)
+## Lo que faltaba para la App Store (2026-11-28) — ✅ todo hecho; publicada el 2026-11-30
 
 **Hecho:** página de privacidad (PR #190) y de soporte (PR #191); paramédicos ocultos en iOS; cuenta de
 pago activa; app creada en App Store Connect; build 1.0 (1) archivado.

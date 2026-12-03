@@ -1,7 +1,7 @@
 # Memoria compartida — estado vivo
 
-Actualizado: **2026-11-28 · PR #188 (unido), PR #189 y rama `ios/appstore-final` (Mac) ·
-prioridad: lanzar Titulación por Combate en la App Store**.
+Actualizado: **2026-12-03 · POW 1.0 (2) publicada en la App Store el 2026-11-30 · PR de
+`ios/appstore-final` · abiertos: #189 (NagaPams) y #164**.
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
 
@@ -84,17 +84,24 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - **2026-11-28:** página de privacidad de iOS **publicada** (PR #190 a `gh-pages`, `f11f8fbd`), hecha
   desde la web de GitHub con la sesión del dueño y unida con su bypass (lo autorizó él). Solo agregó
   `policy_ios_en_es.html`; las de Play idénticas; el ruleset de `gh-pages` sigue igual. Responde 200.
+- **2026-11-29:** App Review pidió información (Guideline 2.1). El dueño decidió que en iOS todos los
+  peleadores estén disponibles desde el inicio → build **1.0 (2)** (`todosLosPeleadoresDesbloqueados()`
+  en `PowModos.kt`; Android igual). Video grabado en el iPhone 15, nota de 6 puntos
+  ([`RESPUESTA_APP_REVIEW_2026-11-29.md`](RESPUESTA_APP_REVIEW_2026-11-29.md)) y reenvío a las 11:52.
+  Tests 387 + 387 + 164.
+- **2026-11-30: POW 1.0 (2) publicada en la App Store** (gratis, iPhone y iPad, 174 países):
+  https://apps.apple.com/mx/app/pow-titulaci%C3%B3n-por-combate/id6840441613
+- **2026-12-03:** PR de `ios/appstore-final` a `main`, pedido por el dueño (lleva también el #189 hasta
+  `2f436a70`); traspaso para ChatGPT al día en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md).
 
 ## Siguiente
 
-1. Build **1.0 (1) subido** (2026-11-28, 17:11) y procesándose en App Store Connect. Cuando Apple termine:
-   elegirlo en la versión 1.0, llenar la ficha (todo en `APPSTORE_FICHA.md`) y enviar a revisión solo
-   cuando el dueño diga. ⚠️ El perfil gratuito del iPhone 15 caduca el **2026-11-29 12:49 CST**: con el
-   build procesado, instalar desde TestFlight.
+1. **La ficha de la App Store dice solo "Inglés":** el bundle de iOS no declara el español. En la próxima
+   versión, declarar `es` y `en` en `iosApp/Info.plist` (detalle en el resultado, continuación 2026-11-29).
 2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
-3. El dueño: cuenta Apple Developer → App Store Connect (`ovh.gabrielhuav.POW`) → Archive/Validate →
-   TestFlight → ficha (capturas en `pr-screenshots/appstore-final-2026-11/tienda/`) → enviar cuando él diga.
-   Pasos detallados al final del resultado. Abrir el PR de `ios/appstore-final` cuando #189 esté unido.
+3. Unir PRs (lo decide el dueño): revisar primero el #189; después, el de `ios/appstore-final` queda solo
+   con los commits de iOS. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
+   Syntaxis, si es persona real) por si Apple los pide.
 4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
    página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de
    internet con permiso), groserías sí, alcohol no, paramédicos ocultos en iOS (Cruz Roja) y **no
