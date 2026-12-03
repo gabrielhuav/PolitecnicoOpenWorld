@@ -132,6 +132,8 @@ fun DrawScope.drawScene(
     alphaFallback: AlphaFallback? = null,
     // 🆕 (2026-07-21) Submuestreo de los atlas de peleador en gama baja (1f = completo).
     sheetScale: Float = 1f,
+    // 🆕 BONUS STAGE: arte real del blanco (null = placeholder por código).
+    bonusArt: SfBonusArt? = null,
 ) {
     val framing = framingForBg(bgFile) // 🆕 zoom/anclaje por escenario (Facultad de Medicina…)
     val scale = minOf(size.width / SfConstants.SCENE_WIDTH, size.height / SfConstants.SCENE_HEIGHT)
@@ -197,10 +199,16 @@ fun DrawScope.drawScene(
     // 🆕 REMATE: la víctima que levita, se hunde o desaparece ya no deja sombra en el piso.
     val hideShadow = finisherFx?.takeIf { it.victimAlpha < 1f || it.victimLiftPx != 0f }?.victimIdx ?: -1
     if (hideShadow != 0) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.player, bgFile)
-    if (hideShadow != 1) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.cpu, bgFile)
+    // 🆕 BONUS STAGE: el rival es un peleador oculto; ni él ni su sombra se dibujan.
+    if (hideShadow != 1 && state.bonusVisual == null) {
+        drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.cpu, bgFile)
+    }
 
     // ---- 🆕 EXAMEN EXTRAORDINARIO: jerga en el piso = dónde pararse (roja fuera, verde dentro) ----
     state.extraordinarioHud?.takeIf { it.showZone }?.let { hud -> drawJerga(ctx, hud.zone, hud.inRange) }
+
+    // ---- 🆕 BONUS STAGE: el blanco (impresora, piñata…) va detrás del jugador ----
+    state.bonusVisual?.let { drawBonusTarget(ctx, it, t, bonusArt) }
 
     // ---- Peleadores (sheet según el personaje del snapshot) ----
     // 🆕 (2026-07-21) PLACEHOLDER ALPHA: si al peleador le falta la hoja del movimiento en
@@ -210,6 +218,7 @@ fun DrawScope.drawScene(
         Triple(state.player, playerData, playerContentH),
         Triple(state.cpu, cpuData, cpuContentH),
     ).forEachIndexed { side, (fighter, data, contentH) ->
+        if (side == 1 && state.bonusVisual != null) return@forEachIndexed // 🆕 rival oculto del bonus
         val alpha = alphaFallback?.takeIf { data.animations[fighter.state.jsKey].isNullOrEmpty() }
         if (alpha != null && alpha.bitmap != null) {
             drawFighter(
@@ -309,8 +318,13 @@ fun DrawScope.drawScene(
         drawSprite(ctx, stage, theme.ballardLarge, SfConstants.STAGE_MID_POINT + SfConstants.STAGE_PADDING + 147f - ctx.camX / 0.958f, 200f - ctx.camY)
     }
 
-    // ---- HUD ----
-    drawHud(ctx, theme, images.getValue(theme.hudImage), state)
+    // ---- HUD ---- (🆕 en el bonus: barra del blanco y tiempo, en lugar de las barras de pelea)
+    val bonus = state.bonusVisual
+    if (bonus != null) {
+        drawBonusHud(ctx, theme, images.getValue(theme.hudImage), bonus)
+    } else {
+        drawHud(ctx, theme, images.getValue(theme.hudImage), state)
+    }
 
     // ---- Texto de ganador: "<PERSONAJE> WINS" con la FUENTE arcade del HUD ----
     // (funciona para CUALQUIER peleador; ya no depende de winnerText.png por filas)
@@ -327,6 +341,7 @@ fun DrawScope.drawScene(
     // ---- 🆕 (2026-07-21) MEDIDOR DE SÚPER (3rd Strike): barra bajo cada nombre ----
     // Solo se pinta si el peleador tiene el moveset nuevo (si no, nunca carga y estorbaría).
     listOf(0 to state.player, 1 to state.cpu).forEach { (side, fighter) ->
+        if (side == 1 && state.bonusVisual != null) return@forEach // 🆕 rival oculto del bonus
         val data = if (side == 0) playerData else cpuData
         if (data.animations["superArt"].isNullOrEmpty()) return@forEach
         val frac = (fighter.superMeter / SfConstants.SUPER_METER_MAX.toFloat()).coerceIn(0f, 1f)

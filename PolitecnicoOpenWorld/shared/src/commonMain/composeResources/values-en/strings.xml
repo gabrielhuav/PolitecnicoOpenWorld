@@ -165,6 +165,21 @@
     <!-- 🆕 RESIT EXAM: practice for the Extraordinary moves (end-of-match finishers) -->
     <string name="sf_mode_extraordinario">RESIT EXAM</string>
     <string name="sf_mode_extraordinario_desc">Practise the Extraordinary moves: the rival already failed and there is no time limit</string>
+    <!-- Bonus stages (arcade bonus rounds) -->
+    <string name="sf_bonus_impresora">PRINTER</string>
+    <string name="sf_bonus_pinata">PIÑATA</string>
+    <string name="sf_bonus_costal">PUNCHING BAG</string>
+    <string name="sf_bonus_examenes">EXAM RAIN</string>
+    <string name="sf_bonus_best_combo">Best combo: %1$d</string>
+    <string name="sf_bonus_exam_hits">Sheets hit: %1$d of %2$d</string>
+    <string name="sf_bonus_destroyed">DESTROYED!</string>
+    <string name="sf_bonus_time_up">TIME IS UP</string>
+    <string name="sf_bonus_reward_super">You start the next fight with a full super meter</string>
+    <string name="sf_bonus_continue">CONTINUE</string>
+    <string name="sf_bonus_skip">SKIP</string>
+    <string name="sf_mode_bonus">BONUS</string>
+    <string name="sf_mode_bonus_desc">Practise the arcade bonus rounds without fighting</string>
+    <string name="sf_bonus_pick_fighter">PICK A FIGHTER</string>
     <string name="sf_extra_pick_fighter">Who takes the resit exam?</string>
     <string name="sf_extra_steps">STEPS</string>
     <string name="sf_extra_hide_steps">HIDE</string>

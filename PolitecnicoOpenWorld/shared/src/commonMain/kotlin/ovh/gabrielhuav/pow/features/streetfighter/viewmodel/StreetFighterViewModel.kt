@@ -21,6 +21,9 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_HURT_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BLOCK_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAnimation
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRun
+import ovh.gabrielhuav.pow.domain.models.streetfighter.visual
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfDamage
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCamera
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfHealthBar
@@ -406,6 +409,16 @@ open class StreetFighterViewModel(
     // 🆕 (2026-07-22) Derrotas SEGUIDAS en arcade: solo se retrocede un escalón a la 3ª (se
     // reinicia al ganar y al empezar una campaña). Antes se retrocedía en CADA derrota.
     internal var arcadeLossStreak = 0
+
+    // 🆕 BONUS STAGES (ver StreetFighterBonusStage.kt). `bonusRun != null` = hay un bonus en curso:
+    // el rival es un peleador inerte y oculto, la cámara es fija y los golpes dañan el blanco.
+    internal var bonusRun: SfBonusRun? = null
+    /** Pelea del arcade tras la cual se disparó el bonus (0 = práctica suelta). */
+    internal var bonusAfterStep: Int = 0
+    /** Recompensa pendiente: la siguiente pelea de arcade nace con el súper lleno. */
+    internal var bonusSuperCarry: Boolean = false
+    /** Tiempo de juego en que terminó el bonus en curso (-1 = sigue); el costal se rompe desde ahí. */
+    internal var bonusFinishedAtMs: Long = -1L
 
     // Frame data por peleador (cache perezoso por identidad; soporta CUALQUIER SfFighterId)
     private val dataCache = mutableMapOf<SfFighterId, SfFighterData>()
@@ -917,12 +930,16 @@ open class StreetFighterViewModel(
         )
         // 🆕 EXAMEN EXTRAORDINARIO: abre/reinicia el intento (el rival siempre "reprobado").
         tickExtraordinario(sim, now)
+        // 🆕 BONUS STAGE: reloj del bonus + rival oculto clavado al blanco (no hace nada fuera del bonus).
+        tickBonusStage(sim, (dt * 1000f).toLong(), now)
 
         // El timer NO corre durante el banner "RONDA N / PELEA".
         // 🆕 (2026-07-18j) Tampoco en SHOWCASE: el guion completo (~68 s con la metamorfosis de
         // La Presidenta) supera los ~66 s reales del timer → TIME OVER cortaba los pasos finales.
         // 🆕 REMATE: el reloj tampoco corre durante "ACABALO" ni la cinemática.
-        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive && !s.extraordinarioActive) {
+        // Los modos de práctica sin rival real (Examen Extraordinario y bonus stages) llevan su propio reloj.
+        val ownClock = s.extraordinarioActive || bonusRun != null
+        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive && !ownClock) {
             updateTimer(sim, now)
         }
 
@@ -1065,6 +1082,8 @@ open class StreetFighterViewModel(
             // 🆕 REMATE: velo/tinte/partículas/rótulos del "ACABALO" y de la cinemática.
             finisherVisual = this@StreetFighterViewModel.remateVisual(sim, now),
             extraordinarioHud = this@StreetFighterViewModel.extraordinarioHud(sim, now),
+            bonusVisual = this@StreetFighterViewModel.bonusRun?.visual()
+                ?.copy(finishedAtMs = this@StreetFighterViewModel.bonusFinishedAtMs),
         )
     }
 
@@ -1464,6 +1483,8 @@ open class StreetFighterViewModel(
     internal val fireballBox = SfBox(-15f, -13f, 30f, 24f)
 
     private fun updateFireballs(sim: Sim, now: Long, dt: Float) {
+        // 🆕 BONUS STAGE: los proyectiles dañan el blanco, NUNCA al rival oculto.
+        if (bonusRun != null) { bonusFireballs(sim, now, dt); return }
         SfFireballs.advance(
             sim.fireballs, now, dt, sim.camX, MAX_FIREBALLS_TOTAL,
             hitArea = { fb ->
@@ -1498,6 +1519,8 @@ open class StreetFighterViewModel(
     // 🆕 (Fase 2c) El seguimiento de cámara vive en `SfCamera` (`:shared`), sin Android y con
     // tests que corren también en iOS. Aquí solo queda volcarlo al Sim.
     private fun updateCamera(sim: Sim) {
+        // 🆕 BONUS STAGE: cámara FIJA (el escenario no scrollea).
+        if (bonusRun != null) { sim.camX = SfBonusRules.CAMERA_X; sim.camY = SfBonusRules.CAMERA_Y; return }
         val pos = SfCamera.follow(sim.p0, sim.p1, sim.camX)
         sim.camX = pos.x
         sim.camY = pos.y
@@ -2044,6 +2067,7 @@ open class StreetFighterViewModel(
         cpuIntensity = 0f // VS: sin escalado; arcade/IA-vs-IA la suben después
         pendingAttacks.clear()
         pendingBonusPower = null
+        bonusRun = null // 🆕 BONUS STAGE: salir por CUALQUIER ruta apaga las guardas del bonus
         controlHistory.clear()
         lastZone = 0
         lastNetSendMs = 0L

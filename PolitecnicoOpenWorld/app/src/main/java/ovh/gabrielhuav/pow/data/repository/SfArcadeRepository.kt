@@ -70,6 +70,7 @@ class SfArcadeRepository(context: Context) {
             "baseDifficulty" to session.baseDifficulty,
             "paused" to session.paused,
             "ladderRivals" to session.ladderRivals,
+            "pendingBonus" to session.pendingBonus,
         )
 
         /**
@@ -96,6 +97,7 @@ class SfArcadeRepository(context: Context) {
                 difficulty = o.optString("difficulty", "NORMAL"),
                 baseDifficulty = o.optString("baseDifficulty", ""),
                 paused = o.optBoolean("paused", true),
+                pendingBonus = o.optString("pendingBonus", ""),
             )
         }.getOrNull()
     }
@@ -146,6 +148,8 @@ class SfArcadeRepository(context: Context) {
         // (el VM cae a la inferencia legacy).
         val baseDifficulty: String = "",
         val paused: Boolean = true,
+        // 🆕 Bonus stage pendiente (nombre de SfBonusKind) antes de la pelea `step`; "" = ninguno.
+        val pendingBonus: String = "",
     )
 
     // ── Peleadores ────────────────────────────────────────────────────────────

@@ -41,6 +41,9 @@ data class SfArcadeSession(
     val difficulty: String,
     val baseDifficulty: String = "",
     val paused: Boolean = true,
+    // 🆕 Bonus stage pendiente (nombre de `SfBonusKind`) que toca jugar ANTES de la pelea `step`.
+    // "" = ninguno. Con default para que los guardados viejos sigan cargando.
+    val pendingBonus: String = "",
 )
 
 private object EmptySfArcadeStore : SfArcadeStore {
