@@ -1,19 +1,21 @@
 package ovh.gabrielhuav.pow.domain.streetfighter
 
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterState
 
-/**
- * Reacción de voz cuando un golpe ESPECIAL conecta (súper, poder extra o fatality).
- *
- * Solo debe sonar si: el golpe es de un estado especial, NO fue bloqueado, y ya pasó el
- * cooldown desde la última vez que sonó (para no repetirse si conectan varios seguidos).
- */
+/** Voz de Alexis Syntaxis al recibir un golpe especial limpio. */
 object SfSuperHitReaction {
 
     const val COOLDOWN_MS = 3000L
 
-    fun deberiaSonar(esGolpeEspecial: Boolean, bloqueado: Boolean, ahora: Long, ultimaVezMs: Long): Boolean {
-        if (!esGolpeEspecial || bloqueado) return false
+    fun deberiaSonar(
+        defensor: SfFighterId,
+        esGolpeEspecial: Boolean,
+        bloqueado: Boolean,
+        ahora: Long,
+        ultimaVezMs: Long,
+    ): Boolean {
+        if (defensor != SfFighterId.ALEXIS_SYNTAXIS || !esGolpeEspecial || bloqueado) return false
         // El reloj de juego vuelve a 0 en cada pelea, así que una marca mayor que
         // "ahora" es de una pelea anterior: ya no hay cooldown pendiente.
         if (ahora < ultimaVezMs) return true
