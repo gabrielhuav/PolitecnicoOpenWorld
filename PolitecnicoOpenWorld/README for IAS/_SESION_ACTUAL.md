@@ -94,15 +94,32 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - **2026-12-03:** PR de `ios/appstore-final` a `main`, pedido por el dueño (lleva también el #189 hasta
   `2f436a70`); traspaso para ChatGPT al día en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md).
 
+## Estabilidad en iPhone (2026-12-03, rama `codex/estabilidad-iphone`)
+
+- En un iPhone 15 con iOS 27.2.1, el sistema cerró POW 1.0 (2) el 29 de noviembre durante una
+  transición a segundo plano. El watchdog de iOS registró `scene-update`, `0x8BADF00D` y 10 s
+  sin respuesta. Con el dSYM del build 2, el hilo principal estaba en `ObjCBackRef::tryRetain`
+  durante un gesto de UIKit y la cola de renderizado en `Canvas.drawPicture` al crear una textura
+  Metal. En los cuatro informes Jetsam consultados, iOS terminó otros procesos.
+- La rama aplica la corrección de [JetBrains para este bloqueo](https://youtrack.jetbrains.com/issue/CMP-10231)
+  en Kotlin/Native 2.3.21. Las llamadas de Skia `DrawPicture` y `FlushAndSubmit` pasan a estado
+  nativo, lo que permite que el GC avance mientras Metal espera. Se conserva el renderizado paralelo.
+- Al volver al menú de iOS se cancela el bucle de pelea. La medición de alturas de sprites lee
+  franjas de 256 filas. En el atlas de La Presidenta, el búfer de enteros pasa de 80 a 2.5 MiB.
+- También se reportaron cierres durante peleas en otro iPhone. Falta su informe para identificar
+  la firma y relacionarlo con el bloqueo del 29 de noviembre.
+
 ## Siguiente
 
-1. **La ficha de la App Store dice solo "Inglés":** el bundle de iOS no declara el español. En la próxima
+1. **Prioridad del dueño: cierres durante peleas en iPhone real.** Comparar cualquier informe nuevo
+   con la traza simbolizada del 29 de noviembre y repetir el combate en la copia de pruebas.
+2. **La ficha de la App Store dice solo "Inglés":** el bundle de iOS no declara el español. En la próxima
    versión, declarar `es` y `en` en `iosApp/Info.plist` (detalle en el resultado, continuación 2026-11-29).
-2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
-3. Unir PRs (lo decide el dueño): revisar primero el #189; después, el de `ios/appstore-final` queda solo
+3. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
+4. Unir PRs (lo decide el dueño): revisar primero el #189; después, el de `ios/appstore-final` queda solo
    con los commits de iOS. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
    Syntaxis, si es persona real) por si Apple los pide.
-4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
+5. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
    página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de
    internet con permiso), groserías sí, alcohol no, paramédicos ocultos en iOS (Cruz Roja) y **no
    comerciante** en la UE (DSA).

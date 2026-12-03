@@ -895,6 +895,9 @@ internal fun DrawScope.drawSpriteAnchored(
  */
 internal const val TARGET_BODY_CONTENT_H = 100f
 
+// Una fila de celdas del atlas. Los cuadros contiguos comparten esta lectura.
+private const val ATLAS_STRIP_HEIGHT = 256
+
 /** Estados donde el cuerpo DEBE verse más bajo/tumbado o encogido: no forzar a 100 px. */
 internal fun SfFighterState.keepsNaturalHeight(): Boolean = when (this) {
     SfFighterState.CROUCH, SfFighterState.CROUCH_DOWN, SfFighterState.CROUCH_UP,
@@ -922,8 +925,8 @@ fun measureFrameContentHeights(
     val out = HashMap<String, Int>(frames.size)
     val wBmp = sheet.width
     val hBmp = sheet.height
-    val pixels = IntArray(wBmp * hBmp)
-    sheet.readPixels(pixels, 0, 0, wBmp, hBmp)
+    val pixels = IntArray(wBmp * minOf(hBmp, ATLAS_STRIP_HEIGHT))
+    var loadedStripY = -1
     for ((key, fr) in frames) {
         if (key.startsWith("proj")) continue
         val src = fr.src
@@ -937,10 +940,18 @@ fun measureFrameContentHeights(
         // Muestreo cada 2 px (suficiente y más barato en gama baja)
         var y = y0
         while (y < y1) {
+            val stripY = y - y % ATLAS_STRIP_HEIGHT
+            if (stripY != loadedStripY) {
+                // En iOS readPixels también crea un ByteArray de la región leída.
+                val rows = minOf(ATLAS_STRIP_HEIGHT, hBmp - stripY)
+                sheet.readPixels(pixels, 0, stripY, wBmp, rows)
+                loadedStripY = stripY
+            }
+            val rowOffset = (y - stripY) * wBmp
             var x = x0
             var rowHit = false
             while (x < x1) {
-                if ((pixels[y * wBmp + x] ushr 24) > 16) {
+                if ((pixels[rowOffset + x] ushr 24) > 16) {
                     rowHit = true
                     break
                 }

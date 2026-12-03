@@ -134,21 +134,23 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             onBack = { pantalla = Pantalla.MENU },
         )
 
-        // ⚠️ El controller de la pelea se crea DENTRO de la rama, sin `remember` de sesión: cada
-        // entrada arranca una partida limpia y, al salir, su ViewModel queda libre. Reutilizarlo
-        // dejaría vivo el bucle de combate del anterior.
         Pantalla.PELEA -> {
             // La ruta completa debe girar al entrar, también con el iPhone bloqueado al duplicar.
             // Al volver al menú se libera la orientación mediante el efecto de esta costura.
             ForzarHorizontal()
+            val motor = recordarMotorDePeleaIos()
             StreetFighterScreenCommon(
                 onExitToMap = { pantalla = Pantalla.MENU },
-                controller = remember {
-                    OfflineStreetFighterController(
-                        StreetFighterViewModel(IosStreetFighterEnvironment()),
-                    )
-                },
+                controller = remember(motor) { OfflineStreetFighterController(motor) },
             )
         }
     }
+}
+
+/** El bucle del motor sigue activo hasta cancelar su scope al salir de la pantalla. */
+@Composable
+internal fun recordarMotorDePeleaIos(): StreetFighterViewModel {
+    val motor = remember { StreetFighterViewModel(IosStreetFighterEnvironment()) }
+    DisposableEffect(motor) { onDispose { motor.clear() } }
+    return motor
 }
