@@ -453,14 +453,14 @@ fun DrawScope.drawScene(
     // ---- 🆕 REMATE FINAL: partículas procedurales + "ACABALO" / nombre del remate ----
     if (finisherFx != null) {
         val victim = if (finisherFx.victimIdx == 0) state.player else state.cpu
-        drawFinisherParticles(ctx, finisherFx, victim.x, victim.y - finisherFx.victimLiftPx, t)
+        drawFinisherParticles(ctx, finisherFx, victim.x, victim.y - finisherFx.victimLiftPx, finisherFx.particleTimeMs)
         drawFinisherBanners(ctx, theme, images.getValue(theme.hudImage), finisherFx, t, state.battleEnded)
     }
 }
 
 /**
  * 🆕 REMATE: partículas dibujadas en Canvas (no hay sprites para esto). Deterministas: cada
- * partícula sale de su índice (pseudoaleatorio con sin) y del tiempo de juego.
+ * partícula sale de su índice (pseudoaleatorio con sin) y del tiempo de la cinemática.
  */
 private fun DrawScope.drawFinisherParticles(
     ctx: SceneCtx,
@@ -482,6 +482,11 @@ private fun DrawScope.drawFinisherParticles(
             radius = radius * ctx.scale,
             center = Offset(ctx.ox + (wx - ctx.camX) * ctx.scale, ctx.oy + (wy - ctx.camY) * ctx.scale),
         )
+    }
+    fun point(wx: Float, wy: Float): Offset =
+        Offset(ctx.ox + (wx - ctx.camX) * ctx.scale, ctx.oy + (wy - ctx.camY) * ctx.scale)
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Color, width: Float = 2f) {
+        drawLine(color, point(x1, y1), point(x2, y2), strokeWidth = width * ctx.scale)
     }
     val chestY = victimY - 55f
     when (kind) {
@@ -513,6 +518,247 @@ private fun DrawScope.drawFinisherParticles(
             val life = 1f - rise / 110f
             val color = if (life > 0.5f) Color(0xFFFFB300) else Color(0xFFE53935)
             dot(x, y, 0.8f + life * 1.4f, color.copy(alpha = (life * p).coerceIn(0f, 1f)))
+        }
+        // La broma envuelve al rival en bocanadas de humo de colores.
+        SfFinisherFx.BROMA -> for (i in 0 until 14) {
+            val angle = rnd(i, 11f) * 6.2832f
+            val spread = 12f + p * (20f + rnd(i, 12f) * 28f)
+            val x = victimX + kotlin.math.cos(angle) * spread
+            val y = chestY + kotlin.math.sin(angle) * spread * 0.65f - p * 8f
+            val color = when (i % 3) {
+                0 -> Color(0xFFD5E86B)
+                1 -> Color(0xFFA6DB83)
+                else -> Color(0xFFFFDC85)
+            }
+            dot(x, y, 4f + 5f * rnd(i, 13f), color.copy(alpha = (0.55f * p).coerceIn(0f, 1f)))
+        }
+        // Dos hojas de persiana se cierran alrededor del rival.
+        SfFinisherFx.TIENDA -> {
+            val width = 8f + 26f * p
+            val top = ctx.oy + (victimY - 96f - ctx.camY) * ctx.scale
+            val left = ctx.ox + (victimX - 38f - ctx.camX) * ctx.scale
+            val right = ctx.ox + (victimX + 38f - width - ctx.camX) * ctx.scale
+            val color = Color(0xFFB67B3C).copy(alpha = (0.85f * p).coerceIn(0f, 1f))
+            val panelSize = Size(width * ctx.scale, 96f * ctx.scale)
+            drawRect(color, topLeft = Offset(left, top), size = panelSize)
+            drawRect(color, topLeft = Offset(right, top), size = panelSize)
+            for (i in 1..6) {
+                val y = top + i * 13f * ctx.scale
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(left, y),
+                    Offset(left + width * ctx.scale, y), strokeWidth = ctx.scale)
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(right, y),
+                    Offset(right + width * ctx.scale, y), strokeWidth = ctx.scale)
+            }
+        }
+        // Chispas de concierto y confeti caen alrededor del rival.
+        SfFinisherFx.PALENQUE -> {
+            val pulse = (t % 700L) / 700f
+            drawCircle(
+                color = Color(0xFFFFD54A).copy(alpha = (p * (1f - pulse) * 0.6f).coerceIn(0f, 1f)),
+                radius = (15f + 35f * pulse) * ctx.scale,
+                center = Offset(
+                    ctx.ox + (victimX - ctx.camX) * ctx.scale,
+                    ctx.oy + (chestY - ctx.camY) * ctx.scale,
+                ),
+                style = Stroke(width = 2f * ctx.scale),
+            )
+            for (i in 0 until 20) {
+                val x = victimX + (rnd(i, 14f) - 0.5f) * 90f + kotlin.math.sin(t / 350f + i) * 4f
+                val fall = ((t / 1000f) * (25f + rnd(i, 15f) * 35f) + rnd(i, 16f) * 100f) % 100f
+                val y = victimY - 105f + fall
+                val color = when (i % 4) {
+                    0 -> Color(0xFFFFD54A)
+                    1 -> Color(0xFFFF4081)
+                    2 -> Color(0xFF80D8FF)
+                    else -> Color(0xFFB9F6CA)
+                }
+                dot(x, y, 1.5f + rnd(i, 17f), color.copy(alpha = (p * (1f - fall / 120f)).coerceIn(0f, 1f)))
+            }
+        }
+        // Destello de foto y esquinas del encuadre de la cámara.
+        SfFinisherFx.PAPARAZZI_FLASH -> {
+            val pulse = (1f - ((t % 900L) / 900f)).coerceIn(0f, 1f)
+            val white = Color.White.copy(alpha = (p * pulse * 0.8f).coerceIn(0f, 1f))
+            dot(victimX, chestY, 12f + 32f * pulse, white)
+            val frame = Color(0xFFFFE89A).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            for (side in -1..1 step 2) {
+                for (vertical in -1..1 step 2) {
+                    val x = victimX + side * 43f
+                    val y = chestY + vertical * 54f
+                    line(x, y, x - side * 14f, y, frame)
+                    line(x, y, x, y - vertical * 14f, frame)
+                }
+            }
+        }
+        // Tres fotos y destellos laterales, como una ráfaga de prensa.
+        SfFinisherFx.PAPARAZZI_RAFAGA -> {
+            for (i in 0 until 3) {
+                val phase = ((t + i * 270L) % 1350L) / 1350f
+                val x = victimX + (i - 1) * 36f
+                val y = chestY - 24f + phase * 38f
+                val alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f)
+                val color = Color(0xFFB8E5FF).copy(alpha = alpha)
+                drawRect(color, point(x - 13f, y - 16f), Size(26f * ctx.scale, 32f * ctx.scale), style = Stroke(2f * ctx.scale))
+                dot(x, y - 4f, 5f + 8f * (1f - phase), Color.White.copy(alpha = alpha))
+                line(x - 9f, y + 10f, x + 9f, y + 10f, color, 1f)
+            }
+        }
+        // Figuras y signos geométricos alrededor de una órbita académica.
+        SfFinisherFx.ESCOM_FORMULAS -> {
+            val color = Color(0xFFFFD370).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            for (i in 0 until 5) {
+                val angle = i * 1.2566f + t / 1600f
+                val x = victimX + kotlin.math.cos(angle) * 44f
+                val y = chestY + kotlin.math.sin(angle) * 39f
+                line(x - 5f, y, x + 5f, y, color)
+                if (i % 2 == 0) line(x, y - 5f, x, y + 5f, color)
+                else line(x - 5f, y + 4f, x + 5f, y + 4f, color)
+            }
+            val a = point(victimX, chestY - 47f)
+            val b = point(victimX - 42f, chestY + 32f)
+            val c = point(victimX + 42f, chestY + 32f)
+            drawLine(color, a, b, strokeWidth = ctx.scale)
+            drawLine(color, b, c, strokeWidth = ctx.scale)
+            drawLine(color, c, a, strokeWidth = ctx.scale)
+        }
+        // Columnas de bloques digitales que bajan en torno al rival.
+        SfFinisherFx.ESCOM_CODIGO -> {
+            for (i in 0 until 18) {
+                val x = victimX + ((i % 6) - 2.5f) * 17f
+                val phase = ((t / 18f + i * 19f) % 115f)
+                val y = victimY - 115f + phase
+                val alpha = (p * (1f - phase / 130f) * 0.8f).coerceIn(0f, 1f)
+                val color = if (i % 2 == 0) Color(0xFF7EEDCF) else Color(0xFF70BFFF)
+                drawRect(color.copy(alpha = alpha), point(x, y), Size(4f * ctx.scale, (4f + i % 3 * 3f) * ctx.scale))
+            }
+        }
+        // Descargas en zigzag con nodos de circuito alrededor del objetivo.
+        SfFinisherFx.ROBOT_CIRCUITO -> {
+            val color = Color(0xFF83E9FF).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            for (side in -1..1 step 2) {
+                val x = victimX + side * 48f
+                val shift = kotlin.math.sin(t / 210f) * 4f
+                line(x, chestY - 48f, x - side * 13f, chestY - 20f, color)
+                line(x - side * 13f, chestY - 20f, x + side * (4f + shift), chestY + 3f, color)
+                line(x + side * (4f + shift), chestY + 3f, x - side * 16f, chestY + 39f, color)
+                dot(x, chestY - 48f, 3f, color)
+                dot(x - side * 16f, chestY + 39f, 3f, color)
+            }
+            drawCircle(color, 31f * ctx.scale, point(victimX, chestY), style = Stroke(2f * ctx.scale))
+        }
+        // Tres cintas de color recorren al rival y se cierran en torno a él.
+        SfFinisherFx.LAZARO_BANDERA -> {
+            val colors = listOf(Color(0xFF25A66B), Color.White, Color(0xFFE15555))
+            for (i in 0 until 3) {
+                val y = chestY - 26f + i * 25f
+                val color = colors[i].copy(alpha = (p * 0.8f).coerceIn(0f, 1f))
+                val wave = kotlin.math.sin(t / 280f + i) * 8f
+                line(victimX - 48f, y, victimX, y + wave, color, 5f)
+                line(victimX, y + wave, victimX + 48f, y, color, 5f)
+            }
+        }
+        // Corrientes verdes giran a distintas alturas como un vendaval.
+        SfFinisherFx.YOALLI_VIENTO -> for (i in 0 until 22) {
+            val a = t / 380f + i * 0.85f
+            val height = (i * 13f + t / 30f) % 110f
+            val radius = 14f + height * 0.35f
+            val x = victimX + kotlin.math.cos(a) * radius
+            val y = victimY - height + kotlin.math.sin(a) * 8f
+            val color = if (i % 3 == 0) Color(0xFFD8FFD1) else Color(0xFF74DB92)
+            dot(x, y, 1.5f + i % 3, color.copy(alpha = (p * 0.75f).coerceIn(0f, 1f)))
+        }
+        // Un sello circular y los radios de un impacto acompañan el mazo.
+        SfFinisherFx.PRESIDENTA_MAZO -> {
+            val color = Color(0xFFFFD46A).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            val radius = 25f + 14f * ((t % 700L) / 700f)
+            drawCircle(color, radius * ctx.scale, point(victimX, chestY), style = Stroke(3f * ctx.scale))
+            for (i in 0 until 8) {
+                val a = i * 0.7854f
+                val dx = kotlin.math.cos(a)
+                val dy = kotlin.math.sin(a)
+                line(victimX + dx * 42f, chestY + dy * 42f, victimX + dx * 53f, chestY + dy * 53f, color)
+            }
+        }
+        // Luces policiales que alternan sobre el objetivo.
+        SfFinisherFx.POLICIA_LUCES -> {
+            val phase = ((t / 220L) % 2L).toInt()
+            for (i in 0..1) {
+                val color = if (i == 0) Color(0xFF5DBAFF) else Color(0xFFFF6D85)
+                val alpha = p * if (i == phase) 0.8f else 0.25f
+                val x = victimX + (i * 2 - 1) * 34f
+                dot(x, chestY - 36f, 12f, color.copy(alpha = alpha.coerceIn(0f, 1f)))
+                line(x, chestY - 18f, x + (i * 2 - 1) * 12f, chestY + 38f, color.copy(alpha = alpha), 3f)
+            }
+        }
+        // Ondas concéntricas parten del impacto policial.
+        SfFinisherFx.POLICIA_ONDA -> for (i in 0 until 3) {
+            val phase = ((t + i * 300L) % 1100L) / 1100f
+            val color = Color(0xFF75D8FF).copy(alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f))
+            drawCircle(color, (12f + phase * 55f) * ctx.scale, point(victimX, chestY), style = Stroke(3f * ctx.scale))
+        }
+        // Dos descargas de desfibrilador atraviesan el objetivo.
+        SfFinisherFx.PARAMEDICO_DESCARGA -> {
+            val color = Color(0xFFFFFF86).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            val flicker = kotlin.math.sin(t / 120f) * 5f
+            for (side in -1..1 step 2) {
+                line(victimX + side * 50f, chestY - 30f, victimX + side * 27f, chestY - 10f + flicker, color, 3f)
+                line(victimX + side * 27f, chestY - 10f + flicker, victimX + side * 37f, chestY + 3f, color, 3f)
+                line(victimX + side * 37f, chestY + 3f, victimX + side * 8f, chestY + 26f, color, 3f)
+            }
+        }
+        // Anillos sucesivos representan las ondas del megáfono.
+        SfFinisherFx.GRANADERO_MEGAFONO -> for (i in 0 until 4) {
+            val phase = ((t + i * 200L) % 1000L) / 1000f
+            val color = Color(0xFF8DD9FF).copy(alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f))
+            drawCircle(color, (10f + phase * 50f) * ctx.scale, point(victimX, chestY), style = Stroke(2f * ctx.scale))
+        }
+        // Bocanadas de niebla rosa se dispersan alrededor del rival.
+        SfFinisherFx.GRANADERA_NIEBLA -> for (i in 0 until 15) {
+            val a = rnd(i, 21f) * 6.2832f + t / 2100f
+            val dist = 12f + p * (20f + rnd(i, 22f) * 27f)
+            val color = Color(0xFFFFA5DB).copy(alpha = (p * 0.45f).coerceIn(0f, 1f))
+            dot(victimX + kotlin.math.cos(a) * dist, chestY + kotlin.math.sin(a) * dist * 0.7f, 5f + rnd(i, 23f) * 6f, color)
+        }
+        // Contorno de escudo y destello central.
+        SfFinisherFx.GRANADERO_ESCUDO -> {
+            val color = Color(0xFFA3C8EE).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            line(victimX - 34f, chestY - 48f, victimX + 34f, chestY - 48f, color, 3f)
+            line(victimX - 34f, chestY - 48f, victimX - 29f, chestY + 28f, color, 3f)
+            line(victimX + 34f, chestY - 48f, victimX + 29f, chestY + 28f, color, 3f)
+            line(victimX - 29f, chestY + 28f, victimX, chestY + 50f, color, 3f)
+            line(victimX + 29f, chestY + 28f, victimX, chestY + 50f, color, 3f)
+            dot(victimX, chestY, 5f + 8f * ((t % 650L) / 650f), color.copy(alpha = p * 0.55f))
+        }
+        // Una señal de pulso cruza el espacio del rival.
+        SfFinisherFx.PARAMEDICO_PULSO -> {
+            val color = Color(0xFF82F0D5).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            val x = victimX - 55f + ((t / 15f) % 12f)
+            line(x, chestY, x + 25f, chestY, color)
+            line(x + 25f, chestY, x + 32f, chestY - 20f, color)
+            line(x + 32f, chestY - 20f, x + 40f, chestY + 22f, color)
+            line(x + 40f, chestY + 22f, x + 49f, chestY, color)
+            line(x + 49f, chestY, x + 95f, chestY, color)
+        }
+        // Notas y anillos sonoros suben en ritmo escalonado.
+        SfFinisherFx.ALEXIS_SONIDO -> {
+            val color = Color(0xFFFFDA75).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            for (i in 0 until 5) {
+                val phase = ((t + i * 210L) % 1200L) / 1200f
+                val x = victimX - 45f + i * 22f
+                val y = victimY - 20f - phase * 105f
+                dot(x, y, 3f, color)
+                line(x + 3f, y, x + 3f, y - 13f, color, 2f)
+                line(x + 3f, y - 13f, x + 9f, y - 10f, color, 2f)
+            }
+        }
+        // Luces espectrales se arremolinan alrededor del objetivo.
+        SfFinisherFx.PLANCHADA_ESPECTRO -> for (i in 0 until 20) {
+            val a = t / 650f + i * 0.7f
+            val radius = 16f + i * 1.9f
+            val x = victimX + kotlin.math.cos(a) * radius
+            val y = chestY + kotlin.math.sin(a) * radius * 0.8f - i * 1.4f
+            val color = if (i % 3 == 0) Color.White else Color(0xFF9CFFCE)
+            dot(x, y, 1.5f + (i % 4), color.copy(alpha = (p * 0.65f).coerceIn(0f, 1f)))
         }
     }
 }

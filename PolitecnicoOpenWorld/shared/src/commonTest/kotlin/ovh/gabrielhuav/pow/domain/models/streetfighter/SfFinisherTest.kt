@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SfFinisherTest {
@@ -117,11 +116,12 @@ class SfFinisherTest {
     }
 
     @Test
-    fun `catalogo solo para los personajes con remate`() {
-        assertNotNull(SfFinisherCatalog.forFighter(SfFighterId.LA_TZITZIMIME))
-        assertNotNull(SfFinisherCatalog.forFighter(SfFighterId.LA_LLORONA))
-        assertNotNull(SfFinisherCatalog.forFighter(SfFighterId.CHARRO_NEGRO))
-        assertNull(SfFinisherCatalog.forFighter(SfFighterId.PRANKEDY), "sin remate → KO clásico")
+    fun `catalogo cubre a todos los personajes`() {
+        // Con el catálogo completo ya no queda ningún peleador con KO clásico: todos tienen remate.
+        SfFighterId.entries.forEach { id ->
+            assertNotNull(SfFinisherCatalog.forFighter(id), "$id: falta su remate")
+        }
+        assertNotNull(SfFinisherCatalog.forFighter(SfFighterId.PRANKEDY))
     }
 
     @Test
