@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -27,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +39,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.R
+import ovh.gabrielhuav.pow.domain.models.survival.Occupation
+import ovh.gabrielhuav.pow.domain.models.survival.RecipeRules
+import ovh.gabrielhuav.pow.domain.models.survival.TrapRules
+import ovh.gabrielhuav.pow.domain.models.survival.Skill
+import ovh.gabrielhuav.pow.domain.models.survival.SkillRules
+import ovh.gabrielhuav.pow.domain.models.survival.SleepRules
+import ovh.gabrielhuav.pow.domain.models.survival.SurvivalSkills
+import ovh.gabrielhuav.pow.domain.models.survival.BackpackKind
+import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
+import ovh.gabrielhuav.pow.domain.models.survival.SurvivalArsenal
+import ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack
+import ovh.gabrielhuav.pow.domain.models.survival.WeaponCatalog
+import ovh.gabrielhuav.pow.domain.models.survival.WeaponKind
 import ovh.gabrielhuav.pow.domain.models.zombie.KeyDrop
 
 // ─── INVENTARIO EN EL MAPA GLOBAL (🆕 2026-07-13, mantener Y a pie) ───────────
@@ -46,7 +63,65 @@ import ovh.gabrielhuav.pow.domain.models.zombie.KeyDrop
 fun WorldInventoryDialog(
     inventoryKeys: List<String>,
     unlockedSlots: Int,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    survivalPack: SurvivalPack? = null,
+    onCraftKit: () -> Unit = {},
+    onUseKit: () -> Unit = {},
+    arsenal: SurvivalArsenal? = null,
+    onEquip: (WeaponKind) -> Unit = {},
+    onDropWeapon: () -> Unit = {},
+    onDropItem: (ovh.gabrielhuav.pow.domain.models.survival.LootKind) -> Unit = {},
+    fuel: Double = 0.0,
+    onUseFuelCan: () -> Unit = {},
+    bleeding: Boolean = false,
+    onUseBandage: () -> Unit = {},
+    woundDirt: Double = 0.0,
+    onDisinfect: () -> Unit = {},
+    onSuture: () -> Unit = {},
+    carHealth: Double = 100.0,
+    boards: Int = 0,
+    onRepairCar: () -> Unit = {},
+    onRepairWithPart: () -> Unit = {},
+    onPlant: () -> Unit = {},
+    onBuildBarrel: () -> Unit = {},
+    onBuildFence: () -> Unit = {},
+    onDismantleCar: () -> Unit = {},
+    onReadMap: () -> Unit = {},
+    coatWear: Double = 0.0,
+    grime: Double = 0.0,
+    onWash: () -> Unit = {},
+    radioOn: Boolean = false,
+    carBattery: Double = 100.0,
+    onReplaceBattery: () -> Unit = {},
+    onToggleRadio: () -> Unit = {},
+    sneaking: Boolean = false,
+    onToggleSneak: () -> Unit = {},
+    hunger: Double = 100.0,
+    thirst: Double = 100.0,
+    onEatRaw: () -> Unit = {},
+    onDrinkDirty: () -> Unit = {},
+    flashlightOn: Boolean = false,
+    flashlightCharge: Double = 0.0,
+    onToggleFlashlight: () -> Unit = {},
+    onSwapBatteries: () -> Unit = {},
+    onMendCoat: () -> Unit = {},
+    torchLit: Boolean = false,
+    onLightTorch: () -> Unit = {},
+    energy: Double = 100.0,
+    onSleep: () -> Unit = {},
+    onRest: () -> Unit = {},
+    onTrain: () -> Unit = {},
+    onReadBook: () -> Unit = {},
+    skills: SurvivalSkills = SurvivalSkills(),
+    occupation: Occupation = Occupation.NINGUNO,
+    onChooseOccupation: (Occupation) -> Unit = {},
+    onCraftNailBat: () -> Unit = {},
+    fractured: Boolean = false,
+    onCraftSplint: () -> Unit = {},
+    onCraftCampfire: () -> Unit = {},
+    onCraftTrap: () -> Unit = {},
+    coat: Boolean = false,
+    gear: ovh.gabrielhuav.pow.domain.models.survival.Gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(),
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(Color(0x88000000))
@@ -56,14 +131,15 @@ fun WorldInventoryDialog(
             ) { onDismiss() },
         contentAlignment = Alignment.Center
     ) {
-        Box {
+        Box(modifier = Modifier.systemBarsPadding()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .background(Color(0xFF1E1E24), RoundedCornerShape(16.dp))
                     .border(1.dp, Color(0xFFD4AF37), RoundedCornerShape(16.dp))
-                    .padding(24.dp)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
                 Text(
                     stringResource(R.string.zhud_inventory),
@@ -104,6 +180,280 @@ fun WorldInventoryDialog(
                     color = Color(0xFFB0BEC5), fontSize = 12.sp,
                     modifier = Modifier.widthIn(max = 260.dp)
                 )
+                // Mochila de supervivencia (solo con el modo encendido): guarda lo que no servía al recogerlo.
+                if (survivalPack != null) {
+                    Text(stringResource(R.string.pack_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        stringResource(R.string.pack_counts, survivalPack.pizza, survivalPack.refresco, survivalPack.botiquin),
+                        color = Color.White, fontSize = 14.sp,
+                    )
+                    if (survivalPack.cruda > 0 || survivalPack.sucia > 0) {
+                        Text(stringResource(R.string.pack_raw_counts, survivalPack.cruda, survivalPack.sucia), color = Color.White, fontSize = 14.sp)
+                    }
+                    Text(
+                        stringResource(R.string.pack_weight, SurvivalCrafting.weightOf(survivalPack).toFloat(), SurvivalCrafting.maxWeightOf(survivalPack).toFloat()),
+                        color = if (SurvivalCrafting.weightOf(survivalPack) >= SurvivalCrafting.maxWeightOf(survivalPack)) Color(0xFFE57373) else Color(0xFFB0BEC5), fontSize = 12.sp,
+                    )
+                    if (survivalPack.mochila != BackpackKind.NINGUNA) {
+                        Text(
+                            stringResource(R.string.pack_backpack, stringResource(backpackNameRes(survivalPack.mochila))),
+                            color = Color(0xFFB0BEC5), fontSize = 12.sp,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((kind, label) in listOf(
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.VENDA to R.string.pack_drop_bandage,
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.PIZZA to R.string.pack_drop_pizza,
+                            ovh.gabrielhuav.pow.domain.models.survival.LootKind.REFRESCO to R.string.pack_drop_soda,
+                        )) {
+                            Button(
+                                onClick = { onDropItem(kind) },
+                                enabled = ovh.gabrielhuav.pow.domain.models.survival.DropRules.canDropFromPack(survivalPack, kind),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                            ) { Text(stringResource(label), fontSize = 12.sp) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onCraftKit,
+                            enabled = SurvivalCrafting.canCraftKit(survivalPack),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B1C3A), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_craft_kit), fontSize = 12.sp) }
+                        Button(
+                            onClick = onUseKit,
+                            enabled = survivalPack.botiquin > 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_use_kit), fontSize = 12.sp) }
+                    }
+                    Button(
+                        onClick = onCraftNailBat,
+                        enabled = boards >= RecipeRules.NAIL_BAT_BOARDS,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_craft_nailbat), fontSize = 12.sp) }
+                    Button(
+                        onClick = onCraftCampfire,
+                        enabled = boards >= RecipeRules.CAMPFIRE_BOARDS,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBF360C), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_craft_campfire), fontSize = 12.sp) }
+                    Button(
+                        onClick = onCraftTrap,
+                        enabled = boards >= TrapRules.BOARDS && survivalPack.refresco >= TrapRules.SODAS,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_craft_trap), fontSize = 12.sp) }
+                    if (fractured) Button(
+                        onClick = onCraftSplint,
+                        enabled = boards >= 1 && survivalPack.vendas >= 1,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_craft_splint), fontSize = 12.sp) }
+                    if (coat) Text(stringResource(R.string.pack_coat_on), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.CABEZA)) Text(stringResource(R.string.pack_gear_head), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.MANOS)) Text(stringResource(R.string.pack_gear_hands), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.PIES)) Text(stringResource(R.string.pack_gear_feet), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                }
+                // Libro de recetas (t16): qué se puede hacer y con qué; las que piden estufa o fogata se hacen con X.
+                if (survivalPack != null) {
+                    Text(stringResource(R.string.recipes_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.recipes_body), color = Color(0xFFCFD8DC), fontSize = 12.sp)
+                    // Cómo jugar (t81): controles y sistemas de supervivencia en un solo lugar.
+                    Text(stringResource(R.string.howto_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.howto_body), color = Color(0xFFCFD8DC), fontSize = 12.sp)
+                }
+                if (survivalPack != null) {
+                    Text(stringResource(R.string.car_health_counts, carHealth.toInt(), boards), color = Color.White, fontSize = 14.sp)
+                    Button(
+                        onClick = onRepairCar,
+                        enabled = boards > 0 && carHealth < 100.0,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_repair_car), fontSize = 12.sp) }
+                    Button(
+                        onClick = onReplaceBattery,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.canReplace(carBattery, survivalPack.refacciones),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_replace_battery, carBattery.toInt()), fontSize = 12.sp) }
+                    Button(
+                        onClick = onRepairWithPart,
+                        enabled = survivalPack.refacciones > 0 && carHealth < 100.0,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_repair_part, survivalPack.refacciones), fontSize = 12.sp) }
+                    Button(
+                        onClick = onPlant,
+                        enabled = survivalPack.semillas > 0,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_plant, survivalPack.semillas), fontSize = 12.sp) }
+                    Button(
+                        onClick = onBuildBarrel,
+                        enabled = boards >= 2,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_build_barrel), fontSize = 12.sp) }
+                    Button(
+                        onClick = onDismantleCar,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_dismantle_car), fontSize = 12.sp) }
+                    Button(
+                        onClick = onReadMap,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_read_map), fontSize = 12.sp) }
+                    Button(
+                        onClick = onBuildFence,
+                        enabled = boards >= ovh.gabrielhuav.pow.domain.models.survival.FenceRules.BOARD_COST,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_build_fence), fontSize = 12.sp) }
+                    Button(
+                        onClick = onToggleRadio,
+                        enabled = radioOn || ovh.gabrielhuav.pow.domain.models.survival.RadioRules.canTurnOn(survivalPack.pilas),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
+                    ) { Text(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), fontSize = 12.sp) }
+                    Button(
+                        onClick = onToggleSneak,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
+                    ) { Text(stringResource(if (sneaking) R.string.pack_sneak_off else R.string.pack_sneak_on), fontSize = 12.sp) }
+                    Button(
+                        onClick = onEatRaw,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.PoisonRules.canEatRaw(survivalPack, ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(hunger = hunger, thirst = thirst, energy = energy)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8D6E63), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_eat_raw, survivalPack.cruda), fontSize = 12.sp) }
+                    Button(
+                        onClick = onDrinkDirty,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.PoisonRules.canDrinkDirty(survivalPack, ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(hunger = hunger, thirst = thirst, energy = energy)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D8C5F), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_drink_dirty, survivalPack.sucia), fontSize = 12.sp) }
+                    Button(
+                        onClick = onWash,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.GrimeRules.canWash(grime, 1),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_wash, grime.toInt()), fontSize = 12.sp) }
+                    if (coat) {
+                        Button(
+                            onClick = onMendCoat,
+                            enabled = ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.canMend(coat, coatWear, survivalPack.vendas),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00796B), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_mend_coat, coatWear.toInt()), fontSize = 12.sp) }
+                    }
+                    Button(
+                        onClick = onToggleFlashlight,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
+                    ) { Text(stringResource(if (flashlightOn) R.string.pack_flashlight_off else R.string.pack_flashlight_on, flashlightCharge.toInt()), fontSize = 12.sp) }
+                    Button(
+                        onClick = onSwapBatteries,
+                        enabled = ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules.canSwap(survivalPack.pilas, flashlightCharge),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_swap_batteries, survivalPack.pilas), fontSize = 12.sp) }
+                    Button(
+                        onClick = onLightTorch,
+                        enabled = boards >= 1 && !torchLit,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF6C00), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_light_torch), fontSize = 12.sp) }
+                    Text(stringResource(R.string.bandage_counts, survivalPack.vendas), color = Color.White, fontSize = 14.sp)
+                    Button(
+                        onClick = onUseBandage,
+                        enabled = survivalPack.vendas > 0 && bleeding,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E1B1B), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_use_bandage), fontSize = 12.sp) }
+                    Text(stringResource(R.string.antiseptic_counts, survivalPack.antisepticos, woundDirt.toInt()), color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(R.string.padlock_counts, survivalPack.candados), color = Color.White, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(
+                            onClick = onDisinfect,
+                            enabled = ovh.gabrielhuav.pow.domain.models.survival.WoundRules.canDisinfect(survivalPack, woundDirt, bleeding),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_disinfect), fontSize = 12.sp) }
+                        Button(
+                            onClick = onSuture,
+                            enabled = ovh.gabrielhuav.pow.domain.models.survival.WoundRules.canSuture(survivalPack, bleeding),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6A1B9A), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_suture), fontSize = 12.sp) }
+                    }
+                    Text(stringResource(R.string.fuel_counts, survivalPack.bidones, fuel.toInt()), color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(R.string.plates_count, survivalPack.chapas), color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(R.string.keys_count, survivalPack.llaves), color = Color.White, fontSize = 14.sp)
+                    Button(
+                        onClick = onUseFuelCan,
+                        enabled = survivalPack.bidones > 0 && fuel < 100.0,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B4A1C), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_use_fuel), fontSize = 12.sp) }
+                    Button(
+                        onClick = onSleep,
+                        enabled = energy < SleepRules.TOO_RESTED_AT,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF283593), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.pack_sleep), fontSize = 12.sp) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(
+                            onClick = onRest,
+                            enabled = energy < SleepRules.TOO_RESTED_AT,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3949AB), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_rest), fontSize = 12.sp) }
+                        Button(
+                            onClick = onTrain,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_train), fontSize = 12.sp) }
+                        Button(
+                            onClick = onReadBook,
+                            enabled = survivalPack.libros > 0,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
+                        ) { Text(stringResource(R.string.pack_read_book, survivalPack.libros), fontSize = 12.sp) }
+                    }
+                    // Habilidades y oficio (t15): suben con el uso; el oficio se elige una sola vez.
+                    Text(stringResource(R.string.skills_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    for (skill in Skill.entries) {
+                        val name = stringResource(
+                            when (skill) {
+                                Skill.COMBATE -> R.string.skill_combate
+                                Skill.PUNTERIA -> R.string.skill_punteria
+                                Skill.CARPINTERIA -> R.string.skill_carpinteria
+                                Skill.FITNESS -> R.string.skill_fitness
+                                Skill.COCINA -> R.string.skill_cocina
+                            },
+                        )
+                        Text(
+                            stringResource(R.string.skill_line, name, SkillRules.levelOf(skills, skill), skills.xpOf(skill)),
+                            color = Color.White, fontSize = 13.sp,
+                        )
+                    }
+                    if (occupation == Occupation.NINGUNO) {
+                        Text(stringResource(R.string.occupation_pick), color = Color(0xFFB0BEC5), fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (option in listOf(Occupation.BOXEADOR, Occupation.SOLDADO, Occupation.CARPINTERO)) {
+                                Button(
+                                    onClick = { onChooseOccupation(option) },
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
+                                ) { Text(stringResource(occupationNameRes(option)), fontSize = 12.sp) }
+                            }
+                        }
+                    } else {
+                        Text(stringResource(R.string.occupation_current, stringResource(occupationNameRes(occupation))), color = Color.White, fontSize = 13.sp)
+                    }
+                }
+                // Armas (solo con el modo encendido): toca una para equiparla; las de fuego piden munición.
+                if (arsenal != null) {
+                    Text(stringResource(R.string.weapons_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.weapons_ammo, arsenal.balas, arsenal.cartuchos), color = Color.White, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (kind in listOf(WeaponKind.PUNOS) + arsenal.weapons.map { it.kind }) {
+                            val uses = arsenal.weapons.firstOrNull { it.kind == kind }?.uses ?: 0
+                            val name = stringResource(weaponNameRes(kind))
+                            Button(
+                                onClick = { onEquip(kind) },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (kind == arsenal.equipped) Color(0xFFD4AF37) else Color(0xFF3A3A44),
+                                    contentColor = if (kind == arsenal.equipped) Color.Black else Color.White,
+                                ),
+                            ) { Text(if (WeaponCatalog.of(kind).durability > 0) "$name $uses" else name, fontSize = 12.sp) }
+                        }
+                    }
+                    if (arsenal.equipped != WeaponKind.PUNOS) Button(
+                        onClick = onDropWeapon,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5D4037), contentColor = Color.White),
+                    ) { Text(stringResource(R.string.weapons_drop), fontSize = 12.sp) }
+                }
             }
             // ✕ CERRAR — esquina superior derecha del panel (mismo patrón que ZombieHud).
             Box(
@@ -117,6 +467,28 @@ fun WorldInventoryDialog(
             ) { Text("✕", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+private fun backpackNameRes(kind: BackpackKind): Int = when (kind) {
+    BackpackKind.NINGUNA -> R.string.backpack_none
+    BackpackKind.ESCOLAR -> R.string.backpack_escolar
+    BackpackKind.DEPORTIVA -> R.string.backpack_deportiva
+    BackpackKind.EXCURSION -> R.string.backpack_excursion
+}
+
+private fun weaponNameRes(kind: WeaponKind): Int = when (kind) {
+    WeaponKind.PUNOS -> R.string.weapon_punos
+    WeaponKind.PALO -> R.string.weapon_palo
+    WeaponKind.BATE -> R.string.weapon_bate
+    WeaponKind.CUCHILLO -> R.string.weapon_cuchillo
+    WeaponKind.PISTOLA -> R.string.weapon_pistola
+    WeaponKind.ESCOPETA -> R.string.weapon_escopeta
+    WeaponKind.PALO_CLAVOS -> R.string.weapon_palo_clavos
+    WeaponKind.MARTILLO -> R.string.weapon_martillo
+    WeaponKind.PALANCA -> R.string.weapon_palanca
+    WeaponKind.HACHA -> R.string.weapon_hacha
+    WeaponKind.MACHETE -> R.string.weapon_machete
+    WeaponKind.SARTEN -> R.string.weapon_sarten
 }
 
 // Icono del ítem: carga la IMAGEN REAL del asset (PNG submuestreado); si falla, cae a un 🔑.
@@ -141,4 +513,11 @@ private fun WorldInventoryItemIcon(assetPath: String, modifier: Modifier = Modif
     } else {
         Text("🔑", fontSize = 24.sp)
     }
+}
+
+private fun occupationNameRes(occupation: Occupation): Int = when (occupation) {
+    Occupation.NINGUNO -> R.string.occupation_none
+    Occupation.BOXEADOR -> R.string.occupation_boxeador
+    Occupation.SOLDADO -> R.string.occupation_soldado
+    Occupation.CARPINTERO -> R.string.occupation_carpintero
 }

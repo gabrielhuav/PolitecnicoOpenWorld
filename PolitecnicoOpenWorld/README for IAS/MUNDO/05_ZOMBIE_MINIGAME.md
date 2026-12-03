@@ -60,12 +60,13 @@ autoritativos del servidor** (`MultiplayerInteriores/`); **offline: simulación 
 > ÍTEM del inventario** (`KeyDrop.MISSION_2` + `M2_STINK_CAN`; la concede `grantMission2StinkCan` al
 > pasar a la fase MOCHILA, con salvaguarda en AppNavGraph para saves viejos): **X** la lanza solo si
 > la TIENES (la consume; `mission2StinkThrown`) → el tick usa `evacuateAmbientNpcs` (corren a la
-> puerta y desaparecen) en vez de `stepAmbientNpcs`; con el salón VACÍO aparece la **mochila** (asset
+> puerta y desaparecen; si uno no avanza durante `EVAC_STUCK_MS` (2,5 s) contra un pupitre se da por salido, 2026-11-28: antes se quedaban corriendo en el sitio y la mochila nunca aparecía) en vez de `stepAmbientNpcs`; con el salón VACÍO aparece la **mochila** (asset
 > `CAMPAIGN/MISSION2/mochila_prankedy.png` en `mission2BackpackX/Y`; la lata usa
 > `CAMPAIGN/MISSION2/lata_apestosa.png`, ambas vía `Mission2GroundSprite`); **X** cerca la recoge
 > (`mission2BackpackTaken`) → `ZombieGameScreen` dispara `onMission2BackpackRecovered` →
 > `completeMission2Backpack()` en el VM del mundo (cableado en AppNavGraph). `loadRoom` re-arma la escena
 > al reentrar (si saliste sin la mochila, vuelve a haber clase; la lata NO se re-siembra: es de inventario).
+> **Posición de la mochila (2026-11-28, como un objeto suelto de Zomboid):** `M2_BACKPACK_X_FRAC` 0,507 × `M2_BACKPACK_Y_FRAC` 0,379 del salón (`ZombieGameConstants.kt`): una celda libre del pasillo, alcanzable desde la entrada y con sus 8 vecinas libres; antes caía en 0,50 × 0,42, dentro de un pupitre bloqueado de la matriz `escom_salon_m2`. Sin verla en pantalla (la M2 exige el flujo completo del Modo Historia).
 > El objetivo lo muestra `interiorObjective = M2_RECUPERAR_MOCHILA` (ObjectivesWidget; 🆕 también con
 > `startRoom=lobby_campus` si `mission2Phase==PHASE_BACKPACK`). Ver `CAMPAIGN/02_MISSION_2.md`.
 > **🆕 MISIÓN 2 · FASE 1 "ESCONDERSE" EN EL LOBBY (2026-07-08):** la fase 1 se juega DENTRO del
@@ -189,6 +190,8 @@ PLAYER_WALK_STEP=7  PLAYER_RUN_STEP=13  PLAYER_RADIUS=28
 ZOMBIE_SPEED=1.3  ZOMBIE_FRAME_COUNT=9  ZOMBIE_FRAME_INTERVAL_MS=140  ZOMBIE_RADIUS=30
 STALKER_WALK_FRAME_COUNT=4  STALKER_ATTACK_FRAME_COUNT=4  STALKER_ATTACK_DIST=85
 CONTACT_DIST=44  ZOMBIE_DAMAGE=12  ZOMBIE_DAMAGE_COOLDOWN_MS=3000  LOBBY_REGEN_PER_TICK=0.35
+
+> **Mordida de contacto única y con aviso (h27, 2026-11-25):** antes cada zombi en contacto mordía por su cuenta cada 3 s (tres zombis ≈ 12 HP/s). Ahora `contactBiteLands` (en `ZombieGameTick.kt`, mismo código fuera de línea y en línea) da UNA mordida de `ZOMBIE_DAMAGE` cada `ZOMBIE_DAMAGE_COOLDOWN_MS` en total, sin importar cuántos zombis rodeen al jugador, y el primer contacto de cada encuentro espera el aviso previo de `ZombieBiteRules` (600 ms; nuevo contacto tras 1,5 s sin tocar). El daño de la mordida y el intervalo del interior no cambian; `ZombieBiteRules.canBite` ganó un parámetro `intervalMs` (por defecto el del mundo abierto). Sin probar en el teléfono.
 PLAYER_PUNCH_DAMAGE=34  PLAYER_ATTACK_RADIUS=120  PLAYER_ATTACK_COOLDOWN_MS=600
 MELEE_KNOCKBACK=46  PROJECTILE_KNOCKBACK=34  PLAYER_RECOIL=10
 PROJECTILE_SPEED=22  PROJECTILE_LIFETIME_MS=1500  PROJECTILE_DAMAGE=50  PROJECTILE_HIT_RADIUS=36

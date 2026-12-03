@@ -37,10 +37,19 @@ internal fun NpcAiManager.moveZombieNpc(
 
     if (npc.zombieRole == ovh.gabrielhuav.pow.domain.models.map.ZombieRole.SCOUT) {
         val nearestH = serverNpcs
-            .filter { it.type == NpcType.PERSON && it.health > 0f && it.displayName.isNullOrEmpty() }
+            .filter {
+                val visiblePolice = survivalNoiseEnabled && it.type == NpcType.POLICE_COP &&
+                    calculateDistance(it.location.latitude, it.location.longitude, npc.location.latitude, npc.location.longitude) <= zombieVision
+                (it.type == NpcType.PERSON || visiblePolice) && it.health > 0f && it.displayName.isNullOrEmpty()
+            }
             .minByOrNull { calculateDistance(it.location.latitude, it.location.longitude, npc.location.latitude, npc.location.longitude) }
-        if (nearestH == null) return moveNpc(npc, network, now, 0.5f)
+        val playerVisible = calculateDistance(npc.location.latitude, npc.location.longitude, playerLat, playerLon) <= zombieVision
+        if (nearestH == null) {
+            if (!playerVisible) moveScoutTowardNoise(npc)?.let { return it }
+            return moveNpc(npc, network, now, 0.5f)
+        }
         val dh = calculateDistance(nearestH.location.latitude, nearestH.location.longitude, npc.location.latitude, npc.location.longitude)
+        if (dh > zombieVision && !playerVisible) moveScoutTowardNoise(npc)?.let { return it }
         val scoutScreamDist = 0.0002
         val scoutFleeMs = 4500L
         var newScream = npc.screamUntil
@@ -81,8 +90,30 @@ internal fun NpcAiManager.moveZombieNpc(
         }
     }
 
-    if (realDist > ZOMBIE_VISION) {
-        return moveNpc(npc, network, now, 0.5f)
+    if (realDist > zombieVision) {
+        val sound = strongestSurvivalNoise(npc.location.latitude, npc.location.longitude, survivalNoiseNowMs)
+            ?: hordeNoiseFor(npc.id) ?: return moveNpc(npc, network, now, 0.5f)
+        // La ponderación anterior favorece al jugador; si queda fuera de visión, buscar
+        // cualquier humano visible antes de dejar que un sonido desvíe al zombi.
+        targetIsHuman = null
+        for (human in humans) {
+            val distance = calculateDistance(
+                npc.location.latitude, npc.location.longitude, human.location.latitude, human.location.longitude,
+            )
+            if (distance <= zombieVision && distance < realDist) {
+                realDist = distance
+                targetLat = human.location.latitude
+                targetLon = human.location.longitude
+                targetIsHuman = human
+            }
+        }
+        if (targetIsHuman == null) {
+            targetLat = sound.latitude
+            targetLon = sound.longitude
+            if (calculateDistance(npc.location.latitude, npc.location.longitude, targetLat, targetLon) < 0.000005) {
+                return npc.copy(isMoving = false)
+            }
+        }
     }
 
     if (targetIsHuman != null && realDist <= ZOMBIE_CONTACT_DIST) {
@@ -121,6 +152,23 @@ internal fun NpcAiManager.moveZombieNpc(
     )
 }
 
+private fun NpcAiManager.moveScoutTowardNoise(npc: Npc): Npc? {
+    val sound = strongestSurvivalNoise(npc.location.latitude, npc.location.longitude, survivalNoiseNowMs)
+        ?: hordeNoiseFor(npc.id) ?: return null
+    val dLat = sound.latitude - npc.location.latitude
+    val dLon = sound.longitude - npc.location.longitude
+    if (dLat * dLat + dLon * dLon < 0.000005 * 0.000005) return npc.copy(isMoving = false)
+    val angle = atan2(dLat, dLon)
+    val speed = personSpeed * ZOMBIE_SPEED_MULT * NpcAiManager.speedMulForRole(npc.zombieRole)
+    return npc.copy(
+        location = GeoPoint(npc.location.latitude + sin(angle) * speed, npc.location.longitude + cos(angle) * speed),
+        rotationAngle = -(angle * 180.0 / PI).toFloat(),
+        isMoving = true,
+        facingRight = cos(angle) >= 0,
+        navState = ovh.gabrielhuav.pow.domain.models.map.NpcNavState.MACRO_OSM,
+    )
+}
+
 internal fun NpcAiManager.movePoliceHunter(npc: Npc, network: List<MapWay>, now: Long, playerLat: Double, playerLon: Double): Npc? {
     if (npc.health <= 0f) return null
     val provoked = npc.aggroUntil > now
@@ -141,6 +189,7 @@ internal fun NpcAiManager.movePoliceHunter(npc: Npc, network: List<MapWay>, now:
                     val nh = serverNpcs[zi].health - POLICE_SHOOT_DAMAGE
                     serverNpcs[zi] = if (nh <= 0f) serverNpcs[zi].copy(health = 0f, isDying = true)
                     else serverNpcs[zi].copy(health = nh)
+                    if (nh <= 0f) pendingPoliceKills.add(z.location)
                 }
                 pendingPoliceShots.add(npc.location to z.location)
                 val a0 = atan2(z.location.latitude - npc.location.latitude, z.location.longitude - npc.location.longitude)
@@ -169,11 +218,18 @@ internal fun NpcAiManager.carFollowScale(car: Npc, cars: List<Npc>): Float {
     if (ti < 0 || ti >= way.nodes.size) return 1f
     val target = way.nodes[ti]
     val fwd = atan2(target.lat - car.location.latitude, target.lon - car.location.longitude)
+    // El jugador (a pie o en su coche) frena al tráfico que va hacia él; antes lo atravesaban.
+    val playerScale = CarYieldRules.playerScale(car.location.latitude, car.location.longitude, fwd, aggroPlayerLat, aggroPlayerLon)
+    var crossScale = 1f
     var minAhead = Double.MAX_VALUE
     for (other in cars) {
         if (other.id == car.id) continue
         val headDiff = abs(((other.rotationAngle - car.rotationAngle + 540f) % 360f) - 180f)
-        if (headDiff > 90f) continue
+        if (headDiff > 90f) {
+            // Coche que cruza por delante: cede el de id mayor (no se bloquean los dos).
+            if (CarYieldRules.yieldsToCrossing(car.id, other.id, headDiff, car.location.latitude, car.location.longitude, fwd, other.location.latitude, other.location.longitude)) crossScale = CarYieldRules.CROSS_SCALE
+            continue
+        }
         val dLat = other.location.latitude - car.location.latitude
         val dLon = other.location.longitude - car.location.longitude
         val d = sqrt(dLat * dLat + dLon * dLon)
@@ -182,10 +238,13 @@ internal fun NpcAiManager.carFollowScale(car: Npc, cars: List<Npc>): Float {
         val diff = abs(((((ang - fwd) * 180.0 / PI) + 540) % 360) - 180)
         if (diff < 45 && d < minAhead) minAhead = d
     }
-    if (minAhead == Double.MAX_VALUE) return 1f
-    // Frenado de emergencia si está MUY cerca (< ~8m)
-    if (minAhead < 0.00008) return 0.1f
-    return (minAhead / NpcAiManager.CAR_FOLLOW_DISTANCE).toFloat().coerceIn(0.35f, 1f)
+    val follow = when {
+        minAhead == Double.MAX_VALUE -> 1f
+        // Frenado de emergencia si está MUY cerca (< ~8m)
+        minAhead < 0.00008 -> 0.1f
+        else -> (minAhead / NpcAiManager.CAR_FOLLOW_DISTANCE).toFloat().coerceIn(0.35f, 1f)
+    }
+    return minOf(follow, playerScale, crossScale)
 }
 
 internal fun NpcAiManager.pointToLineDist(px: Double, py: Double, x1: Double, y1: Double, x2: Double, y2: Double): Double {

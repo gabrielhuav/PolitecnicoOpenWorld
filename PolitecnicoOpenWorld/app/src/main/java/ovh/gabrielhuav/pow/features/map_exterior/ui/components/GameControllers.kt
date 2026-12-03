@@ -70,7 +70,10 @@ fun VehicleJoystickController(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.4f,
     onSteerLeft: (Boolean) -> Unit,
-    onSteerRight: (Boolean) -> Unit
+    onSteerRight: (Boolean) -> Unit,
+    onSteerAmount: (Float) -> Unit = {},
+    /** Si se da, el joystick manda la DIRECCIÓN en pantalla (x, y de -1 a 1) y no gira el volante izq/der. */
+    onDirection: ((Float, Float) -> Unit)? = null
 ) {
     var offset by remember { mutableStateOf(Offset.Zero) }
     // Estado de dirección actual, para emitir press/release solo en los cambios.
@@ -94,19 +97,39 @@ fun VehicleJoystickController(
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
             .pointerInput(Unit) {
-                val deadzone = 18.dp.toPx()
-                detectDragGestures(
-                    onDragEnd = { offset = Offset.Zero; setSteer(0) },
-                    onDragCancel = { offset = Offset.Zero; setSteer(0) },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        val newOffset = offset + dragAmount
-                        val maxRadius = (size.width / 2f) - 24.dp.toPx()
-                        val distance = sqrt(newOffset.x * newOffset.x + newOffset.y * newOffset.y)
-                        offset = if (distance > maxRadius) newOffset * (maxRadius / distance) else newOffset
-                        setSteer(if (offset.x < -deadzone) -1 else if (offset.x > deadzone) 1 else 0)
+                val deadzone = 10.dp.toPx()
+                // Posición ABSOLUTA respecto al centro (antes se acumulaba el arrastre y se perdía el primer tramo del
+                // toque, así que el volante respondía tarde) y volante analógico: más lejos del centro, más giro.
+                fun steerFrom(position: Offset) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val raw = position - center
+                    val maxRadius = (size.width / 2f) - 24.dp.toPx()
+                    val distance = sqrt(raw.x * raw.x + raw.y * raw.y)
+                    offset = if (distance > maxRadius) raw * (maxRadius / distance) else raw
+                    if (onDirection != null) {
+                        onDirection(offset.x / maxRadius, offset.y / maxRadius)
+                        return
                     }
-                )
+                    val span = (maxRadius - deadzone).coerceAtLeast(1f)
+                    val amount = ((kotlin.math.abs(offset.x) - deadzone) / span).coerceIn(0f, 1f)
+                    onSteerAmount(0.35f + 0.65f * amount)
+                    setSteer(if (offset.x < -deadzone) -1 else if (offset.x > deadzone) 1 else 0)
+                }
+                fun release() { offset = Offset.Zero; setSteer(0); onSteerAmount(1f); onDirection?.invoke(0f, 0f) }
+                // Responde DESDE EL PRIMER TOQUE (antes detectDragGestures esperaba a que el dedo se moviera ~8 dp, así que
+                // apoyar el pulgar en una dirección sin arrastrar no hacía nada) y sigue al dedo hasta soltarlo.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    steerFrom(down.position)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        steerFrom(change.position)
+                    }
+                    release()
+                }
             },
         contentAlignment = Alignment.Center
     ) {

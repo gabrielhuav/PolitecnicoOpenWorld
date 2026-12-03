@@ -50,6 +50,9 @@ internal const val SPAWN_RADIUS_MAX = 520f
 
 internal const val TICK_MS = 33L
 internal const val ITEM_PICKUP_DIST = 70f
+/** Mochila de la M2 (fracción del salón): celda libre del pasillo, alcanzable desde la entrada y con sus 8 vecinas libres. */
+internal const val M2_BACKPACK_X_FRAC = 0.507f
+internal const val M2_BACKPACK_Y_FRAC = 0.379f
 internal const val RETURN_SPAWN_OFFSET = 40f
 
 // 8 s (antes 2 s): la guía/flecha a la salida dura más para que un jugador que no sabe a dónde ir
