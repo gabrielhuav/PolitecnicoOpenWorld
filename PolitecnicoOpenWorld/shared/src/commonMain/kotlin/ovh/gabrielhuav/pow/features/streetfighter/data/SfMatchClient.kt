@@ -1,37 +1,36 @@
 package ovh.gabrielhuav.pow.features.streetfighter.data
 
-import kotlinx.serialization.json.encodeToJsonElement
-import ovh.gabrielhuav.pow.data.json.PowJson
-import ovh.gabrielhuav.pow.data.json.jsonOf
-
-import kotlinx.serialization.Serializable
-
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.get
-import io.ktor.http.isSuccess
-import kotlinx.coroutines.runBlocking
-import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.client.request.get
+import io.ktor.http.isSuccess
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.encodeToJsonElement
+import ovh.gabrielhuav.pow.data.json.PowJson
+import ovh.gabrielhuav.pow.data.json.jsonOf
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 // Cliente WebSocket del MULTIJUGADOR 1v1 del modo pelea (servidor MultiplayerSF/ en Render).
 // RELAY PURO: cada cliente simula a SU peleador; aquí solo viajan mensajes JSON.
-// El VM registra un Listener; los callbacks llegan en el hilo de OkHttp (el VM decide el hilo).
+// El VM lleva los mensajes del socket al hilo del juego.
 
-/** Mensaje de red laxo (Gson: campos ausentes → null), cliente ⇄ servidor. */
+/** Mensaje del cliente o del servidor. Los campos opcionales permiten mezclar versiones. */
 @Serializable
 data class SfNetMsg(
     val type: String? = null,
@@ -139,44 +138,57 @@ class SfMatchClient : SfNetTransport {
             pingIntervalMillis = 20_000L
         }
     }
-    private var ws: DefaultClientWebSocketSession? = null
-    private var latido: Job? = null
+    // El selector, los golpes y los snapshots deben salir en el mismo orden que los emite el motor.
+    private val outgoing = Channel<String>(capacity = 128)
 
     fun connect(wsUrl: String, listener: SfNetTransport.Listener) {
         alcance.launch {
-            val r = runCatching {
-                val s = http.webSocketSession(wsUrl)
-                ws = s
-                // HEARTBEAT cada 45 s: mantiene viva la SALA en fases sin tráfico
-                // (la limpieza del server expira salas a los 5 min sin mensajes)
-                latido = alcance.launch {
-                    while (isActive) {
-                        delay(45_000L)
-                        send(mapOf("type" to "HEARTBEAT"))
+            try {
+                val socket = http.webSocketSession(wsUrl)
+                coroutineScope {
+                    val writer = launch {
+                        for (text in outgoing) socket.send(Frame.Text(text))
+                        socket.close()
+                    }
+                    val heartbeat = launch {
+                        while (isActive) {
+                            delay(45_000L)
+                            send(mapOf("type" to "HEARTBEAT"))
+                        }
+                    }
+                    try {
+                        listener.onOpen()
+                        socket.incoming.consumeEach { frame ->
+                            if (frame is Frame.Text) {
+                                val message = runCatching { PowJson.decodeFromString<SfNetMsg>(frame.readText()) }
+                                    .getOrNull()
+                                if (message != null) listener.onMessage(message)
+                            }
+                        }
+                    } finally {
+                        writer.cancel()
+                        heartbeat.cancel()
                     }
                 }
-                listener.onOpen()
-                s.incoming.consumeEach { frame ->
-                    if (frame is Frame.Text) {
-                        runCatching { PowJson.decodeFromString<SfNetMsg>(frame.readText()) }
-                            .getOrNull()?.let { listener.onMessage(it) }
-                    }
-                }
-            }
-            latido?.cancel()
-            ws = null
-            if (r.isFailure) {
-                listener.onFailure(r.exceptionOrNull()?.message ?: "conexión perdida")
-            } else {
                 listener.onClosed()
+            } catch (cancelled: CancellationException) {
+                listener.onClosed()
+                throw cancelled
+            } catch (error: Exception) {
+                listener.onFailure(error.message ?: "Conexión perdida")
+            } finally {
+                outgoing.cancel()
+                http.close()
+                alcance.cancel()
             }
         }
     }
 
     private fun send(payload: Map<String, Any?>) {
-        val s = ws ?: return
-        val texto = jsonOf(payload)
-        alcance.launch { runCatching { s.send(Frame.Text(texto)) } }
+        val result = outgoing.trySend(jsonOf(payload))
+        if (result.isFailure && !result.isClosed) {
+            outgoing.close(IllegalStateException("La conexión no alcanza a enviar el estado de la pelea"))
+        }
     }
 
     /**
@@ -237,19 +249,22 @@ class SfMatchClient : SfNetTransport {
         )
 
     override fun close() {
-        latido?.cancel()
-        latido = null
-        val s = ws
-        ws = null
-        alcance.launch { runCatching { s?.close() } }
+        if (outgoing.close()) {
+            // Deja salir LEAVE_ROOM antes del cierre y cancela también un handshake sin respuesta.
+            alcance.launch {
+                delay(1_000L)
+                http.close()
+                alcance.cancel()
+            }
+        }
     }
 
     companion object {
         /**
          * Despierta el servicio FREE de Render (duerme tras ~15 min sin tráfico y tarda
-         * hasta ~1 min en levantar): GET /status con reintentos, BLOQUEANTE (llamar en IO).
+         * hasta ~1 min en levantar): GET /status con reintentos mientras la sala siga abierta.
          */
-        fun warmupBlocking(
+        suspend fun warmup(
             wsUrl: String,
             maxSeconds: Int = 90,
             /**
@@ -262,29 +277,34 @@ class SfMatchClient : SfNetTransport {
         ): Boolean {
             val statusUrl = wsUrl.replace("wss://", "https://").replace("ws://", "http://")
                 .trimEnd('/') + "/status"
-            // 🍏 Fase 4: sondeo con Ktor (antes OkHttp). Sigue siendo BLOQUEANTE a propósito —
-            // los call-sites lo llaman ya en un hilo de IO — así que se envuelve en runBlocking.
             val client = HttpClient {
                 install(HttpTimeout) {
                     connectTimeoutMillis = 10_000L
                     requestTimeoutMillis = 10_000L
                 }
             }
-            val started = TimeSource.Monotonic.markNow()
-            var notified = false
-            while (started.elapsedNow() < maxSeconds.seconds) {
-                val ok = runCatching {
-                    runBlocking { client.get(statusUrl).status.isSuccess() }
-                }.getOrDefault(false)
-                if (ok) { client.close(); return true }
-                if (!notified) {
-                    notified = true
-                    runCatching { onSleeping() }
+            return try {
+                val started = TimeSource.Monotonic.markNow()
+                var notified = false
+                while (started.elapsedNow() < maxSeconds.seconds) {
+                    val awake = try {
+                        client.get(statusUrl).status.isSuccess()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (awake) return true
+                    if (!notified) {
+                        notified = true
+                        onSleeping()
+                    }
+                    delay(4_000L)
                 }
-                runBlocking { delay(4000) }
+                false
+            } finally {
+                client.close()
             }
-            client.close()
-            return false
         }
     }
 }

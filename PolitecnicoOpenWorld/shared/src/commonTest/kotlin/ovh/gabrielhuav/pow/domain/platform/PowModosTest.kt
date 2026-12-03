@@ -50,11 +50,16 @@ class PowModosTest {
     }
 
     @Test
-    fun `el multijugador de Titulacion solo se ofrece en Android`() {
-        // En iOS no hay menú en línea ni transportes (BT RFCOMM, LAN): si el botón se pintara,
-        // quedaría muerto y la App Store rechaza botones que no hacen nada (Guideline 2.1).
+    fun `el multijugador de Titulacion se ofrece en Android e iOS`() {
         assertTrue(sfMultijugadorDisponible(PowPlataforma.ANDROID))
-        assertFalse(sfMultijugadorDisponible(PowPlataforma.IOS))
+        assertTrue(sfMultijugadorDisponible(PowPlataforma.IOS))
+        assertFalse(PowModo.MULTIJUGADOR in modosDe(PowPlataforma.IOS))
+    }
+
+    @Test
+    fun `solo Android anuncia descubrimiento de salas en la red local`() {
+        assertTrue(sfDescubrimientoLanDisponible(PowPlataforma.ANDROID))
+        assertFalse(sfDescubrimientoLanDisponible(PowPlataforma.IOS))
     }
 
     @Test

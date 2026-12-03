@@ -1,8 +1,10 @@
 package ovh.gabrielhuav.pow.features.streetfighter.ui
 
 import android.Manifest
+import android.app.LocaleManager
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
 import android.os.ParcelFileDescriptor
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
@@ -12,10 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,30 +32,59 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import ovh.gabrielhuav.pow.MainActivity
+import ovh.gabrielhuav.pow.data.repository.SettingsRepository
 import ovh.gabrielhuav.pow.R
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfLanGame
+
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.RUNTIME)
+private annotation class TestLanguage(val tag: String)
 
 @RunWith(AndroidJUnit4::class)
 class SfLanJoinValidationTest {
     @get:Rule(order = 0)
-    val permissions = object : ExternalResource() {
-        override fun before() {
+    val environment = object : TestWatcher() {
+        private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+        private lateinit var savedLanguage: String
+        private lateinit var previousLocales: LocaleList
+        private lateinit var previousAppLocales: LocaleList
+
+        override fun starting(description: Description) {
+            val language = description.getAnnotation(TestLanguage::class.java)?.tag ?: "en"
+            val settings = SettingsRepository(context)
+            savedLanguage = settings.getLanguage()
+            previousLocales = LocaleList.getDefault()
+            settings.saveLanguage(language)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val manager = context.getSystemService(LocaleManager::class.java)
+                previousAppLocales = manager.applicationLocales
+                manager.applicationLocales = LocaleList.forLanguageTags(language)
+            }
+
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val packageName = instrumentation.targetContext.packageName
             listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).forEach {
                 val descriptor = instrumentation.uiAutomation.executeShellCommand("pm grant $packageName $it")
                 ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { stream -> stream.readBytes() }
             }
+        }
+
+        override fun finished(description: Description) {
+            SettingsRepository(context).saveLanguage(savedLanguage)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.getSystemService(LocaleManager::class.java).applicationLocales = previousAppLocales
+            }
+            LocaleList.setDefault(previousLocales)
         }
     }
 
@@ -137,8 +165,9 @@ class SfLanJoinValidationTest {
     }
 
     @Test
+    @TestLanguage("es")
     fun completeInvalidInputShowsSpanishFeedback() {
-        showMenu(language = "es")
+        showMenu()
         field().performScrollTo().performTextReplacement("999.999.999.999")
         assertEquals("IP no válida. Ejemplo: 192.168.1.5", errorText)
         compose.onNodeWithText(errorText).performScrollTo().assertIsDisplayed()
@@ -161,28 +190,17 @@ class SfLanJoinValidationTest {
     private fun join() = compose.onNodeWithTag("sf-lan-join")
 
     private fun showMenu(
-        language: String = "en",
         fontScale: Float = 1f,
         discovered: List<SfLanGame> = emptyList(),
     ) {
         val context = compose.activity
-        val configuration = Configuration(context.resources.configuration).apply {
-            setLocale(Locale.forLanguageTag(language))
-        }
-        val localized = context.createConfigurationContext(configuration)
-        errorText = localized.getString(R.string.sf_lan_ip_invalid)
-        codeLabel = localized.getString(R.string.sf_mp_code_label)
-        joinLabel = localized.getString(R.string.sf_mp_join)
+        errorText = context.getString(R.string.sf_lan_ip_invalid)
+        codeLabel = context.getString(R.string.sf_mp_code_label)
+        joinLabel = context.getString(R.string.sf_mp_join)
         compose.runOnUiThread {
             compose.activity.setContent {
                 val density = LocalDensity.current
-                val localeConfiguration = Configuration(LocalConfiguration.current).apply {
-                    setLocale(Locale.forLanguageTag(language))
-                }
-                val resources = LocalContext.current.createConfigurationContext(localeConfiguration).resources
                 CompositionLocalProvider(
-                    LocalResources provides resources,
-                    LocalConfiguration provides localeConfiguration,
                     LocalDensity provides Density(density.density, fontScale),
                 ) {
                     MaterialTheme {
@@ -208,7 +226,8 @@ class SfLanJoinValidationTest {
         }
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val viewport = compose.activity.window.decorView
+            viewport.width > viewport.height && viewport.height > 0
         }
     }
 }

@@ -666,6 +666,8 @@ open class StreetFighterViewModel(
     internal var dispHp1 = SfConstants.HEALTH_MAX_HIT_POINTS.toFloat()
     internal var onlineEndSent = false
     internal var countdownJob: Job? = null
+    internal var netSession = 0L
+    internal var relayConnectJob: Job? = null
     internal var roomsRefreshJob: Job? = null   // refresca LIST_ROOMS mientras estás en la lista de espera
     internal val isOnline: Boolean get() = _state.value.onlineStatus != SfOnlineStatus.OFF
     internal val inOnlineFight: Boolean get() = _state.value.onlineStatus == SfOnlineStatus.FIGHTING
@@ -932,8 +934,8 @@ open class StreetFighterViewModel(
         }
 
         if (online) {
-            platformApplyRemoteSnapshot(sim, now, dt)
-            platformProcessNetDamage(sim, now)
+            applyRemoteSnapshot(sim, now, dt)
+            processNetDamage(sim, now)
         }
 
         // Durante el banner la pelea sigue bloqueada, pero el Idle completo avanza: los
@@ -1005,11 +1007,11 @@ open class StreetFighterViewModel(
         updateKoFlash(sim, now)
 
         if (online) {
-            platformAppendRemoteFireballs(sim, now)
+            appendRemoteFireballs(sim, now)
             // 🆕 FIREBALL-VS-FIREBALL online: los MÍOS contra los del rival (simétrico: él hace
             // lo mismo con los suyos). ANTES de sendNetState para avisar el COLLIDED sin demora.
             collideFireballPairsCommon(sim, now)
-            platformSendNetState(sim, now)
+            sendNetState(sim, now)
         }
 
         // 🆕 ROLL-UP del HUD: el HP mostrado drena gradual hacia el real (subir = instantáneo,
@@ -1931,7 +1933,7 @@ open class StreetFighterViewModel(
     /** Vuelve al selector de personaje (desde el menú de fin de pelea). */
     fun backToCharacterSelect() {
         if (isOnline) {
-            platformCancelOnline()
+            cancelOnline()
             return
         }
         resetInternals()
@@ -2370,10 +2372,10 @@ open class StreetFighterViewModel(
         val s = _state.value
         if ((s.btMode || s.lanMode) && !s.battleEnded && s.onlineStatus != SfOnlineStatus.OPPONENT_LEFT) {
             // BT/LAN sin pelea terminada: reintento (overlay), no selector offline
-            platformOnLocalLinkFailed(reason)
+            onLocalLinkFailed(reason)
             return
         }
-        platformCancelOnline(reason?.let { "Conexión perdida: $it" } ?: "Conexión perdida con el servidor")
+        cancelOnline(reason?.let { "Conexión perdida: $it" } ?: "Conexión perdida con el servidor")
     }
 
     private fun collideFireballPairsCommon(sim: Sim, now: Long) {
@@ -2422,19 +2424,13 @@ open class StreetFighterViewModel(
         else -> 0
     }
 
-    protected open fun platformApplyRemoteSnapshot(sim: Sim, now: Long, dt: Float) = Unit
-    protected open fun platformProcessNetDamage(sim: Sim, now: Long) = Unit
-    protected open fun platformAppendRemoteFireballs(sim: Sim, now: Long) = Unit
-    protected open fun platformSendNetState(sim: Sim, now: Long) = Unit
-    protected open fun platformCancelOnline(errorMsg: String? = null) = Unit
-    protected open fun platformOnLocalLinkFailed(reason: String?) = Unit
-    protected open fun platformStopBtScan() = Unit
-
     // ⚠️ `alLimpiar()`, NO `onCleared()`: en `PowViewModel` el `onCleared` de androidx es FINAL y
     // delega aquí, para que este teardown se ejecute igual en Android y en iOS. Cancelar el scope
     // lo hace la clase base; aquí solo va lo que es de esta pantalla.
     override fun alLimpiar() {
+        netSession++
+        relayConnectJob?.cancel()
         transport?.close()
-        platformStopBtScan()
+        stopBtScanInternal()
     }
 }

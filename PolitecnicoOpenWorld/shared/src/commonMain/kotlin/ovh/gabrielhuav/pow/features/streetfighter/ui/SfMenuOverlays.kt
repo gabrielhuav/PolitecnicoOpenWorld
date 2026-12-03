@@ -343,7 +343,6 @@ fun SfModeMenuOverlay(
                     )
                 }
             }
-            // 🍏 Solo Android: en iOS no hay menú en línea ni transportes y el botón quedaba muerto.
             if (sfMultijugadorDisponible()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PowButton(

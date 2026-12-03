@@ -164,7 +164,7 @@ override val lowEndDevice: Boolean = context.isSfLowEnd()
 
 | Controller | Pantalla | Android | iOS |
 |---|---|---|---|
-| `StreetFighterController` | la pelea | `AndroidStreetFighterController` (Hilt) | `OfflineStreetFighterController` |
+| `StreetFighterController` | la pelea | `AndroidStreetFighterController` delega en `StreetFighterGameController` | `StreetFighterGameController` |
 | `SettingsController` | ajustes | `SettingsViewModel` | `SettingsViewModel` (el mismo) |
 | `CollectiblesController` | coleccionables | `AndroidCollectiblesViewModel` | `CollectiblesViewModel` |
 | `MainMenuController` | menú principal | `AndroidMainMenuController` | `IosMainMenuController` |
@@ -368,8 +368,8 @@ PowModo.MUNDO_LIBRE.sePinta()      // ¿aparece el botón?          → en iOS: 
 se pone rojo a propósito cuando alguien cambia esa lista: es para obligar a confirmar que el modo
 **funciona en el simulador** antes de mostrarlo.
 
-⚠️ **El multijugador de Titulación tampoco se pinta en iOS** (`sfMultijugadorDisponible()` en
-`PowModos.kt`): sus menús y transportes viven en `:app`, y en iOS el botón quedaba muerto.
+El multijugador de Titulación tiene menú compartido para crear salas por Wi-Fi o Render en
+Android e iOS. El botón de multijugador del mundo abierto sigue siendo exclusivo de Android.
 
 📘 El plan completo del mundo abierto —fases, bloqueadores medidos y el problema de los assets—
 está en **[`12_PLAN_MUNDO_ABIERTO_iOS.md`](12_PLAN_MUNDO_ABIERTO_iOS.md)** (⏸️ en pausa desde el
@@ -377,16 +377,16 @@ está en **[`12_PLAN_MUNDO_ABIERTO_iOS.md`](12_PLAN_MUNDO_ABIERTO_iOS.md)** (⏸
 
 ### Qué se queda en `:app` y por qué — SF completo
 
-El modo pelea son **12 411 líneas en `:shared`** y **1 037 en `:app`** (92 % compartido). Lo que
-queda en `:app` está ahí por un motivo concreto, no por falta de tiempo:
+`SfOnlineOverlays.kt` y la lógica de las salas viven en `:shared`. En `:app` quedan las
+integraciones con Android.
 
-| Archivo | Líneas | Por qué no puede bajar |
-|---|---:|---|
-| `SfOnlineOverlays.kt` | 736 | Multijugador Bluetooth. **RFCOMM no existe en iOS.** |
-| `AndroidStreetFighterController.kt` | 136 | Implementación Android del contrato de §4 |
-| `AndroidStreetFighterViewModel.kt` | 104 | Hilt (`@HiltViewModel`) es solo de Android |
-| `SfDeviceTier.kt` | 31 | `ActivityManager.isLowRamDevice` |
-| `StreetFighterScreenAndroid.kt` | 30 | Punto de entrada que arma lo anterior |
+| Archivo | Función en Android |
+|---|---|
+| `SfBluetoothActionsAndroid.kt` | Permisos y acciones de Bluetooth RFCOMM |
+| `AndroidStreetFighterController.kt` | Búsqueda de salas en Wi-Fi y dispositivos Bluetooth |
+| `AndroidStreetFighterViewModel.kt` | Inyección de dependencias con Hilt |
+| `SfDeviceTier.kt` | Detección de memoria con `ActivityManager.isLowRamDevice` |
+| `StreetFighterScreenAndroid.kt` | Punto de entrada de la pantalla |
 
 ### Diferencias de PRODUCTO, no de código
 
@@ -399,7 +399,7 @@ decide `IosMainMenuController`, y en Android se quedan como están:
 | Número de versión en el menú | se muestra | **no** | Va con lo anterior. |
 | 🆕 Interruptor Modo Desarrollador | siempre | **solo en Debug** | En la build de la tienda desbloquearía todo el Arcade. `modoDesarrolladorDisponible()` (Release = Archive/TestFlight/App Store; el valor guardado se ignora). |
 | 🆕 Leyenda "ALPHA = … en desarrollo" y "recompensas próximamente" | se muestran | **no** | Guideline 2.1 (contenido anunciado como sin terminar). `avisosDeDesarrolloVisibles()`. |
-| 🆕 MULTIJUGADOR del modo pelea | se muestra | **no** | En iOS no hay transportes; sería un botón muerto. `sfMultijugadorDisponible()`. |
+| MULTIJUGADOR del modo pelea | Wi-Fi, Render y Bluetooth | Wi-Fi y Render | `sfMultijugadorDisponible()` habilita el 1v1 donde está Titulación. |
 
 Las tres últimas viven en `PowModos.kt` (con test en `PowModosTest`), no en `if (esAndroid)` sueltos.
 En iPad, además, el `Info.plist` lleva `UIRequiresFullScreen` para que la pelea pueda girar a horizontal.
@@ -554,7 +554,5 @@ también a Android sin que nadie lo hubiera notado.
 
 - **La UI compartida de SF tiene ~12 literales en español** sin pasar por `composeResources`: con la
   app en inglés, el diálogo "Continuar pelea" sale en español.
-- **`SfOnlineOverlays.kt` (736 líneas) no tiene equivalente en iOS** y no lo tendrá: allí el modo
-  pelea es sin multijugador.
 - **El bundle de iOS va por 196 MB** solo con SF, contra el límite de **200 MB por datos móviles**
   de Apple. Cualquier asset nuevo que se sume al `rsync` hay que pesarlo antes.

@@ -67,18 +67,12 @@ expect val plataformaActual: PowPlataforma
 /** Atajo: ¿está disponible este modo AQUÍ? O sea: ¿se puede JUGAR? */
 fun PowModo.disponible(): Boolean = this in modosDe(plataformaActual)
 
-/**
- * ¿Ofrece Titulación por Combate su MULTIJUGADOR (1v1 en línea, Bluetooth y LAN) en [plataforma]?
- *
- * Solo en Android. Los menús y transportes del 1v1 viven en `:app` (`SfOnlineOverlays.kt`,
- * Bluetooth RFCOMM, LAN) y en iOS el modo pelea es sin multijugador (ver
- * `11_SEPARACION_IOS_ANDROID.md` §9). Antes, el botón MULTIJUGADOR del menú del modo se pintaba
- * también en iOS y al pulsarlo no pasaba nada: un botón muerto que la App Store rechaza
- * (Guideline 2.1).
- *
- * ⚠️ No confundir con [PowModo.MULTIJUGADOR], que es el multijugador del MUNDO ABIERTO.
- */
+/** El combate 1v1 ofrece salas en línea y Wi-Fi local donde está Titulación por Combate. */
 fun sfMultijugadorDisponible(plataforma: PowPlataforma = plataformaActual): Boolean =
+    PowModo.STREET_FIGHTER in modosDe(plataforma)
+
+/** Android busca servidores por balizas UDP. En iOS se comparte la dirección IPv4 del anfitrión. */
+fun sfDescubrimientoLanDisponible(plataforma: PowPlataforma = plataformaActual): Boolean =
     plataforma == PowPlataforma.ANDROID
 
 /**
@@ -110,6 +104,8 @@ fun todosLosPeleadoresDesbloqueados(plataforma: PowPlataforma = plataformaActual
 fun avisosDeDesarrolloVisibles(plataforma: PowPlataforma = plataformaActual): Boolean =
     plataforma == PowPlataforma.ANDROID
 
+private val peleadoresOcultosIos = setOf(SfFighterId.PARAMEDICO_CRUZ_ROJA, SfFighterId.PARAMEDICO)
+
 /**
  * 🍏 Peleadores que [plataforma] **no enseña en ningún lado**: ni en el selector, ni en la escalera
  * del Arcade, ni en Coleccionables, ni en la galería.
@@ -125,11 +121,7 @@ fun avisosDeDesarrolloVisibles(plataforma: PowPlataforma = plataformaActual): Bo
  * `SfArcadeLadder.participantes()`), no por `SfFighterId.entries` ni `ALL_PARTICIPANTS` a secas.
  */
 fun peleadoresOcultosEn(plataforma: PowPlataforma = plataformaActual): Set<SfFighterId> =
-    if (plataforma == PowPlataforma.IOS) {
-        setOf(SfFighterId.PARAMEDICO_CRUZ_ROJA, SfFighterId.PARAMEDICO)
-    } else {
-        emptySet()
-    }
+    if (plataforma == PowPlataforma.IOS) peleadoresOcultosIos else emptySet()
 
 /** ¿Se enseña este peleador en [plataforma]? Ver [peleadoresOcultosEn]. */
 fun SfFighterId.seEnsenaEn(plataforma: PowPlataforma = plataformaActual): Boolean =

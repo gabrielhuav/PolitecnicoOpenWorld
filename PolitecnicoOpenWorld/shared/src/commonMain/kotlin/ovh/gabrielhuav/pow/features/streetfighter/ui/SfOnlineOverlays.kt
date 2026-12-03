@@ -1,15 +1,5 @@
 package ovh.gabrielhuav.pow.features.streetfighter.ui
 
-import android.Manifest
-import android.app.Activity
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -24,12 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -45,15 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import ovh.gabrielhuav.pow.R
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import ovh.gabrielhuav.pow.domain.platform.sfDescubrimientoLanDisponible
 import ovh.gabrielhuav.pow.domain.streetfighter.SfLanIp
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfBtDevice
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfLanGame
@@ -61,37 +50,11 @@ import ovh.gabrielhuav.pow.features.streetfighter.data.SfRoomSummary
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfTheme
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SfOnlineStatus
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterState
+import ovh.gabrielhuav.pow.shared.recursos.*
 import ovh.gabrielhuav.pow.ui.components.PowButton
 
-// ────────────────────────────────────────────────────────────────────────────
-// 🌐 OVERLAYS de MULTIJUGADOR (online, sala pública, Bluetooth y LAN)
-//
-// Menús y diálogos de conexión: crear/unirse a sala, cola pública con su lista de partidas,
-// petición de unirse con aprobación del host, reintento de Bluetooth y selector de dispositivo.
-// ⚠️ Los permisos de BT dependen de la versión de Android (btHostPerms/btScanPerms): en 12+ hasta
-// CANCELAR el discovery exige BLUETOOTH_SCAN. Ver el gotcha de 09 §12.
-//
-// Extraído de StreetFighterScreen.kt (4029 líneas) en el refactor de tamaño de la Fase 5.
-// Son composables/helpers TOP-LEVEL del mismo paquete: `internal` en vez de `private` para
-// que la Screen los siga viendo. Sin cambios de comportamiento.
-// ────────────────────────────────────────────────────────────────────────────
-
-internal fun btHostPerms(): Array<String> = if (Build.VERSION.SDK_INT >= 31) {
-    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
-} else {
-    emptyArray()
-}
-
-/** Permisos runtime de BUSCAR RIVAL (Android 12+): escanear + conectar. */
-internal fun btScanPerms(): Array<String> = if (Build.VERSION.SDK_INT >= 31) {
-    arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-} else {
-    emptyArray()
-}
-
-/** Rama Android de los estados online; este fichero queda fuera de iOS. */
 @Composable
-internal fun AndroidSfOnlineStatusContent(
+internal fun SfOnlineStatusContent(
     state: StreetFighterState,
     theme: SfTheme,
     lowEnd: Boolean,
@@ -99,15 +62,15 @@ internal fun AndroidSfOnlineStatusContent(
 ) {
     when (state.onlineStatus) {
         SfOnlineStatus.CONNECTING -> OnlineInfoOverlay(
-            title = stringResource(R.string.sf_mp_connecting_title),
+            title = stringResource(Res.string.sf_mp_connecting_title),
             subtitle = stringResource(
                 when {
                     (state.btMode || state.lanMode) && state.btHandshaking ->
-                        R.string.sf_bt_handshake_sub
-                    state.lanMode -> R.string.sf_lan_connecting_sub
-                    state.btMode -> R.string.sf_bt_connecting_sub
-                    state.onlineWaking -> R.string.sf_mp_connecting_sub
-                    else -> R.string.sf_mp_connecting_fast
+                        Res.string.sf_bt_handshake_sub
+                    state.lanMode -> Res.string.sf_lan_connecting_sub
+                    state.btMode -> Res.string.sf_bt_connecting_sub
+                    state.onlineWaking -> Res.string.sf_mp_connecting_sub
+                    else -> Res.string.sf_mp_connecting_fast
                 },
             ),
             onCancel = controller::cancelOnline,
@@ -115,24 +78,24 @@ internal fun AndroidSfOnlineStatusContent(
         SfOnlineStatus.WAITING_OPPONENT -> if (state.lanMode) {
             val ips = state.lanLocalIps.ifEmpty { listOfNotNull(state.lanLocalIp) }
             OnlineInfoOverlay(
-                title = stringResource(R.string.sf_lan_host_title),
+                title = stringResource(Res.string.sf_lan_host_title),
                 subtitle = if (ips.isNotEmpty()) {
-                    stringResource(R.string.sf_lan_host_sub, ips.joinToString("  •  "))
+                    stringResource(Res.string.sf_lan_host_sub, ips.joinToString("  •  "))
                 } else {
-                    stringResource(R.string.sf_lan_no_ip)
+                    stringResource(Res.string.sf_lan_no_ip)
                 },
                 onCancel = controller::cancelOnline,
             )
         } else if (state.btMode) {
             OnlineInfoOverlay(
-                title = stringResource(R.string.sf_bt_host_title),
-                subtitle = stringResource(R.string.sf_bt_host_sub),
+                title = stringResource(Res.string.sf_bt_host_title),
+                subtitle = stringResource(Res.string.sf_bt_host_sub),
                 onCancel = controller::cancelOnline,
             )
         } else if (state.roomCode != null) {
             OnlineInfoOverlay(
-                title = stringResource(R.string.sf_mp_room, state.roomCode ?: ""),
-                subtitle = stringResource(R.string.sf_mp_waiting_sub),
+                title = stringResource(Res.string.sf_mp_room, state.roomCode),
+                subtitle = stringResource(Res.string.sf_mp_waiting_sub),
                 onCancel = controller::cancelOnline,
             )
         } else {
@@ -148,7 +111,7 @@ internal fun AndroidSfOnlineStatusContent(
         SfOnlineStatus.SELECTING -> CharacterSelectOverlay(
             fighters = controller.selectableFighters(),
             lockedFighters = controller.lockedFighters(),
-            subtitle = stringResource(R.string.sf_mp_pick_sub, state.roomCode ?: ""),
+            subtitle = stringResource(Res.string.sf_mp_pick_sub, state.roomCode ?: ""),
             onSelect = { controller.selectCharacter(it) },
             lowEnd = lowEnd,
             isActuallyUnlocked = controller::isFighterActuallyUnlocked,
@@ -163,8 +126,8 @@ internal fun AndroidSfOnlineStatusContent(
             )
         } else {
             OnlineInfoOverlay(
-                title = stringResource(R.string.sf_mp_room, state.roomCode ?: ""),
-                subtitle = stringResource(R.string.sf_mp_host_choosing_map),
+                title = stringResource(Res.string.sf_mp_room, state.roomCode ?: ""),
+                subtitle = stringResource(Res.string.sf_mp_host_choosing_map),
                 onCancel = controller::cancelOnline,
             )
         }
@@ -172,106 +135,49 @@ internal fun AndroidSfOnlineStatusContent(
     }
 }
 
-/** Permisos, menús BT/LAN y errores locales: Android puro. */
+/** Acciones que requieren permisos y un adaptador Bluetooth en Android. */
+class SfBluetoothActions(
+    val host: () -> Unit,
+    val scan: () -> Unit,
+    val reconnect: (String) -> Unit,
+)
+
 @Composable
-internal fun AndroidSfOnlinePlatformOverlays(
+internal fun SfOnlinePlatformOverlays(
     state: StreetFighterState,
     showOnlineMenu: Boolean,
     onShowOnlineMenuChange: (Boolean) -> Unit,
     controller: StreetFighterController,
+    bluetooth: SfBluetoothActions? = null,
 ) {
-    val context = LocalContext.current
-    var pendingBtAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val btEnableLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val action = pendingBtAction
-        pendingBtAction = null
-        if (result.resultCode == Activity.RESULT_OK) action?.invoke()
-    }
-    val whenBtEnabled: (() -> Unit) -> Unit = { action ->
-        val adapter =
-            (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-        when {
-            adapter == null -> Unit
-            adapter.isEnabled -> action()
-            else -> {
-                pendingBtAction = action
-                runCatching {
-                    btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                }
-            }
-        }
-    }
-    val btPermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { grants ->
-        val action = pendingBtAction
-        pendingBtAction = null
-        if (grants.values.all { it }) action?.invoke()
-    }
-    val withBtPerms: (Array<String>, () -> Unit) -> Unit = { permissions, action ->
-        val granted = Build.VERSION.SDK_INT < 31 || permissions.all {
-            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-        }
-        if (granted) {
-            whenBtEnabled(action)
-        } else {
-            pendingBtAction = { whenBtEnabled(action) }
-            btPermLauncher.launch(permissions)
-        }
-    }
-
     if (showOnlineMenu && state.onlineStatus == SfOnlineStatus.OFF) {
+        fun closeMenu() = onShowOnlineMenuChange(false)
+        fun menuAction(action: () -> Unit): () -> Unit = {
+            closeMenu()
+            action()
+        }
         OnlineMenuOverlay(
-            onCreate = {
-                onShowOnlineMenuChange(false)
-                controller.startOnline(create = true)
-            },
+            onCreate = menuAction { controller.startOnline(create = true) },
             onJoin = { code ->
-                onShowOnlineMenuChange(false)
+                closeMenu()
                 controller.startOnline(create = false, code = code)
             },
-            onQuickMatch = {
-                onShowOnlineMenuChange(false)
-                controller.startOnlineQuick()
-            },
-            onBtHost = {
-                onShowOnlineMenuChange(false)
-                withBtPerms(btHostPerms()) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                                .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300),
-                        )
-                    }
-                    controller.startBtHost()
-                }
-            },
-            onBtScan = {
-                onShowOnlineMenuChange(false)
-                withBtPerms(btScanPerms(), controller::startBtScan)
-            },
-            onLanHost = {
-                onShowOnlineMenuChange(false)
-                controller.startLanHost()
-            },
+            onQuickMatch = menuAction(controller::startOnlineQuick),
+            onBtHost = bluetooth?.host?.let(::menuAction),
+            onBtScan = bluetooth?.scan?.let(::menuAction),
+            onLanHost = menuAction(controller::startLanHost),
             onLanJoin = { ip ->
-                onShowOnlineMenuChange(false)
+                closeMenu()
                 controller.connectLanHost(ip)
             },
-            lanDiscovered = state.lanDiscovered,
+            lanDiscovered = if (sfDescubrimientoLanDisponible()) state.lanDiscovered else null,
             onLanScanStart = controller::startLanDiscovery,
             onLanScanStop = controller::stopLanDiscovery,
-            onDismiss = { onShowOnlineMenuChange(false) },
+            onDismiss = ::closeMenu,
         )
     }
-    if (state.btPicking) {
-        BtDevicePickerOverlay(
-            devices = state.btDevices,
-            onPick = controller::connectBtDevice,
-            onCancel = controller::cancelBtScan,
-        )
+    if (bluetooth != null && state.btPicking) {
+        BtDevicePickerOverlay(state.btDevices, controller::connectBtDevice, controller::cancelBtScan)
     }
     if (state.joinRequestPending) {
         JoinRequestOverlay(
@@ -279,45 +185,43 @@ internal fun AndroidSfOnlinePlatformOverlays(
             onReject = { controller.respondJoin(false) },
         )
     }
-    if (state.btError != null && state.onlineStatus == SfOnlineStatus.OFF) {
-        BtRetryOverlay(
-            titleRes = if (state.lanMode) R.string.sf_lan_error_title else R.string.sf_bt_error_title,
-            error = state.btError ?: "",
-            hintRes = if (state.lanMode) R.string.sf_lan_error_hint else R.string.sf_bt_error_hint,
+    if (state.onlineStatus == SfOnlineStatus.OFF && state.btError != null) {
+        LocalConnectionRetryOverlay(
+            titleRes = if (state.lanMode) Res.string.sf_lan_error_title else Res.string.sf_bt_error_title,
+            error = state.btError,
+            hintRes = if (state.lanMode) Res.string.sf_lan_error_hint else Res.string.sf_bt_error_hint,
             onRetry = {
-                val lanAddress = state.lanHostAddress
-                val btAddress = state.btRetryAddress
                 when {
-                    state.lanMode && lanAddress != null -> controller.connectLanHost(lanAddress)
+                    state.lanMode && state.lanHostAddress != null -> controller.connectLanHost(state.lanHostAddress)
                     state.lanMode -> controller.startLanHost()
-                    btAddress != null ->
-                        withBtPerms(btScanPerms()) { controller.connectBtDevice(btAddress) }
-                    else -> withBtPerms(btHostPerms()) {
-                        runCatching {
-                            context.startActivity(
-                                Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                                    .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300),
-                            )
-                        }
-                        controller.startBtHost()
-                    }
+                    state.btRetryAddress != null -> bluetooth?.reconnect?.invoke(state.btRetryAddress)
+                    else -> bluetooth?.host?.invoke()
                 }
             },
             onCancel = controller::dismissBtError,
+        )
+    } else if (state.onlineStatus == SfOnlineStatus.OFF && state.onlineError != null && !state.btPicking) {
+        AlertDialog(
+            onDismissRequest = controller::cancelOnline,
+            title = { Text(stringResource(Res.string.sf_mp_title)) },
+            text = { Text(state.onlineError) },
+            confirmButton = {
+                TextButton(onClick = controller::cancelOnline) { Text(stringResource(Res.string.sf_mp_cancel)) }
+            },
         )
     }
 }
 
 @Composable
-internal fun OnlineMenuOverlay(
+fun OnlineMenuOverlay(
     onCreate: () -> Unit,
     onJoin: (String) -> Unit,
     onQuickMatch: () -> Unit,
-    onBtHost: () -> Unit,
-    onBtScan: () -> Unit,
+    onBtHost: (() -> Unit)?,
+    onBtScan: (() -> Unit)?,
     onLanHost: () -> Unit,
     onLanJoin: (String) -> Unit,
-    lanDiscovered: List<SfLanGame>,
+    lanDiscovered: List<SfLanGame>?,
     onLanScanStart: () -> Unit,
     onLanScanStop: () -> Unit,
     onDismiss: () -> Unit,
@@ -325,9 +229,11 @@ internal fun OnlineMenuOverlay(
     var code by remember { mutableStateOf("") }
     var lanIp by remember { mutableStateOf("") }
     // 🆕 (2026-07-26) Mientras el menú online está abierto, escucha balizas LAN (autodescubrimiento).
-    DisposableEffect(Unit) {
-        onLanScanStart()
-        onDispose { onLanScanStop() }
+    if (lanDiscovered != null) {
+        DisposableEffect(Unit) {
+            onLanScanStart()
+            onDispose { onLanScanStop() }
+        }
     }
     Box(
         modifier = Modifier.fillMaxSize().background(Color(0xF0101018)),
@@ -343,22 +249,22 @@ internal fun OnlineMenuOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.sf_mp_title),
+                    text = stringResource(Res.string.sf_mp_title),
                     color = Color(0xFFD4AF37),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 3.sp,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                PowButton(text = stringResource(R.string.sf_mp_public), onClick = onQuickMatch)
+                PowButton(text = stringResource(Res.string.sf_mp_public), onClick = onQuickMatch)
                 Spacer(modifier = Modifier.height(10.dp))
-                PowButton(text = stringResource(R.string.sf_mp_create), onClick = onCreate)
+                PowButton(text = stringResource(Res.string.sf_mp_create), onClick = onCreate)
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it.uppercase().take(4) },
-                        label = { Text(stringResource(R.string.sf_mp_code_label)) },
+                        label = { Text(stringResource(Res.string.sf_mp_code_label)) },
                         singleLine = true,
                         modifier = Modifier.width(140.dp),
                         // Paridad con el tema vino/dorado del modo (no el M3 default morado)
@@ -373,61 +279,65 @@ internal fun OnlineMenuOverlay(
                         ),
                     )
                     PowButton(
-                        text = stringResource(R.string.sf_mp_join),
+                        text = stringResource(Res.string.sf_mp_join),
                         onClick = { if (code.length == 4) onJoin(code) },
                         enabled = code.length == 4,
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                // ─── BLUETOOTH (sin internet): anfitrión visible / buscar al anfitrión ───
-                Text(
-                    text = stringResource(R.string.sf_bt_section),
-                    color = Color(0xFFD4AF37).copy(alpha = 0.8f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PowButton(text = stringResource(R.string.sf_bt_host), onClick = onBtHost)
-                    PowButton(text = stringResource(R.string.sf_bt_scan), onClick = onBtScan)
+                if (onBtHost != null && onBtScan != null) {
+                    // ─── BLUETOOTH (sin internet): anfitrión visible / buscar al anfitrión ───
+                    Text(
+                        text = stringResource(Res.string.sf_bt_section),
+                        color = Color(0xFFD4AF37).copy(alpha = 0.8f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PowButton(text = stringResource(Res.string.sf_bt_host), onClick = onBtHost)
+                        PowButton(text = stringResource(Res.string.sf_bt_scan), onClick = onBtScan)
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
-                Spacer(modifier = Modifier.height(16.dp))
                 // ─── 🆕 SERVIDOR LOCAL (LAN): el jugador hostea su sala en la misma red Wi-Fi ───
                 Text(
-                    text = stringResource(R.string.sf_lan_section),
+                    text = stringResource(Res.string.sf_lan_section),
                     color = Color(0xFFD4AF37).copy(alpha = 0.8f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                PowButton(text = stringResource(R.string.sf_lan_host), onClick = onLanHost)
+                PowButton(text = stringResource(Res.string.sf_lan_host), onClick = onLanHost)
                 Spacer(modifier = Modifier.height(10.dp))
-                // 🆕 (2026-07-26) AUTODESCUBRIMIENTO: partidas encontradas en la MISMA red Wi-Fi (sin
-                // teclear IP). Tocar una tarjeta se une directo por la IP de su baliza.
-                Text(
-                    text = stringResource(R.string.sf_lan_discovered_label),
-                    color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, letterSpacing = 1.sp,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                if (lanDiscovered.isEmpty()) {
+                if (lanDiscovered != null) {
+                    // 🆕 (2026-07-26) AUTODESCUBRIMIENTO: partidas encontradas en la MISMA red Wi-Fi (sin
+                    // teclear IP). Tocar una tarjeta se une directo por la IP de su baliza.
                     Text(
-                        text = stringResource(R.string.sf_lan_searching),
-                        color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
+                        text = stringResource(Res.string.sf_lan_discovered_label),
+                        color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, letterSpacing = 1.sp,
                     )
-                } else {
-                    lanDiscovered.forEach { game ->
-                        PowButton(text = "▶  ${game.name}", onClick = { onLanJoin(game.ip) })
-                        Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    if (lanDiscovered.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.sf_lan_searching),
+                            color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
+                        )
+                    } else {
+                        lanDiscovered.forEach { game ->
+                            PowButton(text = "▶  ${game.name}", onClick = { onLanJoin(game.ip) })
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(Res.string.sf_lan_or_ip),
+                        color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.sf_lan_or_ip),
-                    color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
                 val lanIpValid = SfLanIp.esIpv4Valida(lanIp)
                 val lanIpShowError = SfLanIp.debeMostrarError(lanIp)
                 Row(
@@ -438,11 +348,11 @@ internal fun OnlineMenuOverlay(
                     OutlinedTextField(
                         value = lanIp,
                         onValueChange = { lanIp = SfLanIp.filtrarEntrada(it) },
-                        label = { Text(stringResource(R.string.sf_lan_ip_label)) },
+                        label = { Text(stringResource(Res.string.sf_lan_ip_label)) },
                         singleLine = true,
                         isError = lanIpShowError,
                         supportingText = if (lanIpShowError) {
-                            { Text(stringResource(R.string.sf_lan_ip_invalid)) }
+                            { Text(stringResource(Res.string.sf_lan_ip_invalid)) }
                         } else {
                             null
                         },
@@ -463,7 +373,7 @@ internal fun OnlineMenuOverlay(
                         ),
                     )
                     PowButton(
-                        text = stringResource(R.string.sf_mp_join),
+                        text = stringResource(Res.string.sf_mp_join),
                         onClick = { if (SfLanIp.esIpv4Valida(lanIp)) onLanJoin(lanIp) },
                         enabled = lanIpValid,
                         modifier = Modifier.width(112.dp).padding(top = 8.dp).testTag("sf-lan-join"),
@@ -474,14 +384,14 @@ internal fun OnlineMenuOverlay(
                 onClick = onDismiss,
                 modifier = Modifier.padding(vertical = 8.dp).testTag("sf-online-cancel"),
             ) {
-                Text(stringResource(R.string.sf_mp_cancel), color = Color(0xFFD4AF37))
+                Text(stringResource(Res.string.sf_mp_cancel), color = Color(0xFFD4AF37))
             }
         }
     }
 }
 
 @Composable
-internal fun OnlineInfoOverlay(title: String, subtitle: String, onCancel: () -> Unit) {
+private fun OnlineInfoOverlay(title: String, subtitle: String, onCancel: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(Color(0xF0101018)),
         contentAlignment = Alignment.Center,
@@ -503,7 +413,7 @@ internal fun OnlineInfoOverlay(title: String, subtitle: String, onCancel: () -> 
                 modifier = Modifier.width(300.dp),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
         }
     }
 }
@@ -515,7 +425,7 @@ internal fun OnlineInfoOverlay(title: String, subtitle: String, onCancel: () -> 
 // ------------------------------------------------------------------
 
 @Composable
-internal fun PublicQueueOverlay(
+private fun PublicQueueOverlay(
     rooms: List<SfRoomSummary>,
     queueCount: Int?,
     awaitingHost: Boolean,
@@ -529,7 +439,7 @@ internal fun PublicQueueOverlay(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = stringResource(R.string.sf_mp_queue_title),
+                text = stringResource(Res.string.sf_mp_queue_title),
                 color = Color(0xFFD4AF37),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black,
@@ -538,7 +448,7 @@ internal fun PublicQueueOverlay(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(
-                    if (awaitingHost) R.string.sf_mp_awaiting_host else R.string.sf_mp_queue_sub,
+                    if (awaitingHost) Res.string.sf_mp_awaiting_host else Res.string.sf_mp_queue_sub,
                 ),
                 color = Color.White.copy(alpha = 0.75f),
                 fontSize = 13.sp,
@@ -554,7 +464,7 @@ internal fun PublicQueueOverlay(
             queueCount?.let { q ->
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.sf_mp_rooms_summary, rooms.size, q),
+                    text = stringResource(Res.string.sf_mp_rooms_summary, rooms.size, q),
                     color = Color.White.copy(alpha = 0.55f),
                     fontSize = 11.sp,
                 )
@@ -571,13 +481,13 @@ internal fun PublicQueueOverlay(
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
         }
     }
 }
 
 @Composable
-internal fun RoomCard(room: SfRoomSummary, enabled: Boolean, onJoin: (String) -> Unit) {
+private fun RoomCard(room: SfRoomSummary, enabled: Boolean, onJoin: (String) -> Unit) {
     // Solo se puede SOLICITAR entrar a salas en 'waiting' con hueco (el anfitrión decide)
     val joinable = enabled && room.phase == "waiting" && room.players < 2
     Column(
@@ -596,7 +506,7 @@ internal fun RoomCard(room: SfRoomSummary, enabled: Boolean, onJoin: (String) ->
             letterSpacing = 2.sp,
         )
         Text(
-            text = stringResource(if (joinable) R.string.sf_mp_room_waiting else R.string.sf_mp_room_busy),
+            text = stringResource(if (joinable) Res.string.sf_mp_room_waiting else Res.string.sf_mp_room_busy),
             color = Color.White.copy(alpha = if (joinable) 0.9f else 0.5f),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -610,7 +520,7 @@ internal fun RoomCard(room: SfRoomSummary, enabled: Boolean, onJoin: (String) ->
 // ------------------------------------------------------------------
 
 @Composable
-internal fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
+private fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(Color(0xB3000000)),
         contentAlignment = Alignment.Center,
@@ -623,7 +533,7 @@ internal fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.sf_mp_join_request),
+                text = stringResource(Res.string.sf_mp_join_request),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -632,9 +542,9 @@ internal fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PowButton(text = stringResource(R.string.sf_mp_accept), onClick = onAccept)
+                PowButton(text = stringResource(Res.string.sf_mp_accept), onClick = onAccept)
                 PowButton(
-                    text = stringResource(R.string.sf_mp_reject),
+                    text = stringResource(Res.string.sf_mp_reject),
                     onClick = onReject,
                     color = Color(0xFF2A1C21),
                 )
@@ -650,7 +560,7 @@ internal fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
 // ------------------------------------------------------------------
 
 @Composable
-internal fun BtRetryOverlay(titleRes: Int, error: String, hintRes: Int, onRetry: () -> Unit, onCancel: () -> Unit) {
+private fun LocalConnectionRetryOverlay(titleRes: StringResource, error: String, hintRes: StringResource, onRetry: () -> Unit, onCancel: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -683,10 +593,10 @@ internal fun BtRetryOverlay(titleRes: Int, error: String, hintRes: Int, onRetry:
                 modifier = Modifier.width(320.dp),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            PowButton(text = stringResource(R.string.sf_bt_retry), onClick = onRetry)
+            PowButton(text = stringResource(Res.string.sf_bt_retry), onClick = onRetry)
             Spacer(modifier = Modifier.height(10.dp))
             TextButton(onClick = onCancel) {
-                Text(stringResource(R.string.sf_mp_cancel), color = Color(0xFFD4AF37))
+                Text(stringResource(Res.string.sf_mp_cancel), color = Color(0xFFD4AF37))
             }
         }
     }
@@ -697,7 +607,7 @@ internal fun BtRetryOverlay(titleRes: Int, error: String, hintRes: Int, onRetry:
 // ------------------------------------------------------------------
 
 @Composable
-internal fun BtDevicePickerOverlay(
+private fun BtDevicePickerOverlay(
     devices: List<SfBtDevice>,
     onPick: (String) -> Unit,
     onCancel: () -> Unit,
@@ -708,7 +618,7 @@ internal fun BtDevicePickerOverlay(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = stringResource(R.string.sf_bt_pick_title),
+                text = stringResource(Res.string.sf_bt_pick_title),
                 color = Color(0xFFD4AF37),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
@@ -716,7 +626,7 @@ internal fun BtDevicePickerOverlay(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.sf_bt_pick_sub),
+                text = stringResource(Res.string.sf_bt_pick_sub),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
@@ -725,7 +635,7 @@ internal fun BtDevicePickerOverlay(
             Spacer(modifier = Modifier.height(12.dp))
             if (devices.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.sf_bt_none),
+                    text = stringResource(Res.string.sf_bt_none),
                     color = Color.White.copy(alpha = 0.55f),
                     fontSize = 12.sp,
                 )
@@ -760,10 +670,7 @@ internal fun BtDevicePickerOverlay(
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.sf_mp_cancel), color = Color(0xFFD4AF37)) }
         }
     }
 }
-
-/** Reduce el bitmap a `targetW` px (nearest, sin filtro) → efecto PIXELADO al re-escalarlo grande. */
-

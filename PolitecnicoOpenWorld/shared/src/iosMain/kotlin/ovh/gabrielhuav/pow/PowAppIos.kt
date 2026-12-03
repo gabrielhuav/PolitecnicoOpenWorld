@@ -21,7 +21,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.MapaMundoIos
 import ovh.gabrielhuav.pow.features.settings.aplicarIdiomaIos
 import ovh.gabrielhuav.pow.features.settings.ui.SettingsScreen
 import ovh.gabrielhuav.pow.features.settings.viewmodel.SettingsViewModel
-import ovh.gabrielhuav.pow.features.streetfighter.ui.OfflineStreetFighterController
+import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterGameController
 import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreenCommon
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.IosStreetFighterEnvironment
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
@@ -141,7 +141,7 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             val motor = recordarMotorDePeleaIos()
             StreetFighterScreenCommon(
                 onExitToMap = { pantalla = Pantalla.MENU },
-                controller = remember(motor) { OfflineStreetFighterController(motor) },
+                controller = remember(motor) { StreetFighterGameController(motor) },
             )
         }
     }

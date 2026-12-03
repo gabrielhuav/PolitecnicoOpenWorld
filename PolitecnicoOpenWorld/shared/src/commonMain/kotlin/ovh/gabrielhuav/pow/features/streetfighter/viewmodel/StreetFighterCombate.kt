@@ -428,7 +428,7 @@ internal fun StreetFighterViewModel.applyAttackHit(
         )
     ) {
         lastSuperHitReactionMs = now
-        emitVoiceClip("special_super_hit_reaction")
+        withNetAudioCapture(defenderIdx) { emitVoiceClip("special_super_hit_reaction") }
     }
     // 🆕 (2026-07-21) MEDIDOR DE SÚPER: carga al pegar y al recibir (el que va perdiendo
     // también acumula, como en 3rd Strike). El bloqueo carga menos.

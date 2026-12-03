@@ -29,6 +29,8 @@ class IosStreetFighterEnvironment : StreetFighterEnvironment {
             idiomasDelSistema = NSLocale.preferredLanguages.mapNotNull { it as? String },
         )
 
+    override val serverUrl: String = "wss://politecnicoopenworld-2.onrender.com"
+
     override val arcade: SfArcadeStore = IosSfArcadeStore(defaults)
 }
 

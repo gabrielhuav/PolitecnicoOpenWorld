@@ -22,6 +22,11 @@
          Van por variable para que sigan atadas a los ajustes del proyecto y no se dupliquen. -->
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>es</string>
+        <string>en</string>
+    </array>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -42,6 +47,9 @@
          en cada build. Si algún día se agrega cifrado propio, cámbiala y llena el formulario. -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
+
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>POW usa tu red local para jugar Titulación por Combate con otro dispositivo en la misma red Wi-Fi.</string>
 
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>

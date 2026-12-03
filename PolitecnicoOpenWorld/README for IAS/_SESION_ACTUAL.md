@@ -108,13 +108,53 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   franjas de 256 filas. En el atlas de La Presidenta, el búfer de enteros pasa de 80 a 2.5 MiB.
 - También se reportaron cierres durante peleas en otro iPhone. Falta su informe para identificar
   la firma y relacionarlo con el bloqueo del 29 de noviembre.
+- Prueba física de la corrección, con una copia Release llamada **POW QA**: cuatro parejas en
+  iPhone 15, un KO y dos salidas a segundo plano de más de 15 segundos. En Práctica se probaron
+  joystick y cuatro ataques, se volvió al menú y se inició otra pelea en el mismo proceso.
+  El teléfono conservó los dos juegos instalados y no generó un informe nuevo de POW QA.
+
+## Voz y multijugador de Titulación (rama `codex/combate-multijugador-ios`)
+
+- La reacción de voz a un especial sin bloquear corresponde al defensor Alexis Syntaxis.
+- En LAN, el anfitrión comparte su IPv4 y el invitado la introduce en el menú de Titulación.
+  Se conserva el protocolo TCP del Android publicado en el puerto 47645. Android también puede
+  descubrir las salas que anuncian otros Android.
+- Por internet se usa el servicio de peleas existente en Render. Android conserva la negociación
+  WebRTC entre clientes compatibles. Las partidas con iOS usan el relay WebSocket.
+- El permiso de red local del iPhone explica el uso del Wi-Fi en español e inglés. El bundle
+  declara ambos idiomas. Los dos paramédicos de Android conservan su identidad de combate en
+  la red y se muestran con el aspecto de Estudiante en la pantalla de iOS.
+- Pasaron 395 pruebas en iOS, 392 compartidas en Android y 164 de la app Android. Dos pruebas
+  de iOS abren sockets TCP reales y comprueban el intercambio entre iOS y la lectura de mensajes
+  con el formato de Android, incluidos mensajes fragmentados por TCP.
+- Pasaron las cinco pruebas de interfaz de `SfLanJoinValidationTest` en Android API 36, que
+  cubren la IP, el código de sala, los errores en español e inglés y el botón de cancelar con
+  texto ampliado en horizontal.
+- Dos iPhone simulados sincronizaron movimiento y daño en ambos sentidos por TCP local y por
+  una sala privada de Render. En Render también terminaron una pelea y aceptaron la revancha.
+  La prueba local usó loopback entre dos procesos porque ambos simuladores corrían en la Mac.
+- Dos Pixel 9 emulados con la candidata se unieron por IP en su Wi-Fi virtual, eligieron el
+  escenario ESCOM e intercambiaron golpes. Repitieron la pelea en una sala privada de Render.
+  Se verificó en las dos pantallas el daño de ambos peleadores en los dos transportes.
+- Un Android emulado alojó una pelea TCP a la que entró un iPhone simulado. Se usó el
+  reenvío de ADB al puerto 47645 para atravesar la red privada del emulador Android.
+  La misma pareja entró por código a una sala privada en Render. En ambos transportes los dos
+  jugadores atacaron y las dos pantallas reflejaron el daño.
+- El iPhone 15 físico alojó peleas contra un Pixel 9 emulado. El Pixel entró por la IP Wi-Fi
+  del teléfono y, en otra partida, por el código de una sala privada de Render. En esta última,
+  el golpe del iPhone quitó alrededor del 19 % de la barra del Robot y la respuesta del Pixel
+  quitó el 47 % de la barra del Estudiante. Los dos dispositivos mostraron ambos impactos.
+  En Wi-Fi se verificó el golpe del iPhone al Android y se repitió el combate con la copia final
+  instalada. El ataque del Pixel quitó un 33 % de salud en las dos pantallas.
+- Antes de publicar esta función, actualizar la ficha y las páginas de privacidad y soporte de
+  iOS que describen la versión 1.0 como enteramente offline. La rama mantiene la versión de tienda.
 
 ## Siguiente
 
 1. **Prioridad del dueño: cierres durante peleas en iPhone real.** Comparar cualquier informe nuevo
    con la traza simbolizada del 29 de noviembre y repetir el combate en la copia de pruebas.
-2. **La ficha de la App Store dice solo "Inglés":** el bundle de iOS no declara el español. En la próxima
-   versión, declarar `es` y `en` en `iosApp/Info.plist` (detalle en el resultado, continuación 2026-11-29).
+2. Al publicar la siguiente versión, comprobar que la ficha de la App Store muestre español e inglés.
+   La compilación local ya declara ambos idiomas en `iosApp/Info.plist`.
 3. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
 4. Unir PRs (lo decide el dueño): revisar primero el #189; después, el de `ios/appstore-final` queda solo
    con los commits de iOS. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis

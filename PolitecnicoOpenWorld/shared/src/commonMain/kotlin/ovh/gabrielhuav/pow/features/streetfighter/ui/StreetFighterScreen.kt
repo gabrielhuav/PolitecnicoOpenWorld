@@ -96,10 +96,7 @@ import ovh.gabrielhuav.pow.ui.components.ActionButton
 import ovh.gabrielhuav.pow.ui.components.JoystickController
 import ovh.gabrielhuav.pow.ui.components.PowButton
 import ovh.gabrielhuav.pow.features.streetfighter.data.SF_CLASSIC_THEME
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfBtDevice
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfLanGame
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfRoomSummary
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfSharedSheets
 import ovh.gabrielhuav.pow.domain.streetfighter.SfVocesReglas
 import ovh.gabrielhuav.pow.platform.audio.PowAudio
@@ -107,11 +104,13 @@ import ovh.gabrielhuav.pow.platform.audio.PowClip
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfTheme
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SfOnlineStatus
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.botonDeEtiqueta
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.gestoDeEtiqueta
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SF_STOP_SPECIALS_EVENT
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
+import ovh.gabrielhuav.pow.domain.platform.seEnsenaEn
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterState
 import ovh.gabrielhuav.pow.shared.recursos.*
 import ovh.gabrielhuav.pow.features.streetfighter.records.RecordsLoadResult
@@ -188,25 +187,21 @@ private fun releaseSfSpecials(activePlayers: MutableMap<String, PowClip>) {
     }
 }
 
+/** El rival conserva en el motor su identidad de red aunque se dibuje con otra hoja en iOS. */
+internal fun StreetFighterState.paraMostrarEn(plataforma: PowPlataforma): StreetFighterState {
+    if (onlineStatus == SfOnlineStatus.OFF || cpu.id.seEnsenaEn(plataforma)) return this
+    return copy(cpu = cpu.copy(id = SfFighterId.ESCOMBOY))
+}
+
 @Composable 
 fun StreetFighterScreenCommon(
     onExitToMap: () -> Unit,
     controller: StreetFighterController,
     controlsScale: Float = 1f,
-    onlineStatusContent: @Composable (
-        StreetFighterState,
-        SfTheme,
-        Boolean,
-        StreetFighterController,
-    ) -> Unit = { _, _, _, _ -> },
-    onlinePlatformOverlays: @Composable (
-        StreetFighterState,
-        Boolean,
-        (Boolean) -> Unit,
-        StreetFighterController,
-    ) -> Unit = { _, _, _, _ -> },
+    bluetooth: SfBluetoothActions? = null,
 ) {
-    val state by controller.state.collectAsState()
+    val estadoDelMotor by controller.state.collectAsState()
+    val state = estadoDelMotor.paraMostrarEn(plataformaActual)
     val theme = remember { SF_CLASSIC_THEME }
 
     // ---- Bitmaps del tema + sheets de los peleadores ACTUALES (decodificados una vez) ----
@@ -793,90 +788,8 @@ fun StreetFighterScreenCommon(
             }
         }
         if (state.inCharacterSelect) {
-            if (state.onlineStatus != SfOnlineStatus.OFF) {
-                onlineStatusContent(state, theme, lowEnd, controller)
-            } else when (state.onlineStatus) {
-                /* Android: vive en SfOnlineOverlays.kt y entra por onlineStatusContent.
-                SfOnlineStatus.CONNECTING -> OnlineInfoOverlay(
-                    title = stringResource(Res.string.sf_mp_connecting_title),
-                    // BT/LAN en 2 etapas para que se ENTIENDA qué pasa: conectando → verificando
-                    subtitle = stringResource(
-                        when {
-                            (state.btMode || state.lanMode) && state.btHandshaking -> Res.string.sf_bt_handshake_sub
-                            state.lanMode -> Res.string.sf_lan_connecting_sub
-                            state.btMode -> Res.string.sf_bt_connecting_sub
-                            // 🆕 (2026-07-26) El aviso de "hasta un minuto" SOLO si el servidor
-                            // estaba dormido de verdad. Antes salía siempre y asustaba de gratis:
-                            // con el servicio despierto la conexión es inmediata.
-                            state.onlineWaking -> Res.string.sf_mp_connecting_sub
-                            else -> Res.string.sf_mp_connecting_fast
-                        },
-                    ),
-                    onCancel = { controller.cancelOnline() },
-                )
-                SfOnlineStatus.WAITING_OPPONENT -> if (state.lanMode) {
-                    // SERVIDOR LOCAL: mostrar TODAS las IPs a compartir (misma red Wi-Fi/hotspot);
-                    // el rival prueba la alcanzable si el host tiene varias interfaces.
-                    val ips = state.lanLocalIps.ifEmpty { listOfNotNull(state.lanLocalIp) }
-                    OnlineInfoOverlay(
-                        title = stringResource(Res.string.sf_lan_host_title),
-                        subtitle = if (ips.isNotEmpty()) {
-                            stringResource(Res.string.sf_lan_host_sub, ips.joinToString("  •  "))
-                        } else {
-                            stringResource(Res.string.sf_lan_no_ip)
-                        },
-                        onCancel = { controller.cancelOnline() },
-                    )
-                } else if (state.btMode) {
-                    // ANFITRIÓN Bluetooth: visible + esperando que el rival conecte
-                    OnlineInfoOverlay(
-                        title = stringResource(Res.string.sf_bt_host_title),
-                        subtitle = stringResource(Res.string.sf_bt_host_sub),
-                        onCancel = { controller.cancelOnline() },
-                    )
-                } else if (state.roomCode != null) {
-                    OnlineInfoOverlay(
-                        title = stringResource(Res.string.sf_mp_room, state.roomCode!!),
-                        subtitle = stringResource(Res.string.sf_mp_waiting_sub),
-                        onCancel = { controller.cancelOnline() },
-                    )
-                } else {
-                    // SALA PÚBLICA (lista de espera): resumen + salas activas como tarjetas;
-                    // tocar una en 'waiting' SOLICITA unirse (el anfitrión decide, estilo AoE2)
-                    PublicQueueOverlay(
-                        rooms = state.activeRooms,
-                        queueCount = state.queueCount,
-                        awaitingHost = state.awaitingJoinOk,
-                        notice = state.queueNotice,
-                        onJoinRoom = controller::requestJoinRoom,
-                        onCancel = { controller.cancelOnline() },
-                    )
-                }
-                SfOnlineStatus.SELECTING -> CharacterSelectOverlay(
-                    fighters = controller.selectableFighters(),
-                    lockedFighters = controller.lockedFighters(),
-                    subtitle = stringResource(Res.string.sf_mp_pick_sub, state.roomCode ?: ""),
-                    onSelect = controller::selectCharacter,
-                    lowEnd = lowEnd,
-                    isActuallyUnlocked = { controller.isFighterActuallyUnlocked(it) },
-                )
-                SfOnlineStatus.WAITING_MAP -> if (state.isHost) {
-                    StageSelectOverlay(
-                        theme = theme,
-                        unlockedMaps = if (controller.devUnlockAll()) null else controller.unlockedMaps(),
-                        onSelect = controller::chooseMapOnline,
-                        onBack = null,
-                        lowEnd = lowEnd,
-                    )
-                } else {
-                    OnlineInfoOverlay(
-                        title = stringResource(Res.string.sf_mp_room, state.roomCode ?: ""),
-                        subtitle = stringResource(Res.string.sf_mp_host_choosing_map),
-                        onCancel = { controller.cancelOnline() },
-                    )
-                }
-                SfOnlineStatus.COUNTDOWN -> Unit // el número gigante se dibuja abajo
-                */
+            when {
+                state.onlineStatus != SfOnlineStatus.OFF -> SfOnlineStatusContent(state, theme, lowEnd, controller)
                 else -> {
                     val fighter = pendingFighter
                     val rival = pendingRival
@@ -1138,153 +1051,7 @@ fun StreetFighterScreenCommon(
             }
         }
 
-        onlinePlatformOverlays(state, showOnlineMenu, { showOnlineMenu = it }, controller)
-
-        /* Android: permisos/menús BT-LAN viven en SfOnlineOverlays.kt.
-        // ---- Permisos BT runtime (solo Android 12+; en ≤11 son permisos normales y el
-        // discovery usa la ubicación que la app YA tiene por los mapas — no se pide nada) ----
-        // CADENA COMPLETA de "listo para BT": permisos → BT ENCENDIDO → acción. Si el BT está
-        // apagado SIEMPRE se pide encenderlo (diálogo del sistema); si el jugador lo niega, el
-        // SIGUIENTE intento (tocar de nuevo / REINTENTAR) lo vuelve a pedir — igual los permisos.
-        var pendingBtAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-        val btEnableLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.StartActivityForResult(),
-        ) { result ->
-            val act = pendingBtAction
-            pendingBtAction = null
-            if (result.resultCode == Activity.RESULT_OK) act?.invoke() // BT encendido → sigue
-            // denegado: no hacemos nada; el próximo toque vuelve a pedirlo
-        }
-        val whenBtEnabled: (() -> Unit) -> Unit = { action ->
-            val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            when {
-                adapter == null -> Unit // hardware sin Bluetooth: no hay nada que encender
-                adapter.isEnabled -> action()
-                else -> {
-                    pendingBtAction = action
-                    runCatching { btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
-                }
-            }
-        }
-        val btPermLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions(),
-        ) { grants ->
-            // OJO: capturar y limpiar ANTES de invocar — la acción puede re-encolar
-            // pendingBtAction (paso "encender BT") y un null posterior lo rompería
-            val act = pendingBtAction
-            pendingBtAction = null
-            if (grants.values.all { it }) act?.invoke()
-        }
-        val withBtPerms: (Array<String>, () -> Unit) -> Unit = { perms, action ->
-            val granted = Build.VERSION.SDK_INT < 31 || perms.all {
-                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-            }
-            if (granted) {
-                whenBtEnabled(action)
-            } else {
-                pendingBtAction = { whenBtEnabled(action) }
-                btPermLauncher.launch(perms)
-            }
-        }
-
-        // Menú de multijugador (crear sala / unirse con código / Bluetooth local)
-        if (showOnlineMenu && state.onlineStatus == SfOnlineStatus.OFF) {
-            OnlineMenuOverlay(
-                onCreate = {
-                    showOnlineMenu = false
-                    controller.startOnline(create = true)
-                },
-                onJoin = { code ->
-                    showOnlineMenu = false
-                    controller.startOnline(create = false, code = code)
-                },
-                onQuickMatch = {
-                    showOnlineMenu = false
-                    controller.startOnlineQuick()
-                },
-                onBtHost = {
-                    showOnlineMenu = false
-                    withBtPerms(btHostPerms()) {
-                        // Hacerse VISIBLE por Bluetooth (diálogo del sistema) + aceptar rivales.
-                        // 300 s: margen de sobra para que el rival escanee/empareje (con 120 s
-                        // el host dejaba de ser visible a media búsqueda; emparejados conectan igual).
-                        runCatching {
-                            context.startActivity(
-                                Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                                    .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300),
-                            )
-                        }
-                        controller.startBtHost()
-                    }
-                },
-                onBtScan = {
-                    showOnlineMenu = false
-                    withBtPerms(btScanPerms()) { controller.startBtScan() }
-                },
-                // SERVIDOR LOCAL (LAN): sin permisos nuevos — directo al VM
-                onLanHost = {
-                    showOnlineMenu = false
-                    controller.startLanHost()
-                },
-                onLanJoin = { ip ->
-                    showOnlineMenu = false
-                    controller.connectLanHost(ip)
-                },
-                lanDiscovered = state.lanDiscovered,
-                onLanScanStart = controller::startLanDiscovery,
-                onLanScanStop = controller::stopLanDiscovery,
-                onDismiss = { showOnlineMenu = false },
-            )
-        }
-
-        // Selector de anfitrión Bluetooth (emparejados + discovery)
-        if (state.btPicking) {
-            BtDevicePickerOverlay(
-                devices = state.btDevices,
-                onPick = controller::connectBtDevice,
-                onCancel = controller::cancelBtScan,
-            )
-        }
-
-        // (HOST) Solicitud de unión pendiente: ACEPTAR / RECHAZAR (lobby estilo AoE2)
-        if (state.joinRequestPending) {
-            JoinRequestOverlay(
-                onAccept = { controller.respondJoin(true) },
-                onReject = { controller.respondJoin(false) },
-            )
-        }
-
-        // Falla de conexión BT → overlay BLOQUEANTE con REINTENTAR: elegiste jugar por BT,
-        // así que NUNCA se cae en silencio al selector (nada de pelear contra la IA sin
-        // conexión); reintentar VUELVE A PEDIR los permisos si hicieran falta.
-        if (state.btError != null && state.onlineStatus == SfOnlineStatus.OFF) {
-            BtRetryOverlay(
-                titleRes = if (state.lanMode) Res.string.sf_lan_error_title else Res.string.sf_bt_error_title,
-                error = state.btError!!,
-                hintRes = if (state.lanMode) Res.string.sf_lan_error_hint else Res.string.sf_bt_error_hint,
-                onRetry = {
-                    val lanAddr = state.lanHostAddress
-                    val addr = state.btRetryAddress
-                    when {
-                        // LAN: repite exactamente lo que hacías (unirte a esa IP u hostear)
-                        state.lanMode && lanAddr != null -> controller.connectLanHost(lanAddr)
-                        state.lanMode -> controller.startLanHost()
-                        addr != null -> withBtPerms(btScanPerms()) { controller.connectBtDevice(addr) }
-                        else -> withBtPerms(btHostPerms()) {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                                        .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300),
-                                )
-                            }
-                            controller.startBtHost()
-                        }
-                    }
-                },
-                onCancel = controller::dismissBtError,
-            )
-        }
-        */
+        SfOnlinePlatformOverlays(state, showOnlineMenu, { showOnlineMenu = it }, controller, bluetooth)
 
         // Countdown 3-2-1 sincronizado por el servidor
         if (state.onlineStatus == SfOnlineStatus.COUNTDOWN) {

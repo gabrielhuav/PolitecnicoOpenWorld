@@ -134,6 +134,7 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.ktor.network)
         }
         commonTest.dependencies {
             // kotlin.test: las aserciones que SÍ existen en las dos plataformas.

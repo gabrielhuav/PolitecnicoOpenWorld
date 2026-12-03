@@ -16,23 +16,7 @@ import javax.inject.Inject
 class AndroidStreetFighterViewModel @Inject constructor(
     @ApplicationContext context: Context,
     collectibleRepository: CollectibleRepository,
-) : StreetFighterViewModel(AndroidStreetFighterEnvironment(context, collectibleRepository)) {
-    override fun platformApplyRemoteSnapshot(sim: Sim, now: Long, dt: Float) =
-        androidApplyRemoteSnapshot(sim, now, dt)
-
-    override fun platformProcessNetDamage(sim: Sim, now: Long) =
-        androidProcessNetDamage(sim, now)
-
-    override fun platformAppendRemoteFireballs(sim: Sim, now: Long) =
-        androidAppendRemoteFireballs(sim, now)
-
-    override fun platformSendNetState(sim: Sim, now: Long) =
-        androidSendNetState(sim, now)
-
-    override fun platformCancelOnline(errorMsg: String?) = androidCancelOnline(errorMsg)
-    override fun platformOnLocalLinkFailed(reason: String?) = androidOnLocalLinkFailed(reason)
-    override fun platformStopBtScan() = androidStopBtScan()
-}
+) : StreetFighterViewModel(AndroidStreetFighterEnvironment(context, collectibleRepository))
 
 private class AndroidStreetFighterEnvironment(
     private val context: Context,

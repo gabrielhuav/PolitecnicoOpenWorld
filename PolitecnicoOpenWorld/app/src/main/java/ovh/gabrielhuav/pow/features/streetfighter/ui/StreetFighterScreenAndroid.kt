@@ -77,16 +77,6 @@ fun StreetFighterScreen(
         onExitToMap = onExitToMap,
         controller = controller,
         controlsScale = controlsScale,
-        onlineStatusContent = { state, theme, lowEnd, uiController ->
-            AndroidSfOnlineStatusContent(state, theme, lowEnd, uiController)
-        },
-        onlinePlatformOverlays = { state, visible, onVisibleChange, uiController ->
-            AndroidSfOnlinePlatformOverlays(
-                state = state,
-                showOnlineMenu = visible,
-                onShowOnlineMenuChange = onVisibleChange,
-                controller = uiController,
-            )
-        },
+        bluetooth = sfBluetoothActions(controller),
     )
 }

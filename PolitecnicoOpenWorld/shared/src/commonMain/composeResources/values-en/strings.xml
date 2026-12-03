@@ -154,6 +154,7 @@
     <string name="sf_lan_host">CREATE SERVER</string>
     <string name="sf_lan_host_sub">Your room is open. Share this address with your rival (same Wi-Fi network or your hotspot):\n\n%1$s</string>
     <string name="sf_lan_host_title">LOCAL SERVER</string>
+    <string name="sf_lan_ip_invalid">Invalid IP. Example: 192.168.1.5</string>
     <string name="sf_lan_ip_label">Host IP</string>
     <string name="sf_lan_no_ip">No local network detected: join a Wi-Fi network or turn on your hotspot and retry.</string>
     <string name="sf_lan_or_ip">…or join by typing the IP:</string>
@@ -245,7 +246,7 @@
     <string name="settings_cat_interface">Interface</string>
     <string name="settings_cat_map">Map</string>
     <string name="settings_cat_privacy">Privacy</string>
-    <string name="settings_privacy_desc">See what data POW uses and how it is stored.</string>
+    <string name="settings_privacy_desc">Single-player works offline. On local Wi-Fi, the devices exchange fight data directly. Online, POW’s server on Render connects the players and relays the fight state.</string>
     <string name="settings_privacy_open">View privacy policy</string>
     <string name="settings_coords_widget">Coordinates (X/Y/Z)</string>
     <string name="settings_coords_widget_desc">Shows your X/Y/Z position in the world and indoors</string>

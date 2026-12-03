@@ -1559,12 +1559,13 @@ el simulador**. Compilar no es verificar.
 
 ### 🍏 Qué puede enseñar iOS (App Store) — regla del dueño, 2026-11-21
 
-- **iOS se publica solo con Titulación por Combate** (+ Coleccionables y Ajustes). El mundo abierto,
-  el Modo Historia, los zombis y todo el multijugador son **exclusivos de Android**; su código no se borra.
+- **iOS ofrece Titulación por Combate** (+ Coleccionables y Ajustes). La versión 1.0 (2) de la tienda
+  ofrece peleas individuales. El dueño pidió el 2026-12-03 recuperar el 1v1 por Wi-Fi y Render
+  en iOS. El mundo abierto, su multijugador, el Modo Historia y los zombis siguen en Android.
 - **`MODOS_EN_OBRAS_VISIBLES` se queda en `false` en el repo** (`PowModosTest` lo exige). Ningún botón
   "en obras", "próximamente" o que no haga nada puede llegar al menú de iOS (Guideline 2.1).
 - **Todo botón compartido que dependa de algo que solo existe en `:app` se gatea con el catálogo de
-  `PowModos.kt`**, como `sfMultijugadorDisponible()` para el MULTIJUGADOR del modo pelea. Nada de
+  `PowModos.kt`**, como `sfDescubrimientoLanDisponible()` para la búsqueda por balizas UDP. Nada de
   `if (esAndroid)` sueltos en la UI.
 - Antes de pintar algo nuevo en iOS, compruébalo en el simulador o en un iPhone: compilar no basta.
 - **El bundle de la App Store necesita tres cosas que Android no** (2026-11-21, PR #189): ícono de
