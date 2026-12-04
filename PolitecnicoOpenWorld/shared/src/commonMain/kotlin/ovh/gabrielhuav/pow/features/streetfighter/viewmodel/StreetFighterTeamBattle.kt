@@ -59,9 +59,10 @@ fun StreetFighterViewModel.tagTeamFighter() {
     val fight = _state.value
     val team = fight.teamBattle ?: return
     val outgoing = fight.player
-    if (fight.isPaused || fight.showEndMenu || fight.showRoundIntro || fight.inCharacterSelect ||
-        roundResetAtMs > 0 || outgoing.hitPoints <= 0 || fight.cpu.hitPoints <= 0 ||
-        outgoing.metamorphosing || outgoing.state != SfFighterState.IDLE) return
+    val menuOrIntroOpen = fight.isPaused || fight.showEndMenu || fight.showRoundIntro || fight.inCharacterSelect
+    val roundOver = roundResetAtMs > 0 || outgoing.hitPoints <= 0 || fight.cpu.hitPoints <= 0
+    val busy = outgoing.metamorphosing || outgoing.state != SfFighterState.IDLE
+    if (menuOrIntroOpen || roundOver || busy) return
     val next = team.tag(outgoing, gameNow)
     if (next === team) return
     val reserve = team.reserves[next.playerId]

@@ -44,7 +44,7 @@ class SfMetamorphosisTest {
     }
 
     @Test
-    fun `Espia se transforma en CEO al quedarse sin vida, una sola vez`() {
+    fun `Espia se transforma en CEO al quedarse sin vida una sola vez`() {
         for (round in 1..3) {
             assertEquals(
                 SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.CEO),
@@ -57,7 +57,7 @@ class SfMetamorphosisTest {
     }
 
     @Test
-    fun `Militar se transforma en Infeccion al quedarse sin vida, una sola vez`() {
+    fun `Militar se transforma en Infeccion al quedarse sin vida una sola vez`() {
         for (round in 1..3) {
             assertEquals(
                 SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.INFECCION_BIOMEDICA),
@@ -70,7 +70,7 @@ class SfMetamorphosisTest {
     }
 
     @Test
-    fun `Cuauhtli se transforma en Guerrero Mictlan al quedarse sin vida, una sola vez`() {
+    fun `Cuauhtli se transforma en Guerrero Mictlan al quedarse sin vida una sola vez`() {
         for (round in 1..3) {
             assertEquals(
                 SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.GUERRERO_MICTLAN),

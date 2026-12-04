@@ -1131,11 +1131,6 @@ open class StreetFighterViewModel(
         else -> false
     }
 
-    // ⚡ CONTROLES (2026-11-26): todos aterrizan al tocar el piso, sin esperar a que termine la
-    // animación del salto/ataque aéreo (antes los de secuencia completa se quedaban flotando).
-    @Suppress("UNUSED_PARAMETER")
-    internal fun canFinishLanding(f: SfFighter): Boolean = true
-
     internal fun updateAnimation(f: SfFighter, now: Long): SfFighter {
         val animation = animOf(f)
         if (!SfAnimation.shouldAdvance(animation, f.animationFrame, f.animationTimerMs, now)) return f
@@ -1362,7 +1357,9 @@ open class StreetFighterViewModel(
         // Aterrizaje en el MISMO tick en que se cruza el piso. Antes dependía del tick siguiente;
         // un valor de velocidad roto podía dejar un estado JUMP/AIR clavado y parecer que el NPC
         // desaparecía. clampToStage también sanea velocidades NaN/infinitas.
-        if (SfPhysics.shouldLand(sim.fighter(idx)) && canFinishLanding(sim.fighter(idx))) {
+        // ⚡ CONTROLES (2026-11-26): todos aterrizan al tocar el piso, sin esperar a que termine la
+        // animación del salto/ataque aéreo (antes los de secuencia completa se quedaban flotando).
+        if (SfPhysics.shouldLand(sim.fighter(idx))) {
             val landedBeforeFacing = sim.fighter(idx).copy(y = SfConstants.STAGE_FLOOR, velocityY = 0f)
             sim.setFighter(idx, landedBeforeFacing)
             forceState(sim, idx, SfFighterState.JUMP_LAND, now)

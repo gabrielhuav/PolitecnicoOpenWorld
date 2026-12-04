@@ -133,13 +133,16 @@ object GalleryCatalog {
                 val src = frame?.get("src")?.jsonArray?.map { it.jsonPrimitive.int }
                 val origin = frame?.get("origin")?.jsonArray?.map { it.jsonPrimitive.int }
                 val density = frame?.get("pixelDensity")?.jsonPrimitive?.int ?: 1
-                if (src != null && origin != null && src.size == 4 && origin.size == 2 && src[2] > 0 && src[3] > 0) {
-                    src + origin + density
-                } else {
-                    null
-                }
+                portraitRect(src, origin, density)
             }.getOrNull()?.let { id to it }
         }.toMap()
+
+    /** `src` = [x, y, w, h] con área positiva y `origin` = [x, y]; cualquier otra forma se descarta. */
+    private fun portraitRect(src: List<Int>?, origin: List<Int>?, density: Int): List<Int>? {
+        if (src == null || origin == null) return null
+        val valid = src.size == 4 && origin.size == 2 && src[2] > 0 && src[3] > 0
+        return if (valid) src + origin + density else null
+    }
 
     private fun listImages(assets: PowAssetsFuente, directory: String): List<String> =
         assets.listar(directory).sorted().flatMap { name ->
