@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -148,6 +151,22 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         worldMapViewModel.survivalAppResumed = true
         ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(this).resumeAllFromBackground()
+        hideNavigationBar()
+    }
+
+    // 🆕 (2026-12-03) PANTALLA COMPLETA: se oculta la barra de navegación (inicio / atrás / recientes)
+    // para no salir del juego por accidente al pelear o elegir personajes. Deslizar desde el borde
+    // solo la muestra un momento (no ejecuta inicio); se vuelve a ocultar sola.
+    private fun hideNavigationBar() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+    }
+
+    // Diálogos, teclado o volver de otra app pueden mostrarla de nuevo: se oculta al recuperar el foco.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBar()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -171,6 +190,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        hideNavigationBar()
         configureOsmdroid()
         unregisterDebugScenarios = DebugScenarioReceiver.register(this, worldMapViewModel)
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)

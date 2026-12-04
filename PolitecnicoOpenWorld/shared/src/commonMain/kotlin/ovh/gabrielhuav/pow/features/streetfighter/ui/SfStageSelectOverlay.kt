@@ -111,7 +111,8 @@ fun SfStageSelectOverlay(
     /** Gama baja: no decodifica atlas de preview (solo thumbs estáticas). */
     lowEnd: Boolean = false,
 ) {
-    var focus by remember { mutableStateOf<StageFocus?>(null) }
+    // 🆕 (2026-12-03) "Al azar" viene seleccionado de inicio: con confirmar sale un mapa aleatorio.
+    var focus by remember { mutableStateOf<StageFocus?>(StageFocus.Random) }
 
     // Solo el focused anima (y solo si es _anim y NO lowEnd). Se descarga al cambiar de focus.
     val focusedFile = (focus as? StageFocus.Map)?.file

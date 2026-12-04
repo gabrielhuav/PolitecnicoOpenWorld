@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 
 class GalleryCatalogTest {
     @Test
@@ -60,6 +61,15 @@ class GalleryCatalogTest {
         assertEquals(setOf(GalleryCategory.FIGHTERS, GalleryCategory.MAPS), items.map { it.category }.toSet())
         assertEquals(256, items.single { it.category == GalleryCategory.FIGHTERS }.images.single().portraitCellSize)
         assertTrue(items.all { it.images.isNotEmpty() })
+    }
+
+    @Test
+    fun packedFighterAtlasUsesItsGuardFrameAsPortrait() {
+        val titan = SfFighterId.TITAN_BIENESTAR
+        val guard = listOf(3188, 433, 130, 200, 65, 200, 2)
+        val items = GalleryCatalog.fromPaths(listOf(titan.spriteAsset), mapOf(titan to guard))
+        assertEquals(guard, items.single().images.single().portraitRect)
+        assertEquals(null, GalleryCatalog.fromPaths(listOf(titan.spriteAsset)).single().images.single().portraitRect)
     }
 
     @Test

@@ -167,6 +167,8 @@ enum class SfFighterId(
     val sharedSet: SfSharedSet? = null,
     /** Poderes extra Grok disponibles desde el boton central P; 0 = controles clasicos. */
     val bonusPowerCount: Int = 0,
+    /** Atlas calibrado: conservar escala también en poses bajas, aéreas y con efectos. */
+    val preserveSpriteScale: Boolean = false,
 ) {
     // ⚠️ COPYRIGHT (2026-07-17): RYU y KEN se ELIMINARON del juego (versión POW 100% propia).
     // Sus assets quedan en el source set debug pero YA NO hay ids en el enum: si un cliente viejo
@@ -264,6 +266,12 @@ enum class SfFighterId(
     ),
     // 🆕 (2026-09-30) Alexis Syntaxis: hoja dedicada 2560x6656 (celdas 256², pies en 128,224)
     // con la misma estructura de frames que escomboy.json.
+    TITAN_BIENESTAR(
+        "Titan del Bienestar", "TITAN",
+        "STREETFIGHTER/DATA/titan_bienestar.json", "STREETFIGHTER/IMAGES/TitanBienestar.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
     ALEXIS_SYNTAXIS(
         "Alexis Syntaxis", "SYNTAXIS",
         "STREETFIGHTER/DATA/alexis_syntaxis.json", "STREETFIGHTER/IMAGES/AlexisSyntaxis.webp",
@@ -272,6 +280,63 @@ enum class SfFighterId(
         "La Planchada", "PLANCHADA",
         "STREETFIGHTER/DATA/laplanchada.json", "STREETFIGHTER/IMAGES/LaPlanchada.webp",
     ),
+    MILITAR_FUTURISTA(
+        "Militar Futurista", "MILITAR",
+        "STREETFIGHTER/DATA/militar_futurista.json", "STREETFIGHTER/IMAGES/MilitarFuturista.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
+    INFECCION_BIOMEDICA(
+        "Infeccion Biomedica", "INFECCION",
+        "STREETFIGHTER/DATA/infeccion_biomedica.json", "STREETFIGHTER/IMAGES/InfeccionBiomedica.webp",
+        // 🆕 (2026-11-30) Solo como transformación del Militar Futurista (no está en selectores).
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
+    ESPIA_ASIATICA(
+        "Espia Asiatica", "ESPIA",
+        "STREETFIGHTER/DATA/espia_asiatica.json", "STREETFIGHTER/IMAGES/EspiaAsiatica.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
+    ALEBRIJE_ESPIRITUAL(
+        "Alebrije Espiritual", "ALEBRIJE",
+        "STREETFIGHTER/DATA/alebrije_espiritual.json", "STREETFIGHTER/IMAGES/AlebrijeEspiritual.webp",
+        preserveSpriteScale = true,
+    ),
+    // 🆕 (2026-11-30) CEO: transformación de la Espía Asiática (no aparece en los selectores).
+    CEO(
+        "CEO", "CEO",
+        "STREETFIGHTER/DATA/ceo.json", "STREETFIGHTER/IMAGES/CEO.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
+    // 🆕 (2026-12-01) Guerrero Mictlán: transformación de Cuauhtli (no aparece en los selectores).
+    GUERRERO_MICTLAN(
+        "Guerrero Mictlan", "MICTLAN",
+        "STREETFIGHTER/DATA/guerrero_mictlan.json", "STREETFIGHTER/IMAGES/GuerreroMictlan.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    ),
+    CUAUHTLI(
+        "Cuauhtli", "CUAUHTLI",
+        "STREETFIGHTER/DATA/cuauhtli.json", "STREETFIGHTER/IMAGES/Cuauhtli.webp",
+        bonusPowerCount = 1,
+        preserveSpriteScale = true,
+    );
+
+    // Texture resolution versus the logical size of its sprites.
+    val atlasPixelDensity: Float
+        // El Alebrije v2 lleva la densidad en cada cuadro del JSON (pixelDensity), como el Titán.
+        get() = 1f
+
+    val usesMeleeBonusPower: Boolean
+        get() = this == TITAN_BIENESTAR || this == MILITAR_FUTURISTA || this == ESPIA_ASIATICA || this == CUAUHTLI ||
+            this == CEO || this == INFECCION_BIOMEDICA || this == GUERRERO_MICTLAN
+
+    val usesStrengthProjectileTracks: Boolean
+        get() = this == MILITAR_FUTURISTA || this == INFECCION_BIOMEDICA || this == ESPIA_ASIATICA || this == CUAUHTLI ||
+            this == CEO || this == GUERRERO_MICTLAN
 }
 
 /** Fuerza del ataque (fighter.js FighterAttackBaseData; slide ya en px/s). */
@@ -574,6 +639,7 @@ data class SfFrameDef(
     val hurt: List<List<Int>>? = null,  // [head, body, legs]
     val hit: List<Int>? = null,         // hitbox del ataque (solo frames activos)
     val flipX: Boolean = false,          // corrige orientación interna (p. ej. giro al quedar tendido en KO)
+    val pixelDensity: Int = 1,
 )
 
 /** Paso de animación: frame + delay en FRAMES (0 = FREEZE, -1 = TRANSITION). */

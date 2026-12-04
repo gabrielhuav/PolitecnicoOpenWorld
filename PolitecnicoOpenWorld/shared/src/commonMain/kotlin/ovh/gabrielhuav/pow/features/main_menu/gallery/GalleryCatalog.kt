@@ -1,5 +1,10 @@
 package ovh.gabrielhuav.pow.features.main_menu.gallery
 
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import ovh.gabrielhuav.pow.data.json.PowJson
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 import ovh.gabrielhuav.pow.platform.assets.PowAssetsFuente
@@ -15,6 +20,11 @@ data class GalleryImage(
     val previewPath: String = assetPath,
     // Los atlas de combate se representan con su primera celda, nunca encogidos enteros.
     val portraitCellSize: Int? = null,
+    // 🆕 (2026-11-30) Atlas empacados (Titán, Espía, Militar, Cuauhtli y sus transformaciones):
+    // su primera celda es cualquier sprite, así que se recorta el cuadro de guardia
+    // [x, y, w, h, origenX, origenY, densidad] y se centra en una celda como la de los demás
+    // (256 px con los pies en 128,224, multiplicado por la densidad del atlas).
+    val portraitRect: List<Int>? = null,
 )
 
 data class GalleryItem(
@@ -38,10 +48,14 @@ object GalleryCatalog {
     private val imageExtensions = setOf("webp", "png", "jpg", "jpeg")
 
     // Llamar en segundo plano: listar assets también hace E/S.
-    fun load(assets: PowAssetsFuente): List<GalleryItem> = fromPaths(listImages(assets, ""))
+    fun load(assets: PowAssetsFuente): List<GalleryItem> =
+        fromPaths(listImages(assets, ""), portraitRects(assets))
 
     /** Función pura: permite auditar cobertura sin cargar imágenes ni depender de Android. */
-    fun fromPaths(paths: List<String>): List<GalleryItem> {
+    fun fromPaths(
+        paths: List<String>,
+        portraitRects: Map<SfFighterId, List<Int>> = emptyMap(),
+    ): List<GalleryItem> {
         val images = paths.filter { it.substringAfterLast('.').lowercase() in imageExtensions }.distinct().sorted()
         val remaining = images.toMutableSet()
         val items = mutableListOf<GalleryItem>()
@@ -49,7 +63,9 @@ object GalleryCatalog {
         SfFighterId.entries.forEach { fighter ->
             val shared = fighter.sharedSet
             val frames = if (shared == null) {
-                images.filter { it == fighter.spriteAsset }.map { GalleryImage(it, portraitCellSize = 256) }
+                images.filter { it == fighter.spriteAsset }.map {
+                    GalleryImage(it, portraitCellSize = 256, portraitRect = portraitRects[fighter])
+                }
             } else {
                 // Estos peleadores arman su atlas en runtime; mostramos sus fotogramas fuente.
                 val directories = listOf("Idle", "Walk", "Run", "Special").map { "${shared.basePath}${shared.folder}$it/" }
@@ -107,6 +123,23 @@ object GalleryCatalog {
         )
         return GalleryItem(path, GalleryCategory.MAPS, title, GallerySource.STAGES, listOf(GalleryImage(path, preview)), lighting)
     }
+
+    /** Cuadro "idle-1" de los atlas empacados (solo lee el JSON; no decodifica imágenes). */
+    private fun portraitRects(assets: PowAssetsFuente): Map<SfFighterId, List<Int>> =
+        SfFighterId.entries.filter { it.preserveSpriteScale && it.sharedSet == null }.mapNotNull { id ->
+            runCatching {
+                val frame = PowJson.parseToJsonElement(assets.texto(id.jsonAsset)).jsonObject["frames"]
+                    ?.jsonObject?.get("idle-1")?.jsonObject
+                val src = frame?.get("src")?.jsonArray?.map { it.jsonPrimitive.int }
+                val origin = frame?.get("origin")?.jsonArray?.map { it.jsonPrimitive.int }
+                val density = frame?.get("pixelDensity")?.jsonPrimitive?.int ?: 1
+                if (src != null && origin != null && src.size == 4 && origin.size == 2 && src[2] > 0 && src[3] > 0) {
+                    src + origin + density
+                } else {
+                    null
+                }
+            }.getOrNull()?.let { id to it }
+        }.toMap()
 
     private fun listImages(assets: PowAssetsFuente, directory: String): List<String> =
         assets.listar(directory).sorted().flatMap { name ->

@@ -16,6 +16,17 @@ class SfArcadeCampaignAuditTest {
     ).firstOrNull(File::isDirectory) ?: error("No se encontró app/src/main/assets")
 
     @Test
+    fun `el Titan se desbloquea en Arcade y tiene recursos propios`() {
+        val titan = SfFighterId.TITAN_BIENESTAR
+        assertTrue(titan in SfArcadeLadder.ALL_PARTICIPANTS)
+        assertFalse(titan.name in ovh.gabrielhuav.pow.data.repository.SfArcadeRepository.DEFAULT_FIGHTERS)
+        assertEquals(SfStageCatalog.MICTL├üN, SfStageCatalog.homeStage(titan))
+        assertAsset(titan.jsonAsset, "datos del Titan")
+        assertAsset(titan.spriteAsset, "atlas del Titan")
+        assertTrue(SfArcadeLadder.build(SfFighterId.ESCOMBOY).any { it.rival == titan })
+    }
+
+    @Test
     fun `las campañas completas tienen rivales mapas arte datos y audio`() {
         SfArcadeLadder.STARTERS.forEach { player ->
             SfCpuDifficulty.entries.forEach { difficulty ->
@@ -67,7 +78,8 @@ class SfArcadeCampaignAuditTest {
         assertEquals(SfFighterId.YOALLI_EHECATL, ladder.last().rival)
         assertTrue(ladder.last().isFinal)
         assertFalse(ladder.any { it.rival == player })
-        assertEquals(ladder.size, ladder.map { it.rival }.distinct().size)
+        assertEquals((SfArcadeLadder.SELECTOR_ROSTER - SfArcadeLadder.STARTERS.toSet()).toSet(),
+            ladder.map { it.rival }.toSet())
 
         ladder.forEach { step ->
             val fighter = step.rival
@@ -165,6 +177,9 @@ class SfArcadeCampaignAuditTest {
                 "special_pol_h_intro.ogg", "special_pol_h_attack.ogg", "special_granadero_win.ogg"
             )
             SfFighterId.PARAMEDICO -> emptyList()
+            SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL,
+            SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA, SfFighterId.ESPIA_ASIATICA, SfFighterId.CUAUHTLI,
+            SfFighterId.CEO, SfFighterId.GUERRERO_MICTLAN -> emptyList()
             SfFighterId.ALEXIS_SYNTAXIS -> emptyList()
             SfFighterId.LA_PLANCHADA -> listOf(
                 "special_llorona_attack.ogg", "special_llorona_hurt.ogg",

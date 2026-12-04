@@ -239,3 +239,7 @@ al pasar de una animación a otra.
     que la fila de verdad tiene UN blob de más de lo esperado** (mira el `--list`) **y que el par
     más cercano es el fragmento y no dos poses reales** — fusionar dos poses reales por error las
     convierte en un cuadro Frankenstein con dos personajes encimados.
+
+**3 golpes y a dormir:** nuevo modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `TRES_GOLPES_Y_A_DORMIR.md`.
+
+**Peleadores v2 y transformaciones:** Titán, Espía, Militar y Cuauhtli con Alebrije, CEO, Infección y Mictlán; importador, color, súper R2 y selector ilustrado. Ver `PELEADORES_V2.md`.

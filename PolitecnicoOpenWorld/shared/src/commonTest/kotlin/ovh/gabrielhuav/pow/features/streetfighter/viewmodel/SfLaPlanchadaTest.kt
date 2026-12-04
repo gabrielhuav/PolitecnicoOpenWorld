@@ -42,8 +42,11 @@ class SfLaPlanchadaTest {
                 assertEquals(3, ladder.count { it.isBoss })
                 assertEquals(listOf(ladder.last()), ladder.filter { it.isFinal })
                 val step = ladder.single { it.rival == SfFighterId.LA_PLANCHADA }
-                assertEquals(SfStageCatalog.mapForRival(SfFighterId.LA_PLANCHADA, difficulty), step.mapFile)
-                assertEquals(SfStageCatalog.ESM, SfStageCatalog.stageForFile(requireNotNull(step.mapFile)))
+                // 🆕 (2026-12-03) Mapas al azar: válido, con la luz de la dificultad y sin repetir.
+                val file = requireNotNull(step.mapFile)
+                val stage = requireNotNull(SfStageCatalog.stageForFile(file))
+                assertEquals(stage.file(SfStageCatalog.lightingForArcadeDifficulty(difficulty)), file)
+                assertEquals(ladder.size, ladder.mapNotNull { it.mapFile }.distinct().size)
             }
         }
     }

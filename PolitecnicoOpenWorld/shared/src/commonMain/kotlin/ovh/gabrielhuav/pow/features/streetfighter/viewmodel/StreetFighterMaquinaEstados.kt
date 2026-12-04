@@ -84,12 +84,17 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
         }
         SfFighterState.JUMP_UP, SfFighterState.JUMP_FORWARD, SfFighterState.JUMP_BACKWARD -> {
             // 🆕 (2026-07-21) Ataque AÉREO en pleno salto (abre combos al aterrizar).
-            if (tryAirAttacks(sim, idx, input, now)) return
+            val canAttackInAir = !playsCompleteSequences(f) ||
+                f.y < SfConstants.STAGE_FLOOR || f.velocityY < 0f
+            if (canAttackInAir && tryAirAttacks(sim, idx, input, now)) return
             // handleJump: gravedad + aterrizaje
             val nf = f.copy(velocityY = f.velocityY + SfConstants.GRAVITY * dt)
             sim.setFighter(idx, nf)
             // El clamp del tick anterior deja `y` EXACTAMENTE en el piso. Con `>` nunca
             // aterrizaba: conservaba JUMP_* para siempre aunque ya estuviera abajo.
+            // ⚡ CONTROLES (2026-11-26): todos aterrizan al tocar el piso. Antes Titán, Militar,
+            // Espía y Cuauhtli seguían "en el aire" hasta acabar su animación de salto y los
+            // controles no respondían (se sentían lentos).
             if (nf.y >= SfConstants.STAGE_FLOOR && nf.velocityY >= 0f) {
                 sim.setFighter(idx, nf.copy(y = SfConstants.STAGE_FLOOR))
                 changeState(sim, idx, SfFighterState.JUMP_LAND, now)
@@ -104,6 +109,7 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
             }
         }
         SfFighterState.JUMP_LAND -> {
+            // ⚡ CONTROLES: el aterrizaje se puede interrumpir igual para todos los peleadores.
             if (f.animationFrame > 0) {
                 if (!handleCommonNeutral(sim, idx, input, now) && isAnimationCompleted(sim.fighter(idx))) {
                     changeState(sim, idx, SfFighterState.IDLE, now)
@@ -211,9 +217,21 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
 
         SfFighterState.SPECIAL_1_LIGHT, SfFighterState.SPECIAL_1_MEDIUM, SfFighterState.SPECIAL_1_HEAVY -> {
             val meta = attackMeta.getValue(f.state)
-            val event = dataFor(f).projectileEvents[meta.strength] ?: SfProjectileEvent()
+            val configuredEvent = dataFor(f).projectileEvents[meta.strength]
+            val event = configuredEvent ?: SfProjectileEvent()
             // Cada hoja dedicada marca el cuadro exacto donde el objeto emite su efecto.
-            if (f.animationFrame == event.animationFrame && !f.fireballFired) {
+            val alebrijeMelee = f.id == SfFighterId.ALEBRIJE_ESPIRITUAL && f.state != SfFighterState.SPECIAL_1_LIGHT
+            val meleeWithoutProjectile = (f.id == SfFighterId.ESPIA_ASIATICA || f.id == SfFighterId.CUAUHTLI ||
+                f.id == SfFighterId.CEO || f.id == SfFighterId.INFECCION_BIOMEDICA ||
+                f.id == SfFighterId.GUERRERO_MICTLAN) && configuredEvent == null
+            if (!alebrijeMelee && !meleeWithoutProjectile && f.animationFrame == event.animationFrame && !f.fireballFired) {
+                val flightKey = when (f.id) {
+                    SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA, SfFighterId.ESPIA_ASIATICA, SfFighterId.CUAUHTLI,
+                    SfFighterId.CEO, SfFighterId.GUERRERO_MICTLAN -> "proj-fly-${meta.strength.name.lowercase()}"
+                    SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL -> "proj-fly"
+                    else -> null
+                }
+                val launchDelay = flightKey?.let { dataFor(f).animations[it]?.firstOrNull()?.delay } ?: 0
                 sim.setFighter(idx, f.copy(fireballFired = true))
                 sim.fireballs.add(
                     SfFireball(
@@ -223,7 +241,7 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
                         direction = f.direction,
                         strength = meta.strength,
                         velocity = meta.strength.fireballVelocity,
-                        animationTimerMs = now,
+                        animationTimerMs = now + (launchDelay * SfConstants.FRAME_TIME_MS).toLong(),
                     ),
                 )
             }
@@ -245,11 +263,51 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
                 }
                 return
             }
+            // BONUS_POWER_2 del Titán: al terminar pasa a Alebrije Espiritual con vida llena.
+            if (f.id == SfFighterId.TITAN_BIENESTAR && f.state == SfFighterState.BONUS_POWER_2) {
+                if (isAnimationCompleted(f)) {
+                    completeMetamorphosis(
+                        sim, idx, SfFighterId.ALEBRIJE_ESPIRITUAL, SfConstants.HEALTH_MAX_HIT_POINTS, now,
+                    )
+                }
+                return
+            }
+            // BONUS_POWER_2 de Cuauhtli: al terminar pasa a Guerrero Mictlán con vida llena.
+            if (f.id == SfFighterId.CUAUHTLI && f.state == SfFighterState.BONUS_POWER_2) {
+                if (isAnimationCompleted(f)) {
+                    completeMetamorphosis(
+                        sim, idx, SfFighterId.GUERRERO_MICTLAN, SfConstants.HEALTH_MAX_HIT_POINTS, now,
+                    )
+                }
+                return
+            }
+            // BONUS_POWER_2 del Militar: al terminar pasa a Infección Biomédica con vida llena.
+            if (f.id == SfFighterId.MILITAR_FUTURISTA && f.state == SfFighterState.BONUS_POWER_2) {
+                if (isAnimationCompleted(f)) {
+                    completeMetamorphosis(
+                        sim, idx, SfFighterId.INFECCION_BIOMEDICA, SfConstants.HEALTH_MAX_HIT_POINTS, now,
+                    )
+                }
+                return
+            }
+            // BONUS_POWER_2 de la Espía: al terminar pasa a CEO con vida llena.
+            if (f.id == SfFighterId.ESPIA_ASIATICA && f.state == SfFighterState.BONUS_POWER_2) {
+                if (isAnimationCompleted(f)) {
+                    completeMetamorphosis(
+                        sim, idx, SfFighterId.CEO, SfConstants.HEALTH_MAX_HIT_POINTS, now,
+                    )
+                }
+                return
+            }
             // BONUS_POWER_11 de Presidenta: al terminar pasa a Yoalli con vida llena.
             if (f.id == SfFighterId.LA_PRESIDENTA && f.state == SfFighterState.BONUS_POWER_11) {
                 if (isAnimationCompleted(f)) {
                     completePresidentaMetamorphosis(sim, idx, now)
                 }
+                return
+            }
+            if (f.id.usesMeleeBonusPower && f.state == SfFighterState.BONUS_POWER_1) {
+                if (isAnimationCompleted(sim.fighter(idx))) changeState(sim, idx, SfFighterState.IDLE, now)
                 return
             }
             // Otros bonus: proyectil en cuadro central (Yoalli HEAVY; resto MEDIUM).
@@ -262,7 +320,8 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
             // 🆕 (2026-07-21) El proyectil sale al ENTRAR al último cuadro del personaje
             // (los poderes de proyectil solo tienen 2 poses propias) y viaja marcado con
             // su índice de poder para dibujarse con SU efecto (bonus-N-2/3/4).
-            if (f.animationFrame == 1 && !f.fireballFired) {
+            val releaseFrame = 1
+            if (f.animationFrame == releaseFrame && !f.fireballFired) {
                 sim.setFighter(idx, f.copy(fireballFired = true))
                 sim.fireballs.add(
                     SfFireball(
@@ -305,10 +364,9 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
         // atacar desde ella (por eso vale la pena correr).
         SfFighterState.RUN -> {
             when {
-                // IA vs IA tiene un contrato más fuerte que el resto de modos: barra llena
-                // siempre lanza la SUPER ART normal. El jugador y las otras CPU conservan el
-                // comando histórico de súper en carrera = fatality.
-                input.superArt && _state.value.aiVsAi && trySuperArt(sim, idx, now) -> Unit
+                // El Desfile de Alebrijes tiene prioridad con R2 incluso en carrera.
+                input.superArt && (f.id == SfFighterId.TITAN_BIENESTAR || _state.value.aiVsAi) &&
+                    trySuperArt(sim, idx, now) -> Unit
                 // 🆕 FATALITY: súper EN CARRERA con el medidor lleno (su comando propio)
                 input.superArt && tryFatality(sim, idx, now) -> Unit
                 input.up -> changeState(sim, idx, SfFighterState.JUMP_START, now)
@@ -344,6 +402,7 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
         SfFighterState.BLOCK_HIGH -> when {
             !input.backward -> changeState(sim, idx, SfFighterState.IDLE, now)
             input.down -> changeState(sim, idx, SfFighterState.CROUCH_DOWN, now)
+            // ⚡ CONTROLES: sin esperar a que acabe la animación de bloqueo (igual que el resto).
             else -> changeState(sim, idx, SfFighterState.WALK_BACKWARD, now)
         }
         SfFighterState.BLOCK_LOW -> when {
@@ -423,10 +482,18 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
         }
 
         SfFighterState.KO -> {
-            // handleFallBack: cae hasta el piso en el frame 2 (fall-2 = FREEZE)
-            if (f.animationFrame == 2) {
+            // FREEZE mantiene la caída activa hasta tocar el piso.
+            val nextFrame = f.animationFrame + 1
+            val waitingToLand = if (playsCompleteSequences(f)) {
+                val animation = animOf(f)
+                animation.getOrNull(f.animationFrame)?.delay == 0 &&
+                    animation.getOrNull(nextFrame)?.delay?.let { it != 0 } == true
+            } else {
+                f.animationFrame == 2
+            }
+            if (waitingToLand) {
                 if (f.y >= SfConstants.STAGE_FLOOR) {
-                    var nf = withAnimationFrame(f, 3, now)
+                    var nf = withAnimationFrame(f, nextFrame, now)
                     nf = nf.copy(velocityY = 0f, y = SfConstants.STAGE_FLOOR)
                     sim.setFighter(idx, nf)
                 }
@@ -436,7 +503,8 @@ internal fun StreetFighterViewModel.runStateHandler(sim: StreetFighterViewModel.
         // 🆕 (2026-07-22) MAREADO: ignora TODOS los inputs; sale solo (o antes, si un
         // golpe lo mete a HURT_*: STUN está en SF_HURT_STATES).
         SfFighterState.STUN -> {
-            if (now >= stunUntilMs[idx.coerceIn(0, 1)]) {
+            if (now >= stunUntilMs[idx.coerceIn(0, 1)] &&
+                (!playsCompleteSequences(f) || isAnimationCompleted(f))) {
                 forceState(sim, idx, SfFighterState.IDLE, now)
             }
         }
@@ -784,6 +852,7 @@ internal fun StreetFighterViewModel.completeMetamorphosis(
         sim.fighter(idx).copy(
             id = targetId,
             hitPoints = targetHitPoints,
+            downed = false,
             metamorphosing = false,
             metamorphosed = true,
             fireballFired = false,

@@ -8,6 +8,7 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfSharedSet
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.concurrencia.PowCerrojo
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
+import ovh.gabrielhuav.pow.platform.imagen.decodificarAtlasGpu
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -84,9 +85,15 @@ object SfSharedSheets {
      * ⚠️ El [sampleSize] solo afecta al atlas DEDICADO. Las hojas COMPARTIDAS se arman en runtime
      * a partir de sprites pequeños del mundo, así que ahí nunca hubo nada que reducir.
      */
-    fun sheetFor(id: SfFighterId, sampleSize: Int = 1): ImageBitmap = cerrojo.ejecutar {
+    fun sheetFor(id: SfFighterId, sampleSize: Int = 1, gpu: Boolean = false): ImageBitmap = cerrojo.ejecutar {
+        // gpu = true: el atlas solo se dibuja (la pelea), así que puede vivir solo en la GPU.
+        val decode: (ByteArray, Int) -> ImageBitmap = if (gpu) ::decodificarAtlasGpu else ::decodificarReducido
+        if (id == SfFighterId.TITAN_BIENESTAR && sampleSize == 2) {
+            val halfAtlas = id.spriteAsset.removeSuffix(".webp") + "_half.webp"
+            return@ejecutar decode(PowAssets.bytes(halfAtlas), 1)
+        }
         val set = id.sharedSet
-            ?: return@ejecutar decodificarReducido(PowAssets.bytes(id.spriteAsset), sampleSize)
+            ?: return@ejecutar decode(PowAssets.bytes(id.spriteAsset), sampleSize)
         cache[id]?.let { tocar(id); return@ejecutar it }
         buildSharedSheet(set).also { guardar(id, it) }
     }

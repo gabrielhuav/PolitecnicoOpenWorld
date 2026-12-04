@@ -31,6 +31,8 @@ import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.resumeArcadeSession
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipShowcaseFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipToNextShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startAiVsAi
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startTeamBattle
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tagTeamFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startArcade
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBonusStage
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBtHost
@@ -89,6 +91,10 @@ class AndroidStreetFighterController(
     override fun startExtraordinario(playerId: SfFighterId, rivalId: SfFighterId) =
         viewModel.startExtraordinario(playerId, rivalId)
     override fun comboSheet(id: SfFighterId) = viewModel.comboSheet(id)
+
+    override fun tagTeamFighter() = viewModel.tagTeamFighter()
+    override fun startTeamBattle(playerTeam: List<SfFighterId>, cpuTeam: List<SfFighterId>, difficulty: SfCpuDifficulty) =
+        viewModel.startTeamBattle(playerTeam, cpuTeam, difficulty)
 
     override fun backToCharacterSelect() = viewModel.backToCharacterSelect()
     override fun stopGauntlet() = viewModel.stopGauntlet()

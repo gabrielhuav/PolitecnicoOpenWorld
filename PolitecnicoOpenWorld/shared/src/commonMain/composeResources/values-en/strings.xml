@@ -411,6 +411,26 @@
     <string name="wm_prompt_metro">PRESS X TO ENTER STATION %1$s</string>
     <string name="wm_prompt_metrobus">PRESS X TO ENTER METROBÚS STATION %1$s</string>
     <string name="wm_wait_loading">⏳ Wait: the world is still loading…</string>
+    <string name="sf_team_title">3 golpes y a dormir</string>
+    <string name="sf_team_description">Three against three. Choose your teams or randomize them.</string>
+    <string name="sf_team_pick_player">Choose 3 for P1 · Tap a slot to remove it</string>
+    <string name="sf_team_pick_cpu">Choose 3 for CPU · Selection order is entry order</string>
+    <string name="sf_team_player">YOUR TEAM · P1</string>
+    <string name="sf_team_cpu">CPU TEAM</string>
+    <string name="sf_team_random">Random</string>
+    <string name="sf_team_random_all">Randomize all 6</string>
+    <string name="sf_team_fight">FIGHT!</string>
+    <string name="sf_team_difficulty">CPU:</string>
+    <string name="sf_team_easy">Easy</string>
+    <string name="sf_team_medium">Medium</string>
+    <string name="sf_team_hard">Hard</string>
+    <string name="sf_team_remaining">P1: %1$d/3 · CPU: %2$d/3</string>
+    <string name="sf_team_win">YOUR TEAM WINS!</string>
+    <string name="sf_team_lose">CPU TEAM WINS</string>
+    <string name="sf_team_tag">Tag in</string>
+    <string name="sf_team_change">Change teams</string>
+    <string name="sf_team_order">ENTRY ORDER</string>
+    <string name="sf_team_leg">BOUT %1$d</string>
     <!-- Fighter records (issue #150) -->
     <string name="sf_mode_records">RECORDS</string>
     <string name="sf_mode_records_desc">Wins and losses for each fighter</string>

@@ -19,7 +19,7 @@ internal class GalleryImageLoader {
                 cache[image] = cached
                 return@withLock cached
             }
-            val bitmap = decodeGalleryImage(PowAssets.bytes(image.previewPath), 512, image.portraitCellSize)
+            val bitmap = decodeGalleryImage(PowAssets.bytes(image.previewPath), 512, image.portraitCellSize, image.portraitRect)
             cache[image] = bitmap
             while (cache.size > 12) cache.remove(cache.keys.first())
             bitmap
@@ -30,12 +30,17 @@ internal class GalleryImageLoader {
     // no el _thumb del mapa ni el recorte del retrato. La pantalla la libera al cerrar.
     suspend fun loadDetail(image: GalleryImage): ImageBitmap = withContext(Dispatchers.Default) {
         mutex.withLock {
-            decodeGalleryImage(PowAssets.bytes(image.assetPath), 4096, null)
+            decodeGalleryImage(PowAssets.bytes(image.assetPath), 4096, null, null)
         }
     }
 }
 
-internal expect fun decodeGalleryImage(bytes: ByteArray, maxDimension: Int, portraitCellSize: Int?): ImageBitmap
+internal expect fun decodeGalleryImage(
+    bytes: ByteArray,
+    maxDimension: Int,
+    portraitCellSize: Int?,
+    portraitRect: List<Int>? = null,
+): ImageBitmap
 
 internal fun gallerySampleSize(width: Int, height: Int, maxDimension: Int): Int {
     require(width > 0 && height > 0 && maxDimension > 0)

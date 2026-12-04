@@ -14,6 +14,7 @@ import ovh.gabrielhuav.pow.data.json.optInt
 import ovh.gabrielhuav.pow.data.json.optJSONArray
 import ovh.gabrielhuav.pow.data.json.optString
 import ovh.gabrielhuav.pow.data.json.powJsonObjeto
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 
@@ -44,6 +45,7 @@ class SfArcadeRepository(context: Context) {
         // 🍏 Fase 4: multiplatform-settings NO tiene conjuntos, así que los desbloqueos pasan a
         // guardarse como ARRAY JSON en claves nuevas. Las viejas (StringSet) se leen UNA vez para
         // migrarlas: sin eso el jugador perdería peleadores y mapas ya ganados.
+        private const val KEY_FIGHTERS_V3 = "UNLOCKED_FIGHTERS_V3"
         private const val KEY_FIGHTERS_V2 = "UNLOCKED_FIGHTERS_V2"
         private const val KEY_MAPS_V2 = "UNLOCKED_MAPS_V2"
 
@@ -156,8 +158,9 @@ class SfArcadeRepository(context: Context) {
 
     /** Ids (SfFighterId.name) desbloqueados; siempre incluye los defaults de arranque. */
     fun unlockedFighters(): Set<String> {
-        val raw = leerConjunto(KEY_FIGHTERS_V2, KEY_FIGHTERS) ?: DEFAULT_FIGHTERS
-        return raw + DEFAULT_FIGHTERS
+        val raw = leerConjunto(KEY_FIGHTERS_V3, KEY_FIGHTERS_V3)
+            ?: (leerConjunto(KEY_FIGHTERS_V2, KEY_FIGHTERS).orEmpty() - SfArcadeLadder.FORMER_DEFAULT_NAMES)
+        return raw.filterTo(mutableSetOf()) { name -> SfFighterId.entries.any { it.name == name } } + DEFAULT_FIGHTERS
     }
 
     fun isFighterUnlocked(id: String): Boolean = id in unlockedFighters()
@@ -171,7 +174,7 @@ class SfArcadeRepository(context: Context) {
         val current = unlockedFighters()
         val isNew = id !in current
         if (isNew) {
-            guardarConjunto(KEY_FIGHTERS_V2, current + id)
+            guardarConjunto(KEY_FIGHTERS_V3, current + id)
         }
         // Siempre asegurar mapas del peleadór (migración / re-sync)
         unlockMapsForFighterName(id)

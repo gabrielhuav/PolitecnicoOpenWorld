@@ -47,7 +47,7 @@ data class SfArcadeSession(
 )
 
 private object EmptySfArcadeStore : SfArcadeStore {
-    override fun unlockedFighters() = setOf("ESCOMBOY", "ESCOMGIRL", "ROBOT", "ALEXIS_SYNTAXIS")
+    override fun unlockedFighters() = ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder.STARTER_NAMES
     override fun unlockFighter(id: String) = false
     override fun unlockedMaps() = setOf("fondo_escom_anim.webp")
     override fun unlockMap(file: String) = false

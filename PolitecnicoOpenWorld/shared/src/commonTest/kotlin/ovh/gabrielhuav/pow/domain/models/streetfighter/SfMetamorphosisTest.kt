@@ -20,6 +20,69 @@ class SfMetamorphosisTest {
     )
 
     @Test
+    fun removedFormsDoNotActivateOnDefeat() {
+        for (round in 1..3) {
+            assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.CHARRO_NEGRO, hp = 0), round))
+        }
+    }
+
+    @Test
+    fun `Titan se transforma en Alebrije al quedarse sin vida en cualquier ronda`() {
+        for (round in 1..3) {
+            assertEquals(
+                SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.ALEBRIJE_ESPIRITUAL),
+                SfMetamorphosis.planFor(fighter(SfFighterId.TITAN_BIENESTAR, hp = 0), round),
+            )
+        }
+    }
+
+    @Test
+    fun `Titan no se transforma con vida ni dos veces`() {
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.TITAN_BIENESTAR, hp = 1), 1))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.TITAN_BIENESTAR, hp = 0, metamorphosed = true), 2))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.ALEBRIJE_ESPIRITUAL, hp = 0), 2))
+    }
+
+    @Test
+    fun `Espia se transforma en CEO al quedarse sin vida, una sola vez`() {
+        for (round in 1..3) {
+            assertEquals(
+                SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.CEO),
+                SfMetamorphosis.planFor(fighter(SfFighterId.ESPIA_ASIATICA, hp = 0), round),
+            )
+        }
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.ESPIA_ASIATICA, hp = 1), 1))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.ESPIA_ASIATICA, hp = 0, metamorphosed = true), 2))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.CEO, hp = 0), 2))
+    }
+
+    @Test
+    fun `Militar se transforma en Infeccion al quedarse sin vida, una sola vez`() {
+        for (round in 1..3) {
+            assertEquals(
+                SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.INFECCION_BIOMEDICA),
+                SfMetamorphosis.planFor(fighter(SfFighterId.MILITAR_FUTURISTA, hp = 0), round),
+            )
+        }
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.MILITAR_FUTURISTA, hp = 1), 1))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.MILITAR_FUTURISTA, hp = 0, metamorphosed = true), 2))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.INFECCION_BIOMEDICA, hp = 0), 2))
+    }
+
+    @Test
+    fun `Cuauhtli se transforma en Guerrero Mictlan al quedarse sin vida, una sola vez`() {
+        for (round in 1..3) {
+            assertEquals(
+                SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_2, SfFighterId.GUERRERO_MICTLAN),
+                SfMetamorphosis.planFor(fighter(SfFighterId.CUAUHTLI, hp = 0), round),
+            )
+        }
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.CUAUHTLI, hp = 1), 1))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.CUAUHTLI, hp = 0, metamorphosed = true), 2))
+        assertNull(SfMetamorphosis.planFor(fighter(SfFighterId.GUERRERO_MICTLAN, hp = 0), 2))
+    }
+
+    @Test
     fun `Presidenta vuelve a metamorfosearse en Yoalli`() {
         assertEquals(
             SfMetamorphosis.Plan(SfFighterState.BONUS_POWER_11, SfFighterId.YOALLI_EHECATL),

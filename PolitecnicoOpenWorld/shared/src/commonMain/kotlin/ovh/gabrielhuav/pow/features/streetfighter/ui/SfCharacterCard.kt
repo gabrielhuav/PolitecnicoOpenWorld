@@ -148,7 +148,7 @@ internal fun CharacterCard(
  * así al volver a subir en la lista la card no parpadea.
  */
 @Composable
-private fun rememberFighterPreview(
+internal fun rememberFighterPreview(
     id: SfFighterId,
     animate: Boolean,
     gamaBaja: Boolean,

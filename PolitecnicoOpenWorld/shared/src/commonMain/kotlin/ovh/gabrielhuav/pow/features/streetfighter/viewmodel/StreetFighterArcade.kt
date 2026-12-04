@@ -13,7 +13,7 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 // PARCIAL de StreetFighterViewModel: 🕹️ MODO ARCADE (escalera, dificultad por escalón, sesión guardada)
 //
 // Extraído de StreetFighterViewModel.kt en el refactor de tamaño de la Fase 5.
-// Aquí vive la escalera de 16 rivales: arrancar, avanzar de escalón, la dificultad que sube en
+// Aquí vive la escalera de 21 rivales: arrancar, avanzar de escalón, la dificultad que sube en
 // los jefes, continuar/reintentar/salir, y la SESIÓN a medias que se guarda al pausar o minimizar.
 // ⚠️ La sesión se guarda SOLO en forcePause y al salir, nunca por frame: en gama baja un write
 // por tick se nota. Lo que se persiste es mínimo (ids + marcador), no la simulación.
@@ -76,10 +76,17 @@ internal fun StreetFighterViewModel.persistArcadeCheckpoint(nextStep: Int, pendi
 fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
     val ses = arcadeRepo.loadSession() ?: return false
     val player = runCatching { SfFighterId.valueOf(ses.playerId) }.getOrNull() ?: return false
-    val rivals = ses.ladderRivals.mapNotNull { n ->
+    val savedRivals = ses.ladderRivals.mapNotNull { n ->
         runCatching { SfFighterId.valueOf(n) }.getOrNull()
     }
-    if (rivals.isEmpty() || ses.step !in 1..rivals.size) return false
+    val savedRival = savedRivals.getOrNull(ses.step - 1) ?: return false
+    // Campañas guardadas antes de los peleadores nuevos: se insertan antes de los jefes finales.
+    val missing = SfArcadeLadder.ADDITIONAL_RIVALS - savedRivals.toSet()
+    val insertion = savedRivals.indexOf(SfFighterId.LA_TZITZIMIME).takeIf { it >= 0 } ?: savedRivals.size
+    val rivals = savedRivals.take(insertion) + missing + savedRivals.drop(insertion)
+    // Si el guardado ya llegó a los jefes, primero se juegan los rivales añadidos.
+    val resumeStep = if (missing.isNotEmpty() && ses.step > insertion) insertion + 1 else ses.step
+    val sameFight = rivals[resumeStep - 1] == savedRival
     arcadePlayer = player
     val savedDiff = runCatching { SfCpuDifficulty.valueOf(ses.difficulty) }
         .getOrDefault(SfCpuDifficulty.NORMAL)
@@ -92,33 +99,37 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
             SfCpuDifficulty.PESADILLA -> SfCpuDifficulty.AVANZADA
             else -> savedDiff
         }
+    // 🆕 (2026-12-03) Mapas al azar (sin repetir escenario); luz según la dificultad.
+    val randomMaps = SfStageCatalog.randomMapSequence(
+        rivals.size, SfStageCatalog.lightingForArcadeDifficulty(arcadeChosenDifficulty),
+    )
     arcadeLadder = rivals.mapIndexed { i, rival ->
         val n = i + 1
         SfArcadeLadder.Step(
             index = n,
             rival = rival,
-            mapFile = SfStageCatalog.mapForRival(rival, arcadeChosenDifficulty),
+            mapFile = randomMaps[i],
             isBoss = n >= rivals.size - 2,
             isFinal = n == rivals.size,
         )
     }
-    arcadeMapCurrent = ses.mapFile
-        ?: arcadeLadder.getOrNull(ses.step - 1)?.mapFile
+    arcadeMapCurrent = ses.mapFile.takeIf { sameFight }
+        ?: arcadeLadder.getOrNull(resumeStep - 1)?.mapFile
         ?: SfArcadeLadder.MAP_FIRST
     // 🆕 BONUS STAGES: si se cerró la app con un bonus pendiente (tras ganar la pelea ses.step - 1),
     // se REINICIA ese bonus desde cero y al terminarlo sigue la pelea ses.step.
     val pendingKind = SfBonusKind.fromName(ses.pendingBonus)?.takeIf { it.implemented }
-    if (pendingKind != null && ses.step > 1) {
-        bonusAfterStep = ses.step - 1
+    if (pendingKind != null && sameFight && resumeStep > 1) {
+        bonusAfterStep = resumeStep - 1
         bonusSuperCarry = false
         startBonusStage(pendingKind, arcadeChosenDifficulty, player, fromArcade = true)
         return true
     }
-    val stepData = arcadeLadder[ses.step - 1]
-    val diff = savedDiff
+    val stepData = arcadeLadder[resumeStep - 1]
+    val diff = if (sameFight) savedDiff else arcadeDifficultyForStep(stepData)
     resetInternals()
     cpuIntensity = if (arcadeLadder.size > 1) {
-        0.20f + 0.80f * (ses.step - 1).toFloat() / (arcadeLadder.size - 1)
+        0.20f + 0.80f * (resumeStep - 1).toFloat() / (arcadeLadder.size - 1)
     } else {
         1f
     }
@@ -132,12 +143,12 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
         isPaused = true, // reanuda con overlay PAUSA (Continuar)
         cpuDifficulty = diff,
         arcadeActive = true,
-        arcadeStep = ses.step,
-        arcadeTotal = ses.total.coerceAtLeast(rivals.size),
+        arcadeStep = resumeStep,
+        arcadeTotal = rivals.size,
         arcadeRival = stepData.rival,
         arcadeMapFile = arcadeMapCurrent,
-        playerRoundWins = ses.playerRoundWins.coerceIn(0, StreetFighterViewModel.ROUNDS_TO_WIN),
-        cpuRoundWins = ses.cpuRoundWins.coerceIn(0, StreetFighterViewModel.ROUNDS_TO_WIN),
+        playerRoundWins = (if (sameFight) ses.playerRoundWins else 0).coerceIn(0, StreetFighterViewModel.ROUNDS_TO_WIN),
+        cpuRoundWins = (if (sameFight) ses.cpuRoundWins else 0).coerceIn(0, StreetFighterViewModel.ROUNDS_TO_WIN),
         arcadeOutcome = SfArcadeOutcome.NONE,
     )
     return true
@@ -153,6 +164,7 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
 /** Lecciones de la sesión (universales + la de firma del peleador elegido). */
 
 fun StreetFighterViewModel.startArcade(playerId: SfFighterId, difficulty: SfCpuDifficulty = SfCpuDifficulty.NORMAL) {
+    if (playerId !in selectableFighters()) return
     arcadePlayer = playerId
     arcadeLossStreak = 0 // 🆕 campaña nueva: racha de derrotas a cero
     bonusSuperCarry = false // 🆕 BONUS: sin recompensa ni bonus pendiente de otra campaña
@@ -224,26 +236,11 @@ internal fun StreetFighterViewModel.handleArcadeMatchEnd(winnerIdx: Int) {
     val s = _state.value
     val step = arcadeLadder.getOrNull(s.arcadeStep - 1) ?: return
     val outcome = if (winnerIdx == 0) {
-        when (arcadeChosenDifficulty) {
-            SfCpuDifficulty.BASICA -> {
-                // Solo el mapa del rival (variante de la pelea = día)
-                step.mapFile?.let { arcadeRepo.unlockMap(it) }
-            }
-            SfCpuDifficulty.NORMAL -> {
-                // Peleadór + su mapa (noche): mínimo para desbloquear al personaje
-                arcadeRepo.unlockFighter(step.rival.name)
-                step.mapFile?.let { arcadeRepo.unlockMap(it) }
-            }
-            else -> {
-                // 🆕 (2026-07-21) DIFÍCIL (AVANZADA/PESADILLA): además del avance, gana
-                // el COLECCIONABLE del rival (Menú principal → Coleccionables →
-                // PELEADORES), con su historia. Antes esta dificultad no daba NADA.
-                arcadeRepo.unlockFighter(step.rival.name)
-                step.mapFile?.let { arcadeRepo.unlockMap(it) }
-                scope.launch {
-                    runCatching { environment.unlockFighterCollectible(step.rival.name) }
-                }
-            }
+        // Cada victoria desbloquea al rival y su mapa. En Difícil también da el coleccionable.
+        arcadeRepo.unlockFighter(step.rival.name)
+        step.mapFile?.let { arcadeRepo.unlockMap(it) }
+        if (arcadeChosenDifficulty >= SfCpuDifficulty.AVANZADA) {
+            scope.launch { runCatching { environment.unlockFighterCollectible(step.rival.name) } }
         }
         arcadeRepo.setLadderStep(s.arcadeStep)
         arcadeLossStreak = 0 // 🆕 ganar CORTA la racha de derrotas

@@ -52,3 +52,14 @@ Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2
    reales (La Presidenta).
 4. App Store: cuenta Apple Developer (99 USD/año; aún no existe, ver doc 14), TestFlight, ficha, capturas
    de pantalla grande, privacidad y URL de política (revisar si la de Play cubre iOS).
+
+## 2026-12-03 — Peleadores v2, transformaciones y selector ilustrado (Jorge, rama `titulacion-peleadores-v2`)
+
+- Peleadores v2 importados con `tools/import_v2_fighters.py` (color por fila igualado a la guardia):
+  Titán, Espía Asiática, Militar Futurista y Cuauhtli, con sus transformaciones al perder toda la vida
+  (Alebrije Espiritual, CEO, Infección Biomédica, Guerrero Mictlán). Una vez por pelea; no seleccionables.
+- Súper (R2) de los peleadores v2: arranque más rápido y caja del tamaño del efecto (antes no conectaba).
+- 3 golpes y a dormir (equipos 3 vs 3), selector ilustrado (`IMAGES/SELECTOR/`), mapas al azar en
+  todos los modos, barra de navegación oculta, atlas en GPU (Android 8+) y relevo sin "Cargando".
+- El bonus de impresora propio se descartó: se conserva el sistema de bonus stages de `main`.
+- Detalle y QA: [`pr-screenshots/peleadores-v2/README.md`](../../pr-screenshots/peleadores-v2/README.md) y [`SF/PELEADORES_V2.md`](SF/PELEADORES_V2.md).

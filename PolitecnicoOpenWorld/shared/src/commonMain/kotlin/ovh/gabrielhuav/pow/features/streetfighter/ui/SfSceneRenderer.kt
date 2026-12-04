@@ -196,7 +196,7 @@ fun DrawScope.drawScene(
     }
 
     // ---- Sombras ----
-    // 🆕 REMATE: la víctima que levita, se hunde o desaparece ya no deja sombra en el piso.
+    // Respetar las sombras del remate y ocultar al rival durante el bonus.
     val hideShadow = finisherFx?.takeIf { it.victimAlpha < 1f || it.victimLiftPx != 0f }?.victimIdx ?: -1
     if (hideShadow != 0) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.player, bgFile)
     // 🆕 BONUS STAGE: el rival es un peleador oculto; ni él ni su sombra se dibujan.
@@ -219,7 +219,7 @@ fun DrawScope.drawScene(
         Triple(state.cpu, cpuData, cpuContentH),
     ).forEachIndexed { side, (fighter, data, contentH) ->
         if (side == 1 && state.bonusVisual != null) return@forEachIndexed // 🆕 rival oculto del bonus
-        val alpha = alphaFallback?.takeIf { data.animations[fighter.state.jsKey].isNullOrEmpty() }
+        val alpha = alphaFallback?.takeIf { !fighter.id.preserveSpriteScale && data.animations[fighter.state.jsKey].isNullOrEmpty() }
         if (alpha != null && alpha.bitmap != null) {
             drawFighter(
                 ctx, images + (alpha.sheetKey to alpha.bitmap), alpha.data, fighter, t,
@@ -281,8 +281,19 @@ fun DrawScope.drawScene(
         // -4 disipación), se dibujan ESOS. Si no existen, cae a los proj-* compartidos.
         val bonusFly = "bonus-${fb.bonusPower}-2"
         val useBonusFx = fb.bonusPower > 0 && ownerData.frames.containsKey(bonusFly)
-        if (ownerSheet != null && (useBonusFx || ownerData.frames.containsKey("proj-fly-1"))) {
-            val key = if (useBonusFx) {
+        if (ownerSheet != null && (useBonusFx || owner.id.usesStrengthProjectileTracks || ownerData.frames.containsKey("proj-fly-1"))) {
+            val key = if (owner.id.usesStrengthProjectileTracks) {
+                val inFlight = fb.state == SfFireballState.ACTIVE || fb.animationFrame < 0
+                val phase = if (inFlight) "fly" else "hit"
+                val frames = ownerData.animations["proj-$phase-${fb.strength.name.lowercase()}"]
+                val index = if (fb.animationFrame < 0) (frames?.size ?: 0) + fb.animationFrame else fb.animationFrame
+                frames?.getOrNull(index)?.frameKey.orEmpty()
+            } else if (owner.id == SfFighterId.TITAN_BIENESTAR || owner.id == SfFighterId.ALEBRIJE_ESPIRITUAL) {
+                val inFlight = fb.state == SfFireballState.ACTIVE || fb.animationFrame < 0
+                val frames = ownerData.animations[if (inFlight) "proj-fly" else "proj-hit"]
+                val index = if (fb.animationFrame < 0) (frames?.size ?: 0) + fb.animationFrame else fb.animationFrame
+                frames?.getOrNull(index)?.frameKey ?: "proj-fly-1"
+            } else if (useBonusFx) {
                 if (fb.state == SfFireballState.ACTIVE) {
                     if (fb.animationFrame % 2 == 0) bonusFly else "bonus-${fb.bonusPower}-3"
                 } else {
@@ -297,7 +308,8 @@ fun DrawScope.drawScene(
                 val effectScale = ownerData.projectileEvents[fb.strength]?.visualScale ?: 1f
                 drawSpriteAnchored(
                     ctx, ownerSheet, fd.src, fd.origin, fb.x, fb.y, fb.direction,
-                    spriteScale = effectScale, sheetScale = sheetScale,
+                    spriteScale = effectScale / owner.id.atlasPixelDensity, sheetScale = sheetScale,
+                    filterQuality = if (owner.id.atlasPixelDensity > 1f) FilterQuality.Low else FilterQuality.None,
                 )
             }
         }
@@ -1111,6 +1123,7 @@ internal fun DrawScope.drawSpriteAnchored(
     // 🆕 REMATE: tinte parcial (el alfa del color = cuánto tiñe) y transparencia del sprite.
     tint: Color? = null,
     alpha: Float = 1f,
+    filterQuality: FilterQuality = FilterQuality.None,
 ) {
     val anchorSx = ctx.ox + (worldX - ctx.camX) * ctx.scale
     val anchorSy = ctx.oy + (worldY - ctx.camY) * ctx.scale
@@ -1130,7 +1143,7 @@ internal fun DrawScope.drawSpriteAnchored(
             dstOffset = IntOffset(dstX.toInt(), dstY.toInt()),
             dstSize = IntSize((src[2] * s).toInt(), (src[3] * s).toInt()),
             alpha = alpha,
-            filterQuality = FilterQuality.None,
+            filterQuality = filterQuality,
             colorFilter = when {
                 silhouette -> ColorFilter.tint(Color(0xFF15151F))
                 tint != null -> ColorFilter.tint(tint, BlendMode.SrcAtop)
@@ -1178,11 +1191,14 @@ fun measureFrameContentHeights(
     sheet: ImageBitmap,
     frames: Map<String, SfFrameDef>,
 ): Map<String, Int> {
+    // 🆕 (2026-12-01) Antes se copiaba la hoja COMPLETA a un IntArray (hasta 2560×7168 = 73 MB, o
+    // 117 MB en atlas de 4096): esa reserva gigante disparaba pausas del recolector justo cuando un
+    // peleador se cargaba a media pelea (relevos de 3 golpes). Ahora se lee cuadro por cuadro con
+    // un búfer chico que se reutiliza. Mismo resultado.
     val out = HashMap<String, Int>(frames.size)
     val wBmp = sheet.width
     val hBmp = sheet.height
-    val pixels = IntArray(wBmp * hBmp)
-    sheet.readPixels(pixels, 0, 0, wBmp, hBmp)
+    var buffer = IntArray(0)
     for ((key, fr) in frames) {
         if (key.startsWith("proj")) continue
         val src = fr.src
@@ -1191,15 +1207,19 @@ fun measureFrameContentHeights(
         val y0 = src[1].coerceIn(0, hBmp - 1)
         val x1 = (src[0] + src[2]).coerceIn(x0 + 1, wBmp)
         val y1 = (src[1] + src[3]).coerceIn(y0 + 1, hBmp)
-        var minY = y1
-        var maxY = y0 - 1
+        val w = x1 - x0
+        val h = y1 - y0
+        if (buffer.size < w * h) buffer = IntArray(w * h)
+        sheet.readPixels(buffer, x0, y0, w, h)
+        var minY = h
+        var maxY = -1
         // Muestreo cada 2 px (suficiente y más barato en gama baja)
-        var y = y0
-        while (y < y1) {
-            var x = x0
+        var y = 0
+        while (y < h) {
+            var x = 0
             var rowHit = false
-            while (x < x1) {
-                if ((pixels[y * wBmp + x] ushr 24) > 16) {
+            while (x < w) {
+                if ((buffer[y * w + x] ushr 24) > 16) {
                     rowHit = true
                     break
                 }
@@ -1214,6 +1234,17 @@ fun measureFrameContentHeights(
         out[key] = if (maxY >= minY) (maxY - minY + 1) else src[3]
     }
     return out
+}
+
+/** Evita interpretar una postura baja como un cambio de zoom en atlas calibrados. */
+internal fun fighterContentScale(
+    id: SfFighterId,
+    state: SfFighterState,
+    contentHeight: Int,
+    isFxPose: Boolean,
+): Float = when {
+    id.preserveSpriteScale || isFxPose || state.keepsNaturalHeight() || contentHeight <= 0 -> 1f
+    else -> (TARGET_BODY_CONTENT_H / contentHeight.toFloat()).coerceIn(0.70f, 1.25f)
 }
 
 internal fun DrawScope.drawFighter(
@@ -1237,9 +1268,7 @@ internal fun DrawScope.drawFighter(
 ) {
     // 🆕 Nunca “desaparecer”: si falta hoja/anim/frame, cae a IDLE-1 o al primer frame disponible.
     val sheetKey = sheetKeyOverride ?: f.id.spriteAsset.substringAfterLast('/')
-    val sheet = images[sheetKey]
-        ?: images.values.firstOrNull()
-        ?: return
+    val sheet = images[sheetKey] ?: return
     val anim = data.animations[f.state.jsKey]
         ?: data.animations[SfFighterState.IDLE.jsKey]
         ?: data.animations.values.firstOrNull()
@@ -1252,7 +1281,7 @@ internal fun DrawScope.drawFighter(
     // Sacudida al recibir golpe (hurt shake del JS), solo durante el 1er frame de HURT
     val hurtState = f.state.name.startsWith("HURT_")
     val shake = if (hurtState && f.animationFrame == 0) (if ((t / 32) % 2 == 0L) 2f else -2f) else 0f
-    val hurtMul = if (hurtState) f.id.hurtScale else 1f
+    val hurtMul = if (hurtState && !f.id.preserveSpriteScale) f.id.hurtScale else 1f
     // 🆕 Poderes/metamorfosis: NO reescalar por contenido (auras grandes → “cambio de skin”
     // o recortes raros). Solo idle/walk/golpes normales se normalizan a ~100 px.
     val isFxPose = f.state in SF_BONUS_POWER_STATES ||
@@ -1261,11 +1290,12 @@ internal fun DrawScope.drawFighter(
         f.state == SfFighterState.SPECIAL_1_HEAVY ||
         f.metamorphosing
     val contentH = contentHeights[frameKey]?.takeIf { it > 0 } ?: frame.src.getOrElse(3) { 100 }
-    val bodyMul = when {
-        isFxPose || f.state.keepsNaturalHeight() || contentH <= 0 -> 1f
-        else -> (TARGET_BODY_CONTENT_H / contentH.toFloat()).coerceIn(0.70f, 1.25f)
-    }
-    val spriteScale = (hurtMul * bodyMul).coerceIn(0.70f, 1.35f)
+    val bodyMul = fighterContentScale(f.id, f.state, contentH, isFxPose)
+    // El Alebrije v2 ya viene a su tamaño desde el importador (cráneo igual al del Titán).
+    val atlasScale = 1f
+    val spriteScale = (hurtMul * bodyMul).coerceIn(0.70f, 1.35f) * atlasScale / f.id.atlasPixelDensity
+    val poseScale = if (f.id == SfFighterId.TITAN_BIENESTAR || f.id == SfFighterId.ALEBRIJE_ESPIRITUAL ||
+        f.id.usesStrengthProjectileTracks) 1f else extraScale
     val drawDirection = if (frame.flipX) f.direction.opposite() else f.direction
     // Origen seguro (pies): si el JSON trae basura, anclar al centro-bajo de la celda
     val origin = if (frame.origin.size >= 2 && frame.origin[1] > 0) {
@@ -1273,14 +1303,50 @@ internal fun DrawScope.drawFighter(
     } else {
         listOf(frame.src.getOrElse(2) { 128 } / 2, frame.src.getOrElse(3) { 256 } * 7 / 8)
     }
+    val titanLayers = if ((f.id == SfFighterId.TITAN_BIENESTAR || f.id == SfFighterId.ALEBRIJE_ESPIRITUAL) &&
+        !silhouette)
+        data.animations["fx:$frameKey"] else null
+    val alebrijeLayers = if (f.id == SfFighterId.ALEBRIJE_ESPIRITUAL && !silhouette)
+        data.animations["alebrijeFx:$frameKey"] else null
+    fun drawTitanLayers(foreground: Boolean) {
+        titanLayers?.forEach { layer ->
+            val procession = layer.frameKey.startsWith("fx-alebrije-procession-")
+            if (procession != foreground) return@forEach
+            if (procession && f.state != SfFighterState.SUPER_ART && f.state != SfFighterState.FATALITY) return@forEach
+            val effect = data.frames[layer.frameKey] ?: return@forEach
+            val displayScale = if (procession) 1f else 1.5f
+            drawSpriteAnchored(
+                ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+                spriteScale = displayScale * spriteScale * poseScale / effect.pixelDensity,
+                sheetScale = sheetScale, alpha = alpha,
+            )
+        }
+    }
+    drawTitanLayers(foreground = false)
     drawSpriteAnchored(
         ctx, sheet, frame.src, origin, f.x, f.y, drawDirection,
-        shakeX = shake, spriteScale = spriteScale * extraScale, silhouette = silhouette,
+        shakeX = shake, spriteScale = spriteScale * poseScale / frame.pixelDensity, silhouette = silhouette,
         sheetScale = sheetScale, tint = tint, alpha = alpha,
+        filterQuality = if (f.id == SfFighterId.TITAN_BIENESTAR || f.id.atlasPixelDensity > 1f ||
+            frame.pixelDensity > 1) FilterQuality.Low else FilterQuality.None,
     )
+    drawTitanLayers(foreground = true)
+    alebrijeLayers?.forEach { layer ->
+        val effect = data.frames[layer.frameKey] ?: return@forEach
+        drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+            spriteScale = 1.43f * poseScale / f.id.atlasPixelDensity, sheetScale = sheetScale, alpha = alpha,
+            filterQuality = FilterQuality.Low)
+    }
 
     // 🆕 HITBOXES (Ajustes → "Mostrar hitboxes"): push/hurt/hit. También se reescalan
     // visualmente con bodyMul para alinear cajas al sprite dibujado.
+    if (f.id.usesStrengthProjectileTracks && !silhouette) {
+        data.animations["fx:$frameKey"]?.forEach { layer ->
+            val effect = data.frames[layer.frameKey] ?: return@forEach
+            drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+                spriteScale = spriteScale * poseScale / effect.pixelDensity, sheetScale = sheetScale, alpha = alpha)
+        }
+    }
     if (showHitboxes) {
         val boxScale = bodyMul
         fun scaleBox(b: SfBox): SfBox = SfBox(b.x * boxScale, b.y * boxScale, b.width * boxScale, b.height * boxScale)
@@ -1436,14 +1502,14 @@ internal fun DrawScope.drawHud(ctx: SceneCtx, theme: SfTheme, hud: ImageBitmap, 
 
     // 🆕 RONDAS GANADAS (mejor de 3): cuadritos dorados bajo el nombre de cada lado
     val roundMark = Color(0xFFD4AF37)
-    for (i in 0 until state.playerRoundWins.coerceAtMost(2)) {
+    for (i in 0 until state.playerRoundWins.coerceAtMost(if (state.teamBattle != null) 3 else 2)) {
         drawRect(
             color = roundMark,
             topLeft = Offset(ctx.ox + (32f + i * 11f) * ctx.scale, ctx.oy + 45f * ctx.scale),
             size = Size(7f * ctx.scale, 7f * ctx.scale),
         )
     }
-    for (i in 0 until state.cpuRoundWins.coerceAtMost(2)) {
+    for (i in 0 until state.cpuRoundWins.coerceAtMost(if (state.teamBattle != null) 3 else 2)) {
         drawRect(
             color = roundMark,
             topLeft = Offset(ctx.ox + (346f - i * 11f) * ctx.scale, ctx.oy + 45f * ctx.scale),
