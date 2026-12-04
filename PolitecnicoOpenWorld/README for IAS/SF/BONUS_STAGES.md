@@ -9,7 +9,7 @@
 ## Cómo se juega
 - **Calendario** (`SfBonusSchedule.AFTER_FIGHT`): tras ganar la pelea **4 → Impresora**, **6 → Piñata**,
   **10 → Costal**, **13 → Exámenes** (final de cada grupo de rivales). `bonusAfterFight(step)` ignora los
-  tipos no implementados. La escalera de 16 rivales NO cambia (`isBoss`/`isFinal` siguen por índice).
+  tipos no implementados. Los bonus se juegan entre las 21 peleas de la escalera (`isBoss`/`isFinal` siguen por índice).
 - **Reglas** (`SfBonusRules`, todo constantes ajustables jugando): Impresora 30 s en Medio (40 s Fácil,
   25 s Difícil) y vida 550 (400 / 700). Nota S/A/B/C por puntaje; **S y A** → la siguiente pelea nace con el
   medidor de súper lleno. El bonus **nunca** cuenta como derrota ni toca `arcadeLossStreak`; hay botón SALTAR.

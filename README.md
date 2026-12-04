@@ -3,7 +3,7 @@
 <p align="center"><b>🥊 Titulación por Combate</b><br>
 A 1v1 arcade fighting game where Mexican legends, students and city icons settle the score on real campuses and landmarks.</p>
 
-**Titulación por Combate** is the star of POW. Play and unlock **20 fighters** — La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Presidenta, ESCOM students, CDMX police and more — and fight across **18 stages** from IPN, UNAM, UAM and Mexico City, each in day, night and Night 2 versions.
+**Titulación por Combate** is the star of POW. Play and unlock **24 fighters** — La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Presidenta, ESCOM students, CDMX police and more — and fight across **18 stages** from IPN, UNAM, UAM and Mexico City, each in day, night and Night 2 versions.
 
 | Platform | Status | What you can play |
 |---|---|---|
@@ -12,9 +12,9 @@ A 1v1 arcade fighting game where Mexican legends, students and city icons settle
 
 POW is one **Kotlin Multiplatform** project: the fighting mode lives in the shared module and runs on both platforms, while the open world stays exclusive to Android.
 
-Every selectable fighter now has a character-specific final finisher (its own command, cinematic effects and opponent reaction) in offline matches and Extraordinario practice. Finishers stay disabled in online matches. Audio and iOS runtime verification are pending, and the three shared character variants that are not selectable were not tested on a device.
+Twenty selectable fighters have character-specific final finishers (with their own commands, cinematic effects and opponent reactions) in offline matches and Extraordinario practice. Titán del Bienestar, Espía Asiática, Militar Futurista and Cuauhtli use the classic KO in both forms. Finishers stay disabled in online matches. Audio and iOS runtime verification are pending, and the three shared character variants that are not selectable were not tested on a device.
 
-Todos los peleadores seleccionables tienen ahora un remate final propio (comando, efectos de cinemática y reacción del rival) en peleas sin conexión y en la práctica de Extraordinario. Los remates siguen desactivados en partidas en línea. Falta verificar el audio y la ejecución en iOS, y las tres variantes compartidas que no se pueden elegir no se probaron en dispositivo.
+Veinte peleadores seleccionables tienen un remate final propio (comando, efectos de cinemática y reacción del rival) en peleas sin conexión y en la práctica de Extraordinario. Titán del Bienestar, Espía Asiática, Militar Futurista y Cuauhtli usan el KO clásico en sus dos formas. Los remates siguen desactivados en partidas en línea. Falta verificar el audio y la ejecución en iOS, y las tres variantes compartidas que no se pueden elegir no se probaron en dispositivo.
 
 <!-- POW_IPHONE_GALLERY_START -->
 <!-- Keep all 61 original PNGs. The always-visible featured block shows the owner's three matchups in every lighting variant: La Llorona vs El Charro Negro (28/29/30), Policía CDMX vs La Presidenta (19/20/21) and La Tzitzimime vs Yoalli Ehécatl (25/26/27). -->
@@ -473,7 +473,7 @@ Titulación por Combate is a 2D 1v1 fighter with best-of-three rounds, an on-scr
 
 | Mode | What it is | iPhone | Android |
 |---|---|:---:|:---:|
-| **Arcade** | Climb a ladder of up to 16 fights as one of the three ESCOM students, beat the bosses — La Tzitzimime, La Presidenta and Yoalli Ehécatl — and unlock fighters. Easy, Medium and Hard set the lighting (day, night, Night 2). | ✅ | ✅ |
+| **Arcade** | Climb a ladder of 21 fights, beat the bosses — La Tzitzimime, La Presidenta and Yoalli Ehécatl — and unlock fighters. Easy, Medium and Hard set the lighting (day, night, Night 2). | ✅ | ✅ |
 | **Practice** | Pick your fighter, rival, CPU difficulty and stage. | ✅ | ✅ |
 | **Combos & Tutorial** | Step-by-step lessons for every control and combo, then free practice. | ✅ | ✅ |
 | **Examen Extraordinario** | Practice the finishing moves ("Extraordinarios") with no time limit. | ✅ | ✅ |

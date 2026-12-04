@@ -3,7 +3,6 @@ package ovh.gabrielhuav.pow.domain.models.streetfighter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SfFinisherTest {
@@ -116,12 +115,17 @@ class SfFinisherTest {
     }
 
     @Test
-    fun `catalogo cubre a todos los personajes`() {
-        // Con el catálogo completo ya no queda ningún peleador con KO clásico: todos tienen remate.
-        SfFighterId.entries.forEach { id ->
-            assertNotNull(SfFinisherCatalog.forFighter(id), "$id: falta su remate")
-        }
-        assertNotNull(SfFinisherCatalog.forFighter(SfFighterId.PRANKEDY))
+    fun `solo los peleadores v2 y sus transformaciones conservan el KO clasico`() {
+        val classicKnockoutFighters = setOf(
+            SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL,
+            SfFighterId.ESPIA_ASIATICA, SfFighterId.CEO,
+            SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA,
+            SfFighterId.CUAUHTLI, SfFighterId.GUERRERO_MICTLAN,
+        )
+        assertEquals(
+            classicKnockoutFighters,
+            SfFighterId.entries.filter { SfFinisherCatalog.forFighter(it) == null }.toSet(),
+        )
     }
 
     @Test
