@@ -29,6 +29,17 @@ python PolitecnicoOpenWorld/tools/import_v2_fighters.py militar
 
 Configuraciones: `titan`, `alebrije`, `espia`, `ceo`, `militar`, `infeccion`, `cuauhtli`, `mictlan`.
 
+Para generar una vista previa fuera de la carpeta de producción e incluir el informe de validación:
+
+```
+python PolitecnicoOpenWorld/tools/sf_fighter_pipeline.py build PolitecnicoOpenWorld/tools/sf_fighters/militar_futurista.json
+```
+
+Las recetas del Titán, la Espía y Cuauhtli recuperan los recortes y las anclas del atlas del PR
+cuando las hojas de croma contienen otra versión. El Titán conserva las 22 poses de B09.
+La Espía conserva los cuadros de B02–B09 y la calibración de escala de la guardia.
+Cuauhtli conserva las poses de B09 y los efectos de B18.
+
 - Corta cada fila por bandas de tinta y escala por fila (`scale_fix`, `same_scale`, `alias`).
 - Alinea los pies de las poses quietas (`STILL_ROWS`) para que la guardia no brinque.
 - Color: toma la fila 0 del bloque 1 (guardia) como referencia y ajusta cada fila con paleta

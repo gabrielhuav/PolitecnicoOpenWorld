@@ -66,13 +66,19 @@ jobs:
                       raise SystemExit(f'Falta receta reproducible de atlas: {name}')
           PY
       - name: Recortar, empaquetar, validar y comparar con produccion
+        env:
+          OPENBLAS_NUM_THREADS: '1'
         run: |
           python - <<'PY'
           import json, pathlib, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor
           from PIL import Image
+          sys.path.insert(0, 'PolitecnicoOpenWorld/tools')
+          from sf_fighter_pipeline import atlas_pixels_match
+
           tool = 'PolitecnicoOpenWorld/tools/sf_fighter_pipeline.py'
           assets = pathlib.Path('PolitecnicoOpenWorld/app/src/main/assets/STREETFIGHTER')
-          for recipe in sorted(pathlib.Path('PolitecnicoOpenWorld/tools/sf_fighters').glob('*.json')):
+          def validate_recipe(recipe):
               config = json.loads(recipe.read_text())
               output = pathlib.Path('.codex-tmp/sf-ci') / config['character']
               report = output / 'qa'
@@ -81,9 +87,12 @@ jobs:
               name = config['character'] + '.json'
               assert json.loads((output / 'DATA' / name).read_text()) == json.loads((assets / 'DATA' / name).read_text()), 'JSON no reproducible'
               name = config['title'] + '.webp'
-              generated = Image.open(output / 'IMAGES' / name).convert('RGBA')
-              committed = Image.open(assets / 'IMAGES' / name).convert('RGBA')
-              assert generated.size == committed.size and generated.tobytes() == committed.tobytes(), 'Atlas no reproducible'
+              with Image.open(output / 'IMAGES' / name) as generated, Image.open(assets / 'IMAGES' / name) as committed:
+                  assert atlas_pixels_match(generated, committed), f'Atlas no reproducible: {name}'
+
+          recipes = sorted(pathlib.Path('PolitecnicoOpenWorld/tools/sf_fighters').glob('*.json'))
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(validate_recipe, recipes))
           PY
       - name: Validar recortes de mundo de La Planchada
         run: |

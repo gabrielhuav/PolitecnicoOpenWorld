@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sf_fighter_pipeline import build, check, place
+from sf_fighter_pipeline import atlas_pixels_match, build, check, place
 from build_la_planchada import world_sprite
 
 
@@ -102,6 +102,15 @@ class FighterAssetGateTest(unittest.TestCase):
     def test_normalizer_refuses_to_silently_clip_art(self):
         with self.assertRaisesRegex(ValueError, 'no cabe'):
             place(Image.new('RGBA', (400, 100), 'white'))
+
+    def test_atlas_comparison_ignores_only_rgb_at_zero_alpha(self):
+        first = Image.new('RGBA', (1, 1), (20, 80, 160, 0))
+        second = Image.new('RGBA', (1, 1), (21, 80, 160, 0))
+        self.assertTrue(atlas_pixels_match(first, second))
+        first.putalpha(1)
+        self.assertFalse(atlas_pixels_match(first, second))
+        second.putalpha(1)
+        self.assertFalse(atlas_pixels_match(first, second))
 
 
 class GridSheetBuildTest(unittest.TestCase):

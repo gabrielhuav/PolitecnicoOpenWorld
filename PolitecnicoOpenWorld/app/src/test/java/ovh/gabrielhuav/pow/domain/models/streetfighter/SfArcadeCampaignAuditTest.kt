@@ -20,7 +20,7 @@ class SfArcadeCampaignAuditTest {
         val titan = SfFighterId.TITAN_BIENESTAR
         assertTrue(titan in SfArcadeLadder.ALL_PARTICIPANTS)
         assertFalse(titan.name in ovh.gabrielhuav.pow.data.repository.SfArcadeRepository.DEFAULT_FIGHTERS)
-        assertEquals(SfStageCatalog.MICTL├üN, SfStageCatalog.homeStage(titan))
+        assertEquals(SfStageCatalog.MICTLÁN, SfStageCatalog.homeStage(titan))
         assertAsset(titan.jsonAsset, "datos del Titan")
         assertAsset(titan.spriteAsset, "atlas del Titan")
         assertTrue(SfArcadeLadder.build(SfFighterId.ESCOMBOY).any { it.rival == titan })

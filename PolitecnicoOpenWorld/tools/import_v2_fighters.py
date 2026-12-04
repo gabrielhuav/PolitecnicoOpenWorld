@@ -108,6 +108,7 @@ CHARS = {
     "titan": dict(
         folder="TitanBienestar_v2", title="TitanBienestar", data="titan_bienestar",
         key="cyan", fx_display=1.5, extend={"special": 12}, half_atlas=True,
+        finalized_sheet="B09_recortes_finales.png",
         # Transformación en Alebrije Espiritual (BONUS_POWER_2): T1 del Alebrije + humo y pétalos.
         files={20: "T1.png", 21: "A18.png"}, rows={20: 4, 21: 4}, keys={20: "blue", 21: "blue"},
         body={"transform": (20, [0, 1, 2, 3], [6, 6, 6, 6], "ground", 0)},
@@ -154,6 +155,8 @@ CHARS = {
     "espia": dict(
         folder="EspiaAsiatica_v2", title="EspiaAsiatica", data="espia_asiatica",
         key="cyan", fx_display=1.0, extend={}, body_fit=True,
+        # Calibración de la guardia previa a la sustitución de los bloques B02–B09.
+        guard_reference_px=230.52, finalized_sheet="B02_B09_recortes_finales.webp",
         scale_fix={"grab": 1.07, "throw-followthrough": 1.07, "power-grab-charge": 1.07},
         # Transformación en CEO (BONUS_POWER_2): T1 de CEO + anillos y píxeles de render (C18).
         files={20: "T1.png", 21: "C18.png"}, rows={20: 4, 21: 4}, keys={20: "magenta", 21: "magenta"},
@@ -263,6 +266,7 @@ CHARS = {
     "cuauhtli": dict(
         folder="Cuauhtli_v2", title="Cuauhtli", data="cuauhtli",
         key="magenta", fx_display=1.0, extend={},
+        finalized_sheet="B09_B18_recortes_finales.webp",
         # Transformación en Guerrero Mictlán (BONUS_POWER_2): T1 del Guerrero + llamas y ceniza (G18).
         files={20: "T1_mictlan.png", 21: "G18_mictlan.png"}, rows={20: 4, 21: 4},
         keys={20: "magenta", 21: "magenta"},
@@ -595,22 +599,24 @@ def fit_body_scale(ref, im, lo=0.7, hi=1.45, body=0.62):
     R = np.asarray(ref.getchannel("A")) > 100
     H, W = R.shape
     cut = int(H * (1 - body))
+    ref_body = R[cut:]
+    ref_pixels = np.count_nonzero(ref_body)
     best = (0.0, 1.0)
     for k in np.arange(lo, hi, 0.01):
         w, h = max(1, round(im.width * k)), max(1, round(im.height * k))
         M = np.asarray(im.resize((w, h), Image.Resampling.NEAREST).getchannel("A")) > 100
-        CH = max(H, h)
-        A = np.zeros((CH, W + 2 * w), bool)
-        A[CH - H:, w:w + W] = R
-        A[:CH - H + cut] = False
+        target_body = M[max(0, h - len(ref_body)):]
+        target_pixels = np.count_nonzero(target_body)
+        rows = len(target_body)
         score = 0.0
         for dx in range(0, W + w, 3):
-            B = np.zeros_like(A)
-            B[CH - h:, dx:dx + w] = M
-            B[:CH - H + cut] = False
-            inter = (A & B).sum()
+            left, right = max(w, dx), min(w + W, dx + w)
+            if left >= right:
+                continue
+            overlap = ref_body[-rows:, left - w:right - w] & target_body[:, left - dx:right - dx]
+            inter = np.count_nonzero(overlap)
             if inter:
-                score = max(score, inter / (A | B).sum())
+                score = max(score, inter / (ref_pixels + target_pixels - inter))
         if score > best[0]:
             best = (score, float(k))
     return best
@@ -676,7 +682,7 @@ def anim_info(data, name, strength=None):
 
 
 # ───────────────────────── construcción ─────────────────────────
-def build(name):
+def build(name, output=None):
     cfg = CHARS[name]
     src = NEW_ASSETS / cfg["folder"]
     sheets = Sheets(cfg, src)
@@ -732,7 +738,7 @@ def build(name):
         return fits[prefix] if prefix in fits else rel(SCALE_FROM[prefix])
     standing = [raw[p][body[p][4]].height * fits[p] for p in fits
                 if isinstance(body[p][4], int) and body[p][3] == "ground" and p not in EXTRA_BODY]
-    guard_h = float(np.median(standing))
+    guard_h = cfg.get("guard_reference_px", float(np.median(standing)))
     guard_game_h = cfg["guard_h"](sheets) if callable(cfg.get("guard_h")) else GUARD_GAME_H
     base = guard_game_h * DENSITY / guard_h
 
@@ -791,6 +797,20 @@ def build(name):
                     best, best_d = score, d
             im, ox, oy = tiles[key]
             tiles[key] = (im, ox + best_d, oy)
+
+    finalized_tiles = {}
+    if archived := cfg.get("finalized_sheet"):
+        # Estas poses provienen de otra versión de la hoja de croma.
+        # Conserva sus píxeles y anclas al empaquetar el atlas.
+        sheet_path = src / archived
+        geometry = json.loads(sheet_path.with_suffix(".json").read_text(encoding="utf-8"))
+        with Image.open(sheet_path) as sheet:
+            for key, frame in geometry.items():
+                x, y, w, h = frame["src"]
+                ox, oy = frame["origin"]
+                finalized_tiles[key] = (sheet.crop((x, y, x + w, y + h)), ox, oy)
+    # Los cuadros del cuerpo participan en los cálculos de las cajas de golpe.
+    tiles.update({key: tile for key, tile in finalized_tiles.items() if key in tiles})
 
     # ── líneas de tiempo: los dibujos nuevos sobre los tiempos del Titán v1 ──
     def mapping(prefix):
@@ -1058,6 +1078,9 @@ def build(name):
 
     # ── atlas ──
     all_tiles = {**tiles, **fx_tiles}
+    if finalized_tiles.keys() - all_tiles.keys():
+        raise ValueError(f"{archived}: recortes para cuadros inexistentes")
+    all_tiles.update(finalized_tiles)
     unique = {}
     for key, (im, _, _) in all_tiles.items():
         unique.setdefault(id(im), im)
@@ -1088,15 +1111,19 @@ def build(name):
         for key, _ in seq:
             assert key in frames and "src" in frames[key], (anim, key)
 
-    (ASSETS / "IMAGES").mkdir(parents=True, exist_ok=True)
-    (ASSETS / "DATA").mkdir(parents=True, exist_ok=True)
-    atlas.save(ASSETS / f"IMAGES/{cfg['title']}.webp", lossless=True, method=6)
+    assets = ASSETS if output is None else output
+    (assets / "IMAGES").mkdir(parents=True, exist_ok=True)
+    (assets / "DATA").mkdir(parents=True, exist_ok=True)
+    # La verificación compara píxeles y no necesita la compresión más lenta.
+    encoding = {"lossless": True, "method": 6 if output is None else 2}
+    atlas.save(assets / f"IMAGES/{cfg['title']}.webp", **encoding)
     if cfg.get("half_atlas"):
         atlas.resize((ATLAS_W // 2, height // 2), Image.Resampling.LANCZOS).save(
-            ASSETS / f"IMAGES/{cfg['title']}_half.webp", lossless=True, method=6)
-    (ASSETS / f"DATA/{cfg['data']}.json").write_text(
+            assets / f"IMAGES/{cfg['title']}_half.webp", **encoding)
+    (assets / f"DATA/{cfg['data']}.json").write_text(
         json.dumps(data, separators=(",", ":")), encoding="utf-8")
-    review(data, atlas, src / "revision_importacion.png", display)
+    if output is None:
+        review(data, atlas, src / "revision_importacion.png", display)
     print(f"{name}: atlas {ATLAS_W}x{height}, {len(frames)} cuadros, {len(animations)} animaciones")
     return data, atlas
 
