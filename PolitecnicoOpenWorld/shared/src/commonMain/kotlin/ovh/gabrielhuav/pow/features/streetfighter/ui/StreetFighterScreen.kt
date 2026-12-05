@@ -177,7 +177,7 @@ private suspend fun playSfSpecial(
     // 🆕 (2026-12-01) MediaPlayer.prepare() lee y decodifica el archivo: en el hilo de la
     // pantalla congelaba el juego un instante en cada voz/especial (sobre todo al arrancar la
     // ronda, con las intros). Se prepara en segundo plano y se reproduce al terminar.
-    val clip = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val clip = withContext(kotlinx.coroutines.Dispatchers.Default) {
         PowAudio.cargarPista(assetPath)
     } ?: return false
     // El aviso de fin es lo que MANTIENE VIVO el mapa: sin él, las voces terminadas seguirían
@@ -274,7 +274,7 @@ fun StreetFighterScreenCommon(
     }
     // 🆕 (2026-07-22, Bloque B) TODO lo PESADO de la pelea (atlas de peleadores a
     // `sheetSample`, atlas ALPHA y el escaneo de alturas de contenido) se decodifica en
-    // Dispatchers.IO bajo el overlay CARGANDO. Antes iba en remember{} EN EL HILO DE UI
+    // Dispatchers.Default bajo el overlay CARGANDO. Antes iba en remember{} EN EL HILO DE UI
     // (el "se traba unos segundos al cargar") y sheetFor podía lanzar error()/OOM SIN
     // atrapar (crash P0 de La Llorona: su pelea es la ÚNICA que suma un 3er atlas ALPHA).
     var fightAssets by remember { mutableStateOf<SfFightAssets?>(null) }
