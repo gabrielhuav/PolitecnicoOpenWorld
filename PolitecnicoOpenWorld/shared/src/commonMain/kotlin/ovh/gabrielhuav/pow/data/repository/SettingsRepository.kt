@@ -34,6 +34,8 @@ class SettingsRepository(
         private const val KEY_NPC_DENSITY = "NPC_DENSITY"        // multiplicador 0.4–1.6
         private const val KEY_NPC_EMOJI_LOD = "NPC_EMOJI_LOD"    // NPCs lejanos como emoji (optimizar dibujado)
         private const val KEY_NPC_FULL_EMOJI = "NPC_FULL_EMOJI"  // TODOS los NPCs como emoji (gama baja)
+        private const val KEY_SHOW_CACHE_WIDGET = "SHOW_CACHE_WIDGET" // widget de caché (Interfaz)
+        private const val KEY_SHOW_FPS_WIDGET = "SHOW_FPS_WIDGET"     // widget de FPS del mundo (Interfaz)
         private const val KEY_SHOW_ZOOM_WIDGET = "SHOW_ZOOM_WIDGET" // widget de nivel de zoom (Interfaz)
         private const val KEY_SHOW_SPEEDOMETER = "SHOW_SPEEDOMETER"  // widget velocímetro al conducir (Interfaz)
         private const val KEY_SHOW_COORDS_WIDGET = "SHOW_COORDS_WIDGET" // widget de coordenadas X/Y/Z (Interfaz)
@@ -131,6 +133,18 @@ class SettingsRepository(
     fun getNpcFullEmoji(): Boolean = settings.getBoolean(KEY_NPC_FULL_EMOJI, false)
     fun saveNpcFullEmoji(enabled: Boolean) {
         settings.putBoolean(KEY_NPC_FULL_EMOJI, enabled)
+    }
+
+    // ─── Interfaz: widgets de caché (default = visible) y de FPS (default = oculto) ──
+
+    fun getShowCacheWidget(): Boolean = settings.getBoolean(KEY_SHOW_CACHE_WIDGET, true)
+    fun saveShowCacheWidget(show: Boolean) {
+        settings.putBoolean(KEY_SHOW_CACHE_WIDGET, show)
+    }
+
+    fun getShowFpsWidget(): Boolean = settings.getBoolean(KEY_SHOW_FPS_WIDGET, false)
+    fun saveShowFpsWidget(show: Boolean) {
+        settings.putBoolean(KEY_SHOW_FPS_WIDGET, show)
     }
 
     // ─── Interfaz: widget de nivel de zoom ───────────────────────────────────
