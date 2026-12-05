@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
+import ovh.gabrielhuav.pow.domain.platform.todosLosPeleadoresDesbloqueados
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
 import ovh.gabrielhuav.pow.shared.recursos.*
 
@@ -90,7 +91,12 @@ internal fun SfArcadeFighterSelect(
                 ) {
                     ArcadeSelectText("TITULACIÓN POR COMBATE", FighterSelectGold, 19)
                     ArcadeSelectText("ARCADE", Color(0xFFFFC739), (heroHeight.value * 0.22f).toInt().coerceIn(26, 50))
-                    ArcadeSelectText(stringResource(Res.string.sf_arcade_pick_you), Color(0xFFFFF0BD), 16)
+                    val pickPrompt = if (todosLosPeleadoresDesbloqueados()) {
+                        Res.string.sf_arcade_pick_you_ios
+                    } else {
+                        Res.string.sf_arcade_pick_you
+                    }
+                    ArcadeSelectText(stringResource(pickPrompt), Color(0xFFFFF0BD), 16)
                     fighter?.let {
                         val plate = CutCornerShape(8.dp)
                         ArcadeSelectText(
