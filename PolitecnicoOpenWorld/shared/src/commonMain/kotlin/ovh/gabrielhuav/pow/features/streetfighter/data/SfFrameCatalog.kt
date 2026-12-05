@@ -92,6 +92,7 @@ object SfFrameCatalog {
                 hurt = o["hurt"]?.jsonArray?.map { row -> row.jsonArray.map { it.jsonPrimitive.int } },
                 hit = o["hit"]?.jsonArray?.map { it.jsonPrimitive.int },
                 flipX = o["flipX"]?.jsonPrimitive?.boolean ?: false,
+                pixelDensity = o["pixelDensity"]?.jsonPrimitive?.int?.coerceAtLeast(1) ?: 1,
             )
         }
 

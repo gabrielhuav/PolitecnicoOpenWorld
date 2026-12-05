@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.streetfighter.ui
 
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusVisual
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighter
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfExtraordinarioHud
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFinisherVisual
@@ -12,6 +13,7 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfHitSplash
  * Evita que el Canvas multiplataforma dependa de los campos online/Android del ViewModel.
  */
 interface SfSceneState {
+    val teamBattle: ovh.gabrielhuav.pow.domain.models.streetfighter.SfTeamBattle? get() = null
     val player: SfFighter
     val cpu: SfFighter
     val fireballs: List<SfFireball>
@@ -45,4 +47,7 @@ interface SfSceneState {
 
     /** 🆕 EXAMEN EXTRAORDINARIO: dónde tender la jerga (y si va verde). Default null. */
     val extraordinarioHud: SfExtraordinarioHud? get() = null
+
+    /** 🆕 BONUS STAGE: blanco, tiempo y golpes del bonus en curso. Default null = no hay bonus. */
+    val bonusVisual: SfBonusVisual? get() = null
 }

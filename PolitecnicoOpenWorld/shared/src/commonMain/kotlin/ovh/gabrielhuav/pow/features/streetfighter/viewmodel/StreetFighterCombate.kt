@@ -70,12 +70,19 @@ internal fun StreetFighterViewModel.updateStageConstraints(sim: StreetFighterVie
 internal fun StreetFighterViewModel.clampFighterToStage(f: SfFighter): SfFighter = SfPhysics.clampToStage(f)
 
 internal fun StreetFighterViewModel.updateAttackBoxCollided(sim: StreetFighterViewModel.Sim, idx: Int, now: Long) {
+    // 🆕 BONUS STAGE: los golpes se cruzan con el blanco del bonus, no con el rival (oculto).
+    if (bonusRun != null) { bonusAttackCollided(sim, idx, now); return }
     val attacker = sim.fighter(idx)
-    val meta = attackMeta[attacker.state] ?: return
+    val meta = attackMeta[attacker.state]
+        ?: (if (attacker.id.usesMeleeBonusPower && attacker.state == SfFighterState.BONUS_POWER_1)
+            attackMeta[SfFighterState.SPECIAL_1_LIGHT] else null)
+        ?: return
     if (attacker.attackStruck) return
     val hit = frameDef(attacker).hit
     val defender = sim.fighter(1 - idx)
-    if (hit == null && SfSuperArt.canAutoConnect(attacker, defender, animOf(attacker).size)) {
+    val legacySuperImpact = !attacker.id.usesStrengthProjectileTracks &&
+        SfSuperArt.canAutoConnect(attacker, defender, animOf(attacker).size)
+    if (hit == null && legacySuperImpact) {
         applyAttackHit(
             sim = sim,
             attackerIdx = idx,
@@ -126,6 +133,7 @@ internal fun StreetFighterViewModel.chargeSuper(f: SfFighter, amount: Int): Int 
  * lanzamiento tiene su propia animación de recibirlo.
  */
 internal fun StreetFighterViewModel.applyThrow(sim: StreetFighterViewModel.Sim, attackerIdx: Int, defenderIdx: Int, now: Long) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -147,6 +155,9 @@ internal fun StreetFighterViewModel.applyThrow(sim: StreetFighterViewModel.Sim, 
     // El atacante pasa a la animación de lanzar (si la tiene)
     changeState(sim, attackerIdx, SfFighterState.THROW, now)
     if (defender.hitPoints <= 0) {
+        if (defender.id == SfFighterId.TITAN_BIENESTAR &&
+            tryBossMetamorphosis(sim, defenderIdx, attackerIdx, now)
+        ) return
         changeState(sim, defenderIdx, SfFighterState.KO, now)
         sim.setFighter(attackerIdx, sim.fighter(attackerIdx).copy(victory = true))
         if (gauntletActive && !showcaseMode) gauntletKoRounds++
@@ -173,6 +184,7 @@ internal fun StreetFighterViewModel.applyCounterThrow(
     victimIdx: Int,
     now: Long,
 ) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     var counter = sim.fighter(counterIdx)
     var victim = sim.fighter(victimIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -192,6 +204,9 @@ internal fun StreetFighterViewModel.applyCounterThrow(
     if (counterIdx == 0) sim.score0 += SfAttackStrength.HEAVY.score else sim.score1 += SfAttackStrength.HEAVY.score
     changeState(sim, counterIdx, SfFighterState.THROW, now)
     if (victim.hitPoints <= 0) {
+        if (victim.id == SfFighterId.TITAN_BIENESTAR &&
+            tryBossMetamorphosis(sim, victimIdx, counterIdx, now)
+        ) return
         changeState(sim, victimIdx, SfFighterState.KO, now)
         sim.setFighter(counterIdx, sim.fighter(counterIdx).copy(victory = true))
         if (gauntletActive && !showcaseMode) gauntletKoRounds++
@@ -209,6 +224,7 @@ internal fun StreetFighterViewModel.applyCounterThrow(
  * ([SfFighterState.POWER_THROW]) en vez de THROW.
  */
 internal fun StreetFighterViewModel.applyPowerThrow(sim: StreetFighterViewModel.Sim, attackerIdx: Int, defenderIdx: Int, now: Long) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
     _soundEvents.tryEmit("heavy-punch-hit")
@@ -228,6 +244,9 @@ internal fun StreetFighterViewModel.applyPowerThrow(sim: StreetFighterViewModel.
     if (attackerIdx == 0) sim.score0 += SfAttackStrength.HEAVY.score else sim.score1 += SfAttackStrength.HEAVY.score
     changeState(sim, attackerIdx, SfFighterState.POWER_THROW, now)
     if (defender.hitPoints <= 0) {
+        if (defender.id == SfFighterId.TITAN_BIENESTAR &&
+            tryBossMetamorphosis(sim, defenderIdx, attackerIdx, now)
+        ) return
         changeState(sim, defenderIdx, SfFighterState.KO, now)
         sim.setFighter(attackerIdx, sim.fighter(attackerIdx).copy(victory = true))
         if (gauntletActive && !showcaseMode) gauntletKoRounds++
@@ -249,6 +268,7 @@ internal fun StreetFighterViewModel.applyAttackHit(
     hitPos: Pair<Float, Float>?,
     now: Long,
 ) {
+    if (bonusRun != null) return // 🆕 BONUS STAGE: el rival oculto nunca recibe daño ni agarres
     val defenderIdx = 1 - attackerIdx
     var attacker = sim.fighter(attackerIdx)
     var defender = sim.fighter(defenderIdx)
@@ -593,6 +613,7 @@ internal fun StreetFighterViewModel.tryBossMetamorphosis(
     var nf = d.copy(
         state = plan.powerState,
         hitPoints = pinnedHp,
+        downed = false,
         metamorphosing = true,
         metamorphosed = false,
         velocityX = 0f,

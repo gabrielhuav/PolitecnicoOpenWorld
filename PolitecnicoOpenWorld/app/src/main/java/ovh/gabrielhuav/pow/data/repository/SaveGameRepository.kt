@@ -28,6 +28,7 @@ data class GameSaveData(
     val isDrivingPoliceCar: Boolean = false,
     val vehicleModel: String? = null,   // CarModel.name o null si va a pie
     val vehicleColor: Int? = null,
+    val vehicleId: String? = null,      // id del coche (variante camión/autobús); null en guardados antiguos
     val skin: String = "",              // PlayerSkin.name
     val nearbyNpcs: List<SavedNpc> = emptyList(),
     val objectiveId: String? = null,   // id del objetivo activo (MissionCatalog)
@@ -57,6 +58,82 @@ data class GameSaveData(
     // Tipo de guardado: "MANUAL" (el jugador eligió slot) o "AUTO" (al salir/cerrar la app).
     // Nullable por compatibilidad con guardados antiguos (Gson los deja en null).
     val saveType: String? = null,
+    val survivalHunger: Double = 100.0,
+    val survivalThirst: Double = 100.0,
+    val survivalEnergy: Double = 100.0,
+    val survivalInfected: Boolean = false,
+    val survivalInfectionMs: Long = 0L,
+    val survivalBoards: Int = 0,
+    // `id:ESTADO:vida;...` (DoorRules.encode); vacío = todas las puertas como en el esquema.
+    val survivalDoors: String = "",
+    val survivalPizza: Int = 0,
+    val survivalRefresco: Int = 0,
+    val survivalKits: Int = 0,
+    // Armas `NOMBRE:usos;...` (WeaponRules.encode), la equipada (WeaponKind.name) y la munición.
+    val survivalWeapons: String = "",
+    val survivalEquipped: String = "PUNOS",
+    val survivalBalas: Int = 0,
+    val survivalCartuchos: Int = 0,
+    // Gasolina del coche (0-100) y bidones guardados.
+    val survivalFuel: Double = 70.0,
+    val survivalFuelCans: Int = 0,
+    // Sangrado activo y vendas guardadas.
+    val survivalBleeding: Boolean = false,
+    val survivalBandages: Int = 0,
+    // Abrigo puesto (resta un nivel de frío).
+    val survivalCoat: Boolean = false,
+    // Desgaste del abrigo (0-100).
+    val survivalCoatWear: Double = 0.0,
+    // Prendas de cabeza, manos y pies (`Gear.encode`: 0 = sin prenda, desgaste + 1 si la lleva).
+    val survivalGearHead: Double = 0.0,
+    val survivalGearHands: Double = 0.0,
+    val survivalGearFeet: Double = 0.0,
+    // Mugre del cuerpo y la ropa (0-100).
+    val survivalGrime: Double = 0.0,
+    // Gasolina y salud de los coches estacionados (`CarStateRules.encode`).
+    val survivalCarStates: String = "",
+    // Comida cruda y agua sucia de la mochila.
+    val survivalRaw: Int = 0,
+    val survivalDirty: Int = 0,
+    // Supervivientes rescatados que viajan con el jugador.
+    val survivalGroup: Int = 0,
+    // Interiores procedurales: ventanas rotas/tapiadas, supervivientes rescatados y generadores encendidos (InteriorStateRules).
+    val survivalWindows: String = "",
+    val survivalRescued: String = "",
+    // Chapas de metal de la mochila.
+    val survivalChapas: Int = 0,
+    // Llaves de coche de la mochila.
+    val survivalLlaves: Int = 0,
+    // Libros de habilidad de la mochila (t87).
+    val survivalLibros: Int = 0,
+    // Antiséptico de la mochila y suciedad de la herida (t87, paso 2).
+    val survivalAntisepticos: Int = 0,
+    // Candados de la mochila (t87, paso 5).
+    val survivalCandados: Int = 0,
+    // Refacciones y semillas de la mochila (t87, paso 6).
+    val survivalRefacciones: Int = 0,
+    val survivalSemillas: Int = 0,
+    // Pilas de la mochila y batería de la linterna (t25).
+    val survivalPilas: Int = 0,
+    // Mochila equipada (t96), por nombre; vacío = sin mochila.
+    val survivalBackpack: String = "",
+    val survivalFlashlightCharge: Double = 60.0,
+    val survivalWoundDirt: Double = 0.0,
+    val survivalPowered: String = "",
+    // Humedad de la ropa (0-100).
+    val survivalWetness: Double = 0.0,
+    // Fractura: instante (ms de supervivencia activa) en que sana; 0 = sin fractura.
+    val survivalFractureHealsAtMs: Long = 0L,
+    // Salud del coche (0-100).
+    val survivalVehicleHealth: Double = 100.0,
+    val survivalVehicleBattery: Double = 100.0,
+    // Tiempo de supervivencia activa (ms): de aquí sale el día.
+    val survivalActiveMs: Long = 0L,
+    // Habilidades ("combate,punteria,carpinteria" en XP) y oficio.
+    val survivalSkills: String = "",
+    val survivalOccupation: String = "",
+    // Bajas de zombis por zona ("clave:bajas;...").
+    val survivalZoneKills: String = "",
     val savedAt: Long = 0L,
 )
 

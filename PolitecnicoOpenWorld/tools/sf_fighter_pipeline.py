@@ -207,12 +207,27 @@ def build_grid_sheets(recipe, images, data_dir):
         json.dumps(data, separators=(",", ":")), encoding="utf-8")
 
 
+def v2_config(recipe):
+    from import_v2_fighters import CHARS
+
+    config = CHARS.get(recipe["variant"])
+    if config is None or (config["data"], config["title"]) != (recipe["character"], recipe["title"]):
+        raise ValueError("La variante v2 no coincide con la receta")
+    return config
+
+
 def build(recipe, output):
     images, data_dir = output / "IMAGES", output / "DATA"
     images.mkdir(parents=True, exist_ok=True)
     data_dir.mkdir(parents=True, exist_ok=True)
     if recipe["mode"] == "grid-sheets":
         build_grid_sheets(recipe, images, data_dir)
+        return
+    if recipe["mode"] == "v2-import":
+        from import_v2_fighters import build as import_v2
+
+        v2_config(recipe)
+        import_v2(recipe["variant"], output=output)
         return
     if recipe["mode"] == "chroma":
         gen = output / "GEN"
@@ -269,26 +284,59 @@ def build(recipe, output):
         json.dumps(data, separators=(",", ":")), encoding="utf-8")
 
 
+def atlas_pixels_match(first, second):
+    if first.size != second.size:
+        return False
+
+    def visible_rgba(image):
+        rgba = image.convert("RGBA")
+        # WebP sin pérdida puede variar el RGB de los píxeles con alfa cero.
+        transparent = rgba.getchannel("A").point(lambda alpha: 0 if alpha else 255)
+        rgba.paste((0, 0, 0, 0), mask=transparent)
+        return rgba.tobytes()
+
+    return visible_rgba(first) == visible_rgba(second)
+
+
 def check(recipe, assets, report):
     errors = []
     data = json.loads((assets / "DATA" / (recipe["character"] + ".json")).read_text(encoding="utf-8"))
     atlas = Image.open(assets / "IMAGES" / (recipe["title"] + ".webp")).convert("RGBA")
     frames = data["frames"]
+    v2 = recipe.get("mode") == "v2-import"
+    contract_file = recipe.get("geometry_contract")
+    variable_cells = v2 or contract_file is not None
+    contract = json.loads(source_file(contract_file).read_text(encoding="utf-8")) if contract_file else {}
+    if contract_file and set(contract) != set(frames):
+        errors.append("Las claves no coinciden con el contrato de geometria")
+    if v2 and v2_config(recipe).get("half_atlas"):
+        half_path = assets / "IMAGES" / (recipe["title"] + "_half.webp")
+        size = (atlas.width // 2, atlas.height // 2)
+        if not half_path.is_file():
+            errors.append("Falta el atlas de media resolucion")
+        else:
+            expected = atlas.resize(size, Image.Resampling.LANCZOS)
+            with Image.open(half_path) as half:
+                if not atlas_pixels_match(half, expected):
+                    errors.append("El atlas de media resolucion no coincide con el atlas principal")
     if not frames or not data["animations"].get("idle"):
         errors.append("Faltan cuadros o animacion idle")
-    used = set()
+    used = {}
     preview = Image.new("RGB", (8 * 144, ((len(frames) + 7) // 8) * 152), "#303040")
     draw = ImageDraw.Draw(preview)
     for index, (key, frame) in enumerate(frames.items()):
         x, y, w, h = frame["src"]
-        if (w, h) != (256, 256) or min(x, y) < 0 or x + w > atlas.width or y + h > atlas.height:
-            errors.append(key + ": celda fuera del atlas o distinta de 256x256")
+        if min(w, h) <= 0 or min(x, y) < 0 or x + w > atlas.width or y + h > atlas.height:
+            errors.append(key + ": celda fuera del atlas")
             continue
-        if (x, y) in used:
+        if not variable_cells and (w, h) != (256, 256):
+            errors.append(key + ": celda distinta de 256x256")
+            continue
+        if (x, y) in used and (not v2 or used[x, y] != (w, h)):
             errors.append(key + ": celda compartida por dos claves")
-        used.add((x, y))
+        used[x, y] = (w, h)
         projectile = is_projectile(key)
-        if frame.get("origin") != ([128, 128] if projectile else [128, 224]):
+        if not variable_cells and frame.get("origin") != ([128, 128] if projectile else [128, 224]):
             errors.append(key + ": origen incorrecto")
         image = cell(atlas, frame)
         bbox = image.getchannel("A").getbbox()
@@ -296,13 +344,28 @@ def check(recipe, assets, report):
             errors.append(key + ": cuadro vacio")
             continue
         left, top, right, bottom = bbox
-        if left == 0 or top == 0 or right == 256 or bottom == 256:
+        if v2:
+            # Cada celda compacta puede llegar al borde del recorte, pero necesita
+            # un margen transparente en el atlas para el filtrado de texturas.
+            margin = atlas.crop((x - 1, y - 1, x + w + 1, y + h + 1)).getchannel("A").getbbox()
+            if min(x, y) < 1 or x + w >= atlas.width or y + h >= atlas.height or margin != (
+                    left + 1, top + 1, right + 1, bottom + 1):
+                errors.append(key + ": falta margen transparente alrededor de la celda")
+            origin = frame.get("origin")
+            if not isinstance(origin, list) or len(origin) != 2 or any(type(n) is not int for n in origin):
+                errors.append(key + ": origen incorrecto")
+        elif left == 0 or top == 0 or right == w or bottom == h:
             errors.append(key + ": arte toca el borde; posible recorte incompleto")
-        if not projectile and bottom != 224:
+        if contract_file:
+            expected = contract.get(key, {})
+            for field, actual in (("src", frame["src"]), ("origin", frame.get("origin")), ("bbox", list(bbox))):
+                if expected.get(field) != actual:
+                    errors.append(key + ": " + field + " distinto del contrato de geometria")
+        if not variable_cells and not projectile and bottom != 224:
             errors.append(key + ": pies fuera de y=224")
         expected_height = recipe.get("frame_heights", {}).get(key)
         expected_width = recipe.get("frame_widths", {}).get(key)
-        if expected_height is None and key.startswith(UPRIGHT) and "turn" not in key:
+        if not variable_cells and expected_height is None and key.startswith(UPRIGHT) and "turn" not in key:
             expected_height = 100
         if expected_height is not None and bottom - top != expected_height:
             errors.append(key + ": altura distinta de la calibracion de cuerpo")
@@ -310,7 +373,7 @@ def check(recipe, assets, report):
             errors.append(key + ": longitud distinta de la calibracion de cuerpo")
         if key.startswith("talk-") and bottom - top < 80:
             errors.append(key + ": posible busto sin cuerpo completo")
-        if abs((left + right) / 2 - 128) > 1 and not projectile:
+        if not variable_cells and abs((left + right) / 2 - 128) > 1 and not projectile:
             errors.append(key + ": silueta descentrada")
         px, py = index % 8 * 144, index // 8 * 152
         small = image.resize((128, 128))

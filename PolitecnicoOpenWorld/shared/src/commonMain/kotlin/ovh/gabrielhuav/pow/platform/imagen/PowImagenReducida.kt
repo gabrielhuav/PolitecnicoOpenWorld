@@ -21,3 +21,25 @@ import androidx.compose.ui.graphics.ImageBitmap
  * ⚠️ NO se puede usar un formato sin alfa (RGB_565 y similares): los sprites lo necesitan.
  */
 expect fun decodificarReducido(bytes: ByteArray, reduccion: Int): ImageBitmap
+
+/**
+ * 🆕 (2026-12-01) Igual que [decodificarReducido], pero para atlas que SOLO se dibujan (nunca se
+ * leen sus píxeles). En Android 8+ la imagen vive únicamente en la GPU (Bitmap HARDWARE): ocupa la
+ * mitad de memoria (no hay copia en RAM) y la subida a la GPU ocurre aquí, en segundo plano, en vez
+ * de trabar los primeros cuadros de la pelea. En versiones anteriores es [decodificarReducido].
+ *
+ * ⚠️ No usar si después se van a leer píxeles (readPixels, recortes): un bitmap HARDWARE no lo permite.
+ */
+expect fun decodificarAtlasGpu(bytes: ByteArray, reduccion: Int): ImageBitmap
+
+/**
+ * 🆕 (2026-12-02) Pasa un atlas YA decodificado (y ya medido con readPixels) a la GPU, en el hilo
+ * que llama. Sin esto, los atlas normales (~70-84 MB cada uno) se subían a la GPU la primera vez que
+ * se dibujaban: el inicio de cada pelea se congelaba ~1.7 s (logcat: "Skipped 90 frames", Davey).
+ * Si [liberarOriginal], el bitmap en RAM se libera al instante (no esperar al recolector).
+ * Si la GPU no lo acepta (o Android < 8 / iOS), devuelve [imagen] tal cual.
+ */
+expect fun subirAGpu(imagen: ImageBitmap, liberarOriginal: Boolean): ImageBitmap
+
+/** Minimum atlas sampling for older graphics devices. */
+expect fun minimumAtlasSampleSize(): Int

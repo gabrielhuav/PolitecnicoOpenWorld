@@ -149,6 +149,17 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - Antes de publicar esta función, actualizar la ficha y las páginas de privacidad y soporte de
   iOS que describen la versión 1.0 como enteramente offline. La rama mantiene la versión de tienda.
 
+## 2026-12-03 — Peleadores v2, transformaciones y selector ilustrado (Jorge, rama `titulacion-peleadores-v2`)
+
+- Peleadores v2 importados con `tools/import_v2_fighters.py` (color por fila igualado a la guardia):
+  Titán, Espía Asiática, Militar Futurista y Cuauhtli, con sus transformaciones al perder toda la vida
+  (Alebrije Espiritual, CEO, Infección Biomédica, Guerrero Mictlán). Una vez por pelea; no seleccionables.
+- Súper (R2) de los peleadores v2: arranque más rápido y caja del tamaño del efecto (antes no conectaba).
+- 3 golpes y a dormir (equipos 3 vs 3), selector ilustrado (`IMAGES/SELECTOR/`), mapas al azar en
+  todos los modos, barra de navegación oculta, atlas en GPU (Android 8+) y relevo sin "Cargando".
+- El bonus de impresora propio se descartó: se conserva el sistema de bonus stages de `main`.
+- Detalle y QA: [`pr-screenshots/peleadores-v2/README.md`](../../pr-screenshots/peleadores-v2/README.md) y [`SF/PELEADORES_V2.md`](SF/PELEADORES_V2.md).
+
 ## Siguiente
 
 1. **Prioridad del dueño: cierres durante peleas en iPhone real.** Comparar cualquier informe nuevo
@@ -156,8 +167,7 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 2. Al publicar la siguiente versión, comprobar que la ficha de la App Store muestre español e inglés.
    La compilación local ya declara ambos idiomas en `iosApp/Info.plist`.
 3. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
-4. Unir PRs (lo decide el dueño): revisar primero el #189; después, el de `ios/appstore-final` queda solo
-   con los commits de iOS. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
+4. Unir PRs (lo decide el dueño): el trabajo de #189 quedó incluido en #193, integrado en `main` el 4 de diciembre. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
    Syntaxis, si es persona real) por si Apple los pide.
 5. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
    página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de

@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -38,6 +41,7 @@ import java.io.File
 // El juego SIEMPRE arranca en ESCOM, sin depender del GPS real del dispositivo.
 private const val SPAWN_ESCOM_LAT = 19.504603
 private const val SPAWN_ESCOM_LON = -99.145985
+private const val BYTES_PER_MB = 1024L * 1024L
 
 @dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -50,6 +54,14 @@ class MainActivity : ComponentActivity() {
         // API 24-32 conserva el Context envuelto de la linea siguiente.
         ovh.gabrielhuav.pow.i18n.LocaleHelper.applyApplicationLocale(newBase, lang)
         super.attachBaseContext(ovh.gabrielhuav.pow.i18n.LocaleHelper.wrap(newBase, lang))
+    }
+
+    // t30: la actividad declara configChanges (no se recrea al girar), así que attachBaseContext no vuelve a correr y
+    // Android restablece el Locale por defecto; se reaplica el idioma elegido para que R.string y Res.string coincidan.
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ovh.gabrielhuav.pow.i18n.LocaleHelper.reapplyDefaultLocale(
+            ovh.gabrielhuav.pow.data.repository.SettingsRepository(this).getLanguage())
     }
 
     // ETAPA 4 (Hilt): `by viewModels()` SIN Factory → Hilt provee el VM (@HiltViewModel) y lo
@@ -88,10 +100,24 @@ class MainActivity : ComponentActivity() {
     // soltamos las cachés de sprites (NPCs/vehículos/patrullas/zombis). Se regeneran bajo
     // demanda; evita que una sesión larga acumule bitmaps hasta el OOM en equipos con poca
     // RAM. No altera el juego: solo recicla memoria reconstruible.
+    private var lastLowMemoryWarnMs: Long? = null
+
+    /** Avisa con un Toast si queda poca RAM (umbral y enfriamiento en `shouldWarnLowMemory`). */
+    private fun warnIfLowMemory() {
+        val info = android.app.ActivityManager.MemoryInfo()
+        (getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (ovh.gabrielhuav.pow.domain.platform.shouldWarnLowMemory(info.availMem / BYTES_PER_MB, now, lastLowMemoryWarnMs)) {
+            lastLowMemoryWarnMs = now
+            android.widget.Toast.makeText(this, R.string.low_memory_warning, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            warnIfLowMemory()
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.CharacterSpriteManager.clearCaches()
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.VehicleSpriteManager.clearCaches()
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.PoliceSpriteManager.clearCaches()
@@ -112,6 +138,7 @@ class MainActivity : ComponentActivity() {
     //  2. Detenemos TODO el audio (incl. la música del Modo Historia, que seguía sonando
     //     en segundo plano). Se reanuda en onResume.
     override fun onPause() {
+        worldMapViewModel.survivalAppResumed = false
         super.onPause()
         if (worldMapViewModel.inCampaign) {
             worldMapViewModel.saveGame(this, worldMapViewModel.campaignSlot, auto = true)
@@ -122,7 +149,24 @@ class MainActivity : ComponentActivity() {
     // Al volver al primer plano: reanuda las pistas que estaban sonando antes de salir.
     override fun onResume() {
         super.onResume()
+        worldMapViewModel.survivalAppResumed = true
         ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(this).resumeAllFromBackground()
+        hideNavigationBar()
+    }
+
+    // 🆕 (2026-12-03) PANTALLA COMPLETA: se oculta la barra de navegación (inicio / atrás / recientes)
+    // para no salir del juego por accidente al pelear o elegir personajes. Deslizar desde el borde
+    // solo la muestra un momento (no ejecuta inicio); se vuelve a ocultar sola.
+    private fun hideNavigationBar() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+    }
+
+    // Diálogos, teclado o volver de otra app pueden mostrarla de nuevo: se oculta al recuperar el foco.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBar()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,6 +190,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        hideNavigationBar()
         configureOsmdroid()
         unregisterDebugScenarios = DebugScenarioReceiver.register(this, worldMapViewModel)
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)

@@ -35,15 +35,15 @@ class PeleadoresOcultosTest {
     }
 
     @Test
-    fun `la escalera de ios tiene 15 peleas sin paramedico y conserva jefes y final`() {
+    fun `la escalera de ios omite el paramedico y conserva jefes y final`() {
         SfCpuDifficulty.entries.forEach { dificultad ->
             repeat(10) { semilla ->
                 val escalera = SfArcadeLadder.build(
                     SfFighterId.ESCOMBOY, dificultad, Random(semilla), PowPlataforma.IOS,
                 )
-                assertEquals(15, escalera.size)
+                assertEquals(SfArcadeLadder.TOTAL_FIGHTS - 1, escalera.size)
                 assertTrue(escalera.none { it.rival in paramedicos })
-                assertEquals((1..15).toList(), escalera.map { it.index })
+                assertEquals((1..escalera.size).toList(), escalera.map { it.index })
                 assertEquals(
                     listOf(SfFighterId.LA_TZITZIMIME, SfFighterId.LA_PRESIDENTA, SfFighterId.YOALLI_EHECATL),
                     escalera.filter { it.isBoss }.map { it.rival },
@@ -79,7 +79,7 @@ class PeleadoresOcultosTest {
         val escalera = SfArcadeLadder.build(
             SfFighterId.ESCOMBOY, SfCpuDifficulty.NORMAL, Random(1), PowPlataforma.ANDROID,
         )
-        assertEquals(16, escalera.size)
+        assertEquals(SfArcadeLadder.TOTAL_FIGHTS, escalera.size)
         assertEquals(SfFighterId.PARAMEDICO_CRUZ_ROJA, escalera.first().rival)
     }
 

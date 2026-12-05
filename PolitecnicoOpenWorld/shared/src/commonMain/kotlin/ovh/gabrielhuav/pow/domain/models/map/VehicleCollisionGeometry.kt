@@ -45,14 +45,47 @@ fun resolveTrafficImpact(
     // Si el punto previo YA solapa (p. ej. el giro lo metió en el coche), volver a él no libera al
     // jugador y se congelaría; en ese caso sale por el vector mínimo de separación.
     val previousOverlaps = playerAtImpact.copy(center = previousPlayerCenter).intersects(traffic)
+    // Rozando en ángulo, el coche DESLIZA a lo largo del otro (solo se anula el avance contra él) en vez de clavarse
+    // en seco: antes se quedaba pegado al coche estacionado con el acelerador a fondo.
+    val slid = if (previousOverlaps) null else slideAlongTraffic(previousPlayerCenter, playerAtImpact, traffic, playerExit)
     return TrafficImpactResolution(
-        playerCenter = if (previousOverlaps) playerAtImpact.movedBy(playerExit).center else previousPlayerCenter,
-        playerSpeedMultiplier = 0.35,
+        playerCenter = if (previousOverlaps) playerAtImpact.movedBy(playerExit).center else slid ?: previousPlayerCenter,
+        playerSpeedMultiplier = if (slid != null) SLIDE_SPEED_KEEP else 0.35,
         // Si el jugador ya sale por el vector mínimo completo, el tráfico no se aleja otro tanto
         // (la separación sería ≈ 2× el solape).
         trafficOffset = if (previousOverlaps) VehicleOffset(0.0, 0.0) else traffic.separatingOffsetFrom(playerAtImpact),
     )
 }
+
+/** Parte del avance paralela al otro coche: quita la componente que entra en él. `null` si no queda hueco libre. */
+private fun slideAlongTraffic(
+    previous: GeoPoint,
+    playerAtImpact: VehicleFootprint,
+    traffic: VehicleFootprint,
+    exit: VehicleOffset,
+): GeoPoint? {
+    val refLat = previous.latitude
+    val from = previous.toMeters(refLat)
+    val to = playerAtImpact.center.toMeters(refLat)
+    val exitLen = sqrt(exit.northMeters * exit.northMeters + exit.eastMeters * exit.eastMeters)
+    if (exitLen < 1e-6) return null
+    val nNorth = exit.northMeters / exitLen
+    val nEast = exit.eastMeters / exitLen
+    val moveNorth = to.north - from.north
+    val moveEast = to.east - from.east
+    val into = moveNorth * nNorth + moveEast * nEast
+    if (into >= 0.0) return null
+    val tangNorth = moveNorth - into * nNorth
+    val tangEast = moveEast - into * nEast
+    // De frente (sin componente paralela) no hay nada que deslizar: se detiene, como siempre.
+    if (sqrt(tangNorth * tangNorth + tangEast * tangEast) < MIN_SLIDE_METERS) return null
+    val candidate = previous.offsetMeters(tangNorth, tangEast)
+    return if (playerAtImpact.copy(center = candidate).intersects(traffic)) null else candidate
+}
+
+/** Velocidad que conserva el coche al deslizar contra otro. */
+private const val SLIDE_SPEED_KEEP = 0.75
+private const val MIN_SLIDE_METERS = 0.002
 
 /** ¿El punto cae dentro de un polígono con rol BARRIER (edificio)? Las guías de navegación no cuentan. */
 fun ExteriorCollisionsConfig.isInsideBarrier(point: GeoPoint): Boolean {

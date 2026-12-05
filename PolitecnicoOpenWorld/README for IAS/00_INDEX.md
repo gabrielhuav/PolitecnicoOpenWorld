@@ -257,3 +257,5 @@ Arcade/VS/IA-vs-IA/Autoplay; se corrigió el aterrizaje eterno en `JUMP_*`, la o
 cruces, hitboxes BODY/LEGS, variedad/defensa/cooldowns y el bucle de hit-stun. El auditor ahora
 falla por pasividad o timeout y valida 306 cruces everyone-vs-everyone; detalle en `07` y
 `SF/DISENO_ARCADE_SF_POW.md`.
+
+**3 golpes y a dormir:** nuevo modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `SF/TRES_GOLPES_Y_A_DORMIR.md`.

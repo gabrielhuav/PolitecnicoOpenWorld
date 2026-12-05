@@ -338,7 +338,9 @@ px-por-metro), `PlayerCharacter` (jugador a pie/conduciendo). El sprite nativo u
   (`LinkedHashMap` + `removeEldestEntry`, cap ~384). Nunca volver a `mutableMapOf`: sus claves embeben
   health/zoom/frame → crece hasta **OOM**.
 - Sprite managers (`Character`, `Vehicle`, `Police`, `Zombie`) exponen `clearCaches()`, liberados por
-  **`MainActivity.onTrimMemory`** bajo presión de memoria.
+  **`MainActivity.onTrimMemory`** bajo presión de memoria. Ahí mismo se avisa al jugador con un Toast si quedan
+  menos de 300 MB y han pasado ≥30 s desde el último aviso (`shouldWarnLowMemory`, `domain/platform/LowMemoryWarning.kt`;
+  cadena `low_memory_warning`). No hace nada con RAM suficiente.
 - `buildDoorEffectBitmap` reusa **un** `Bitmap`/`Canvas`/`Paint` por fuente (no asigna por frame). Iconos
   de bala/🔫/📞 de policía **cacheados por tamaño** en `nativeDrawableCache`.
 - `NpcAiManager.setLandmarks` precomputa `cachedNavLandmarks` (no `.filter { navGraph!=null }` por NPC/tick).
@@ -388,6 +390,8 @@ px-por-metro), `PlayerCharacter` (jugador a pie/conduciendo). El sprite nativo u
     algún día el copy de `WorldMapState` pesa, dividir `uiState` en varios StateFlow por grupo (la UI ya
     observa por campo) en vez de un solo objeto — pero HOY no hace falta.
 
+- **Vista isométrica (2026-11-22):** el renderer `IsoWorldView` no puede crear `GraphicsLayer` sueltas: se registran en `IsoLayerPool` o la memoria de GPU crece al cambiar de tamaño/huellas. La entrada del joystick se convierte **una vez** con `isoInputToWorldAngle`; no volver a rotar en snap-to-road ni en colisiones. Detalle y medidas en `MUNDO/04_MAP_EXTERIOR.md`.
+
 ## 7. Mapa web `#map-wrapper` / web map wrapper
 
 **Fijo:** `100vw×100vh` SIEMPRE (≈45 tiles). La cámara es **norte-arriba** (estilo GTA Chinatown Wars):
@@ -409,6 +413,15 @@ Mapa también se eliminó**: el zoom es solo por pinch (los `zoomIn/zoomOut` del
 sin UI). El **Modo Diseñador en web** tiene paridad con los nativos: lápices ✏️ por landmark
 (`refreshDesignerControls` en el HTML; `notifyLandmarkSelected/Moved` en `MapJsBridge` →
 `selectLandmark`/`moveLandmarkTo`); el seleccionado se tinta vía `setSelectedLandmark`.
+
+> **Actualización (2026-11-28, t91):** el default de la rama ya no es `CARTO_VOYAGER`: lo deriva el **estilo de juego** guardado (`GameStyleRules.mapProvider`: ZOMBOID = `ISOMETRIC`, CLASICO = `OSM_WEB`, el de `main`). El proveedor sigue sin persistirse; lo que se persiste es el estilo (`SettingsRepository.getGameStyle`). `SettingsViewModel` lo aplica en `init` y en `changeGameStyle`. Ver `MUNDO/04_MAP_EXTERIOR.md`.
+> **Conducción (2026-11-28, t92):** el volante ya no gira a ritmo fijo: `VehicleDriving.steerDegrees` lo escala con la velocidad (casi parado gira 35 %, se endurece hasta 60 % a tope), y el avance en longitud se divide entre `cos(lat)` (un grado de longitud mide menos que uno de latitud): antes el coche iba ~6 % más lento al este/oeste y su rumbo real no coincidía con el de su huella en metros.
+> **Conducción, seguir la calle (2026-11-28, t92):** `VehicleRoadClamp.alignedHeading` gira el rumbo hacia el que de verdad siguió el coche cuando el ajuste a la calzada lo desvía (roza el borde) y no hay volante; antes iba en diagonal contra el borde perdiendo velocidad (`SLIDE_BASE_KEEP` 0,85 a cada tick, ahora 0,95). Medido en el Motorola con un gancho local (`STEER`): a tope por una calle en diagonal la velocidad máxima pasó de ~4e-6 a ~8e-6 y el rumbo se alineó con la calle.
+> **Conducción, volante analógico (2026-11-28, t92):** `VehicleJoystickController` calcula la posición ABSOLUTA del dedo respecto al centro (antes acumulaba el arrastre y perdía el primer tramo del toque, y la zona muerta era de 18 dp, así que el volante respondía tarde) y manda además la fuerza 0..1 (`WorldMapViewModel.steerAmount` → `DriveInput.steerAmount`, mínimo 0,35 al salir de la zona muerta de 10 dp). Los botones y el D-pad siguen mandando 1. Al salir de la calle a velocidad el frenado es `OFF_ROAD_DRAG` 0,85 por tick (antes 0,6).
+> **Atropello con la carrocería (2026-11-28, t92):** `runOverNpcs` ya no mide la distancia al CENTRO del coche (radio ~3 m, que mataba zombis a los lados y no tocaba a uno bajo el parachoques de un coche largo): usa `VehicleFootprint.intersectsCircle` con el cuerpo del peatón (`PERSON_BODY_RADIUS_M` 0,4) o del zombi (`ZOMBIE_BODY_RADIUS_M` 0,45), con un prefiltro barato de `RUN_OVER_RADIUS * 2,5` para no crear la carrocería por tick. Un peatón que queda bajo el coche sin haber esquivado recibe daño según la velocidad (antes solo moría a >= 92 % de la máxima y a 1,2 m del centro; si muere sube 1 estrella).
+> **Choque con tráfico, deslizar (2026-11-28, t92):** `resolveTrafficImpact` ya no deja SIEMPRE el coche del jugador en su punto previo: si roza en ángulo, `slideAlongTraffic` conserva la componente paralela al otro coche (se quita solo la que entra en él) y la velocidad sube a `SLIDE_SPEED_KEEP` 0,75; de frente (sin componente paralela) se detiene como antes (x0,35). Medido en el Motorola con el gancho local `STEER`: contra un coche estacionado el coche se frena y con gas a fondo queda clavado a ~4,5e-6, pero con freno (`b=1`) sale en reversa hasta -8,5e-6, así que no hay atasco sin salida.
+> **Conducción por dirección (2026-11-28, t92):** con el control JOYSTICK el joystick de conducción ya no solo gira izquierda/derecha: manda HACIA DÓNDE ir en la pantalla (`VehicleStickDrive` en `:shared`; `WorldMapViewModel.driveStick`, `VehicleJoystickController.onDirection`). En la vista isométrica la pantalla está girada 45° y comprimida 2:1, así que arriba = noreste real (rumbo 45°) y derecha = sureste; en OpenStreetMap arriba = norte. El coche gira solo hacia ese rumbo (volante analógico según la diferencia) y acelera; si el objetivo queda a más de 100° atrás y va rápido, frena, y parado da la vuelta. Suelto el joystick mandan A/B como siempre; el D-pad de conducción no cambia. Medido en el Motorola con deslizamientos reales: arriba llevó el rumbo de 0 a ~42° con aceleración automática, derecha lo llevó hacia ~116°.
+> **Joystick de conducción, respuesta (2026-11-28, t92):** el usuario veía que solo respondía en horizontal. Dos causas: (1) `detectDragGestures` esperaba a que el dedo se moviera ~8 dp, así que apoyar el pulgar en una dirección no hacía nada: ahora `VehicleJoystickController` usa `awaitEachGesture` y responde desde el primer toque; (2) con el objetivo atravesado o detrás y el coche casi parado, giraba despacio MIENTRAS avanzaba y se iba al lado contrario de lo empujado (abajo parecía subir): ahora `VehicleStickDrive` PIVOTA sin gas (`PIVOT_DEGREES` 60, `steerBoost` x6 vía `DriveInput.steerBoost`) hasta encarar el rumbo y luego acelera. Medido en el Motorola: abajo termina con rumbo ~234 (objetivo 225) y baja en pantalla; derecha ~138 (135); arriba ~45.
 
 ## 9. Default provider = `CARTO_VOYAGER` (no persistido)
 

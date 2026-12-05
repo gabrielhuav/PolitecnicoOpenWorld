@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.update
 import ovh.gabrielhuav.pow.data.repository.SettingsRepository
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
+import ovh.gabrielhuav.pow.features.settings.models.ControlsLayout
 import ovh.gabrielhuav.pow.features.settings.models.SettingsCategory
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyle
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyleRules
 import ovh.gabrielhuav.pow.features.settings.ui.SettingsController
 import ovh.gabrielhuav.pow.presentation.PowViewModel
 
@@ -22,10 +25,15 @@ open class SettingsViewModel(
             val type = repository.getControlType()
             val scale = repository.getControlsScale()
             val swap = repository.getSwapControls()
+            val layout = repository.getControlsLayout()
+            val style = repository.getGameStyle()
             SettingsState(
+                gameStyle = style,
+                mapProvider = GameStyleRules.mapProvider(style),
                 controlType = type,
                 controlsScale = scale,
                 swapControls = swap,
+                controlsLayout = layout,
                 showRoadNetwork = repository.getShowRoadNetwork(),
                 showZoomWidget = repository.getShowZoomWidget(),
                 showSpeedometer = repository.getShowSpeedometer(),
@@ -37,6 +45,7 @@ open class SettingsViewModel(
                 showWorldShoulderButtons = repository.getShowWorldShoulderButtons(),
                 musicVolume = repository.getMusicVolume(),
                 sfxVolume = repository.getSfxVolume(),
+                survivalMode = repository.getSurvivalMode(),
                 npcDensity = repository.getNpcDensity(),
                 npcEmojiLod = repository.getNpcEmojiLod(),
                 npcFullEmoji = repository.getNpcFullEmoji(),
@@ -44,14 +53,17 @@ open class SettingsViewModel(
                 // Los temporales arrancan sincronizados con lo persistido.
                 tempControlType = type,
                 tempControlsScale = scale,
-                tempSwapControls = swap
+                tempSwapControls = swap,
+                tempControlsLayout = layout,
             )
         }
     )
     override val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     override fun selectCategory(category: SettingsCategory) { _state.update { it.copy(selectedCategory = category) } }
-    override fun changeMapProvider(provider: MapProvider) { _state.update { it.copy(mapProvider = provider.keyFreeProvider) } }
+    override fun changeMapProvider(provider: MapProvider) {
+        _state.update { it.copy(mapProvider = provider.keyFreeProvider) }
+    }
     override fun toggleCacheWidget(enabled: Boolean) { _state.update { it.copy(showCacheWidget = enabled) } }
     override fun toggleFpsWidget(enabled: Boolean) { _state.update { it.copy(showFpsWidget = enabled) } }
     override fun toggleZoomWidget(enabled: Boolean) {
@@ -110,6 +122,7 @@ open class SettingsViewModel(
     override fun changeControlType(type: ControlType) { _state.update { it.copy(tempControlType = type) } }
     override fun changeControlsScale(scale: Float) { _state.update { it.copy(tempControlsScale = scale) } }
     override fun toggleSwapControls(enabled: Boolean) { _state.update { it.copy(tempSwapControls = enabled) } }
+    override fun changeControlsLayout(layout: ControlsLayout) { _state.update { it.copy(tempControlsLayout = layout.clamped()) } }
 
     /** Descarta los cambios temporales no guardados, volviéndolos a los committeados. */
     override fun discardControlsChanges() {
@@ -117,7 +130,8 @@ open class SettingsViewModel(
             it.copy(
                 tempControlType = it.controlType,
                 tempControlsScale = it.controlsScale,
-                tempSwapControls = it.swapControls
+                tempSwapControls = it.swapControls,
+                tempControlsLayout = it.controlsLayout,
             )
         }
     }
@@ -128,6 +142,19 @@ open class SettingsViewModel(
     }
 
     // ─── Jugabilidad: población de NPCs (persisten al instante, como la red vial) ──
+    // Estilo de juego: guarda el estilo y deriva el proveedor de mapa y la supervivencia (Zomboid la enciende, Clásico la apaga).
+    override fun changeGameStyle(style: GameStyle) {
+        val survival = GameStyleRules.survivalAllowed(style)
+        repository.saveGameStyle(style)
+        repository.saveSurvivalMode(survival)
+        _state.update { it.copy(gameStyle = style, survivalMode = survival, mapProvider = GameStyleRules.mapProvider(style)) }
+    }
+
+    override fun toggleSurvivalMode(enabled: Boolean) {
+        _state.update { it.copy(survivalMode = enabled) }
+        repository.saveSurvivalMode(enabled)
+    }
+
     override fun changeNpcDensity(value: Float) {
         val c = value.coerceIn(SettingsRepository.NPC_DENSITY_MIN, SettingsRepository.NPC_DENSITY_MAX)
         _state.update { it.copy(npcDensity = c) }
@@ -155,7 +182,8 @@ open class SettingsViewModel(
             it.copy(
                 controlType = it.tempControlType,
                 controlsScale = it.tempControlsScale,
-                swapControls = it.tempSwapControls
+                swapControls = it.tempSwapControls,
+                controlsLayout = it.tempControlsLayout,
             )
         }
         val currentState = _state.value
@@ -164,6 +192,7 @@ open class SettingsViewModel(
             scale = currentState.controlsScale,
             swap = currentState.swapControls
         )
+        repository.saveControlsLayout(currentState.controlsLayout)
     }
 
 }

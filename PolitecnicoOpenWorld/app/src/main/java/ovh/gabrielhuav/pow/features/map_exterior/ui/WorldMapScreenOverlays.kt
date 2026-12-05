@@ -37,7 +37,37 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dismissPrankedyDialog
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dismissVideo
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onEscomDoorFadeComplete
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onHirePrankedy
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.craftSurvivalKit
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dropEquippedWeapon
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dropPackItem
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.equipSurvivalWeapon
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.repairVehicle
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.useBandage
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.chooseSurvivalOccupation
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startCraft
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startSleep
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startTraining
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.disinfectWound
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.sutureWound
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.repairVehicleWithPart
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.plantSeed
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.buildBarrel
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.buildFence
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.dismantleNearestCar
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.readMap
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.lightTorch
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.mendCoat
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.washSelf
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleRadio
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.eatRaw
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleSneak
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.drinkDirty
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.replaceBattery
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.swapBatteries
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleFlashlight
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.useFuelCan
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleWorldInventory
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.useSurvivalKit
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.worldInventoryUnlockedSlots
 
 /**
@@ -81,9 +111,11 @@ fun WorldMapOverlays(
     uiState.interactionPrompt?.let { promptText ->
         // 🆕 2026-07-12: con un OBJETIVO de campaña visible (widget arriba-centro), el prompt
         // baja para quedar DEBAJO del widget — antes se encimaban (p. ej. "🧪 TP al checkpoint").
-        val promptTop = if (uiState.currentObjective != null) 170.dp else 70.dp
+        // t31: aviso pequeño pegado al borde superior (debajo del widget de objetivo si lo hay), no una franja a media pantalla.
+        // Con supervivencia, la fila de moodles ocupa los primeros ~84 dp del centro (medido en el Motorola, 280 dpi): el aviso baja como con un objetivo.
+        val promptTop = if (uiState.currentObjective != null || uiState.survivalMode) 84.dp else 36.dp
         Box(modifier = Modifier.fillMaxSize().padding(top = promptTop), contentAlignment = Alignment.TopCenter) {
-            Text(text = promptText, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 2.sp, modifier = Modifier.background(color = Color(0xFF3B0D1B).copy(alpha = 0.85f), shape = RoundedCornerShape(8.dp)).padding(horizontal = 24.dp, vertical = 12.dp))
+            Text(text = promptText, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp).background(color = Color(0xFF3B0D1B).copy(alpha = 0.85f), shape = RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 6.dp))
         }
     }
 
@@ -241,7 +273,65 @@ fun WorldMapOverlays(
         WorldInventoryDialog(
             inventoryKeys = viewModel.currentInteriorInventory,
             unlockedSlots = viewModel.worldInventoryUnlockedSlots(),
-            onDismiss = { viewModel.toggleWorldInventory(false) }
+            onDismiss = { viewModel.toggleWorldInventory(false) },
+            survivalPack = if (uiState.survivalMode) uiState.survivalPack else null,
+            onCraftKit = { viewModel.craftSurvivalKit() },
+            onUseKit = { viewModel.useSurvivalKit() },
+            arsenal = if (uiState.survivalMode) uiState.survivalArsenal else null,
+            onEquip = { viewModel.equipSurvivalWeapon(it) },
+            onDropWeapon = { viewModel.dropEquippedWeapon() },
+            onDropItem = { viewModel.dropPackItem(it) },
+            fuel = uiState.survivalFuel,
+            onUseFuelCan = { viewModel.useFuelCan() },
+            bleeding = uiState.survivalBleeding,
+            onUseBandage = { viewModel.useBandage() },
+            woundDirt = uiState.survivalWoundDirt,
+            onDisinfect = { viewModel.disinfectWound() },
+            onSuture = { viewModel.sutureWound() },
+            carHealth = uiState.survivalVehicleHealth,
+            boards = uiState.survivalBoards,
+            onRepairCar = { viewModel.repairVehicle() },
+            onRepairWithPart = { viewModel.repairVehicleWithPart() },
+            onPlant = { viewModel.plantSeed() },
+            onBuildBarrel = { viewModel.buildBarrel() },
+            onBuildFence = { viewModel.buildFence() },
+            onDismantleCar = { viewModel.dismantleNearestCar() },
+            onReadMap = { viewModel.readMap() },
+            torchLit = uiState.survivalTorch,
+            onLightTorch = { viewModel.lightTorch() },
+            coatWear = uiState.survivalCoatWear,
+            grime = uiState.survivalGrime,
+            onWash = { viewModel.washSelf() },
+            radioOn = uiState.survivalRadio,
+            carBattery = uiState.survivalVehicleBattery,
+            onReplaceBattery = { viewModel.replaceBattery() },
+            onToggleRadio = { viewModel.toggleRadio() },
+            sneaking = uiState.survivalSneaking,
+            onToggleSneak = { viewModel.toggleSneak() },
+            hunger = uiState.survivalNeeds.hunger,
+            thirst = uiState.survivalNeeds.thirst,
+            onEatRaw = { viewModel.eatRaw() },
+            onDrinkDirty = { viewModel.drinkDirty() },
+            onMendCoat = { viewModel.mendCoat() },
+            flashlightOn = uiState.survivalFlashlight,
+            flashlightCharge = uiState.survivalFlashlightCharge,
+            onToggleFlashlight = { viewModel.toggleFlashlight() },
+            onSwapBatteries = { viewModel.swapBatteries() },
+            energy = uiState.survivalNeeds.energy,
+            onSleep = { viewModel.startSleep() },
+            onRest = { viewModel.startTraining(ovh.gabrielhuav.pow.domain.models.survival.TrainKind.REST) },
+            onTrain = { viewModel.startTraining(ovh.gabrielhuav.pow.domain.models.survival.TrainKind.FITNESS) },
+            onReadBook = { viewModel.startTraining(ovh.gabrielhuav.pow.domain.models.survival.TrainKind.BOOK) },
+            skills = uiState.survivalSkills,
+            occupation = uiState.survivalOccupation,
+            onChooseOccupation = { viewModel.chooseSurvivalOccupation(it) },
+            onCraftNailBat = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.PALO_CLAVOS) },
+            fractured = uiState.survivalFractured,
+            onCraftSplint = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.FERULA) },
+            onCraftCampfire = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.FOGATA) },
+            onCraftTrap = { viewModel.startCraft(ovh.gabrielhuav.pow.domain.models.survival.Recipe.TRAMPA) },
+            coat = uiState.survivalCoat,
+            gear = uiState.survivalGear,
         )
     }
 }

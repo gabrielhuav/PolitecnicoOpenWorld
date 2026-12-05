@@ -76,7 +76,10 @@ fun StreetFighterViewModel.startAiVsAi(
         showRoundIntro = true,
         cpuDifficulty = difficulty,
         aiVsAi = true,
-        arcadeMapFile = SfStageCatalog.mapForRival(strongFighter, difficulty),
+        // 🆕 (2026-12-03) Mapa y luz al azar (antes: hogar del más fuerte). El autojuego de
+        // campañas (gauntlet) conserva su propio mapa vía gauntletMapFile.
+        arcadeMapFile = if (gauntletCampaignMode) SfStageCatalog.mapForRival(strongFighter, difficulty)
+            else SfStageCatalog.randomMapFile(),
     )
 }
 

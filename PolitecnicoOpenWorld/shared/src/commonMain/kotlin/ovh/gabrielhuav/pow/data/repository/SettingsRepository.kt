@@ -1,9 +1,12 @@
 package ovh.gabrielhuav.pow.data.repository
 
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyle
+import ovh.gabrielhuav.pow.domain.models.settings.GameStyleRules
 import com.russhwolf.settings.Settings
 import ovh.gabrielhuav.pow.domain.platform.modoDesarrolladorDisponible
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
+import ovh.gabrielhuav.pow.features.settings.models.ControlsLayout
 
 /**
  * Ajustes persistentes compartidos. La plataforma inyecta el almacén nativo sin cambiar claves.
@@ -18,6 +21,7 @@ class SettingsRepository(
         private const val KEY_CONTROL_TYPE = "CONTROL_TYPE"
         private const val KEY_CONTROLS_SCALE = "CONTROLS_SCALE"
         private const val KEY_SWAP_CONTROLS = "SWAP_CONTROLS"
+        private const val KEY_CONTROLS_LAYOUT = "CONTROLS_LAYOUT" // JSON de ControlsLayout ("" = de fábrica)
         private const val KEY_PLAYER_SKIN = "PLAYER_SKIN"
 
         private const val KEY_SHOW_ROAD_NETWORK = "SHOW_ROAD_NETWORK"
@@ -25,6 +29,8 @@ class SettingsRepository(
         private const val SCALE_MAX = 1.4f
 
         // ─── Jugabilidad: población de NPCs ──────────────────────────────────
+        private const val KEY_SURVIVAL_MODE = "SURVIVAL_MODE"
+        private const val KEY_GAME_STYLE = "GAME_STYLE"          // CLASICO | ZOMBOID (por nombre)
         private const val KEY_NPC_DENSITY = "NPC_DENSITY"        // multiplicador 0.4–1.6
         private const val KEY_NPC_EMOJI_LOD = "NPC_EMOJI_LOD"    // NPCs lejanos como emoji (optimizar dibujado)
         private const val KEY_NPC_FULL_EMOJI = "NPC_FULL_EMOJI"  // TODOS los NPCs como emoji (gama baja)
@@ -70,6 +76,12 @@ class SettingsRepository(
 
     fun getSwapControls(): Boolean = settings.getBoolean(KEY_SWAP_CONTROLS, false)
 
+    /** Disposición (posición, escala, opacidad) de los bloques de controles del mundo; de fábrica si no hay nada guardado. */
+    fun getControlsLayout(): ControlsLayout = ControlsLayout.decode(settings.getString(KEY_CONTROLS_LAYOUT, ""))
+    fun saveControlsLayout(layout: ControlsLayout) {
+        settings.putString(KEY_CONTROLS_LAYOUT, if (layout.isDefault) "" else layout.encode())
+    }
+
     // ─── Skin del jugador ────────────────────────────────────────────────
 
     /** Persiste la skin elegida entre sesiones. */
@@ -94,6 +106,16 @@ class SettingsRepository(
     // ─── Jugabilidad: población de NPCs ──────────────────────────────────────
 
     /** Multiplicador de densidad de NPCs elegido por el usuario (se combina con gama/ciudad). */
+    fun getSurvivalMode(): Boolean = settings.getBoolean(KEY_SURVIVAL_MODE, false)
+    fun saveSurvivalMode(enabled: Boolean) { settings.putBoolean(KEY_SURVIVAL_MODE, enabled) }
+
+    /** Estilo de juego (Clásico / Zomboid); sin nada guardado se usa [GameStyleRules.DEFAULT]. */
+    fun getGameStyle(): GameStyle = GameStyleRules.fromName(settings.getStringOrNull(KEY_GAME_STYLE))
+    fun saveGameStyle(style: GameStyle) { settings.putString(KEY_GAME_STYLE, style.name) }
+
+    /** Supervivencia que realmente se usa: el estilo la permite Y el interruptor guardado la pide. */
+    fun getEffectiveSurvivalMode(): Boolean = GameStyleRules.survivalEffective(getGameStyle(), getSurvivalMode())
+
     fun getNpcDensity(): Float = settings.getFloat(KEY_NPC_DENSITY, 1.0f).coerceIn(NPC_DENSITY_MIN, NPC_DENSITY_MAX)
     fun saveNpcDensity(v: Float) {
         settings.putFloat(KEY_NPC_DENSITY, v.coerceIn(NPC_DENSITY_MIN, NPC_DENSITY_MAX))

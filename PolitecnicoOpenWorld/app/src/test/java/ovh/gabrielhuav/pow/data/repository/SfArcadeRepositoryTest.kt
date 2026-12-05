@@ -47,6 +47,49 @@ class SfArcadeRepositoryTest {
     }
 
     @Test
+    fun `un snapshot sin pendingBonus se lee con valor vacio`() {
+        val jsonSinBonus = """
+            {
+              "v": 2,
+              "playerId": "ESCOMBOY",
+              "step": 5,
+              "total": 16,
+              "mapFile": "fondo_escom_anim.webp",
+              "playerRoundWins": 0,
+              "cpuRoundWins": 0,
+              "difficulty": "NORMAL",
+              "baseDifficulty": "NORMAL",
+              "paused": true,
+              "ladderRivals": ["PARAMEDICO_CRUZ_ROJA"]
+            }
+        """.trimIndent()
+
+        val session = requireNotNull(SfArcadeRepository.decodeSession(jsonSinBonus))
+
+        assertEquals("", session.pendingBonus)
+    }
+
+    @Test
+    fun `pendingBonus sobrevive a guardar y leer`() {
+        val session = SfArcadeRepository.ArcadeSession(
+            playerId = "ESCOMBOY",
+            step = 5,
+            total = 16,
+            ladderRivals = listOf("PARAMEDICO_CRUZ_ROJA"),
+            mapFile = null,
+            playerRoundWins = 0,
+            cpuRoundWins = 0,
+            difficulty = "NORMAL",
+            pendingBonus = "IMPRESORA",
+        )
+
+        val decoded = requireNotNull(SfArcadeRepository.decodeSession(SfArcadeRepository.encodeSession(session)))
+
+        assertEquals("IMPRESORA", decoded.pendingBonus)
+        assertEquals(session, decoded)
+    }
+
+    @Test
     fun `guardar mapFile null omite la clave como hacia JSONObject put`() {
         val session = SfArcadeRepository.ArcadeSession(
             playerId = "ESCOMGIRL",
