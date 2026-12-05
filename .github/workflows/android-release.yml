@@ -1,34 +1,95 @@
 name: Android CI/CD
 
 on:
-  # 🆕 Disparo MANUAL desde la pestaña Actions ("Run workflow"). Útil cuando el merge no pudo
-  # lanzar el flujo (p. ej. el workflow de main estaba inválido) o para relanzar una subida.
   workflow_dispatch:
-  # Al MERGEAR un PR a main: APK debug + GitHub Release + AAB firmado → Play (prueba cerrada).
-  # pull_request no recibe secrets si el PR procede de un fork, incluso al cerrarlo.
-  # Solo se ejecuta tras el merge y se compila el commit ya integrado en este repo.
-  pull_request_target:
-    branches:
-      - main
-    types:
-      - closed
+    inputs:
+      pr_number:
+        description: "Número del PR ya integrado en main que se quiere recuperar"
+        required: true
+        type: number
+      artifact_only:
+        description: "Solo generar el AAB firmado (entrega manual o ya realizada)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
     paths:
       - 'PolitecnicoOpenWorld/**'
 
 permissions:
   contents: read
 
-env:
-  RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
-
-# checkout v7 también bloquea el SHA ya integrado de un PR de fork en
-# pull_request_target. El opt-in de los tres checkouts solo se habilita tras
-# el merge; RELEASE_SHA sigue fijado al commit integrado del repositorio base.
+# Serializar también la recuperación para que dos ejecuciones no publiquen la misma versión.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  group: android-release-main
+  queue: max
 
 jobs:
+  resolve-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+      number: ${{ steps.pr.outputs.number }}
+      author: ${{ steps.pr.outputs.author }}
+      manual: ${{ steps.pr.outputs.manual }}
+      version: ${{ steps.pr.outputs.version }}
+    steps:
+      - name: Identificar el PR integrado y su política de entrega
+        id: pr
+        uses: actions/github-script@v9
+        with:
+          retries: 3
+          script: |
+            const repo = context.repo;
+            const dispatch = context.eventName === 'workflow_dispatch';
+            let number;
+            if (dispatch) {
+              number = Number(context.payload.inputs.pr_number);
+              if (!Number.isSafeInteger(number) || number < 1) throw Error('Número de PR inválido.');
+            } else {
+              const associated = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit,
+                { ...repo, commit_sha: context.sha, per_page: 100 });
+              const merged = associated.filter(p => p.merged_at && p.base.ref === 'main' && p.merge_commit_sha === context.sha);
+              if (merged.length !== 1) throw Error('No se pudo identificar un único PR integrado para este push a main.');
+              number = merged[0].number;
+            }
+            const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
+            if (!pr.merged || pr.base.ref !== 'main' || pr.base.repo.full_name !== process.env.GITHUB_REPOSITORY ||
+                !/^[0-9a-f]{40}$/.test(pr.merge_commit_sha) || (!dispatch && pr.merge_commit_sha !== context.sha) ||
+                !Array.isArray(pr.labels) || pr.labels.some(l => typeof l.name !== 'string')) {
+              throw Error('No se pudo verificar el merge a main y sus etiquetas.');
+            }
+            if (dispatch) {
+              let projectChanged = false;
+              for await (const { data: files } of github.paginate.iterator(github.rest.pulls.listFiles,
+                { ...repo, pull_number: number, per_page: 100 })) {
+                projectChanged = files.some(f => f.filename.startsWith('PolitecnicoOpenWorld/') || f.previous_filename?.startsWith('PolitecnicoOpenWorld/'));
+                if (projectChanged) break;
+              }
+              if (!projectChanged) throw Error('El PR no contiene cambios del proyecto Android.');
+            }
+            const versionAt = async ref => {
+              const { data } = await github.rest.repos.getContent({ ...repo, ref, path: 'PolitecnicoOpenWorld/app/build.gradle.kts' });
+              const matches = [...Buffer.from(data.content, 'base64').toString().matchAll(/^\s*versionName = "([0-9]+(?:\.[0-9]+)+)"\s*$/gm)];
+              if (matches.length !== 1) throw Error('No se pudo determinar una única versionName.');
+              return matches[0][1];
+            };
+            const version = await versionAt(pr.merge_commit_sha);
+            if (version !== await versionAt('main')) {
+              core.notice('main ya cambió de versión. Se omite esta entrega anterior.');
+              return;
+            }
+            const manual = pr.labels.some(l => l.name === 'manual-play-upload') || String(context.payload.inputs?.artifact_only) === 'true';
+            core.setOutput('sha', pr.merge_commit_sha);
+            core.setOutput('number', number);
+            core.setOutput('author', pr.user.login);
+            core.setOutput('manual', manual);
+            core.setOutput('version', version);
+
   # ── 0) PUERTA DE CUMPLIMIENTO DE PLAY ─────────────────────────────────────
   # Bloquea la subida si se repite alguno de los motivos por los que Google nos RECHAZÓ el
   # 2026-07-22 (5 correos = 3 problemas). Ver README for IAS/PLAYSTORE_formulario_seguridad_datos.md:
@@ -39,7 +100,8 @@ jobs:
   #      automatizable; aquí se recuerda en el resumen del job)
   # El 90% de los rechazos fue el punto 1-2, y son EXACTAMENTE lo que se comprueba aquí.
   play-compliance:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    needs: resolve-release
+    if: needs.resolve-release.outputs.sha != ''
     runs-on: ubuntu-latest
     env:
       POLICY_URL: https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_en_es.html
@@ -50,9 +112,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.RELEASE_SHA }}
+          ref: ${{ needs.resolve-release.outputs.sha }}
           persist-credentials: false
-          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
 
       # Causa RAÍZ de los rechazos 1 y 2: sin gh-pages, las dos URLs dan 404.
       - name: gh-pages debe existir (es infraestructura de cumplimiento, no una rama cualquiera)
@@ -127,17 +188,19 @@ jobs:
 
   # ── 1) MERGE de PR → APK debug + GitHub Release ───────────────────────────
   release:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true)
+    needs: resolve-release
+    if: needs.resolve-release.outputs.sha != ''
     runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.resolve-release.outputs.version }}
     permissions:
       contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.RELEASE_SHA }}
+          ref: ${{ needs.resolve-release.outputs.sha }}
           persist-credentials: false
-          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
@@ -152,15 +215,6 @@ jobs:
       - name: Create secrets.properties file
         run: |
           echo "MAPS_API_KEY=${{ secrets.MAPS_API_KEY }}" > PolitecnicoOpenWorld/secrets.properties
-      # 🆕 (2026-07-22) FUENTE ÚNICA de la versión: se LEE de build.gradle.kts (el mismo número
-      # que estampa el AAB) → ya no se hardcodea en el YAML. El job `bump-version` (abajo) la
-      # sube +1 tras cada release, así que 13 → 14 → 15… salen solos sin editar nada a mano.
-      - name: Leer versionName de build.gradle.kts
-        run: |
-          V=$(grep -oE 'versionName = "[0-9.]+"' PolitecnicoOpenWorld/app/build.gradle.kts \
-              | grep -oE '[0-9]+(\.[0-9]+)+')
-          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
-          echo "versionName leído: $V"
       - name: Build APK
         working-directory: ./PolitecnicoOpenWorld
         run: gradle :app:assembleDebug
@@ -168,7 +222,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR: ${{ needs.resolve-release.outputs.author }}
         with:
           tag_name: debug-latest
           name: "Latest Debug APK"
@@ -179,10 +233,10 @@ jobs:
             - Mejoras de jugabilidad y estabilidad en la campaña principal de POW.
             - Voces y efectos especiales renovados para Street Fighter POW.
 
-            PR: #${{ github.event.pull_request.number }}
+            PR: #${{ needs.resolve-release.outputs.number }}
             Autor: @${{ env.PR_AUTHOR }}
-            Commit: ${{ env.RELEASE_SHA }}
-          target_commitish: ${{ env.RELEASE_SHA }}
+            Commit: ${{ needs.resolve-release.outputs.sha }}
+          target_commitish: ${{ needs.resolve-release.outputs.sha }}
           make_latest: true
           draft: false
           prerelease: false
@@ -193,16 +247,16 @@ jobs:
   playstore-closed-testing:
     # 🆕 (2026-07-26) NO se sube nada a Play si la puerta de cumplimiento falla: es la red que
     # evita repetir los rechazos de 2026-07-22 (políticas en 404 por haber borrado gh-pages).
-    needs: [play-compliance]
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    needs: [resolve-release, play-compliance]
     runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.resolve-release.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.RELEASE_SHA }}
+          ref: ${{ needs.resolve-release.outputs.sha }}
           persist-credentials: false
-          allow-unsafe-pr-checkout: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
       - name: Validar secrets de firma y Play
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -210,7 +264,7 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          MANUAL_PLAY_UPLOAD: ${{ contains(github.event.pull_request.labels.*.name, 'manual-play-upload') }}
+          MANUAL_PLAY_UPLOAD: ${{ needs.resolve-release.outputs.manual }}
         shell: bash
         run: |
           MISSING=0
@@ -239,14 +293,6 @@ jobs:
       - name: Create secrets.properties (Maps API key)
         run: |
           echo "MAPS_API_KEY=${{ secrets.MAPS_API_KEY }}" > PolitecnicoOpenWorld/secrets.properties
-      # 🆕 (2026-07-22) FUENTE ÚNICA de la versión: se LEE de build.gradle.kts (el número que
-      # estampa el AAB) para nombrar el artefacto y el release de Play sin hardcodear nada.
-      - name: Leer versionName de build.gradle.kts
-        run: |
-          V=$(grep -oE 'versionName = "[0-9.]+"' PolitecnicoOpenWorld/app/build.gradle.kts \
-              | grep -oE '[0-9]+(\.[0-9]+)+')
-          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
-          echo "versionName leído: $V"
       - name: google-services.json (opcional; habilita Firebase/multijugador si el secret existe)
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -355,8 +401,50 @@ jobs:
           path: PolitecnicoOpenWorld/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
+          overwrite: true # Re-run failed jobs puede volver a generar el AAB en la misma ejecución.
+      - name: Comprobar si alpha ya recibió esta versión
+        id: alpha
+        if: needs.resolve-release.outputs.manual == 'false'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          export GOOGLE_APPLICATION_CREDENTIALS
+          GOOGLE_APPLICATION_CREDENTIALS=$(mktemp "$RUNNER_TEMP/play-check.XXXXXX")
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          TOKEN=$(gcloud auth application-default print-access-token --scopes=https://www.googleapis.com/auth/androidpublisher)
+          echo "::add-mask::$TOKEN"
+          URL=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/ovh.gabrielhuav.pow/tracks/alpha/releases
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $TOKEN" "$URL" > "$RUNNER_TEMP/alpha.json"
+          python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "alpha.json").read_text())
+          if not isinstance(data, dict) or set(data) - {"releases"} or not isinstance(data.get("releases", []), list):
+              raise SystemExit("Respuesta inesperada de Play al consultar alpha.")
+          version = os.environ["VERSION_NAME"]
+          code = int(os.environ["APP_VERSION_CODE"])
+          delivered = False
+          for release in data.get("releases", []):
+              name = release.get("releaseName", "")
+              codes = [a["versionCode"] for a in release.get("activeArtifacts", [])]
+              matches_name = name in (version, f"POW {version} — Titulación por Combate") or name.endswith(f" ({version})")
+              if not matches_name:
+                  if code in codes:
+                      raise SystemExit(f"El versionCode {code} ya existe con otro nombre. Verifica Play Console.")
+                  continue
+              state = release["releaseLifecycleState"]
+              if state not in ("RELEASE_LIFECYCLE_STATE_IN_REVIEW", "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED", "RELEASE_LIFECYCLE_STATE_PUBLISHED"):
+                  raise SystemExit(f"La versión ya figura en alpha ({state}); revisa esa entrega en Play Console.")
+              delivered = True
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"upload={str(not delivered).lower()}", file=output)
+          if delivered:
+              print(f"Alpha ya recibió POW {version}. Se omite la segunda subida.")
+          PYTHON
       - name: Subir a Play Store (prueba cerrada)
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'manual-play-upload') }}
+        if: steps.alpha.outputs.upload == 'true'
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -369,20 +457,20 @@ jobs:
           releaseName: "POW ${{ env.VERSION_NAME }} — Titulación por Combate"
           whatsNewDirectory: distribution/whatsnew
       - name: Confirmar entrega manual solicitada
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'manual-play-upload') }}
+        if: needs.resolve-release.outputs.manual == 'true'
         run: echo "Subida automática omitida; usa el artefacto firmado app-release-${{ env.VERSION_NAME }}."
       - name: Borrar keystore del runner
         if: always()
         run: rm -f "$GITHUB_WORKSPACE/PolitecnicoOpenWorld/app/release-keystore.jks"
 
   # ── 3) AUTO-INCREMENTO del versionName: tras un release REAL (merge a main), sube el patch
-  # +1 en build.gradle.kts + whatsnew y lo commitea a main. Así 13 → 14 → 15… salen solos sin
-  # editar nada a mano. Solo corre en el merge (no en workflow_dispatch) para no doble-incrementar.
+  # +1 en build.gradle.kts + whatsnew solo si main sigue en la versión entregada.
   # ⚠️ Requiere que `main` PERMITA el push de github-actions (si es rama protegida, dale a
   # Actions un bypass en Settings → Branches, o falla con 403). El `[skip ci]` evita relanzar.
   bump-version:
-    needs: [release, playstore-closed-testing]
-    if: github.event.pull_request.merged == true
+    needs: [resolve-release, release, playstore-closed-testing]
+    env:
+      RELEASED_VERSION: ${{ needs.resolve-release.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -401,6 +489,10 @@ jobs:
         run: |
           FILE=PolitecnicoOpenWorld/app/build.gradle.kts
           CUR=$(grep -oE 'versionName = "[0-9.]+"' "$FILE" | grep -oE '[0-9]+(\.[0-9]+)+')
+          if [ "$CUR" != "$RELEASED_VERSION" ]; then
+            echo "main ya está en $CUR; se conserva esa versión."
+            exit 0
+          fi
           BASE=$(echo "$CUR" | sed -E 's/\.[0-9]+$//')   # 1.0.0
           PATCH=$(echo "$CUR" | grep -oE '[0-9]+$')       # 13
           NEXT="${BASE}.$((PATCH + 1))"                    # 1.0.0.14
@@ -411,11 +503,11 @@ jobs:
           echo "NEXT_VERSION=$NEXT" >> "$GITHUB_ENV"
           echo "PREV_VERSION=$CUR" >> "$GITHUB_ENV"
       - name: Commit & push a main
+        if: env.NEXT_VERSION != ''
         run: |
           git config user.name "pow-release-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add PolitecnicoOpenWorld/app/build.gradle.kts \
                   distribution/whatsnew/whatsnew-es-MX distribution/whatsnew/whatsnew-en-US
-          git commit -m "chore: bump versionName ${PREV_VERSION} -> ${NEXT_VERSION} [skip ci]" \
-            || { echo "Sin cambios que commitear"; exit 0; }
+          git commit -m "chore: bump versionName ${PREV_VERSION} -> ${NEXT_VERSION} [skip ci]"
           git push origin main
