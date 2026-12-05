@@ -446,6 +446,7 @@ jobs:
               raise SystemExit("Respuesta inesperada de Play al consultar alpha.")
           version = os.environ["VERSION_NAME"]
           code = int(os.environ["APP_VERSION_CODE"])
+          explicit_alpha = os.environ.get("EXPLICIT_ALPHA") == "true"
           delivered = False
           for release in data.get("releases", []):
               name = release.get("releaseName", "")
@@ -456,9 +457,13 @@ jobs:
                       raise SystemExit(f"El versionCode {code} ya existe con otro nombre. Verifica Play Console.")
                   continue
               state = release["releaseLifecycleState"]
+              if explicit_alpha and state == "RELEASE_LIFECYCLE_STATE_DRAFT" and not codes:
+                  # Console puede guardar el nombre y las notas aunque haya rechazado el AAB.
+                  print(f"El borrador de {version} aún no contiene ningún artefacto en alpha.")
+                  continue
               if state not in ("RELEASE_LIFECYCLE_STATE_IN_REVIEW", "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED", "RELEASE_LIFECYCLE_STATE_PUBLISHED"):
                   raise SystemExit(f"La versión ya figura en alpha ({state}); revisa esa entrega en Play Console.")
-              if os.environ.get("EXPLICIT_ALPHA") == "true" and code not in codes:
+              if explicit_alpha and code not in codes:
                   raise SystemExit(f"Alpha ya tiene {version} con códigos {codes}; comprueba esa entrega antes de sustituirla.")
               delivered = True
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
