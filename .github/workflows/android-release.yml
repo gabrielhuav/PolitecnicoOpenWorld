@@ -469,6 +469,7 @@ jobs:
   # Actions un bypass en Settings → Branches, o falla con 403). El `[skip ci]` evita relanzar.
   bump-version:
     needs: [resolve-release, release, playstore-closed-testing]
+    if: needs.resolve-release.outputs.manual == 'false'
     env:
       RELEASED_VERSION: ${{ needs.resolve-release.outputs.version }}
     runs-on: ubuntu-latest
