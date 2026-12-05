@@ -5,7 +5,9 @@ import android.util.Log
 import kotlinx.coroutines.flow.update
 import ovh.gabrielhuav.pow.BuildConfig
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+import ovh.gabrielhuav.pow.domain.models.map.bodyDimensions
 import ovh.gabrielhuav.pow.domain.models.map.CircleCollider
+import ovh.gabrielhuav.pow.domain.models.map.PLAYER_FOOT_COLLIDER_METERS
 import ovh.gabrielhuav.pow.domain.models.map.CollisionResolution
 import ovh.gabrielhuav.pow.domain.models.map.DynamicVehicleCollider
 import ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig
@@ -13,9 +15,11 @@ import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.VehicleDimensions
 import ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint
 import ovh.gabrielhuav.pow.domain.models.map.firstVehicleCircleContact
+import ovh.gabrielhuav.pow.domain.models.map.obstacleAt
 import ovh.gabrielhuav.pow.domain.models.map.resolveCirclePath
 import ovh.gabrielhuav.pow.domain.models.map.resolveVehiclePath
 import ovh.gabrielhuav.pow.domain.models.map.usesVehicleFootprint
+import ovh.gabrielhuav.pow.domain.models.survival.FenceRules
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -28,7 +32,7 @@ import kotlin.math.sin
 // en el ViewModel. startMovementAction/getNearestPointOnNetwork/centerOnPlayer son extensiones.
 // ─────────────────────────────────────────────────────────────────────────────
 
-internal const val PLAYER_FOOT_RADIUS_METERS = 0.35
+internal const val PLAYER_FOOT_RADIUS_METERS = PLAYER_FOOT_COLLIDER_METERS // compartido con iOS (WorldScale.kt)
 private val PLAYER_FOOT_COLLIDER = CircleCollider(radiusMeters = PLAYER_FOOT_RADIUS_METERS)
 
 internal fun WorldMapViewModel.isCollisionDetected(oldLat: Double, oldLon: Double, newLat: Double, newLon: Double): Boolean {
@@ -50,7 +54,7 @@ internal fun WorldMapViewModel.worldVehicleColliders(): List<DynamicVehicleColli
                 footprint = VehicleFootprint(
                 center = npc.location,
                 headingDegrees = (npc.rotationAngle + 90f) % 360f,
-                dimensions = npc.carModel.collisionDimensions,
+                dimensions = npc.bodyDimensions,
                 ),
                 movable = npc.isMoving && npc.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED,
             )
@@ -73,6 +77,7 @@ private fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint
         }
         return true
     }
+    if (synchronized(fences) { fences.values.any { FenceRules.blocks(from.latitude, from.longitude, target.latitude, target.longitude, it.first, it.second) } }) return true
     val contact = firstVehicleCircleContact(from, target, PLAYER_FOOT_COLLIDER.radiusMeters, worldVehicleColliders())
     if (contact != null) {
         if (BuildConfig.DEBUG) Log.d("WorldCollision", "actor=player-foot collider=circle reason=traffic id=${contact.id} blocked=$target")
@@ -95,6 +100,30 @@ internal fun resolveVehicleStaticMovement(
     dimensions = dimensions,
 ) ?: CollisionResolution(roadAdjustedTarget, null)
 
+/**
+ * Resolución estática de UN paso de manejo. Primero prueba el destino ajustado a la calle; si choca y la
+ * carrocería YA estaba encimada en un edificio o barda (centro dentro, aparición o teletransporte),
+ * reintenta con el paso puro del rumbo ([headingTarget]). Sin esto el coche quedaba clavado: el ajuste a
+ * la calle apunta a la calle más cercana y, si esa calle queda detrás del edificio, cada tick metía al
+ * coche hacia dentro, el barrido lo bloqueaba y la velocidad volvía a 0 (ni avanzaba ni daba reversa).
+ * El barrido solo acepta pasos que se ALEJAN del obstáculo cuando se arranca encimado, así que el
+ * reintento nunca deja entrar más: solo salir hacia donde apunta el coche (o hacia atrás en reversa).
+ */
+internal fun ExteriorCollisionsConfig?.resolveVehicleDrivingStep(
+    from: GeoPoint,
+    headingTarget: GeoPoint,
+    roadAdjustedTarget: GeoPoint,
+    headingDegrees: Float,
+    dimensions: VehicleDimensions,
+): CollisionResolution {
+    val roadResolution = resolveVehicleStaticMovement(this, from, roadAdjustedTarget, headingDegrees, dimensions)
+    val retryAlongHeading = !roadResolution.reachedTarget && headingTarget != roadAdjustedTarget &&
+        this?.obstacleAt(VehicleFootprint(from, headingDegrees, dimensions)) != null
+    if (!retryAlongHeading) return roadResolution
+    val headingResolution = resolveVehicleStaticMovement(this, from, headingTarget, headingDegrees, dimensions)
+    return if (headingResolution.reachedTarget) headingResolution else roadResolution
+}
+
 internal fun WorldMapViewModel.moveCharacter(direction: Direction) {
         if (_uiState.value.showWastedScreen || _uiState.value.showMissionFailed) return // muerto/misión fallida: sin movimiento
         // Si el mapa está descentrado (exploración), el primer toque de los controles
@@ -110,7 +139,7 @@ internal fun WorldMapViewModel.moveCharacter(direction: Direction) {
         }
         startMovementAction(isMovingRight)
 
-        val step = if (_uiState.value.isRunning) 0.000006 else 0.000003
+        val step = playerStepSize()
 
         val temp = when (direction) {
             Direction.UP    -> GeoPoint(loc.latitude + step, loc.longitude)
@@ -188,11 +217,18 @@ internal fun WorldMapViewModel.moveCharacterByAngle(angleRad: Double) {
         val loc = _uiState.value.currentLocation ?: return
         if (!_uiState.value.isRoadNetworkReady || roadNetwork.isEmpty()) return
 
-        val dx = cos(angleRad)
+        // En la vista isométrica el lado visible sale del eje X de pantalla (este - norte), no del mundo.
+        val dx = if (_uiState.value.mapProvider == MapProvider.ISOMETRIC) cos(angleRad) - sin(angleRad) else cos(angleRad)
         val isMovingRight = if (abs(dx) > 0.01) dx > 0 else null
         startMovementAction(isMovingRight)
+        if (_uiState.value.mapProvider == MapProvider.ISOMETRIC) {
+            val last = _uiState.value.playerMoveAngle
+            if (last == null || abs(last - angleRad.toFloat()) > 0.02f) {
+                _uiState.update { it.copy(playerMoveAngle = angleRad.toFloat()) }
+            }
+        }
 
-        val step = if (_uiState.value.isRunning) 0.000006 else 0.000003
+        val step = playerStepSize()
 
         val temp = GeoPoint(
             loc.latitude + sin(angleRad) * step,

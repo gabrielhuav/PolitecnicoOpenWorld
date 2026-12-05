@@ -15,7 +15,6 @@ import ovh.gabrielhuav.pow.domain.models.map.canPlaceVehicleWithoutCoveringPoint
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.random.Random
-import ovh.gabrielhuav.pow.platform.color.colorArgb
 import ovh.gabrielhuav.pow.platform.concurrencia.PowListaConcurrente
 import ovh.gabrielhuav.pow.platform.concurrencia.PowMapaConcurrente
 import ovh.gabrielhuav.pow.platform.concurrencia.PowRef
@@ -45,6 +44,13 @@ import ovh.gabrielhuav.pow.platform.concurrencia.PowConjuntoConcurrente
  * OSM y slider de Ajustes). NO re-hardcodear los topes: ajústalos por esos factores (ver 09 §12).
  */
 class NpcAiManager {
+
+    /** Lado (+1/-1) por el que cada zombi/cazador rodea la pared que lo bloquea; se olvida al avanzar libre. Ver NpcStaticCollision.kt. */
+    internal val slideSides = HashMap<String, Int>()
+    /** Camino local (A*) de los zombis/cazadores atorados, la cuenta de pasos atorados y cuándo pueden pedir otro. Ver LocalPathfinder.kt. */
+    internal val localPaths = HashMap<String, FollowPath>()
+    internal val stuckSteps = HashMap<String, Int>()
+    internal val nextPathAtMs = HashMap<String, Long>()
 
     companion object {
         const val CAR_SPEED = 0.000008
@@ -132,15 +138,6 @@ class NpcAiManager {
             )
         }
 
-        val CAR_COLORS = intArrayOf(
-            colorArgb(200, 30, 30),
-            colorArgb(30, 60, 160),
-            colorArgb(235, 235, 235),
-            colorArgb(25, 25, 25),
-            colorArgb(120, 120, 130),
-            colorArgb(30, 120, 60),
-            colorArgb(210, 180, 40)
-        )
     }
 
     private val _npcs = MutableStateFlow<List<Npc>>(emptyList())
@@ -169,14 +166,21 @@ class NpcAiManager {
 
     val pendingDespawns = PowListaConcurrente<String>()
     val pendingPoliceShots = PowListaConcurrente<Pair<GeoPoint, GeoPoint>>()
+    /** Zombis que la policía caza-zombis acaba de matar (t18): el ViewModel los vacía y los cuenta como bajas de su zona. */
+    val pendingPoliceKills = PowListaConcurrente<GeoPoint>()
 
     @Volatile var globalZombieMode: Boolean = false
+    /** Bajas de zombis por zona (t18): una zona despejada no genera zombis nuevos con supervivencia encendida. */
+    @Volatile var zoneKills: Map<Long, Int> = emptyMap()
     @Volatile var deviceTierFactor: Float = 1.0f
     @Volatile var urbanFactor: Float = 1.0f
     @Volatile var userPopulationFactor: Float = 1.0f
-    private val popFactor get() = deviceTierFactor * urbanFactor * userPopulationFactor
+    /** Recorte por poca memoria (t21); 1 = sin recorte. */
+    @Volatile var memoryFactor: Float = 1.0f
+    private val popFactor get() = deviceTierFactor * urbanFactor * userPopulationFactor * memoryFactor
 
-    internal var exteriorCollisions: ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig? = null
+    // @Volatile: se asigna desde el hilo de carga y se lee desde el de la IA (antes un NPC podía no verlo).
+    @Volatile internal var exteriorCollisions: ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig? = null
 
     fun setExteriorCollisions(config: ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig?) {
         this.exteriorCollisions = config
@@ -187,11 +191,18 @@ class NpcAiManager {
     // ciudad + ajuste del usuario), así que NO se hardcodea la densidad final.
     private val maxActiveNpcs get() = ((if (globalZombieMode) 45 else 10) * popFactor).toInt().coerceIn(4, 120)
     private val maxTotalNpcs  get() = ((if (globalZombieMode) 90 else 22) * popFactor).toInt().coerceIn(8, 240)
+    // Peatones del campus: tope PROPIO (están excluidos de los cupos de arriba; sin él se acumulaban sin límite).
+    private val maxCampusPeds get() = campusPedestrianCap(popFactor)
 
     // Cadencia de aparición más lenta (antes 500 ms): los NPCs entran de a pocos, no en masa.
     private val SPAWN_SCAN_MS = 900L
     @Volatile private var lastSpawnScanMs = 0L
     private val simRadius      = 0.0010
+
+    /** Un zombi fuera del radio de simulación sigue activo si oye un ruido (modo supervivencia): así el ruido llega más allá de su vista. */
+    private fun zombieHearsNoise(npc: Npc): Boolean =
+        survivalNoiseEnabled && npc.type == NpcType.ZOMBIE &&
+            strongestSurvivalNoise(npc.location.latitude, npc.location.longitude, survivalNoiseNowMs) != null
     private val despawnDistance = 0.0028
     private val spawnDistance   = 0.0012
     private val spawnRingMin = 0.0004
@@ -202,6 +213,9 @@ class NpcAiManager {
 
     val ZOMBIE_SPEED_MULT = 3.5f
     val ZOMBIE_VISION = 0.0009
+    /** t13: multiplicador de vista por clima/noche (1 = sin efecto); lo fija el tick de supervivencia. */
+    @Volatile var zombieVisionFactor = 1.0
+    val zombieVision get() = ZOMBIE_VISION * zombieVisionFactor
     val ZOMBIE_CONTACT_DIST = 0.00003
     val ZOMBIE_BITE_DAMAGE = 8f
     val ZOMBIE_BITE_COOLDOWN_MS = 1000L
@@ -214,6 +228,8 @@ class NpcAiManager {
     val HORDE_MIN_HUMANS = 4
     @Volatile var lastHordeMs = 0L
     @Volatile var hordeIncomingAt = 0L
+    /** t18: la horda migrada llegó a la zona del jugador: la próxima pasada la genera sin esperar a los humanos cercanos. */
+    @Volatile var forceHorde = false
 
     val POLICE_HUNTER_MAX = 4
     val POLICE_SPAWN_INTERVAL_MS = 9000L
@@ -300,7 +316,29 @@ class NpcAiManager {
         _npcs.value = currentLocals + remoteList
     }
 
+    internal val survivalNoiseQueue = ovh.gabrielhuav.pow.domain.models.survival.NoiseBus(32)
+    internal val survivalNoiseMemory = ovh.gabrielhuav.pow.domain.models.survival.NoiseMemory(32, 20_000L)
+    internal val survivalNoiseLock = ovh.gabrielhuav.pow.platform.concurrencia.PowCerrojo()
+    internal val survivalNoiseClock = kotlin.time.TimeSource.Monotonic.markNow()
+    internal var survivalNoiseNowMs = 0L
+    @Volatile internal var survivalNoiseEnabled = false
+    @Volatile internal var survivalNoiseResetPending = false
+    internal var hordeNoiseTarget: ovh.gabrielhuav.pow.domain.models.survival.NoiseEvent? = null
+    internal var hordeNoiseUntilMs = 0L
+    internal val hordeNoiseMembers = mutableSetOf<String>()
+
     internal var serverNpcs = PowListaConcurrente<Npc>()
+
+    /** Quita los coches estacionados a menos de [ovh.gabrielhuav.pow.domain.models.map.ParkingClearance.CLEAR_METERS] de [center] (al reaparecer, t32/t28). */
+    fun clearParkedCarsNear(center: GeoPoint) {
+        val near = serverNpcs.filter {
+            it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED &&
+                ovh.gabrielhuav.pow.domain.models.map.ParkingClearance.blocks(it.location, center)
+        }
+        if (near.isEmpty()) return
+        serverNpcs.removeAll(near)
+        near.forEach { pendingDespawns.add(it.id) }
+    }
 
     fun setServerNpcs(npcs: List<Npc>) {
         serverNpcs.clear()
@@ -474,6 +512,14 @@ class NpcAiManager {
                 farthest.forEach { pendingDespawns.add(it.id) }
             }
 
+            // Recorta los peatones del campus que pasen su tope (más lejanos primero).
+            val campusExcess = campusPedestriansToCull(serverNpcs, maxCampusPeds, playerLocation)
+            if (campusExcess.isNotEmpty()) {
+                serverNpcs.removeAll(campusExcess)
+                campusExcess.forEach { pendingDespawns.add(it.id) }
+            }
+            fun campusPedAlive() = serverNpcs.count { it.id.startsWith(CAMPUS_PED_PREFIX) }
+
             val activeLandmarks = cachedNavLandmarks.get()
 
             // DIAGNÓSTICO (POW_DBG, cada ~2 s): cuántos landmarks con navGraph ve la IA y a qué distancia
@@ -524,7 +570,7 @@ class NpcAiManager {
                     if (numToSpawn > 0) {
                         var timerOffset = Random.nextLong(PARKING_WAKE_MIN_MS, PARKING_WAKE_MAX_MS)
                         availableSlots.shuffled().take(numToSpawn).forEach { slot ->
-                            spawnParkedCar(landmark, slot.first, slot.second, timerOffset, playerLocation)?.let {
+                            spawnParkedCar(landmark, slot.first, slot.second, timerOffset, playerLocation, serverNpcs)?.let {
                                 serverNpcs.add(it)
                                 dbgSpawned++
                             }
@@ -536,13 +582,13 @@ class NpcAiManager {
                     val navGraph = landmark.navGraph
                     if (firstPopulate && navGraph != null && !globalZombieMode) {
                         // Genera 3 Vendedores fijos en algunas palapas (isStopPoint) distribuidos aleatoriamente
-                        val vendorNodes = navGraph.ways.flatMap { it.nodes.filter { node -> node.isStopPoint } }.shuffled().take(3)
+                        val vendorNodes = navGraph.ways.flatMap { it.nodes.filter { node -> node.isStopPoint && localNodeFree(landmark, node) } }.shuffled().take(3)
                         vendorNodes.forEach { vNode ->
                             serverNpcs.add(spawnCampusVendor(landmark, vNode))
                         }
 
                         // Genera Gatos del Campus en nodos aleatorios del paso peatonal
-                        val pedestrianNodes = navGraph.ways.filter { it.id >= 200 }.flatMap { it.nodes }
+                        val pedestrianNodes = walkableLocalWays(landmark, navGraph.ways.filter { it.id >= 200 }).flatMap { it.nodes }
                         if (pedestrianNodes.isNotEmpty()) {
                             val catNodes = pedestrianNodes.shuffled().take(4) // 4 gatitos
                             catNodes.forEach { cNode ->
@@ -551,11 +597,11 @@ class NpcAiManager {
                             }
                         }
 
-                        val pedestrianWays = navGraph.ways.filter { it.id >= 200 }
+                        val pedestrianWays = walkableLocalWays(landmark, navGraph.ways.filter { it.id >= 200 })
                         if (pedestrianWays.isNotEmpty()) {
                             val numStudents = Random.nextInt(30, 50)
                             for (i in 0 until numStudents) {
-                                if (nonParkedAlive() < maxTotalNpcs) {
+                                if (campusPedAlive() < maxCampusPeds) {
                                     val pWay = pedestrianWays.random()
                                     val pNode = pWay.nodes.random()
                                     serverNpcs.add(spawnCampusPedestrian(landmark, pWay, pNode))
@@ -618,13 +664,13 @@ class NpcAiManager {
 
                         if (activeLandmarks.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
                             val targetLandmark = activeLandmarks.random()
-                            val pedestrianWays = targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList()
+                            val pedestrianWays = walkableLocalWays(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
                             if (pedestrianWays.isNotEmpty()) {
                                 val pWay = pedestrianWays.random()
                                 val pNode = pWay.nodes.random()
                                 val groupSize = Random.nextInt(1, 4)
                                 for (g in 0 until groupSize) {
-                                    if (nonParkedAlive() < maxTotalNpcs) {
+                                    if (campusPedAlive() < maxCampusPeds) {
                                         serverNpcs.add(spawnCampusPedestrian(targetLandmark, pWay, pNode))
                                     }
                                 }
@@ -652,6 +698,7 @@ class NpcAiManager {
             }
 
             val now = ahoraMs()
+            processSurvivalNoise(survivalNoiseClock.elapsedNow().inWholeMilliseconds)
 
             applyPendingFear()
             applyPendingHorn()
@@ -680,7 +727,7 @@ class NpcAiManager {
                 if (zombies.size < INITIAL_ZOMBIE_SEED && nonParkedAlive() < maxTotalNpcs) {
                     val closeWays = cachedWaysFiltered.get()
                     if (closeWays.isNotEmpty()) {
-                        spawnNpcOnRoad(playerLocation, closeWays, activeLandmarks)?.let {
+                        spawnNpcOnRoad(playerLocation, closeWays, activeLandmarks)?.takeUnless { isClearedZone(it) }?.let {
                             val role = rollZombieRole()
                             val hp = maxHealthForRole(role)
                             serverNpcs.add(it.copy(type = NpcType.ZOMBIE, speed = personSpeed * ZOMBIE_SPEED_MULT * speedMulForRole(role), trait = ovh.gabrielhuav.pow.domain.models.map.NpcTrait.AGGRESSIVE, visualConfig = null, zombieRole = role, health = hp, maxHealth = hp))
@@ -688,20 +735,23 @@ class NpcAiManager {
                     }
                 }
 
-                if (now - lastHordeMs >= HORDE_INTERVAL_MS) {
+                if (now - lastHordeMs >= HORDE_INTERVAL_MS || forceHorde) {
                     val nearbyHumans = serverNpcs.count {
                         it.type == NpcType.PERSON && it.health > 0f && it.displayName.isNullOrEmpty() &&
                                 calculateDistance(it.location.latitude, it.location.longitude,
                                     playerLocation.latitude, playerLocation.longitude) <= simRadius
                     }
-                    if (nearbyHumans >= HORDE_MIN_HUMANS) {
+                    if (nearbyHumans >= HORDE_MIN_HUMANS || forceHorde) {
+                        forceHorde = false
                         lastHordeMs = now
                         hordeIncomingAt = now
+                        startHordeNoise(survivalNoiseMemory.lastStrong(100.0, survivalNoiseNowMs), survivalNoiseNowMs)
                         val hordeWays = cachedWaysFiltered.get()
                         if (hordeWays.isNotEmpty()) {
                             var k = 0
                             while (k < HORDE_SIZE && nonParkedAlive() < maxTotalNpcs) {
-                                spawnNpcOnRoad(playerLocation, hordeWays, activeLandmarks)?.let {
+                                spawnNpcOnRoad(playerLocation, hordeWays, activeLandmarks)?.takeUnless { isClearedZone(it) }?.let {
+                                    rememberHordeMember(it.id)
                                     val role = rollZombieRole()
                                     val hp = maxHealthForRole(role)
                                     serverNpcs.add(it.copy(type = NpcType.ZOMBIE, speed = personSpeed * ZOMBIE_SPEED_MULT * speedMulForRole(role), trait = ovh.gabrielhuav.pow.domain.models.map.NpcTrait.AGGRESSIVE, visualConfig = null, zombieRole = role, health = hp, maxHealth = hp))
@@ -777,26 +827,29 @@ class NpcAiManager {
                     moved
                 } else if (!npc.displayName.isNullOrEmpty()) {
                     npc
-                } else if (calculateDistance(npc.location.latitude, npc.location.longitude, pLat0, pLon0) > simRadius) {
+                } else if (calculateDistance(npc.location.latitude, npc.location.longitude, pLat0, pLon0) > simRadius &&
+                    !zombieHearsNoise(npc)) {
                     // Fuera del radio de simulación no se mueven (LOD). Los NPCs de ruta deben quedar
                     // QUIETOS (no reproducir la animación de caminado en el sitio) hasta acercarse.
                     if (npc.id.startsWith(ROUTE_NPC_PREFIX) && npc.isMoving) npc.copy(isMoving = false) else npc
                 } else {
-                    if (npc.dodgeUntil > now) {
+                    if (npc.type == NpcType.ZOMBIE && (npc.staggerUntil > now || npc.downedUntil > now)) {
+                        npc.copy(isMoving = false)
+                    } else if (npc.dodgeUntil > now) {
                         val ds = personSpeed * 10.0
-                        npc.copy(
+                        collided(npc, npc.copy(
                             location = GeoPoint(npc.location.latitude + npc.dodgeDirLat * ds, npc.location.longitude + npc.dodgeDirLon * ds),
                             isMoving = true,
                             facingRight = npc.dodgeDirLon >= 0
-                        )
+                        ))
                     } else if ((globalZombieMode || npc.id.startsWith(SIDE_ZOMBIE_PREFIX)) && npc.type == NpcType.ZOMBIE) {
-                        val moved = moveZombieNpc(npc, currentNetwork, now, pLat0, pLon0)
+                        val moved = moveZombieNpc(npc, currentNetwork, now, pLat0, pLon0)?.let { collided(npc, it) }
                         if (moved == null) {
                             pendingDespawns.add(npc.id)
                         }
                         moved
                     } else if (globalZombieMode && npc.type == NpcType.POLICE_COP) {
-                        movePoliceHunter(npc, currentNetwork, now, pLat0, pLon0)
+                        movePoliceHunter(npc, currentNetwork, now, pLat0, pLon0)?.let { collided(npc, it) }
                     } else if (npc.type == NpcType.CAT) {
                         // Esta rama ya no debería alcanzarse (el CAT se maneja arriba),
                         // pero la dejamos como seguro por si acaso.
@@ -815,8 +868,12 @@ class NpcAiManager {
                     }
                 }
             }
+            // Los cuerpos a pie no se encimen con el jugador ni entre sí (NpcSeparation.kt).
+            val separated = updated.toMutableList()
+            separateBodies(separated, pLat0, pLon0)
+            separateCars(separated)
             serverNpcs.clear()
-            serverNpcs.addAll(updated)
+            serverNpcs.addAll(separated)
         }
     }
 
@@ -852,8 +909,11 @@ class NpcAiManager {
         node: ovh.gabrielhuav.pow.domain.models.ai.LocalNode,
         delayMs: Long,
         playerLocation: GeoPoint,
+        others: List<Npc>,
     ): Npc? {
         val globalPos = landmark.toGlobalGeoPoint(node.localX, node.localY)
+        // t28: sin coches nuevos a menos de ~12 m del jugador (nacer dentro de un lote lleno tapaba los controles).
+        if (ovh.gabrielhuav.pow.domain.models.map.ParkingClearance.skipSlot(globalPos, playerLocation, ovh.gabrielhuav.pow.domain.models.map.ParkingClearance.slotRoll(globalPos))) return null
         val newCarId = "PARKED_CAR_${ahoraMs()}_${Random.nextInt(1000)}"
 
         val nodeIndex = way.nodes.indexOf(node)
@@ -871,6 +931,13 @@ class NpcAiManager {
                 occupiedPoint = playerLocation,
             )
         ) return null
+        // h45: no aparcar encima de otro coche ya colocado (las plazas del navGraph pueden quedar más juntas que un coche).
+        val candidate = ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint(globalPos, (angle + 90f) % 360f, carModel.collisionDimensions)
+        if (others.any { o ->
+                o.type == NpcType.CAR && o.carModel != null &&
+                    candidate.intersects(ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint(o.location, (o.rotationAngle + 90f) % 360f, o.carModel.collisionDimensions))
+            }
+        ) return null
 
         parkedTimers[newCarId] = ahoraMs() + delayMs
 
@@ -881,7 +948,7 @@ class NpcAiManager {
             rotationAngle = angle,
             speed = 0.0,
             carModel = carModel,
-            carColor = colorArgb(Random.nextInt(256), Random.nextInt(256), Random.nextInt(256)),
+            carColor = ovh.gabrielhuav.pow.domain.models.map.CarPaints.pick(Random.nextInt()),
             navState = ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED,
             currentLandmark = landmark,
             currentLocalWay = way,
@@ -1050,7 +1117,7 @@ class NpcAiManager {
             currentWay = selectedWay,
             targetNodeIndex = startIndex + dir,
             moveDirection = dir,
-            carColor = CAR_COLORS.random(),
+            carColor = ovh.gabrielhuav.pow.domain.models.map.CarPaints.pick(Random.nextInt()),
             carModel = CarModel.entries.random(),
             isRemote = false,
             visualConfig = visualConfig,

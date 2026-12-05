@@ -1,5 +1,13 @@
 # 🥊 MODO PELEAS — "TITULACIÓN POR COMBATE" · Índice
 
+**Remates nuevos:** Prankedy (↓ → ↓ + X, cerca), Señor Tienda (← → ↓ + Y, cerca) y Rey Grupero (↓ ← → + B, cualquier distancia). Usan sprites existentes y efectos Canvas; funcionan en el catálogo offline y Examen Extraordinario. Pendiente QA visual y audio en teléfono.
+
+**Segunda tanda:** Paparazzi 1 (← ↓ → + X), Paparazzi 5 (↓ → ← + Y), Escomboy (↓ ← ↓ + X, cerca), Escomgirl (→ ↓ ← + Y) y Robot (← → ↓ + B, cerca). Los demás comandos son a cualquier distancia; las flechas son relativas al rival. Reutilizan animaciones existentes y añaden efectos Canvas; pendiente verificar cinemáticas y audio en dispositivo.
+
+**Remates del resto del roster (pendientes de QA en dispositivo):** Lázaro (← ↓ → + X, cerca), Yoalli (↓ → ← + B), Presidenta (→ ↓ → + Y, cerca), Policía CDMX (↓ ← → + X), Policía CDMX Hombre (← → ↓ + Y, cerca), Paramédico Cruz Roja (↓ ↓ → + Y, cerca), Granadero Hombre (← ↓ → + B), Granadera Mujer (↓ ← ↓ + Y), Granadero (→ ← ↓ + B, cerca), Paramédico (↓ → ↓ + Y, cerca), Alexis Syntaxis (← → ← + X) y La Planchada (↓ ← → + B). Las direcciones son relativas al rival y, salvo donde se indica cerca, aceptan cualquier distancia. Los personajes compartidos Lázaro, Granadero y Paramédico reutilizan sus animaciones aproximadas.
+
+En combate, al vencer la ventana de «ACÁBALO» ya no se aceptan entradas de remate; Examen Extraordinario conserva su ventana ilimitada. Los proyectiles pendientes se eliminan al comenzar la cinemática, los efectos usan el tiempo relativo del remate y las voces del atacante usan los subtítulos configurados cuando existe una frase. La validación audiovisual en dispositivo sigue pendiente.
+
 > Este es el índice del **modo de peleas**. El otro modo del juego (mundo libre POW) vive
 > en `../MUNDO/`. Lo compartido por ambos (arquitectura, capa de datos, convenciones) está
 > en la raíz de `README for IAS/`.
@@ -25,6 +33,8 @@ No modificar `hurtScale` para compensar arte incorrecto.
 
 ## Por dónde empezar
 
+**Bonus stages (2026-12-01):** rondas de bonificación entre peleas del arcade (hoy la Impresora). Diseño, reglas, archivos y arte en [BONUS_STAGES.md](BONUS_STAGES.md).
+
 **CI de peleadores (2026-11-04):** [Tutorial de recortes, QA y GitHub Actions](CI_CD_agregar_peleador.md).
 Las recetas versionadas viven en `tools/sf_fighters/`; el workflow exige reconstrucción
 reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparación.
@@ -45,7 +55,6 @@ reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparac
 |---|---|
 | `DISENO_ARCADE_SF_POW.md` | **El doc central.** Roster, escalera del arcade, moveset 3rd Strike, combos, tutorial, fatality, y el registro de cambios por fecha. |
 | `SF_STAGES_MAPS_UNLOCK.md` | Escenarios y cómo se desbloquean. |
-| `QA_SF_STAGES_2026-07-18.md` | QA de escenarios. |
 | `AUDIT_SF_MULTIPLAYER.md` | Auditoría del 1v1 en red (WS y BT/LAN). Barrera "ambos listos" + endurecimiento LAN (2026-07-25). |
 | `DISENO_MATCHMAKING_P2P.md` | 🆕 Diseño (2026-07-25): Render→matchmaking + host real. Recomienda Cloudflare Workers/DO; descarta el túnel en el teléfono (Play). |
 
@@ -64,7 +73,6 @@ reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparac
 | `AUDIO_INVENTARIO_SF.md` | Inventario de audio del modo. |
 | `SF_SPECIAL_VOICES_SFX.md` | Voces de special y SFX. |
 | `AUDIT_VOCES_SUBTITULOS.md` | **Generado**, no editar a mano: audit por clip (duración, LUFS, draft, subtítulo). |
-| `PROMPT_traspaso_audio_subtitulos.md` | Traspaso listo para pegar a otra IA con el trabajo de audio pendiente. |
 
 ### Traspasos
 
@@ -231,3 +239,7 @@ al pasar de una animación a otra.
     que la fila de verdad tiene UN blob de más de lo esperado** (mira el `--list`) **y que el par
     más cercano es el fragmento y no dos poses reales** — fusionar dos poses reales por error las
     convierte en un cuadro Frankenstein con dos personajes encimados.
+
+**3 golpes y a dormir:** nuevo modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `TRES_GOLPES_Y_A_DORMIR.md`.
+
+**Peleadores v2 y transformaciones:** Titán, Espía, Militar y Cuauhtli con Alebrije, CEO, Infección y Mictlán; importador, color, súper R2 y selector ilustrado. Ver `PELEADORES_V2.md`.

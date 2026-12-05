@@ -132,6 +132,8 @@ fun DrawScope.drawScene(
     alphaFallback: AlphaFallback? = null,
     // 🆕 (2026-07-21) Submuestreo de los atlas de peleador en gama baja (1f = completo).
     sheetScale: Float = 1f,
+    // 🆕 BONUS STAGE: arte real del blanco (null = placeholder por código).
+    bonusArt: SfBonusArt? = null,
 ) {
     val framing = framingForBg(bgFile) // 🆕 zoom/anclaje por escenario (Facultad de Medicina…)
     val scale = minOf(size.width / SfConstants.SCENE_WIDTH, size.height / SfConstants.SCENE_HEIGHT)
@@ -194,13 +196,19 @@ fun DrawScope.drawScene(
     }
 
     // ---- Sombras ----
-    // 🆕 REMATE: la víctima que levita, se hunde o desaparece ya no deja sombra en el piso.
+    // Respetar las sombras del remate y ocultar al rival durante el bonus.
     val hideShadow = finisherFx?.takeIf { it.victimAlpha < 1f || it.victimLiftPx != 0f }?.victimIdx ?: -1
     if (hideShadow != 0) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.player, bgFile)
-    if (hideShadow != 1) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.cpu, bgFile)
+    // 🆕 BONUS STAGE: el rival es un peleador oculto; ni él ni su sombra se dibujan.
+    if (hideShadow != 1 && state.bonusVisual == null) {
+        drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.cpu, bgFile)
+    }
 
     // ---- 🆕 EXAMEN EXTRAORDINARIO: jerga en el piso = dónde pararse (roja fuera, verde dentro) ----
     state.extraordinarioHud?.takeIf { it.showZone }?.let { hud -> drawJerga(ctx, hud.zone, hud.inRange) }
+
+    // ---- 🆕 BONUS STAGE: el blanco (impresora, piñata…) va detrás del jugador ----
+    state.bonusVisual?.let { drawBonusTarget(ctx, it, t, bonusArt) }
 
     // ---- Peleadores (sheet según el personaje del snapshot) ----
     // 🆕 (2026-07-21) PLACEHOLDER ALPHA: si al peleador le falta la hoja del movimiento en
@@ -210,7 +218,8 @@ fun DrawScope.drawScene(
         Triple(state.player, playerData, playerContentH),
         Triple(state.cpu, cpuData, cpuContentH),
     ).forEachIndexed { side, (fighter, data, contentH) ->
-        val alpha = alphaFallback?.takeIf { data.animations[fighter.state.jsKey].isNullOrEmpty() }
+        if (side == 1 && state.bonusVisual != null) return@forEachIndexed // 🆕 rival oculto del bonus
+        val alpha = alphaFallback?.takeIf { !fighter.id.preserveSpriteScale && data.animations[fighter.state.jsKey].isNullOrEmpty() }
         if (alpha != null && alpha.bitmap != null) {
             drawFighter(
                 ctx, images + (alpha.sheetKey to alpha.bitmap), alpha.data, fighter, t,
@@ -272,8 +281,19 @@ fun DrawScope.drawScene(
         // -4 disipación), se dibujan ESOS. Si no existen, cae a los proj-* compartidos.
         val bonusFly = "bonus-${fb.bonusPower}-2"
         val useBonusFx = fb.bonusPower > 0 && ownerData.frames.containsKey(bonusFly)
-        if (ownerSheet != null && (useBonusFx || ownerData.frames.containsKey("proj-fly-1"))) {
-            val key = if (useBonusFx) {
+        if (ownerSheet != null && (useBonusFx || owner.id.usesStrengthProjectileTracks || ownerData.frames.containsKey("proj-fly-1"))) {
+            val key = if (owner.id.usesStrengthProjectileTracks) {
+                val inFlight = fb.state == SfFireballState.ACTIVE || fb.animationFrame < 0
+                val phase = if (inFlight) "fly" else "hit"
+                val frames = ownerData.animations["proj-$phase-${fb.strength.name.lowercase()}"]
+                val index = if (fb.animationFrame < 0) (frames?.size ?: 0) + fb.animationFrame else fb.animationFrame
+                frames?.getOrNull(index)?.frameKey.orEmpty()
+            } else if (owner.id == SfFighterId.TITAN_BIENESTAR || owner.id == SfFighterId.ALEBRIJE_ESPIRITUAL) {
+                val inFlight = fb.state == SfFireballState.ACTIVE || fb.animationFrame < 0
+                val frames = ownerData.animations[if (inFlight) "proj-fly" else "proj-hit"]
+                val index = if (fb.animationFrame < 0) (frames?.size ?: 0) + fb.animationFrame else fb.animationFrame
+                frames?.getOrNull(index)?.frameKey ?: "proj-fly-1"
+            } else if (useBonusFx) {
                 if (fb.state == SfFireballState.ACTIVE) {
                     if (fb.animationFrame % 2 == 0) bonusFly else "bonus-${fb.bonusPower}-3"
                 } else {
@@ -288,7 +308,8 @@ fun DrawScope.drawScene(
                 val effectScale = ownerData.projectileEvents[fb.strength]?.visualScale ?: 1f
                 drawSpriteAnchored(
                     ctx, ownerSheet, fd.src, fd.origin, fb.x, fb.y, fb.direction,
-                    spriteScale = effectScale, sheetScale = sheetScale,
+                    spriteScale = effectScale / owner.id.atlasPixelDensity, sheetScale = sheetScale,
+                    filterQuality = if (owner.id.atlasPixelDensity > 1f) FilterQuality.Low else FilterQuality.None,
                 )
             }
         }
@@ -309,8 +330,13 @@ fun DrawScope.drawScene(
         drawSprite(ctx, stage, theme.ballardLarge, SfConstants.STAGE_MID_POINT + SfConstants.STAGE_PADDING + 147f - ctx.camX / 0.958f, 200f - ctx.camY)
     }
 
-    // ---- HUD ----
-    drawHud(ctx, theme, images.getValue(theme.hudImage), state)
+    // ---- HUD ---- (🆕 en el bonus: barra del blanco y tiempo, en lugar de las barras de pelea)
+    val bonus = state.bonusVisual
+    if (bonus != null) {
+        drawBonusHud(ctx, theme, images.getValue(theme.hudImage), bonus)
+    } else {
+        drawHud(ctx, theme, images.getValue(theme.hudImage), state)
+    }
 
     // ---- Texto de ganador: "<PERSONAJE> WINS" con la FUENTE arcade del HUD ----
     // (funciona para CUALQUIER peleador; ya no depende de winnerText.png por filas)
@@ -327,6 +353,7 @@ fun DrawScope.drawScene(
     // ---- 🆕 (2026-07-21) MEDIDOR DE SÚPER (3rd Strike): barra bajo cada nombre ----
     // Solo se pinta si el peleador tiene el moveset nuevo (si no, nunca carga y estorbaría).
     listOf(0 to state.player, 1 to state.cpu).forEach { (side, fighter) ->
+        if (side == 1 && state.bonusVisual != null) return@forEach // 🆕 rival oculto del bonus
         val data = if (side == 0) playerData else cpuData
         if (data.animations["superArt"].isNullOrEmpty()) return@forEach
         val frac = (fighter.superMeter / SfConstants.SUPER_METER_MAX.toFloat()).coerceIn(0f, 1f)
@@ -453,14 +480,14 @@ fun DrawScope.drawScene(
     // ---- 🆕 REMATE FINAL: partículas procedurales + "ACABALO" / nombre del remate ----
     if (finisherFx != null) {
         val victim = if (finisherFx.victimIdx == 0) state.player else state.cpu
-        drawFinisherParticles(ctx, finisherFx, victim.x, victim.y - finisherFx.victimLiftPx, t)
+        drawFinisherParticles(ctx, finisherFx, victim.x, victim.y - finisherFx.victimLiftPx, finisherFx.particleTimeMs)
         drawFinisherBanners(ctx, theme, images.getValue(theme.hudImage), finisherFx, t, state.battleEnded)
     }
 }
 
 /**
  * 🆕 REMATE: partículas dibujadas en Canvas (no hay sprites para esto). Deterministas: cada
- * partícula sale de su índice (pseudoaleatorio con sin) y del tiempo de juego.
+ * partícula sale de su índice (pseudoaleatorio con sin) y del tiempo de la cinemática.
  */
 private fun DrawScope.drawFinisherParticles(
     ctx: SceneCtx,
@@ -482,6 +509,11 @@ private fun DrawScope.drawFinisherParticles(
             radius = radius * ctx.scale,
             center = Offset(ctx.ox + (wx - ctx.camX) * ctx.scale, ctx.oy + (wy - ctx.camY) * ctx.scale),
         )
+    }
+    fun point(wx: Float, wy: Float): Offset =
+        Offset(ctx.ox + (wx - ctx.camX) * ctx.scale, ctx.oy + (wy - ctx.camY) * ctx.scale)
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Color, width: Float = 2f) {
+        drawLine(color, point(x1, y1), point(x2, y2), strokeWidth = width * ctx.scale)
     }
     val chestY = victimY - 55f
     when (kind) {
@@ -513,6 +545,247 @@ private fun DrawScope.drawFinisherParticles(
             val life = 1f - rise / 110f
             val color = if (life > 0.5f) Color(0xFFFFB300) else Color(0xFFE53935)
             dot(x, y, 0.8f + life * 1.4f, color.copy(alpha = (life * p).coerceIn(0f, 1f)))
+        }
+        // La broma envuelve al rival en bocanadas de humo de colores.
+        SfFinisherFx.BROMA -> for (i in 0 until 14) {
+            val angle = rnd(i, 11f) * 6.2832f
+            val spread = 12f + p * (20f + rnd(i, 12f) * 28f)
+            val x = victimX + kotlin.math.cos(angle) * spread
+            val y = chestY + kotlin.math.sin(angle) * spread * 0.65f - p * 8f
+            val color = when (i % 3) {
+                0 -> Color(0xFFD5E86B)
+                1 -> Color(0xFFA6DB83)
+                else -> Color(0xFFFFDC85)
+            }
+            dot(x, y, 4f + 5f * rnd(i, 13f), color.copy(alpha = (0.55f * p).coerceIn(0f, 1f)))
+        }
+        // Dos hojas de persiana se cierran alrededor del rival.
+        SfFinisherFx.TIENDA -> {
+            val width = 8f + 26f * p
+            val top = ctx.oy + (victimY - 96f - ctx.camY) * ctx.scale
+            val left = ctx.ox + (victimX - 38f - ctx.camX) * ctx.scale
+            val right = ctx.ox + (victimX + 38f - width - ctx.camX) * ctx.scale
+            val color = Color(0xFFB67B3C).copy(alpha = (0.85f * p).coerceIn(0f, 1f))
+            val panelSize = Size(width * ctx.scale, 96f * ctx.scale)
+            drawRect(color, topLeft = Offset(left, top), size = panelSize)
+            drawRect(color, topLeft = Offset(right, top), size = panelSize)
+            for (i in 1..6) {
+                val y = top + i * 13f * ctx.scale
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(left, y),
+                    Offset(left + width * ctx.scale, y), strokeWidth = ctx.scale)
+                drawLine(Color(0xFF67411F).copy(alpha = p.coerceIn(0f, 1f)), Offset(right, y),
+                    Offset(right + width * ctx.scale, y), strokeWidth = ctx.scale)
+            }
+        }
+        // Chispas de concierto y confeti caen alrededor del rival.
+        SfFinisherFx.PALENQUE -> {
+            val pulse = (t % 700L) / 700f
+            drawCircle(
+                color = Color(0xFFFFD54A).copy(alpha = (p * (1f - pulse) * 0.6f).coerceIn(0f, 1f)),
+                radius = (15f + 35f * pulse) * ctx.scale,
+                center = Offset(
+                    ctx.ox + (victimX - ctx.camX) * ctx.scale,
+                    ctx.oy + (chestY - ctx.camY) * ctx.scale,
+                ),
+                style = Stroke(width = 2f * ctx.scale),
+            )
+            for (i in 0 until 20) {
+                val x = victimX + (rnd(i, 14f) - 0.5f) * 90f + kotlin.math.sin(t / 350f + i) * 4f
+                val fall = ((t / 1000f) * (25f + rnd(i, 15f) * 35f) + rnd(i, 16f) * 100f) % 100f
+                val y = victimY - 105f + fall
+                val color = when (i % 4) {
+                    0 -> Color(0xFFFFD54A)
+                    1 -> Color(0xFFFF4081)
+                    2 -> Color(0xFF80D8FF)
+                    else -> Color(0xFFB9F6CA)
+                }
+                dot(x, y, 1.5f + rnd(i, 17f), color.copy(alpha = (p * (1f - fall / 120f)).coerceIn(0f, 1f)))
+            }
+        }
+        // Destello de foto y esquinas del encuadre de la cámara.
+        SfFinisherFx.PAPARAZZI_FLASH -> {
+            val pulse = (1f - ((t % 900L) / 900f)).coerceIn(0f, 1f)
+            val white = Color.White.copy(alpha = (p * pulse * 0.8f).coerceIn(0f, 1f))
+            dot(victimX, chestY, 12f + 32f * pulse, white)
+            val frame = Color(0xFFFFE89A).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            for (side in -1..1 step 2) {
+                for (vertical in -1..1 step 2) {
+                    val x = victimX + side * 43f
+                    val y = chestY + vertical * 54f
+                    line(x, y, x - side * 14f, y, frame)
+                    line(x, y, x, y - vertical * 14f, frame)
+                }
+            }
+        }
+        // Tres fotos y destellos laterales, como una ráfaga de prensa.
+        SfFinisherFx.PAPARAZZI_RAFAGA -> {
+            for (i in 0 until 3) {
+                val phase = ((t + i * 270L) % 1350L) / 1350f
+                val x = victimX + (i - 1) * 36f
+                val y = chestY - 24f + phase * 38f
+                val alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f)
+                val color = Color(0xFFB8E5FF).copy(alpha = alpha)
+                drawRect(color, point(x - 13f, y - 16f), Size(26f * ctx.scale, 32f * ctx.scale), style = Stroke(2f * ctx.scale))
+                dot(x, y - 4f, 5f + 8f * (1f - phase), Color.White.copy(alpha = alpha))
+                line(x - 9f, y + 10f, x + 9f, y + 10f, color, 1f)
+            }
+        }
+        // Figuras y signos geométricos alrededor de una órbita académica.
+        SfFinisherFx.ESCOM_FORMULAS -> {
+            val color = Color(0xFFFFD370).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            for (i in 0 until 5) {
+                val angle = i * 1.2566f + t / 1600f
+                val x = victimX + kotlin.math.cos(angle) * 44f
+                val y = chestY + kotlin.math.sin(angle) * 39f
+                line(x - 5f, y, x + 5f, y, color)
+                if (i % 2 == 0) line(x, y - 5f, x, y + 5f, color)
+                else line(x - 5f, y + 4f, x + 5f, y + 4f, color)
+            }
+            val a = point(victimX, chestY - 47f)
+            val b = point(victimX - 42f, chestY + 32f)
+            val c = point(victimX + 42f, chestY + 32f)
+            drawLine(color, a, b, strokeWidth = ctx.scale)
+            drawLine(color, b, c, strokeWidth = ctx.scale)
+            drawLine(color, c, a, strokeWidth = ctx.scale)
+        }
+        // Columnas de bloques digitales que bajan en torno al rival.
+        SfFinisherFx.ESCOM_CODIGO -> {
+            for (i in 0 until 18) {
+                val x = victimX + ((i % 6) - 2.5f) * 17f
+                val phase = ((t / 18f + i * 19f) % 115f)
+                val y = victimY - 115f + phase
+                val alpha = (p * (1f - phase / 130f) * 0.8f).coerceIn(0f, 1f)
+                val color = if (i % 2 == 0) Color(0xFF7EEDCF) else Color(0xFF70BFFF)
+                drawRect(color.copy(alpha = alpha), point(x, y), Size(4f * ctx.scale, (4f + i % 3 * 3f) * ctx.scale))
+            }
+        }
+        // Descargas en zigzag con nodos de circuito alrededor del objetivo.
+        SfFinisherFx.ROBOT_CIRCUITO -> {
+            val color = Color(0xFF83E9FF).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            for (side in -1..1 step 2) {
+                val x = victimX + side * 48f
+                val shift = kotlin.math.sin(t / 210f) * 4f
+                line(x, chestY - 48f, x - side * 13f, chestY - 20f, color)
+                line(x - side * 13f, chestY - 20f, x + side * (4f + shift), chestY + 3f, color)
+                line(x + side * (4f + shift), chestY + 3f, x - side * 16f, chestY + 39f, color)
+                dot(x, chestY - 48f, 3f, color)
+                dot(x - side * 16f, chestY + 39f, 3f, color)
+            }
+            drawCircle(color, 31f * ctx.scale, point(victimX, chestY), style = Stroke(2f * ctx.scale))
+        }
+        // Tres cintas de color recorren al rival y se cierran en torno a él.
+        SfFinisherFx.LAZARO_BANDERA -> {
+            val colors = listOf(Color(0xFF25A66B), Color.White, Color(0xFFE15555))
+            for (i in 0 until 3) {
+                val y = chestY - 26f + i * 25f
+                val color = colors[i].copy(alpha = (p * 0.8f).coerceIn(0f, 1f))
+                val wave = kotlin.math.sin(t / 280f + i) * 8f
+                line(victimX - 48f, y, victimX, y + wave, color, 5f)
+                line(victimX, y + wave, victimX + 48f, y, color, 5f)
+            }
+        }
+        // Corrientes verdes giran a distintas alturas como un vendaval.
+        SfFinisherFx.YOALLI_VIENTO -> for (i in 0 until 22) {
+            val a = t / 380f + i * 0.85f
+            val height = (i * 13f + t / 30f) % 110f
+            val radius = 14f + height * 0.35f
+            val x = victimX + kotlin.math.cos(a) * radius
+            val y = victimY - height + kotlin.math.sin(a) * 8f
+            val color = if (i % 3 == 0) Color(0xFFD8FFD1) else Color(0xFF74DB92)
+            dot(x, y, 1.5f + i % 3, color.copy(alpha = (p * 0.75f).coerceIn(0f, 1f)))
+        }
+        // Un sello circular y los radios de un impacto acompañan el mazo.
+        SfFinisherFx.PRESIDENTA_MAZO -> {
+            val color = Color(0xFFFFD46A).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            val radius = 25f + 14f * ((t % 700L) / 700f)
+            drawCircle(color, radius * ctx.scale, point(victimX, chestY), style = Stroke(3f * ctx.scale))
+            for (i in 0 until 8) {
+                val a = i * 0.7854f
+                val dx = kotlin.math.cos(a)
+                val dy = kotlin.math.sin(a)
+                line(victimX + dx * 42f, chestY + dy * 42f, victimX + dx * 53f, chestY + dy * 53f, color)
+            }
+        }
+        // Luces policiales que alternan sobre el objetivo.
+        SfFinisherFx.POLICIA_LUCES -> {
+            val phase = ((t / 220L) % 2L).toInt()
+            for (i in 0..1) {
+                val color = if (i == 0) Color(0xFF5DBAFF) else Color(0xFFFF6D85)
+                val alpha = p * if (i == phase) 0.8f else 0.25f
+                val x = victimX + (i * 2 - 1) * 34f
+                dot(x, chestY - 36f, 12f, color.copy(alpha = alpha.coerceIn(0f, 1f)))
+                line(x, chestY - 18f, x + (i * 2 - 1) * 12f, chestY + 38f, color.copy(alpha = alpha), 3f)
+            }
+        }
+        // Ondas concéntricas parten del impacto policial.
+        SfFinisherFx.POLICIA_ONDA -> for (i in 0 until 3) {
+            val phase = ((t + i * 300L) % 1100L) / 1100f
+            val color = Color(0xFF75D8FF).copy(alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f))
+            drawCircle(color, (12f + phase * 55f) * ctx.scale, point(victimX, chestY), style = Stroke(3f * ctx.scale))
+        }
+        // Dos descargas de desfibrilador atraviesan el objetivo.
+        SfFinisherFx.PARAMEDICO_DESCARGA -> {
+            val color = Color(0xFFFFFF86).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            val flicker = kotlin.math.sin(t / 120f) * 5f
+            for (side in -1..1 step 2) {
+                line(victimX + side * 50f, chestY - 30f, victimX + side * 27f, chestY - 10f + flicker, color, 3f)
+                line(victimX + side * 27f, chestY - 10f + flicker, victimX + side * 37f, chestY + 3f, color, 3f)
+                line(victimX + side * 37f, chestY + 3f, victimX + side * 8f, chestY + 26f, color, 3f)
+            }
+        }
+        // Anillos sucesivos representan las ondas del megáfono.
+        SfFinisherFx.GRANADERO_MEGAFONO -> for (i in 0 until 4) {
+            val phase = ((t + i * 200L) % 1000L) / 1000f
+            val color = Color(0xFF8DD9FF).copy(alpha = (p * (1f - phase) * 0.8f).coerceIn(0f, 1f))
+            drawCircle(color, (10f + phase * 50f) * ctx.scale, point(victimX, chestY), style = Stroke(2f * ctx.scale))
+        }
+        // Bocanadas de niebla rosa se dispersan alrededor del rival.
+        SfFinisherFx.GRANADERA_NIEBLA -> for (i in 0 until 15) {
+            val a = rnd(i, 21f) * 6.2832f + t / 2100f
+            val dist = 12f + p * (20f + rnd(i, 22f) * 27f)
+            val color = Color(0xFFFFA5DB).copy(alpha = (p * 0.45f).coerceIn(0f, 1f))
+            dot(victimX + kotlin.math.cos(a) * dist, chestY + kotlin.math.sin(a) * dist * 0.7f, 5f + rnd(i, 23f) * 6f, color)
+        }
+        // Contorno de escudo y destello central.
+        SfFinisherFx.GRANADERO_ESCUDO -> {
+            val color = Color(0xFFA3C8EE).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            line(victimX - 34f, chestY - 48f, victimX + 34f, chestY - 48f, color, 3f)
+            line(victimX - 34f, chestY - 48f, victimX - 29f, chestY + 28f, color, 3f)
+            line(victimX + 34f, chestY - 48f, victimX + 29f, chestY + 28f, color, 3f)
+            line(victimX - 29f, chestY + 28f, victimX, chestY + 50f, color, 3f)
+            line(victimX + 29f, chestY + 28f, victimX, chestY + 50f, color, 3f)
+            dot(victimX, chestY, 5f + 8f * ((t % 650L) / 650f), color.copy(alpha = p * 0.55f))
+        }
+        // Una señal de pulso cruza el espacio del rival.
+        SfFinisherFx.PARAMEDICO_PULSO -> {
+            val color = Color(0xFF82F0D5).copy(alpha = (p * 0.9f).coerceIn(0f, 1f))
+            val x = victimX - 55f + ((t / 15f) % 12f)
+            line(x, chestY, x + 25f, chestY, color)
+            line(x + 25f, chestY, x + 32f, chestY - 20f, color)
+            line(x + 32f, chestY - 20f, x + 40f, chestY + 22f, color)
+            line(x + 40f, chestY + 22f, x + 49f, chestY, color)
+            line(x + 49f, chestY, x + 95f, chestY, color)
+        }
+        // Notas y anillos sonoros suben en ritmo escalonado.
+        SfFinisherFx.ALEXIS_SONIDO -> {
+            val color = Color(0xFFFFDA75).copy(alpha = (p * 0.85f).coerceIn(0f, 1f))
+            for (i in 0 until 5) {
+                val phase = ((t + i * 210L) % 1200L) / 1200f
+                val x = victimX - 45f + i * 22f
+                val y = victimY - 20f - phase * 105f
+                dot(x, y, 3f, color)
+                line(x + 3f, y, x + 3f, y - 13f, color, 2f)
+                line(x + 3f, y - 13f, x + 9f, y - 10f, color, 2f)
+            }
+        }
+        // Luces espectrales se arremolinan alrededor del objetivo.
+        SfFinisherFx.PLANCHADA_ESPECTRO -> for (i in 0 until 20) {
+            val a = t / 650f + i * 0.7f
+            val radius = 16f + i * 1.9f
+            val x = victimX + kotlin.math.cos(a) * radius
+            val y = chestY + kotlin.math.sin(a) * radius * 0.8f - i * 1.4f
+            val color = if (i % 3 == 0) Color.White else Color(0xFF9CFFCE)
+            dot(x, y, 1.5f + (i % 4), color.copy(alpha = (p * 0.65f).coerceIn(0f, 1f)))
         }
     }
 }
@@ -850,6 +1123,7 @@ internal fun DrawScope.drawSpriteAnchored(
     // 🆕 REMATE: tinte parcial (el alfa del color = cuánto tiñe) y transparencia del sprite.
     tint: Color? = null,
     alpha: Float = 1f,
+    filterQuality: FilterQuality = FilterQuality.None,
 ) {
     val anchorSx = ctx.ox + (worldX - ctx.camX) * ctx.scale
     val anchorSy = ctx.oy + (worldY - ctx.camY) * ctx.scale
@@ -869,7 +1143,7 @@ internal fun DrawScope.drawSpriteAnchored(
             dstOffset = IntOffset(dstX.toInt(), dstY.toInt()),
             dstSize = IntSize((src[2] * s).toInt(), (src[3] * s).toInt()),
             alpha = alpha,
-            filterQuality = FilterQuality.None,
+            filterQuality = filterQuality,
             colorFilter = when {
                 silhouette -> ColorFilter.tint(Color(0xFF15151F))
                 tint != null -> ColorFilter.tint(tint, BlendMode.SrcAtop)
@@ -917,11 +1191,14 @@ fun measureFrameContentHeights(
     sheet: ImageBitmap,
     frames: Map<String, SfFrameDef>,
 ): Map<String, Int> {
+    // 🆕 (2026-12-01) Antes se copiaba la hoja COMPLETA a un IntArray (hasta 2560×7168 = 73 MB, o
+    // 117 MB en atlas de 4096): esa reserva gigante disparaba pausas del recolector justo cuando un
+    // peleador se cargaba a media pelea (relevos de 3 golpes). Ahora se lee cuadro por cuadro con
+    // un búfer chico que se reutiliza. Mismo resultado.
     val out = HashMap<String, Int>(frames.size)
     val wBmp = sheet.width
     val hBmp = sheet.height
-    val pixels = IntArray(wBmp * hBmp)
-    sheet.readPixels(pixels, 0, 0, wBmp, hBmp)
+    var buffer = IntArray(0)
     for ((key, fr) in frames) {
         if (key.startsWith("proj")) continue
         val src = fr.src
@@ -930,15 +1207,19 @@ fun measureFrameContentHeights(
         val y0 = src[1].coerceIn(0, hBmp - 1)
         val x1 = (src[0] + src[2]).coerceIn(x0 + 1, wBmp)
         val y1 = (src[1] + src[3]).coerceIn(y0 + 1, hBmp)
-        var minY = y1
-        var maxY = y0 - 1
+        val w = x1 - x0
+        val h = y1 - y0
+        if (buffer.size < w * h) buffer = IntArray(w * h)
+        sheet.readPixels(buffer, x0, y0, w, h)
+        var minY = h
+        var maxY = -1
         // Muestreo cada 2 px (suficiente y más barato en gama baja)
-        var y = y0
-        while (y < y1) {
-            var x = x0
+        var y = 0
+        while (y < h) {
+            var x = 0
             var rowHit = false
-            while (x < x1) {
-                if ((pixels[y * wBmp + x] ushr 24) > 16) {
+            while (x < w) {
+                if ((buffer[y * w + x] ushr 24) > 16) {
                     rowHit = true
                     break
                 }
@@ -953,6 +1234,17 @@ fun measureFrameContentHeights(
         out[key] = if (maxY >= minY) (maxY - minY + 1) else src[3]
     }
     return out
+}
+
+/** Evita interpretar una postura baja como un cambio de zoom en atlas calibrados. */
+internal fun fighterContentScale(
+    id: SfFighterId,
+    state: SfFighterState,
+    contentHeight: Int,
+    isFxPose: Boolean,
+): Float = when {
+    id.preserveSpriteScale || isFxPose || state.keepsNaturalHeight() || contentHeight <= 0 -> 1f
+    else -> (TARGET_BODY_CONTENT_H / contentHeight.toFloat()).coerceIn(0.70f, 1.25f)
 }
 
 internal fun DrawScope.drawFighter(
@@ -976,9 +1268,7 @@ internal fun DrawScope.drawFighter(
 ) {
     // 🆕 Nunca “desaparecer”: si falta hoja/anim/frame, cae a IDLE-1 o al primer frame disponible.
     val sheetKey = sheetKeyOverride ?: f.id.spriteAsset.substringAfterLast('/')
-    val sheet = images[sheetKey]
-        ?: images.values.firstOrNull()
-        ?: return
+    val sheet = images[sheetKey] ?: return
     val anim = data.animations[f.state.jsKey]
         ?: data.animations[SfFighterState.IDLE.jsKey]
         ?: data.animations.values.firstOrNull()
@@ -991,7 +1281,7 @@ internal fun DrawScope.drawFighter(
     // Sacudida al recibir golpe (hurt shake del JS), solo durante el 1er frame de HURT
     val hurtState = f.state.name.startsWith("HURT_")
     val shake = if (hurtState && f.animationFrame == 0) (if ((t / 32) % 2 == 0L) 2f else -2f) else 0f
-    val hurtMul = if (hurtState) f.id.hurtScale else 1f
+    val hurtMul = if (hurtState && !f.id.preserveSpriteScale) f.id.hurtScale else 1f
     // 🆕 Poderes/metamorfosis: NO reescalar por contenido (auras grandes → “cambio de skin”
     // o recortes raros). Solo idle/walk/golpes normales se normalizan a ~100 px.
     val isFxPose = f.state in SF_BONUS_POWER_STATES ||
@@ -1000,11 +1290,12 @@ internal fun DrawScope.drawFighter(
         f.state == SfFighterState.SPECIAL_1_HEAVY ||
         f.metamorphosing
     val contentH = contentHeights[frameKey]?.takeIf { it > 0 } ?: frame.src.getOrElse(3) { 100 }
-    val bodyMul = when {
-        isFxPose || f.state.keepsNaturalHeight() || contentH <= 0 -> 1f
-        else -> (TARGET_BODY_CONTENT_H / contentH.toFloat()).coerceIn(0.70f, 1.25f)
-    }
-    val spriteScale = (hurtMul * bodyMul).coerceIn(0.70f, 1.35f)
+    val bodyMul = fighterContentScale(f.id, f.state, contentH, isFxPose)
+    // El Alebrije v2 ya viene a su tamaño desde el importador (cráneo igual al del Titán).
+    val atlasScale = 1f
+    val spriteScale = (hurtMul * bodyMul).coerceIn(0.70f, 1.35f) * atlasScale / f.id.atlasPixelDensity
+    val poseScale = if (f.id == SfFighterId.TITAN_BIENESTAR || f.id == SfFighterId.ALEBRIJE_ESPIRITUAL ||
+        f.id.usesStrengthProjectileTracks) 1f else extraScale
     val drawDirection = if (frame.flipX) f.direction.opposite() else f.direction
     // Origen seguro (pies): si el JSON trae basura, anclar al centro-bajo de la celda
     val origin = if (frame.origin.size >= 2 && frame.origin[1] > 0) {
@@ -1012,14 +1303,50 @@ internal fun DrawScope.drawFighter(
     } else {
         listOf(frame.src.getOrElse(2) { 128 } / 2, frame.src.getOrElse(3) { 256 } * 7 / 8)
     }
+    val titanLayers = if ((f.id == SfFighterId.TITAN_BIENESTAR || f.id == SfFighterId.ALEBRIJE_ESPIRITUAL) &&
+        !silhouette)
+        data.animations["fx:$frameKey"] else null
+    val alebrijeLayers = if (f.id == SfFighterId.ALEBRIJE_ESPIRITUAL && !silhouette)
+        data.animations["alebrijeFx:$frameKey"] else null
+    fun drawTitanLayers(foreground: Boolean) {
+        titanLayers?.forEach { layer ->
+            val procession = layer.frameKey.startsWith("fx-alebrije-procession-")
+            if (procession != foreground) return@forEach
+            if (procession && f.state != SfFighterState.SUPER_ART && f.state != SfFighterState.FATALITY) return@forEach
+            val effect = data.frames[layer.frameKey] ?: return@forEach
+            val displayScale = if (procession) 1f else 1.5f
+            drawSpriteAnchored(
+                ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+                spriteScale = displayScale * spriteScale * poseScale / effect.pixelDensity,
+                sheetScale = sheetScale, alpha = alpha,
+            )
+        }
+    }
+    drawTitanLayers(foreground = false)
     drawSpriteAnchored(
         ctx, sheet, frame.src, origin, f.x, f.y, drawDirection,
-        shakeX = shake, spriteScale = spriteScale * extraScale, silhouette = silhouette,
+        shakeX = shake, spriteScale = spriteScale * poseScale / frame.pixelDensity, silhouette = silhouette,
         sheetScale = sheetScale, tint = tint, alpha = alpha,
+        filterQuality = if (f.id == SfFighterId.TITAN_BIENESTAR || f.id.atlasPixelDensity > 1f ||
+            frame.pixelDensity > 1) FilterQuality.Low else FilterQuality.None,
     )
+    drawTitanLayers(foreground = true)
+    alebrijeLayers?.forEach { layer ->
+        val effect = data.frames[layer.frameKey] ?: return@forEach
+        drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+            spriteScale = 1.43f * poseScale / f.id.atlasPixelDensity, sheetScale = sheetScale, alpha = alpha,
+            filterQuality = FilterQuality.Low)
+    }
 
     // 🆕 HITBOXES (Ajustes → "Mostrar hitboxes"): push/hurt/hit. También se reescalan
     // visualmente con bodyMul para alinear cajas al sprite dibujado.
+    if (f.id.usesStrengthProjectileTracks && !silhouette) {
+        data.animations["fx:$frameKey"]?.forEach { layer ->
+            val effect = data.frames[layer.frameKey] ?: return@forEach
+            drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+                spriteScale = spriteScale * poseScale / effect.pixelDensity, sheetScale = sheetScale, alpha = alpha)
+        }
+    }
     if (showHitboxes) {
         val boxScale = bodyMul
         fun scaleBox(b: SfBox): SfBox = SfBox(b.x * boxScale, b.y * boxScale, b.width * boxScale, b.height * boxScale)
@@ -1175,14 +1502,14 @@ internal fun DrawScope.drawHud(ctx: SceneCtx, theme: SfTheme, hud: ImageBitmap, 
 
     // 🆕 RONDAS GANADAS (mejor de 3): cuadritos dorados bajo el nombre de cada lado
     val roundMark = Color(0xFFD4AF37)
-    for (i in 0 until state.playerRoundWins.coerceAtMost(2)) {
+    for (i in 0 until state.playerRoundWins.coerceAtMost(if (state.teamBattle != null) 3 else 2)) {
         drawRect(
             color = roundMark,
             topLeft = Offset(ctx.ox + (32f + i * 11f) * ctx.scale, ctx.oy + 45f * ctx.scale),
             size = Size(7f * ctx.scale, 7f * ctx.scale),
         )
     }
-    for (i in 0 until state.cpuRoundWins.coerceAtMost(2)) {
+    for (i in 0 until state.cpuRoundWins.coerceAtMost(if (state.teamBattle != null) 3 else 2)) {
         drawRect(
             color = roundMark,
             topLeft = Offset(ctx.ox + (346f - i * 11f) * ctx.scale, ctx.oy + 45f * ctx.scale),

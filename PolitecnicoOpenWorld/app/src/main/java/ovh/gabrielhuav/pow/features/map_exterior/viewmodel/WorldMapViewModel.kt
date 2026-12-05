@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
 import kotlinx.serialization.encodeToString
 import ovh.gabrielhuav.pow.data.json.PowJson
+import ovh.gabrielhuav.pow.domain.models.map.cargarColisionesConHuellas
 import ovh.gabrielhuav.pow.data.json.jsonOf
 
 import android.content.Context
@@ -33,6 +34,7 @@ import ovh.gabrielhuav.pow.domain.models.ai.NpcAiManager
 import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig
+import ovh.gabrielhuav.pow.domain.models.map.slideAlongCorridor
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
@@ -124,6 +126,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             // 🆕 (2026-07-26) Gatillos L1/L2/R1/R2 del modo pelea, opcionales en el mundo (OFF).
             showShoulderButtons = settingsRepository.getShowWorldShoulderButtons(),
             swapControls  = settingsRepository.getSwapControls(),
+            controlsLayout = settingsRepository.getControlsLayout(),
             selectedSkin  = settingsRepository.getPlayerSkin(),   // ← NUEVO
             npcEmojiLod   = settingsRepository.getNpcEmojiLod(),  // optimizar dibujado de NPCs (LOD)
             npcFullEmoji  = settingsRepository.getNpcFullEmoji(), // optimizar para gama baja (emoji total)
@@ -159,6 +162,18 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // completedMissions). El estado de FASE de misión (objetivo/subtítulos/ruta/…) sigue en el VM
     // (entrelazado con el game loop — PARTE B, ver CHECKPOINT_SENIOR_refactor.md).
     internal val campaignManager = CampaignManager()
+    internal val survivalManager = SurvivalManager(settingsRepository.getEffectiveSurvivalMode())
+    internal var lastSurvivalUpdateMs = 0L
+    internal var lastSurvivalSettingCheckMs = 0L
+    internal var doorEnterBypass = false
+    @Volatile internal var lootCellKey = Long.MIN_VALUE
+    internal val lootTaken: MutableMap<String, Long> = java.util.Collections.synchronizedMap(HashMap())
+    /** Edificios registrables (t06), calculados una vez de las huellas del campus. */
+    internal var searchBuildings: List<ovh.gabrielhuav.pow.domain.models.survival.SearchableBuilding>? = null
+    internal var buildingFootprintsAsked = false
+    internal var lootCollectibles: List<ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible> = emptyList()
+    private val vehicleDodge = ovh.gabrielhuav.pow.domain.models.map.VehicleDodge()
+    internal var wasSurvivalNoiseActive = false
 
     // FACHADA COMBINADA: la UI sigue viendo UN WorldMapState con la MISMA forma; los campos
     // poseídos por managers se SOBREESCRIBEN desde su sub-estado (sus copias en _uiState ya
@@ -173,10 +188,40 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             designerManager.state,
             collectiblesManager.state,
             wantedManager.state,
-            combine(transitTeleportManager.state, campaignManager.state) { transit, campaign -> transit to campaign }
+            combine(transitTeleportManager.state, campaignManager.state, survivalManager.state) { transit, campaign, survival ->
+                Triple(transit, campaign, survival)
+            }
         ) { base, designer, coll, wanted, transitAndCampaign ->
-            val (transit, campaign) = transitAndCampaign
+            val (transit, campaign, survival) = transitAndCampaign
             base.copy(
+                survivalMode = survival.enabled,
+                survivalNeeds = survival.needs,
+                survivalInfection = survival.infection,
+                survivalBoards = survival.boards,
+                doorStates = survival.doors,
+                survivalPack = survival.pack,
+                survivalArsenal = survival.arsenal,
+                survivalFuel = survival.fuel,
+                survivalBleeding = survival.bleeding,
+                survivalWoundDirt = survival.woundDirt,
+                survivalTorch = survival.torch,
+                survivalCoat = survival.coat,
+                survivalGear = survival.gear,
+                survivalCoatWear = survival.coatWear,
+                survivalGrime = survival.grime,
+                survivalVehicleBattery = survival.vehicleBattery,
+                survivalRadio = survival.radioOn,
+                survivalFlashlight = survival.flashlightOn,
+                survivalFlashlightCharge = survival.flashlightCharge,
+                survivalWetness = survival.wetness,
+                survivalFractured = ovh.gabrielhuav.pow.domain.models.survival.FractureRules.isFractured(survival.activeMs, survival.fractureHealsAtMs),
+                survivalStamina = survival.stamina,
+                survivalVehicleHealth = survival.vehicleHealth,
+                survivalWeather = survival.weather,
+                survivalCraft = survival.craft,
+                survivalSkills = survival.skills,
+                survivalOccupation = survival.occupation,
+                survivalDay = ovh.gabrielhuav.pow.domain.models.survival.DayRules.daysSurvived(survival.activeMs),
                 showInteriorDebugOverlay = designer.showInteriorDebugOverlay,
                 debugEditTool = designer.debugEditTool,
                 debugEditWalls = designer.debugEditWalls,
@@ -213,6 +258,15 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // ETAPA 4 (Hilt): lo que ANTES hacía el Factory manual tras construir el VM. Va en un init
     // DESPUÉS de declarar npcAiManager (orden de inicialización de Kotlin). GAMA DEL TELÉFONO:
     // escala la población de NPCs; se combina con urbanFactor (densidad urbana) y el ajuste del usuario.
+    /**
+     * Aviso de "te van a bajar del coche", ya resuelto por el `init` de abajo.
+     *
+     * ⚠️ Debe declararse ANTES de ese `init`: Kotlin ejecuta inicializadores e `init` en orden de
+     * declaración, y si la carga termina sin suspender, un `= ""` posterior borraba el texto (el aviso
+     * salía como un rectángulo rojo vacío, DEV-05). `WorldMapScreen` tampoco pinta el aviso en blanco.
+     */
+    internal var textoCarjack: String = ""
+
     init {
         npcAiManager.deviceTierFactor = entorno.factorDeGama()
         npcAiManager.userPopulationFactor = settingsRepository.getNpcDensity()
@@ -222,15 +276,6 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         // publican una vez (horda, Prankedy, teletransporte) sí se resuelven en el momento.
         viewModelScope.launch { textoCarjack = getString(Res.string.wm_carjack_warning) }
     }
-
-    /**
-     * Aviso de "te van a bajar del coche", ya resuelto.
-     *
-     * Vacío hasta que termina la carga inicial. No es un problema real: para que haga falta, el
-     * jugador tiene que estar dentro de un coche y casi parado con la policía encima, y eso no
-     * puede pasar en el primer frame de la partida.
-     */
-    internal var textoCarjack: String = ""
 
     // ─── Red de calles expuesta a la UI ──────────────────────────────────────
     // La WorldMapScreen consume este Flow para pintar las Polylines de los
@@ -276,6 +321,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     var isSteeringLeftPressed = false
     var isSteeringRightPressed = false
     var isGasPressed = false
+    /** Fuerza del volante 0..1 (joystick analógico). */
+    var steerAmount = 1f
+    /** Dirección del joystick de conducción en pantalla (x derecha, y abajo, -1..1); (0,0) = suelto. */
+    var stickX = 0f
+    var stickY = 0f
     var isBrakePressed = false
 
     internal val MAX_SPEED = 0.000017
@@ -285,11 +335,14 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     internal val PLAYER_PUNCH_DAMAGE = 15f
     internal var lastAttackTime = 0L
+    internal var lastShoveMs = 0L
     internal val ATTACK_COOLDOWN_MS = 1200L
     internal val ATTACK_RADIUS = 0.00008      // ~9 m: golpe CUERPO A CUERPO (antes 0.00022 ≈ ~24 m, pegaba de lejos)
 
     // ─── ATROPELLO + REACCIONES DE NPC (host) ────────────────────────────────
     internal val RUN_OVER_RADIUS = 0.00003        // ~3 m alrededor del vehículo
+    internal val PERSON_BODY_RADIUS_M = 0.4       // cuerpo de un peatón para el atropello (m)
+    internal val ZOMBIE_BODY_RADIUS_M = 0.45      // cuerpo de un zombi para el atropello (m)
     internal val RUN_OVER_MIN_SPEED = MAX_SPEED * 0.18  // por debajo no hace daño (estás casi parado)
     // MIDNIGHT CLUB: los PEATONES tienen reflejos sobrehumanos — esquivan SIEMPRE salvo que vayas
     // EXTREMADAMENTE rápido (>= este umbral, casi a fondo). Los zombis no esquivan (shamblean).
@@ -306,13 +359,16 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // Cooldown GLOBAL de mordida de zombi: con una horda encima, recibes como mucho UNA mordida
     // cada ZOMBIE_BITE_TO_PLAYER_MS → daño moderado (no muerte instantánea por estar rodeado).
     @Volatile internal var lastZombieBiteMs = 0L
-    internal val ZOMBIE_BITE_TO_PLAYER_MS = 650L
-    internal val ZOMBIE_BITE_TO_PLAYER_DMG = 6f
+    internal val ZOMBIE_BITE_TO_PLAYER_MS = ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules.INTERVAL_MS
+    internal val ZOMBIE_BITE_TO_PLAYER_DMG = ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules.DAMAGE
+    /** Aviso previo de la mordida (t32): último contacto con un zombi y cuándo puede morder por primera vez. */
+    internal var lastZombieContactMs = 0L
+    @Volatile internal var zombieBiteReadyAtMs = 0L
     // Racha de golpes que le has dado a CADA NPC. A partir de RELENTLESS_HIT_STREAK
     // golpes seguidos, el NPC agresivo se vuelve IMPLACABLE: te persigue y golpea sin
     // parar hasta matarte (o hasta que muera). Cuanto más agresivo seas, peor para ti.
     internal val npcHitStreak = ConcurrentHashMap<String, Int>()
-    internal val relentlessNpcs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    internal val relentlessNpcs = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
     internal val RELENTLESS_HIT_STREAK = 6
 
     // ─── NIVEL DE BÚSQUEDA / POLICÍA ─────────────────────────────────────────
@@ -385,6 +441,109 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // RECOMPENSA de la Misión 3: primera arma de fuego (desbloquea RANGED en interiores de
     // campaña). PERSISTIDA en GameSaveData.hasFirearm.
     internal var hasFirearm = false
+    /** Gasolina del coche en modo supervivencia (t03); se publica al manager cada segundo. */
+    internal var fuelTank = ovh.gabrielhuav.pow.domain.models.survival.FuelRules.START
+    internal var fuelEmptyAnnounced = false
+    /** t03: gasolina y salud de cada coche que se dejó estacionado (id del coche → estado). */
+    internal var carStates: Map<String, ovh.gabrielhuav.pow.domain.models.survival.CarState> = emptyMap()
+    internal var pumpedHere = false
+    internal val pumpLatch =ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val pumpFullLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    /** Hasta cuándo te sujeta un zombi (t02); frena los pasos a pie. */
+    @Volatile internal var grabbedUntilMs = 0L
+    /** Hasta cuándo el jugador duerme (t12); mientras tanto no se mueve. */
+    @Volatile internal var sleepUntilMs = 0L
+    /** Acción con barra de espera en curso (descansar, entrenar, leer; t87) y hasta cuándo dura. */
+    @Volatile internal var trainUntilMs = 0L
+    /** Instante (elapsedRealtime) en que se apaga la antorcha encendida (t87); 0 = apagada. */
+    @Volatile internal var torchUntilMs = 0L
+    @Volatile internal var trainKind = ovh.gabrielhuav.pow.domain.models.survival.TrainKind.REST
+    /** Crafteo con tiempo (t16): hasta cuándo dura y la corrutina que lo termina. */
+    @Volatile internal var craftUntilMs = 0L
+    internal var craftJob: kotlinx.coroutines.Job? = null
+    /** Ya se avisó del apagón en esta partida (t14). */
+    internal var blackoutAnnounced = false
+    internal var waterCutAnnounced = false
+    /** t14: fogatas encendidas (id → posición y hasta cuándo arden, reloj real). */
+    internal val campfires: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var campfireCounter = 0
+    /** t05: supervivientes rescatados (0..3), cuándo avisaron y dispararon por última vez (reloj real). */
+    @Volatile internal var groupSize = 0
+    internal var groupLastWarnMs = 0L
+    internal var groupLastShotMs = 0L
+    /** t09: trampas de latas puestas (id → posición). */
+    internal val traps: MutableMap<String, Pair<Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    /** Huertos plantados (t87): id -> (lat, lon, instante de siembra en elapsedRealtime). Solo memoria. */
+    internal val plots: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var plotCounter = 0
+    /** Barriles de lluvia (t87): id -> (lat, lon, nivel en tragos). Solo memoria. */
+    internal val barrels: MutableMap<String, Triple<Double, Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var barrelCounter = 0
+    /** Cadáveres de zombis (t25): id -> (lat, lon, instante de la baja en elapsedRealtime). Solo memoria. */
+    internal val corpses: MutableMap<String, Triple<Double, Double, Long>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var corpseCounter = 0
+    /** Objetos caídos (t95): id -> objeto en el suelo (botín de cadáveres y armas soltadas). Solo memoria. */
+    internal val drops: MutableMap<String, DroppedLoot> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var dropCounter = 0
+    /** Datos para dibujar cada cadáver: id de corpses -> (id del NPC, rumbo). Se mantiene junto a [corpses]. */
+    internal val corpseInfo: MutableMap<String, Pair<String, Float>> = java.util.Collections.synchronizedMap(HashMap())
+    /** Vallas que arma el jugador (t25): id -> (lat, lon). Solo memoria; solo bloquean al jugador a pie. */
+    internal val fences: MutableMap<String, Pair<Double, Double>> = java.util.Collections.synchronizedMap(LinkedHashMap())
+    internal var fenceCounter = 0
+    internal var lastStinkMs = 0L
+    internal var radioLastMs = 0L
+    /** Tiempo que lleva la comida cruda en la mochila (t25): al cumplir se pudre una pieza. No se guarda. */
+    internal var rawAgeMs = 0L
+    internal var poisonLeftMs = 0L
+    internal var sneaking = false
+    /** Bateria del coche del jugador (0-100, t25): se gasta parado con el motor en marcha y se recarga rodando. */
+    internal var vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.MAX
+    internal var batteryDeadAnnounced = false
+    internal var radioIndex = 0
+    internal var trapCounter = 0
+    /** t18: día de la última migración, zona destino de la horda y si ya se avisó (en memoria). */
+    internal var hordeDay = 0
+    internal var hordeTarget: Long? = null
+    internal var hordeWarned = false
+    internal val policeLastShotMs = HashMap<String, Long>()
+    internal var lastMemoryCheckMs = 0L
+    /** Cola de avisos de supervivencia (t31). */
+    internal val promptQueue = ovh.gabrielhuav.pow.domain.models.survival.PromptQueue()
+    /** ¿La supervivencia está en pausa (interior, misión, carga)? La pantalla lo muestra como «en pausa» (t31). */
+    internal val _survivalPaused = MutableStateFlow(false)
+    val survivalPausedFlow: StateFlow<Boolean> = _survivalPaused.asStateFlow()
+    internal var campusBaseFootprints: List<ovh.gabrielhuav.pow.domain.models.map.CampusFootprint> = emptyList()
+    // Se escriben desde IO y se leen en el bucle de juego: @Volatile.
+    @Volatile internal var outerFetching = false
+    @Volatile internal var outerFetchLat: Double? = null
+    @Volatile internal var outerFetchLon: Double? = null
+    @Volatile internal var outerRetryAtMs = 0L
+    /** Bajas de zombis por zona (t18); se copia a `npcAiManager.zoneKills` y se guarda. */
+    internal var zoneKills: Map<Long, Int> = emptyMap()
+    /** Último día de supervivencia en el que se repuso población (t18); evita reponer de golpe al cargar una partida. */
+    internal var lastRegrowDay = 1
+    /** Salud del coche en modo supervivencia (t04); un solo valor que sigue al jugador, como el tanque. */
+    internal var vehicleHealth = ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.MAX
+    internal var vehicleWreckAnnounced = false
+    /** t15: el aviso de elegir oficio se da una sola vez por sesión. */
+    internal var occupationHintShown = false
+    /** Cerrojos de los avisos de estado (poca gasolina, frío) y si la fractura seguía activa en el tick anterior. */
+    internal val lowFuelLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val coldLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val wetLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val hungerLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val thirstLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val tiredLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val woundDirtyLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val dryByFireLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal val woundInfectedLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
+    internal var wasFractured = false
+    /** Hasta cuándo el coche no arranca tras subir (puerta, t05). */
+    @Volatile internal var carDoorLockedUntilMs = 0L
+    internal var lastVehicleCrashMs = 0L
+    /** Aliento a pie en modo supervivencia (t11); no se guarda. */
+    @Volatile internal var staminaState = ovh.gabrielhuav.pow.domain.models.survival.StaminaState()
+    @Volatile internal var staminaMovedThisSecond = false
 
     // ─── REJUGAR MISIONES (registro de misiones) — lógica en WorldMapMissionLog.kt ────
     // Id de la misión ✔ COMPLETADA que se está REJUGANDO, o null. TRANSITORIO: NO se persiste
@@ -417,6 +576,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // ─── CICLO DÍA/NOCHE — lógica en WorldMapDayNight.kt ────
     // Throttle del tick (~1 Hz). El reloj es derivado del epoch (nada que persistir).
     internal var lastDayNightUpdateMs = 0L
+    internal var lastContextActionMs = 0L
 
     // ─── PRANKEDY (NPC compañero) ─────────────────────────────────────────────
     internal val prankedyManager = ovh.gabrielhuav.pow.domain.models.ai.PrankedyManager()
@@ -442,6 +602,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // tick con el jugador exterior quieto) PISABA el sonido de pasos de los interiores. WorldMapScreen
     // pone este flag a true/false con un DisposableEffect; el bloque de audio del loop se gatea con él.
     @Volatile internal var worldMapForeground = false
+    @Volatile internal var survivalAppResumed = false
 
     internal val hospitalRespawnPoints = listOf(
         GeoPoint(19.5034, -99.1469),
@@ -719,28 +880,40 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.ESCOM_FORCEWALK_LON)
                                 ) <= ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.ESCOM_FORCEWALK_RADIUS_M
 
-                            if (isSteeringLeftPressed || isSteeringRightPressed) {
-                                val dir = if (currentSpeed >= 0) 1f else -1f
-                                if (isSteeringLeftPressed) currentRotation -= 2f * dir
-                                if (isSteeringRightPressed) currentRotation += 2f * dir
-                            }
-
-                            if (isGasPressed && !prankedyBoarding && !forceWalkNearEscom) {
-                                val speedRatio = (currentSpeed / MAX_SPEED).coerceIn(0.0, 1.0)
-                                val dynamicAcc = ACCELERATION * (1.0 - speedRatio * 0.75) // Cuesta más llegar al 100%
-                                currentSpeed = (currentSpeed + dynamicAcc).coerceAtMost(MAX_SPEED)
-                            } else if (isBrakePressed && !prankedyBoarding) {
-                                currentSpeed -= BRAKING_FRICTION
-                                if (currentSpeed < -MAX_SPEED / 2) currentSpeed = -MAX_SPEED / 2
-                            } else {
-                                if (currentSpeed > 0) currentSpeed = (currentSpeed - (ACCELERATION / 2)).coerceAtLeast(0.0)
-                                if (currentSpeed < 0) currentSpeed = (currentSpeed + (ACCELERATION / 2)).coerceAtMost(0.0)
-                            }
-                            // I: refuerza "solo reversa" cerca de la ESCOM (anula cualquier avance hacia adelante).
-                            if (forceWalkNearEscom && currentSpeed > 0.0) currentSpeed = 0.0
+                            // Sin gasolina (supervivencia) el motor no responde al acelerador.
+                            val fuelOn = survivalManager.state.value.enabled
+                            val engineDead = fuelOn && (ovh.gabrielhuav.pow.domain.models.survival.FuelRules.isEmpty(fuelTank) ||
+                                ovh.gabrielhuav.pow.domain.models.survival.CarDoorRules.isLocked(System.currentTimeMillis(), carDoorLockedUntilMs) ||
+                                ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.isDead(vehicleBattery) ||
+                                ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.isWrecked(vehicleHealth))
+                            val speedCap = if (fuelOn) MAX_SPEED * ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.speedFactor(vehicleHealth) else MAX_SPEED
+                            // Velocidad y rumbo: paso puro en :shared (VehicleDriving, t37).
+                            // Joystick por dirección (arriba = sube en pantalla): manda mientras se empuja; si está suelto, los botones.
+                            val stick = ovh.gabrielhuav.pow.domain.models.map.VehicleStickDrive.input(
+                                stickX, stickY, _uiState.value.mapProvider == MapProvider.ISOMETRIC, currentRotation, currentSpeed,
+                            )
+                            val steerLeftNow = stick?.steerLeft ?: isSteeringLeftPressed
+                            val steerRightNow = stick?.steerRight ?: isSteeringRightPressed
+                            val driven = ovh.gabrielhuav.pow.domain.models.map.VehicleDriving.step(
+                                ovh.gabrielhuav.pow.domain.models.map.DriveState(currentSpeed, currentRotation),
+                                ovh.gabrielhuav.pow.domain.models.map.DriveInput(
+                                    gas = (isGasPressed || stick?.gas == true) && !engineDead,
+                                    brake = stick?.brake ?: isBrakePressed,
+                                    steerLeft = steerLeftNow, steerRight = steerRightNow,
+                                    holdForBoarding = prankedyBoarding, reverseOnly = forceWalkNearEscom,
+                                    steerAmount = stick?.steerAmount ?: steerAmount,
+                                    steerBoost = stick?.steerBoost ?: 1f,
+                                ),
+                                speedCap, ACCELERATION, BRAKING_FRICTION,
+                            )
+                            currentSpeed = driven.speed
+                            currentRotation = driven.rotationDegrees
+                            if (fuelOn) { burnFuel(currentSpeed); stepBattery(currentSpeed) }
 
                             val angleRad = Math.toRadians(currentRotation.toDouble())
-                            val dx = kotlin.math.sin(angleRad) * currentSpeed
+                            // Un grado de longitud mide menos que uno de latitud: sin dividir entre cos(lat) el coche iba ~6 % más lento
+                            // hacia el este/oeste y su rumbo real no coincidía con el de su huella (en metros).
+                            val dx = kotlin.math.sin(angleRad) * currentSpeed * ovh.gabrielhuav.pow.domain.models.map.VehicleDriving.longitudeScale(location.latitude)
                             val dy = kotlin.math.cos(angleRad) * currentSpeed
 
                             var tempLoc = GeoPoint(location.latitude + dy, location.longitude + dx)
@@ -748,57 +921,20 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // REBASE AUTOMÁTICO Y COLISIONES:
                             // Comportamiento variado según velocidad y movimientos:
                             val absSpeed = kotlin.math.abs(currentSpeed)
-                            val isSteeringSharply = isSteeringLeftPressed || isSteeringRightPressed
+                            val isSteeringSharply = steerLeftNow || steerRightNow
 
-                            val overtakeRadius = 0.00008
-
-                            val hdLat = kotlin.math.cos(angleRad)
-                            val hdLon = kotlin.math.sin(angleRad)
-                            val perpLat = -hdLon
-                            val perpLon = hdLat
-
-                            var dodgeOffsetX = 0.0
-                            var dodgeOffsetY = 0.0
-
-                            for ((id, npc) in remoteEntities.entries.toList()) {
+                            // Esquive de tráfico: acumulador puro en :shared (VehicleDodge, t37).
+                            // TOMBSTONE: NO empujar la posición de los NPC cuando estás detenido (causaba
+                            // órbitas); el rebase lo hace el propio NPC en NpcAiManager.moveNpc (ver "ESQUIVE DE TRÁFICO").
+                            vehicleDodge.begin(tempLoc.latitude, tempLoc.longitude, angleRad, absSpeed, MAX_SPEED, isSteeringSharply)
+                            for (npc in remoteEntities.values) { // sin copia: este bucle solo lee (sin allocations por tick)
                                 if (npc.type == NpcType.CAR || npc.type == ovh.gabrielhuav.pow.domain.models.map.NpcType.POLICE_CAR) {
-                                    val vLat = npc.location.latitude - tempLoc.latitude
-                                    val vLon = npc.location.longitude - tempLoc.longitude
-                                    val dist = kotlin.math.sqrt(vLat * vLat + vLon * vLon)
-
-                                    val inFront = vLat * hdLat + vLon * hdLon
-                                    val rightDist = vLat * perpLat + vLon * perpLon
-
-                                    if (dist < overtakeRadius) {
-                                        // 1. (ELIMINADO) El "empujón" posicional a los NPCs cuando estabas
-                                        // detenido causaba órbitas/oscilaciones alrededor del jugador (se
-                                        // empujaba la POSICIÓN sin tocar el RUMBO, y el road-following los
-                                        // regresaba al punto de empuje en bucle). Ahora el rebase lo hace
-                                        // el PROPIO NPC en NpcAiManager.moveNpc: desplaza su OBJETIVO un
-                                        // carril mientras el jugador esté en su trayectoria, lo pasa y se
-                                        // reincorpora (ver "ESQUIVE DE TRÁFICO").
-                                        if (absSpeed >= MAX_SPEED * 0.09 && !isSteeringSharply && inFront > 0) {
-                                            // 2. Manejando recto a velocidad normal o alta: NOSOTROS los esquivamos
-                                            // de forma automática sin desviarnos de la calle (desplazando el tempLoc).
-                                            val dodgeDir = if (rightDist >= 0) -1.0 else 1.0
-                                            val dodgeForce = (overtakeRadius - dist) * 0.08
-                                            dodgeOffsetY += perpLat * dodgeDir * dodgeForce
-                                            dodgeOffsetX += perpLon * dodgeDir * dodgeForce
-                                        }
-                                        // 3. Si vamos muy rápido o giramos bruscamente, no hay esquive suave,
-                                        // tempLoc no se altera y runOverNpcs se encargará del choque (Toretto).
-                                    }
+                                    vehicleDodge.consider(npc.location.latitude, npc.location.longitude)
                                 }
                             }
-
-                            // FIX "te sales mucho al esquivar": cap del desplazamiento lateral POR TICK
-                            // del esquive (con varios coches cerca las fuerzas se sumaban). ~1.6 m/tick máx.
-                            val dodgeMag = kotlin.math.sqrt(dodgeOffsetX * dodgeOffsetX + dodgeOffsetY * dodgeOffsetY)
-                            val maxDodgePerTick = 0.0000015
-                            if (dodgeMag > maxDodgePerTick) {
-                                val k = maxDodgePerTick / dodgeMag
-                                dodgeOffsetX *= k; dodgeOffsetY *= k
-                            }
+                            vehicleDodge.finish()
+                            val dodgeOffsetX = vehicleDodge.offsetLon
+                            val dodgeOffsetY = vehicleDodge.offsetLat
                             tempLoc = GeoPoint(tempLoc.latitude + dodgeOffsetY, tempLoc.longitude + dodgeOffsetX)
 
                             var nearestRoadPoint = getNearestCarRoadPoint(tempLoc)
@@ -818,71 +954,71 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             }
 
                             val vehicleModel = _uiState.value.currentVehicleModel ?: CarModel.SEDAN
-                            // Lógica de 'main': Auto-centrado y límite dinámico de la calle
-                                val distToRoad = distance(tempLoc, nearestRoadPoint)
-                                // Radio expandido al rebasar REDUCIDO (0.00006 → 0.000045 ≈ 5 m): con el
-                                // anterior el coche se veía claramente FUERA de la carretera al esquivar.
-                                val maxRoadRadius = if (dodgeOffsetX != 0.0 || dodgeOffsetY != 0.0 || isAutoCentering) 0.000045 else 0.00004
+                            val vehicleDims = ovh.gabrielhuav.pow.domain.models.map.CarVariantRules.dimensionsFor(vehicleModel, _uiState.value.currentVehicleId.orEmpty())
+                            // Ajuste a la calzada (deslizar / jalar / frenar): paso puro en :shared (VehicleRoadClamp, t37).
+                            // Radio expandido al rebasar REDUCIDO (0.00006 → 0.000045 ≈ 5 m): se veía fuera de la carretera.
+                            val roadClamp = ovh.gabrielhuav.pow.domain.models.map.VehicleRoadClamp.apply(
+                                from = location, target = tempLoc, nearestRoadPoint = nearestRoadPoint,
+                                speed = currentSpeed, maxSpeed = MAX_SPEED,
+                                radius = ovh.gabrielhuav.pow.domain.models.map.VehicleRoadClamp.corridorRadius(
+                                    dodging = dodgeOffsetX != 0.0 || dodgeOffsetY != 0.0, autoCentering = isAutoCentering,
+                                ),
+                            )
+                            currentSpeed = roadClamp.speed
+                            val finalLoc = roadClamp.location
+                            // Roza el borde sin volante: el coche se alinea con la calle en vez de ir en diagonal contra ella.
+                            if (!isSteeringSharply && finalLoc != tempLoc) {
+                                currentRotation = ovh.gabrielhuav.pow.domain.models.map.VehicleRoadClamp.alignedHeading(currentRotation, location, finalLoc, currentSpeed)
+                            }
 
-                                val finalLoc = if (distToRoad <= maxRoadRadius) {
-                                    tempLoc
-                                } else if (absSpeed < MAX_SPEED * 0.15) {
-                                    // Apenas arrancando: en lugar de frenar en seco (que impedía
-                                    // mover el coche si abordabas en una calle sin marca "car"),
-                                    // deslízate suavemente hacia la calzada más cercana.
-                                    val pull = (maxRoadRadius / distToRoad).coerceAtMost(0.3)
-                                    currentSpeed *= 0.95
-                                    GeoPoint(
-                                        tempLoc.latitude  + (nearestRoadPoint.latitude  - tempLoc.latitude)  * pull,
-                                        tempLoc.longitude + (nearestRoadPoint.longitude - tempLoc.longitude) * pull
-                                    )
-                                } else {
-                                    // Te saliste de la calle yendo a cierta velocidad: ANTES te CLAVABA en
-                                    // 'location' (estado absorbente) — como seguías acelerando nunca bajabas
-                                    // del umbral y el coche quedaba atascado; solo se arreglaba BAJÁNDOTE y
-                                    // re-subiendo (R9/R11). Ahora frena FUERTE y DESLÍZATE hacia la calzada
-                                    // más cercana para poder reincorporarte sin quedar atrapado.
-                                    currentSpeed *= 0.6
-                                    val pull = (maxRoadRadius / distToRoad).coerceAtMost(0.3)
-                                    GeoPoint(
-                                        tempLoc.latitude  + (nearestRoadPoint.latitude  - tempLoc.latitude)  * pull,
-                                        tempLoc.longitude + (nearestRoadPoint.longitude - tempLoc.longitude) * pull
+                            // La aduana se aplica DESPUÉS del ajuste de carretera: ese ajuste no
+                            // puede empujar la carrocería a través de una barda o edificio. Si el coche
+                            // ya estaba encimado y la calle queda detrás del edificio, reintenta con el
+                            // paso del rumbo para poder salir (ver resolveVehicleDrivingStep).
+                            val staticResolution = exteriorCollisions.resolveVehicleDrivingStep(
+                                from = location,
+                                headingTarget = tempLoc,
+                                roadAdjustedTarget = finalLoc,
+                                headingDegrees = currentRotation,
+                                dimensions = vehicleDims,
+                            )
+                            if (!staticResolution.reachedTarget) {
+                                if (fuelOn) damageVehicle(currentSpeed, againstWall = true)
+                                logVehicleCollision(
+                                    when (staticResolution.blockedBy) {
+                                        ovh.gabrielhuav.pow.domain.models.map.CollisionReason.BUILDING -> "building"
+                                        ovh.gabrielhuav.pow.domain.models.map.CollisionReason.WALL -> "wall"
+                                        null -> "unknown"
+                                    },
+                                )
+                                _uiState.update {
+                                    it.copy(
+                                        currentLocation = staticResolution.position,
+                                        vehicleSpeed = 0.0,
+                                        vehicleRotation = (currentRotation + 360) % 360f,
                                     )
                                 }
-
-                                // La aduana se aplica DESPUÉS del ajuste de carretera: ese ajuste no
-                                // puede empujar la carrocería a través de una barda o edificio.
-                                val staticResolution = resolveVehicleStaticMovement(
-                                    config = exteriorCollisions,
-                                    from = location,
-                                    roadAdjustedTarget = finalLoc,
-                                    headingDegrees = currentRotation,
-                                    dimensions = vehicleModel.collisionDimensions,
-                                )
-                                if (!staticResolution.reachedTarget) {
-                                    logVehicleCollision(
-                                        when (staticResolution.blockedBy) {
-                                            ovh.gabrielhuav.pow.domain.models.map.CollisionReason.BUILDING -> "building"
-                                            ovh.gabrielhuav.pow.domain.models.map.CollisionReason.WALL -> "wall"
-                                            null -> "unknown"
-                                        },
-                                    )
-                                    _uiState.update {
-                                        it.copy(
-                                            currentLocation = staticResolution.position,
-                                            vehicleSpeed = 0.0,
-                                            vehicleRotation = (currentRotation + 360) % 360f,
-                                        )
-                                    }
-                                } else {
+                            } else {
                                 // ATROPELLO: Lógica de esquive de 'main'
                                 val isAutoDodging = dodgeOffsetX != 0.0 || dodgeOffsetY != 0.0
                                 if (isAutoDodging) lastDodgeTime = System.currentTimeMillis()
                                 // Cancelar inmunidad si el jugador gira voluntariamente (para permitir chocar intencionalmente)
                                 if (isSteeringSharply) lastDodgeTime = 0L
-                                val trafficImpact = runOverNpcs(location, finalLoc, currentSpeed)
-                                val resolvedLocation = trafficImpact?.playerCenter ?: finalLoc
-                                if (trafficImpact != null) currentSpeed *= trafficImpact.playerSpeedMultiplier
+                                // Destino real del paso: el de la calle o, al salir de un solape, el del rumbo.
+                                val moveTarget = staticResolution.position
+                                val trafficImpact = runOverNpcs(location, moveTarget, currentSpeed)
+                                // La salida por vector mínimo puede empujar contra una barda: si es así, no avanzar.
+                                val pushedLocation = trafficImpact?.playerCenter ?: moveTarget
+                                val resolvedLocation = if (
+                                    trafficImpact != null && pushedLocation != location &&
+                                    !resolveVehicleStaticMovement(
+                                        exteriorCollisions, location, pushedLocation, currentRotation, vehicleDims,
+                                    ).reachedTarget
+                                ) location else pushedLocation
+                                if (trafficImpact != null) {
+                                    if (fuelOn) damageVehicle(currentSpeed, againstWall = false)
+                                    currentSpeed *= trafficImpact.playerSpeedMultiplier
+                                }
                                 _uiState.update {
                                     it.copy(
                                         currentLocation = resolvedLocation,
@@ -890,7 +1026,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                         vehicleRotation = (currentRotation + 360) % 360f
                                     )
                                 }
-                                }
+                            }
                         }
 
                         // GOLPES/MORDIDAS por CONTACTO: NPCs agresivos en embestida y ZOMBIS cercanos
@@ -934,6 +1070,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             if (shots.isNotEmpty()) {
                                 wantedManager.addPoliceShots(shots.map { PoliceShot(it.first, it.second, nowS) })
                             }
+                        }
+
+                        // t18: los zombis que mata la policía caza-zombis también cuentan como bajas de su zona.
+                        if (npcAiManager.pendingPoliceKills.isNotEmpty()) {
+                            npcAiManager.pendingPoliceKills.drenar().forEach { onZombieKilled(it) }
                         }
 
                         // POLICÍA. Durante la MISIÓN 1 (escolta) corre la policía de la CAMPAÑA
@@ -1006,9 +1147,13 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             runCampusLifeTick(location)
                         }
                         updateDayNightTick()
+                        updateContextActionTick(location)
+                        updateSurvivalTick()
+                        updateMemoryPressureTick()
+                        updateOuterBuildingsTick(location)
 
                         maybeRefetchRoadNetwork(location)
-                        if (_uiState.value.showRoadNetwork) {
+                        if (_uiState.value.showRoadNetwork || _uiState.value.mapProvider == MapProvider.ISOMETRIC) {
                             updateVisibleRoads(location)
                         }
 
@@ -1152,18 +1297,24 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
 
     internal var exteriorCollisions: ExteriorCollisionsConfig? = null
+    /** t42: colisión de los edificios exteriores descargados; se suma a la del campus cada vez que esta se reconstruye. */
+    /** t44: el aviso de "sin datos de edificios" sale una vez por racha de fallos. */
+    @Volatile internal var outerNoDataShown = false
+    /** t51: paquete de edificios incluido en la app; se lee una vez (vacío si no hay archivo). */
+    internal val outerPack: List<ovh.gabrielhuav.pow.domain.models.map.FootprintWay> by lazy { ovh.gabrielhuav.pow.domain.models.map.cargarPaqueteEdificios() }
+    @Volatile internal var outerCollisionPolygons: List<ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon> = emptyList()
 
     // Llama esta función en el init{} de tu ViewModel
     internal fun loadExteriorCollisions() { // llamado desde WorldMapDesigner.kt
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val jsonString = PowAssets.texto("CONFIG/exterior_collisions.json")
-                exteriorCollisions = PowJson.decodeFromString<ExteriorCollisionsConfig>(jsonString)
+                exteriorCollisions = withOuterCollisions(cargarColisionesConHuellas(survivalManager.state.value.doors))
 
                 npcAiManager.setExteriorCollisions(exteriorCollisions)
                 // Exponer al estado para el overlay de Debug Interiores (zonas no caminables).
                 val cfg = exteriorCollisions
-                withContext(Dispatchers.Main) { _uiState.update { it.copy(exteriorCollisions = cfg) } }
+                val entryDoors = ovh.gabrielhuav.pow.domain.models.map.cargarPuertasDeEntrada()
+                withContext(Dispatchers.Main) { _uiState.update { it.copy(exteriorCollisions = cfg, campusEntryDoors = entryDoors) } }
 
             } catch (e: Exception) {
                 Log.e("Collisions", "Error: ${e.message}")
@@ -1215,6 +1366,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                 controlType = type,
                 controlsScale = scale,
                 swapControls = swap,
+                controlsLayout = settingsRepository.getControlsLayout(),
                 showShoulderButtons = settingsRepository.getShowWorldShoulderButtons(),
             )
         }
@@ -1337,14 +1489,12 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var currentInteriorLab1KeyFound: Boolean = false
 
     // REFACTOR: toggles de widgets + zoom/cámara movidos a WorldMapCameraUi.kt (extensiones del VM,
-    // mismo paquete). Los campos de interpolación (autoZoomMode/targetZoomLevel) siguen aquí (internal).
+    // mismo paquete). Los campos de interpolación (lastAutoZoomTarget/targetZoomLevel) siguen aquí (internal).
 
-    // ─── ZOOM AUTOMÁTICO POR ESTADO (a pie / conduciendo / conduciendo rápido) ───
-    // A pie 22; al subir a un vehículo 21; a MUY alta velocidad (≥85% de MAX_SPEED)
-    // baja a 20, y vuelve a 21 por debajo del 65% (histéresis anti-parpadeo). Solo
-    // actúa en TRANSICIONES de modo, así el pinch manual del usuario se respeta
-    // hasta el siguiente cambio de estado.
-    internal var autoZoomMode = 0 // 0 = a pie, 1 = conduciendo, 2 = conduciendo rápido
+    // ─── ZOOM AUTOMÁTICO (autoZoomTarget) ───
+    // A pie 22; manejando 21, sin depender de la velocidad. Solo se reasigna targetZoomLevel
+    // cuando CAMBIA el objetivo automático, así el pinch manual se respeta hasta el siguiente cambio.
+    internal var lastAutoZoomTarget = ZOOM_ON_FOOT // último objetivo AUTOMÁTICO de la cámara (autoZoomTarget)
     internal var targetZoomLevel = ZOOM_ON_FOOT // Zoom objetivo para interpolación suave (usado por WorldMapCameraUi.kt)
 
     // updateAutoZoom / zoomIn / zoomOut / onMapZoomChanged / centerOnPlayer / zoomToPlayer /
@@ -1352,6 +1502,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.detach()
         stopGameLoop()
         routeCalculationJob?.cancel()
         routeRetryJob?.cancel()
@@ -1385,6 +1536,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     // Cualquier control de conducción (girar/acelerar/frenar = A, B, X) recentra en el
     // jugador si el mapa estaba descentrado. El botón Y (SALIR) NO recentra: bajarse del
     // coche es otra acción (onInteractButtonPressed).
+    fun driveStick(x: Float, y: Float) { stickX = x; stickY = y; if (x != 0f || y != 0f) recenterIfPanning() }
+    fun steerAmount(amount: Float) { steerAmount = amount.coerceIn(0f, 1f) }
     fun steerLeft(pressed: Boolean) { isSteeringLeftPressed = pressed; if (pressed) recenterIfPanning() }
     fun steerRight(pressed: Boolean) { isSteeringRightPressed = pressed; if (pressed) recenterIfPanning() }
     fun accelerate(pressed: Boolean) { isGasPressed = pressed; if (pressed) recenterIfPanning() }
@@ -1397,6 +1550,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         }
         val loc = _uiState.value.currentLocation ?: return
         npcAiManager.triggerHorn(loc.latitude, loc.longitude)
+        emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.HORN)
     }
     private fun recenterIfPanning() { if (_uiState.value.isUserPanningMap) centerOnPlayer() }
 
@@ -1597,6 +1751,10 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     }
 
     fun buyItemFromVendor(itemName: String) {
+        if (survivalManager.state.value.enabled) {
+            buySurvivalItem(itemName)
+            return
+        }
         // Reproducir sonido de compra/consumir
         soundManager.playItem()
         

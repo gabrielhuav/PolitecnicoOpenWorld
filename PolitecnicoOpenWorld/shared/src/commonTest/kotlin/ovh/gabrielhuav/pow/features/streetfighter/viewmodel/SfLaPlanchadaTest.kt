@@ -33,7 +33,7 @@ class SfLaPlanchadaTest {
         SfCpuDifficulty.entries.forEach { difficulty ->
             repeat(30) { seed ->
                 val ladder = SfArcadeLadder.build(SfFighterId.ESCOMBOY, difficulty, Random(seed))
-                assertEquals(16, ladder.size)
+                assertEquals(SfArcadeLadder.TOTAL_FIGHTS, ladder.size)
                 assertEquals(legends, ladder.subList(10, 13).map { it.rival }.toSet())
                 assertEquals(
                     listOf(SfFighterId.LA_TZITZIMIME, SfFighterId.LA_PRESIDENTA, SfFighterId.YOALLI_EHECATL),
@@ -42,8 +42,14 @@ class SfLaPlanchadaTest {
                 assertEquals(3, ladder.count { it.isBoss })
                 assertEquals(listOf(ladder.last()), ladder.filter { it.isFinal })
                 val step = ladder.single { it.rival == SfFighterId.LA_PLANCHADA }
-                assertEquals(SfStageCatalog.mapForRival(SfFighterId.LA_PLANCHADA, difficulty), step.mapFile)
-                assertEquals(SfStageCatalog.ESM, SfStageCatalog.stageForFile(requireNotNull(step.mapFile)))
+                // La escalera vuelve a sortear los mapas cuando agota el catálogo.
+                val file = requireNotNull(step.mapFile)
+                val stage = requireNotNull(SfStageCatalog.stageForFile(file))
+                assertEquals(stage.file(SfStageCatalog.lightingForArcadeDifficulty(difficulty)), file)
+                val files = ladder.map { requireNotNull(it.mapFile) }
+                files.chunked(SfStageCatalog.ALL_STAGES.size).forEach { cycle ->
+                    assertEquals(cycle.size, cycle.distinct().size)
+                }
             }
         }
     }

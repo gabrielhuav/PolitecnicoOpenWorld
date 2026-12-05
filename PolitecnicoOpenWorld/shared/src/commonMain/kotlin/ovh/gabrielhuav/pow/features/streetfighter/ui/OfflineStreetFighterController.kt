@@ -2,10 +2,13 @@ package ovh.gabrielhuav.pow.features.streetfighter.ui
 
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackType
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusKind
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeContinue
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusContinue
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusSkip
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeExit
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeRetry
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.comboSheet
@@ -13,6 +16,7 @@ import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.cycleShowcaseSpeed
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.dismissGauntletReport
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.exitTutorial
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.extraordinarioFighters
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBonusStage
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startExtraordinario
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.goToPreviousShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.replayCurrentShowcaseAudio
@@ -20,6 +24,8 @@ import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.resumeArcadeSession
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipShowcaseFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipToNextShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startAiVsAi
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startTeamBattle
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tagTeamFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startArcade
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startGauntletArcade
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startGauntletRoundRobin
@@ -67,6 +73,10 @@ class OfflineStreetFighterController(
     override fun startExtraordinario(playerId: SfFighterId, rivalId: SfFighterId) =
         viewModel.startExtraordinario(playerId, rivalId)
     override fun comboSheet(id: SfFighterId) = viewModel.comboSheet(id)
+    override fun tagTeamFighter() = viewModel.tagTeamFighter()
+    override fun startTeamBattle(playerTeam: List<SfFighterId>, cpuTeam: List<SfFighterId>, difficulty: SfCpuDifficulty) =
+        viewModel.startTeamBattle(playerTeam, cpuTeam, difficulty)
+
     override fun backToCharacterSelect() = viewModel.backToCharacterSelect()
     override fun stopGauntlet() = viewModel.stopGauntlet()
     override fun goToPreviousShowcaseAnimation() = viewModel.goToPreviousShowcaseAnimation()
@@ -113,6 +123,10 @@ class OfflineStreetFighterController(
     override fun discardArcadeSession() = viewModel.discardArcadeSession()
     override fun resumeArcadeSession() = viewModel.resumeArcadeSession()
     override fun arcadeContinue() = viewModel.arcadeContinue()
+    override fun bonusSkip() = viewModel.bonusSkip()
+    override fun bonusContinue() = viewModel.bonusContinue()
+    override fun startBonusStage(kind: SfBonusKind, playerId: SfFighterId) =
+        viewModel.startBonusStage(kind, SfCpuDifficulty.NORMAL, playerId, fromArcade = false)
     override fun arcadeRetry() = viewModel.arcadeRetry()
     override fun arcadeExit() = viewModel.arcadeExit()
 }

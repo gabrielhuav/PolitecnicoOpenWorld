@@ -104,6 +104,11 @@ object SfStageCatalog {
         SfFighterId.YOALLI_EHECATL -> MICTLÁN
         SfFighterId.LA_PRESIDENTA -> ZOCALO // comparte con Granadero H
         // ── Invitados ──
+        SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL, SfFighterId.CUAUHTLI,
+        SfFighterId.GUERRERO_MICTLAN -> MICTLÁN
+        SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA, SfFighterId.ESPIA_ASIATICA,
+        SfFighterId.CEO -> UNAM_CU
+
         SfFighterId.ALEXIS_SYNTAXIS -> UNAM_CU
         // ── Alpha / no arcade (solo Dev) ──
         SfFighterId.LAZARO -> ESCOM
@@ -116,6 +121,26 @@ object SfStageCatalog {
         SfCpuDifficulty.BASICA -> Lighting.DAY
         SfCpuDifficulty.NORMAL -> Lighting.NIGHT
         SfCpuDifficulty.AVANZADA, SfCpuDifficulty.PESADILLA -> Lighting.APOCALYPSE
+    }
+
+    /**
+     * 🆕 (2026-12-03) Mapa AL AZAR entre los 18 escenarios (decisión del dueño: en todos los modos
+     * de Titulación por combate, para aprovechar todos los mapas). Sin [lighting], la luz también
+     * es al azar (día / noche / apocalipsis) → 54 combinaciones.
+     */
+    fun randomMapFile(lighting: Lighting? = null, rng: kotlin.random.Random = kotlin.random.Random.Default): String =
+        ALL_STAGES.random(rng).file(lighting ?: Lighting.entries.random(rng))
+
+    /**
+     * 🆕 (2026-12-03) [count] mapas al azar SIN repetir escenario hasta agotar los 18 (luego se
+     * vuelve a barajar). Para la escalera del arcade: luz según la dificultad elegida.
+     */
+    fun randomMapSequence(count: Int, lighting: Lighting, rng: kotlin.random.Random = kotlin.random.Random.Default): List<String> {
+        val out = ArrayList<String>(count)
+        while (out.size < count) {
+            ALL_STAGES.shuffled(rng).forEach { if (out.size < count) out += it.file(lighting) }
+        }
+        return out
     }
 
     /** Archivo de mapa para pelear contra [rival] en la dificultad de arcade [diff]. */

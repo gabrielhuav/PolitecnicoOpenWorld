@@ -50,3 +50,10 @@ actual fun decodificarReducido(bytes: ByteArray, reduccion: Int): ImageBitmap {
     destino.setImmutable()
     return destino.asComposeImageBitmap()
 }
+
+actual fun decodificarAtlasGpu(bytes: ByteArray, reduccion: Int): ImageBitmap =
+    decodificarReducido(bytes, reduccion)
+
+actual fun subirAGpu(imagen: ImageBitmap, liberarOriginal: Boolean): ImageBitmap = imagen
+
+actual fun minimumAtlasSampleSize(): Int = 1

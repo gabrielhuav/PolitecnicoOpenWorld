@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import android.util.Log
 import kotlinx.coroutines.flow.update
 import ovh.gabrielhuav.pow.BuildConfig
@@ -8,6 +9,10 @@ import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint
+import ovh.gabrielhuav.pow.domain.models.map.isInsideBarrier
+import ovh.gabrielhuav.pow.domain.models.map.vehicleSpriteHeading
+import ovh.gabrielhuav.pow.domain.models.survival.CarState
+import ovh.gabrielhuav.pow.domain.models.survival.CarStateRules
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.wm_vehicle_exit_blocked
 import java.util.UUID
@@ -18,14 +23,25 @@ internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
     if (!state.isDriving) return false
     val vehicleCenter = state.currentLocation ?: return false
     val vehicleModel = state.currentVehicleModel ?: CarModel.SEDAN
-    val vehicle = VehicleFootprint(vehicleCenter, state.vehicleRotation, vehicleModel.collisionDimensions)
+    val vehicleDims = CarVariantRules.dimensionsFor(vehicleModel, state.currentVehicleId.orEmpty())
+    val vehicle = VehicleFootprint(vehicleCenter, state.vehicleRotation, vehicleDims)
     val candidates = if (forced) {
-        forcedVehicleExitCandidates(vehicleCenter, state.vehicleRotation, vehicleModel.collisionDimensions)
+        forcedVehicleExitCandidates(vehicleCenter, state.vehicleRotation, vehicleDims)
     } else {
-        vehicleExitCandidates(vehicleCenter, state.vehicleRotation, vehicleModel.collisionDimensions)
+        vehicleExitCandidates(vehicleCenter, state.vehicleRotation, vehicleDims)
     }
-    val exitPoint = selectVehicleExit(candidates) { candidate ->
-        isVehicleExitWalkable(candidate, vehicleCenter, vehicle)
+    val exitPoint = if (forced) {
+        // El carjack no puede fallar: si todo está bloqueado, baja en el mejor punto disponible.
+        selectForcedVehicleExit(
+            candidates,
+            isWalkable = { isVehicleExitWalkable(it, vehicleCenter, vehicle) },
+            isClearOfVehicle = { !vehicle.contains(it) },
+            isInsideBarrier = { exteriorCollisions?.isInsideBarrier(it) == true },
+        )
+    } else {
+        selectVehicleExit(candidates) { candidate ->
+            isVehicleExitWalkable(candidate, vehicleCenter, vehicle)
+        }
     }
     if (exitPoint == null) {
         logVehicleCollision("exit-blocked")
@@ -36,10 +52,10 @@ internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
     }
 
     val abandonedCar = Npc(
-        id = UUID.randomUUID().toString(),
+        id = state.currentVehicleId ?: UUID.randomUUID().toString(),
         type = NpcType.CAR,
         location = vehicleCenter,
-        rotationAngle = (state.vehicleRotation + 270f) % 360f,
+        rotationAngle = vehicleSpriteHeading(state.vehicleRotation),
         speed = 0.0,
         isMoving = false,
         carModel = vehicleModel,
@@ -53,18 +69,21 @@ internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
         },
     )
     remoteEntities[abandonedCar.id] = abandonedCar
+    if (survivalManager.state.value.enabled) carStates = CarStateRules.remember(carStates, abandonedCar.id, CarState(fuelTank, vehicleHealth))
     _uiState.update {
         it.copy(
             currentLocation = exitPoint,
             isDriving = false,
             currentVehicleModel = null,
             currentVehicleColor = null,
+            currentVehicleId = null,
             vehicleSpeed = 0.0,
             vehicleIsFirstTimeBoarded = true,
             isDrivingPoliceCar = false,
             prankedyBoarding = false,
         )
     }
+    applyBailoutInjury(state.vehicleSpeed)
     logVehicleVisualTransition(if (forced) "forced-exit" else "exit-vehicle")
     prankedyManager.onVehicleInteraction()
     updateNpcsState()
@@ -83,8 +102,15 @@ private fun WorldMapViewModel.isVehicleExitWalkable(
     }
 }
 
+// Solo debug: una línea cada 500 ms por motivo; con el coche pegado a un edificio el ciclo del juego llamaba 16-20 veces por segundo.
+private val lastVehicleCollisionLogMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
 internal fun WorldMapViewModel.logVehicleCollision(reason: String) {
     if (!BuildConfig.DEBUG) return
+    val kind = reason.substringBefore(' ')
+    val now = System.currentTimeMillis()
+    if (now - (lastVehicleCollisionLogMs[kind] ?: 0L) < 500L) return
+    lastVehicleCollisionLogMs[kind] = now
     val state = _uiState.value
     Log.d("VehicleCollision", "reason=$reason loc=${state.currentLocation} rotation=${state.vehicleRotation}")
 }

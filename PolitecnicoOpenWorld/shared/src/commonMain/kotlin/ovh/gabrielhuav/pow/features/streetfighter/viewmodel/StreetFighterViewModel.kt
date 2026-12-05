@@ -21,6 +21,9 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_HURT_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BLOCK_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAnimation
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRules
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfBonusRun
+import ovh.gabrielhuav.pow.domain.models.streetfighter.visual
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfDamage
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCamera
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfHealthBar
@@ -310,12 +313,13 @@ open class StreetFighterViewModel(
     // su poder especial suena con el hadouken genérico. La auditoría NO los marca como faltantes.
     internal val sfVoicelessFighters = setOf(
         SfFighterId.LAZARO, SfFighterId.PARAMEDICO, SfFighterId.PRANKEDY, SfFighterId.ALEXIS_SYNTAXIS,
+        SfFighterId.TITAN_BIENESTAR,
     )
 
     // 🆕 (2026-10-15) Peleadores que NO emiten ningún sonido de voz al ganar (ni su pack WIN
     // ni el fallback al special). Ver emitWinVoice.
     internal val sfNoWinVoiceFighters = setOf(
-        SfFighterId.ALEXIS_SYNTAXIS,
+        SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEXIS_SYNTAXIS,
     )
 
     /** Emite un clip de voz `special_<name>.m4a` si el asset existe. true = se emitió. */
@@ -382,16 +386,17 @@ open class StreetFighterViewModel(
      * (RYU/KEN se eliminaron del juego; ver SfFighterId.)
      */
     fun selectableFighters(): List<SfFighterId> {
-        if (devUnlockAll()) return SfArcadeLadder.ALL_PARTICIPANTS
+        val candidates = SfArcadeLadder.SELECTOR_ROSTER
+        if (devUnlockAll()) return candidates
         val unlocked = unlockedIds()
-        return SfArcadeLadder.ALL_PARTICIPANTS.filter { it in unlocked }
+        return candidates.filter { it in unlocked }
     }
 
     /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev. */
     fun lockedFighters(): List<SfFighterId> {
         if (devUnlockAll()) return emptyList()
         val unlocked = unlockedIds()
-        return SfArcadeLadder.ALL_PARTICIPANTS.filter { it !in unlocked }
+        return SfArcadeLadder.SELECTOR_ROSTER.filter { it !in unlocked }
     }
 
     /** Archivos de mapa desbloqueados (para el selector con candado 🔒). */
@@ -406,6 +411,16 @@ open class StreetFighterViewModel(
     // 🆕 (2026-07-22) Derrotas SEGUIDAS en arcade: solo se retrocede un escalón a la 3ª (se
     // reinicia al ganar y al empezar una campaña). Antes se retrocedía en CADA derrota.
     internal var arcadeLossStreak = 0
+
+    // 🆕 BONUS STAGES (ver StreetFighterBonusStage.kt). `bonusRun != null` = hay un bonus en curso:
+    // el rival es un peleador inerte y oculto, la cámara es fija y los golpes dañan el blanco.
+    internal var bonusRun: SfBonusRun? = null
+    /** Pelea del arcade tras la cual se disparó el bonus (0 = práctica suelta). */
+    internal var bonusAfterStep: Int = 0
+    /** Recompensa pendiente: la siguiente pelea de arcade nace con el súper lleno. */
+    internal var bonusSuperCarry: Boolean = false
+    /** Tiempo de juego en que terminó el bonus en curso (-1 = sigue); el costal se rompe desde ahí. */
+    internal var bonusFinishedAtMs: Long = -1L
 
     // Frame data por peleador (cache perezoso por identidad; soporta CUALQUIER SfFighterId)
     private val dataCache = mutableMapOf<SfFighterId, SfFighterData>()
@@ -828,7 +843,10 @@ open class StreetFighterViewModel(
         lastRealMs = sfElapsedRealtime()
         loopJob = scope.launch {
             while (isActive) {
-                delay(tickMs) // 16 ms (~60) o 33 ms (~30) en gama baja
+                // El trabajo del tick consume parte del presupuesto; no añadir otra espera completa.
+                delay(ovh.gabrielhuav.pow.domain.models.streetfighter.SfFramePacing.waitMs(
+                    tickMs, lastRealMs, sfElapsedRealtime(),
+                ))
                 val real = sfElapsedRealtime()
                 val dtMs = (real - lastRealMs).coerceAtMost(100L)
                 lastRealMs = real
@@ -893,6 +911,10 @@ open class StreetFighterViewModel(
         // 🆕 AUTOJUEGO: al terminar el combate (o agotar el tope) encadena la siguiente pelea.
         if (gauntletActive && maybeAdvanceGauntlet(now)) return
         // 🆕 RONDAS: ¿toca arrancar la ronda nueva? (resetea el estado ANTES de armar el Sim)
+        if (roundResetAtMs > 0 && now >= roundResetAtMs && _state.value.teamBattle != null) {
+            prepareTeamLeg(_state.value.teamBattle!!)
+            return // prepareTeamLeg reinicia el reloj; no reutilizar el now de la pelea anterior.
+        }
         if (roundResetAtMs > 0 && now >= roundResetAtMs) resetRound(now)
         val s = _state.value
         val online = s.onlineStatus == SfOnlineStatus.FIGHTING
@@ -917,12 +939,16 @@ open class StreetFighterViewModel(
         )
         // 🆕 EXAMEN EXTRAORDINARIO: abre/reinicia el intento (el rival siempre "reprobado").
         tickExtraordinario(sim, now)
+        // 🆕 BONUS STAGE: reloj del bonus + rival oculto clavado al blanco (no hace nada fuera del bonus).
+        tickBonusStage(sim, (dt * 1000f).toLong(), now)
 
         // El timer NO corre durante el banner "RONDA N / PELEA".
         // 🆕 (2026-07-18j) Tampoco en SHOWCASE: el guion completo (~68 s con la metamorfosis de
         // La Presidenta) supera los ~66 s reales del timer → TIME OVER cortaba los pasos finales.
         // 🆕 REMATE: el reloj tampoco corre durante "ACABALO" ni la cinemática.
-        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive && !s.extraordinarioActive) {
+        // Los modos de práctica sin rival real (Examen Extraordinario y bonus stages) llevan su propio reloj.
+        val ownClock = s.extraordinarioActive || bonusRun != null
+        if (!sim.battleEnded && !showcaseMode && now >= roundIntroUntilMs && !remate.isActive && !ownClock) {
             updateTimer(sim, now)
         }
 
@@ -1065,6 +1091,8 @@ open class StreetFighterViewModel(
             // 🆕 REMATE: velo/tinte/partículas/rótulos del "ACABALO" y de la cinemática.
             finisherVisual = this@StreetFighterViewModel.remateVisual(sim, now),
             extraordinarioHud = this@StreetFighterViewModel.extraordinarioHud(sim, now),
+            bonusVisual = this@StreetFighterViewModel.bonusRun?.visual()
+                ?.copy(finishedAtMs = this@StreetFighterViewModel.bonusFinishedAtMs),
         )
     }
 
@@ -1096,9 +1124,22 @@ open class StreetFighterViewModel(
         )
     }
 
+    internal fun playsCompleteSequences(f: SfFighter): Boolean = when (f.id) {
+        SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL,
+        SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA, SfFighterId.ESPIA_ASIATICA, SfFighterId.CUAUHTLI,
+        SfFighterId.CEO, SfFighterId.GUERRERO_MICTLAN -> true
+        else -> false
+    }
+
     internal fun updateAnimation(f: SfFighter, now: Long): SfFighter {
-        if (!SfAnimation.shouldAdvance(animOf(f), f.animationFrame, f.animationTimerMs, now)) {
-            return f // FREEZE/TRANSITION o aún no toca
+        val animation = animOf(f)
+        if (!SfAnimation.shouldAdvance(animation, f.animationFrame, f.animationTimerMs, now)) return f
+        if (playsCompleteSequences(f) && f.animationFrame == animation.lastIndex) {
+            when (f.state) {
+                SfFighterState.IDLE, SfFighterState.WALK_FORWARD, SfFighterState.WALK_BACKWARD,
+                SfFighterState.CROUCH, SfFighterState.RUN -> Unit
+                else -> return f.copy(animationTimerMs = Long.MAX_VALUE)
+            }
         }
         return withAnimationFrame(f, f.animationFrame + 1, now)
     }
@@ -1112,8 +1153,14 @@ open class StreetFighterViewModel(
 
     // (El "por qué" del último-frame-como-fin — fix 2026-07-18 de hojas sin -1 — vive ahora
     // en el KDoc de SfAnimation.isCompleted; misma semántica, solo cambió de sitio.)
-    internal fun isAnimationCompleted(f: SfFighter): Boolean =
-        SfAnimation.isCompleted(animOf(f), f.animationFrame)
+    internal fun isAnimationCompleted(f: SfFighter): Boolean {
+        val animation = animOf(f)
+        if (!playsCompleteSequences(f)) return SfAnimation.isCompleted(animation, f.animationFrame)
+        val index = f.animationFrame.coerceIn(animation.indices)
+        val delay = animation[index].delay
+        return delay == -1 ||
+            (index == animation.lastIndex && (delay == 0 || f.animationTimerMs == Long.MAX_VALUE))
+    }
 
     // ------------------------------------------------------------------
     // Cambio de estado + inits (changeState del JS)
@@ -1138,6 +1185,7 @@ open class StreetFighterViewModel(
         if (id in sfMaleFighters) SfFighterId.ESCOMBOY else SfFighterId.ESCOMGIRL
 
     private fun hasAlphaFallback(f: SfFighter, state: SfFighterState): Boolean {
+        if (f.id.preserveSpriteScale) return false
         val fallbackId = alphaFallbackId(f.id)
         if (fallbackId == f.id) return false
         return !SfFrameCatalog.load(fallbackId)
@@ -1153,7 +1201,7 @@ open class StreetFighterViewModel(
     internal fun changeState(sim: Sim, idx: Int, newState: SfFighterState, now: Long): Boolean {
         val f = sim.fighter(idx)
         if (newState != f.state && validFrom.getValue(newState).let { f.state !in it }) return false
-        if (newState in SF_NEW_MOVE_STATES && !hasAnim(f, newState)) return false
+        if ((newState in SF_NEW_MOVE_STATES || f.id.usesStrengthProjectileTracks) && !hasAnim(f, newState)) return false
 
         var nf = f.copy(state = newState)
         nf = withAnimationFrame(nf, 0, now)
@@ -1309,6 +1357,8 @@ open class StreetFighterViewModel(
         // Aterrizaje en el MISMO tick en que se cruza el piso. Antes dependía del tick siguiente;
         // un valor de velocidad roto podía dejar un estado JUMP/AIR clavado y parecer que el NPC
         // desaparecía. clampToStage también sanea velocidades NaN/infinitas.
+        // ⚡ CONTROLES (2026-11-26): todos aterrizan al tocar el piso, sin esperar a que termine la
+        // animación del salto/ataque aéreo (antes los de secuencia completa se quedaban flotando).
         if (SfPhysics.shouldLand(sim.fighter(idx))) {
             val landedBeforeFacing = sim.fighter(idx).copy(y = SfConstants.STAGE_FLOOR, velocityY = 0f)
             sim.setFighter(idx, landedBeforeFacing)
@@ -1460,28 +1510,108 @@ open class StreetFighterViewModel(
     /** Reporte de problemas detectados en la sesión (assets rotos / atascos / estancamientos). */
     fun diagnosticsReport(): List<String> = assetIssues.toList()
 
+    internal val fireballActiveDelays = listOf(5, 2, 5, 1) // igual que SfFireballs
     internal val fireballCollidedDelays = SfFireballs.collidedDelays
     internal val fireballBox = SfBox(-15f, -13f, 30f, 24f)
 
     private fun updateFireballs(sim: Sim, now: Long, dt: Float) {
-        SfFireballs.advance(
-            sim.fireballs, now, dt, sim.camX, MAX_FIREBALLS_TOTAL,
-            hitArea = { fb ->
+        // 🆕 BONUS STAGE: los proyectiles dañan el blanco, NUNCA al rival oculto.
+        if (bonusRun != null) { bonusFireballs(sim, now, dt); return }
+        // Tope global: en PESADILLA/IA-vs-IA se acumulaban decenas → lag + muro imbloqueable
+        if (sim.fireballs.size > MAX_FIREBALLS_TOTAL) {
+            val keep = sim.fireballs
+                .sortedByDescending { it.state == SfFireballState.ACTIVE }
+                .take(MAX_FIREBALLS_TOTAL)
+            sim.fireballs.clear()
+            sim.fireballs.addAll(keep)
+        }
+        // Peleadores v2 (Titán, Alebrije, Militar, Espía, Cuauhtli y transformaciones): el vuelo y
+        // el impacto del proyectil salen de SU atlas (proj-fly / proj-hit, por fuerza). El resto usa
+        // los tiempos clásicos. Se recorre por índice (no ListIterator): un impacto letal limpia la
+        // lista desde applyAttackHit y en iOS eso abortaba con ConcurrentModificationException.
+        var index = 0
+        while (index < sim.fireballs.size) {
+            var fb = sim.fireballs[index]
+            val active = fb.state == SfFireballState.ACTIVE
+            val delays = if (active) fireballActiveDelays else fireballCollidedDelays
+            val owner = sim.fighter(fb.ownerIndex)
+            val titanAnimations = if (owner.id == SfFighterId.TITAN_BIENESTAR || owner.id == SfFighterId.ALEBRIJE_ESPIRITUAL)
+                dataFor(owner).animations else null
+            val militaryAnimations = if (owner.id.usesStrengthProjectileTracks)
+                dataFor(owner).animations else null
+            val strengthKey = fb.strength.name.lowercase()
+            val flightFrames = titanAnimations?.get("proj-fly") ?: militaryAnimations?.get("proj-fly-$strengthKey")
+            val atlasFrames = if (active) flightFrames
+                else titanAnimations?.get("proj-hit") ?: militaryAnimations?.get("proj-hit-$strengthKey")
+
+            // Animación
+            if (now > fb.animationTimerMs) {
+                var frame = fb.animationFrame + 1
+                if (frame >= (atlasFrames?.size ?: delays.size)) {
+                    if (fb.state == SfFireballState.COLLIDED) { sim.fireballs.removeAt(index); continue }
+                    frame = flightFrames?.lastIndex ?: 0
+                }
+                val frameDelay = if (frame < 0 && flightFrames != null) {
+                    frame = frame.coerceAtLeast(-flightFrames.size)
+                    flightFrames[flightFrames.size + frame].delay
+                } else {
+                    atlasFrames?.get(frame)?.delay ?: delays[frame]
+                }
+                fb = fb.copy(
+                    animationFrame = frame,
+                    animationTimerMs = now + (frameDelay * SfConstants.FRAME_TIME_MS).toLong(),
+                )
+            }
+
+            // Movimiento + fuera de pantalla
+            fb = fb.copy(x = fb.x + fb.velocity * fb.direction.sign * dt)
+            if (fb.x - sim.camX >= SfConstants.SCENE_WIDTH + 56f || fb.x - sim.camX <= -56f) {
+                sim.fireballs.removeAt(index); continue
+            }
+
+            // Colisión con el rival
+            var hitArea: SfHurtArea? = null
+            if (fb.state == SfFireballState.ACTIVE) {
                 val defenderIdx = 1 - fb.ownerIndex
                 val defender = sim.fighter(defenderIdx)
                 val fbBox = fireballBox.toWorld(fb.x, fb.y, fb.direction)
-                val hurtRows = frameDef(defender).hurt
-                val hitArea = hurtRows?.let { rows ->
+                hitArea = frameDef(defender).hurt?.let { rows ->
                     SfHurtArea.entries.withIndex().firstOrNull { (i, _) ->
                         fbBox.overlaps(SfBox.fromList(rows.getOrNull(i)).toWorld(defender.x, defender.y, defender.direction))
                     }?.value
-                }
-                if (defender.state in SF_HURT_STATES) hitArea else null
-            },
-            onHit = { fb, area ->
-                applyAttackHit(sim, fb.ownerIndex, fb.strength, SfAttackType.PUNCH, area, null, now)
-            },
-        )
+                }?.takeIf { defender.state in SF_HURT_STATES }
+                if (hitArea != null) fb = fireballImpact(fb, owner, now)
+            }
+            sim.fireballs[index] = fb
+            if (hitArea != null) {
+                applyAttackHit(sim, fb.ownerIndex, fb.strength, SfAttackType.PUNCH, hitArea, null, now)
+                if (index >= sim.fireballs.size || sim.fireballs[index] !== fb) return
+            }
+            index++
+        }
+    }
+
+    private fun fireballImpact(fb: SfFireball, owner: SfFighter, now: Long): SfFireball {
+        val flightKey = when (owner.id) {
+            SfFighterId.MILITAR_FUTURISTA, SfFighterId.INFECCION_BIOMEDICA, SfFighterId.ESPIA_ASIATICA, SfFighterId.CUAUHTLI,
+            SfFighterId.CEO, SfFighterId.GUERRERO_MICTLAN -> "proj-fly-${fb.strength.name.lowercase()}"
+            SfFighterId.TITAN_BIENESTAR, SfFighterId.ALEBRIJE_ESPIRITUAL -> "proj-fly"
+            else -> null
+        }
+        if (flightKey != null) {
+            val flight = dataFor(owner).animations[flightKey]
+            if (!flight.isNullOrEmpty()) {
+                // Negative indices finish the current flight at the contact point.
+                // Index zero starts the separate impact sequence.
+                val tail = fb.animationFrame.coerceIn(0, flight.lastIndex)
+                val delay = flight[tail].delay
+                return fb.copy(state = SfFireballState.COLLIDED, velocity = 0f,
+                    animationFrame = tail - flight.size,
+                    animationTimerMs = now + (delay * SfConstants.FRAME_TIME_MS).toLong())
+            }
+        }
+        return fb.copy(state = SfFireballState.COLLIDED, animationFrame = 0, velocity = fb.velocity * 0.33f,
+            animationTimerMs = now + (fireballCollidedDelays[0] * SfConstants.FRAME_TIME_MS).toLong())
     }
 
     // ------------------------------------------------------------------
@@ -1498,6 +1628,8 @@ open class StreetFighterViewModel(
     // 🆕 (Fase 2c) El seguimiento de cámara vive en `SfCamera` (`:shared`), sin Android y con
     // tests que corren también en iOS. Aquí solo queda volcarlo al Sim.
     private fun updateCamera(sim: Sim) {
+        // 🆕 BONUS STAGE: cámara FIJA (el escenario no scrollea).
+        if (bonusRun != null) { sim.camX = SfBonusRules.CAMERA_X; sim.camY = SfBonusRules.CAMERA_Y; return }
         val pos = SfCamera.follow(sim.p0, sim.p1, sim.camX)
         sim.camX = pos.x
         sim.camY = pos.y
@@ -1812,6 +1944,9 @@ open class StreetFighterViewModel(
         val forward = !idle && ((joyRight && dir == SfDirection.RIGHT) || (joyLeft && dir == SfDirection.LEFT))
         val backward = !idle && ((joyLeft && dir == SfDirection.RIGHT) || (joyRight && dir == SfDirection.LEFT))
         val strength = when {
+            // With a single kick button, the Titan uses running A for the long kick.
+            forward && (s.player.id == SfFighterId.TITAN_BIENESTAR || s.player.id == SfFighterId.ALEBRIJE_ESPIRITUAL) &&
+                s.player.state == SfFighterState.RUN -> SfAttackStrength.HEAVY
             forward -> SfAttackStrength.MEDIUM
             backward -> SfAttackStrength.HEAVY
             else -> SfAttackStrength.LIGHT
@@ -1894,6 +2029,10 @@ open class StreetFighterViewModel(
             return
         }
         val s = _state.value
+        s.teamBattle?.let { team ->
+            startTeamBattle(team.initialPlayerTeam, team.cpuTeam, s.cpuDifficulty)
+            return
+        }
         // IA vs IA: revancha con los mismos dos peleadores a PESADILLA
         if (s.aiVsAi) {
             startAiVsAi(s.player.id, s.cpu.id, s.cpuDifficulty)
@@ -2044,6 +2183,7 @@ open class StreetFighterViewModel(
         cpuIntensity = 0f // VS: sin escalado; arcade/IA-vs-IA la suben después
         pendingAttacks.clear()
         pendingBonusPower = null
+        bonusRun = null // 🆕 BONUS STAGE: salir por CUALQUIER ruta apaga las guardas del bonus
         controlHistory.clear()
         lastZone = 0
         lastNetSendMs = 0L
@@ -2121,6 +2261,16 @@ open class StreetFighterViewModel(
         if (remateOnRoundEnd(sim, winnerIdx, now, outcome)) return
         sim.winner = winnerIdx
         sim.battleEnded = true
+        _state.value.teamBattle?.let { team ->
+            val next = team.eliminate(winnerIdx)
+            _state.value = _state.value.copy(teamBattle = next,
+                playerRoundWins = next.cpuIndex, cpuRoundWins = next.playerIndex)
+            if (next.finished) {
+                matchOver = true
+                endMenuAtMs = now + END_MENU_DELAY_MS
+            } else roundResetAtMs = now + ROUND_RESET_DELAY_MS
+            return
+        }
         // 🆕 (2026-07-25) Grado de la ronda (PERFECT/COMBO/SUPER/TIME): resetRound lo pinta bajo
         // la barra del ganador en la ronda siguiente. Solo importa si HABRÁ ronda siguiente.
         pendingRoundOutcome = outcome
@@ -2382,20 +2532,8 @@ open class StreetFighterViewModel(
                 val boxA = fireballBox.toWorld(a.x, a.y, a.direction)
                 val boxB = fireballBox.toWorld(b.x, b.y, b.direction)
                 if (!boxA.overlaps(boxB)) continue
-                sim.fireballs[i] = a.copy(
-                    velocity = a.velocity * 0.33f,
-                    state = SfFireballState.COLLIDED,
-                    animationFrame = 0,
-                    animationTimerMs = now +
-                        (fireballCollidedDelays[0] * SfConstants.FRAME_TIME_MS).toLong(),
-                )
-                sim.fireballs[j] = b.copy(
-                    velocity = b.velocity * 0.33f,
-                    state = SfFireballState.COLLIDED,
-                    animationFrame = 0,
-                    animationTimerMs = now +
-                        (fireballCollidedDelays[0] * SfConstants.FRAME_TIME_MS).toLong(),
-                )
+                sim.fireballs[i] = fireballImpact(a, sim.fighter(a.ownerIndex), now)
+                sim.fireballs[j] = fireballImpact(b, sim.fighter(b.ownerIndex), now)
                 _soundEvents.tryEmit("light-punch-hit")
                 return
             }

@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import ovh.gabrielhuav.pow.domain.models.survival.BoardingMethod
+import ovh.gabrielhuav.pow.domain.models.map.bodyDimensions
 import ovh.gabrielhuav.pow.data.json.jsonOf
 
 import android.util.Log
@@ -13,6 +15,7 @@ import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.InteriorBuilding
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.ShineCTOLocation
+import ovh.gabrielhuav.pow.domain.models.map.safeBoardingHeading
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Interacciones del jugador (intenciones de UI) extraídas de WorldMapViewModel.kt:
@@ -27,6 +30,7 @@ import ovh.gabrielhuav.pow.domain.models.map.ShineCTOLocation
 // interiores (ahí vive la lógica del puzzle).
 fun WorldMapViewModel.toggleWorldInventory(show: Boolean) {
     _uiState.update { it.copy(showWorldInventory = show) }
+    if (!show) drainSurvivalPrompts()
 }
 
 /** Slots desbloqueados para el panel del mapa (mismo gate que AppNavGraph: mochila M2 = 4). */
@@ -52,6 +56,8 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
 
             if (nearbyCarEntry != null) {
                 lastVehicleToggleMs = nowMs
+                val boardingMethod = resolveBoarding(nearbyCarEntry.value.isFirstTimeBoarded)
+                if (boardingMethod == BoardingMethod.HOTWIRE_FAILED) return
                 val carId = nearbyCarEntry.key
                 val carNpc = nearbyCarEntry.value
                 remoteEntities.remove(carId)
@@ -68,8 +74,10 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 }
                 // Si el coche traía skin de patrulla (una patrulla que abandonaste), al
                 // re-subirte vuelves a conducirla con el skin de policía.
-                _uiState.update { it.copy(isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, vehicleRotation = (carNpc.rotationAngle + 90f) % 360f, vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
+                _uiState.update { it.copy(isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, currentVehicleId = carId, vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (carNpc.rotationAngle + 90f) % 360f, carNpc.bodyDimensions), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
                 logVehicleVisualTransition("board-civil")
+                onCarDoor(boarding = true, firstTime = carNpc.isFirstTimeBoarded, carId = carId, method = boardingMethod)
+                announceSeats(carNpc.carModel, carId)
                 // H (Modo Historia): si Prankedy es tu ACOMPAÑANTE (escolta), debe SUBIR contigo: corre
                 // hasta tu posición y el coche NO avanza hasta que se sube (lo completa runPrankedyTick).
                 if (prankedyManager.phase == ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase.HIRED &&
@@ -105,12 +113,14 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                         isDriving = true,
                         currentVehicleModel = boarded.carModel,
                         currentVehicleColor = boarded.carColor,
-                        vehicleRotation = (boarded.rotationAngle + 90f) % 360f,
+                        currentVehicleId = boarded.id,
+                        vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (boarded.rotationAngle + 90f) % 360f, boarded.bodyDimensions),
                         vehicleSpeed = 0.0,
                         vehicleIsFirstTimeBoarded = false,
                         isDrivingPoliceCar = true
                     ) }
                     logVehicleVisualTransition("board-patrol")
+                    onCarDoor(boarding = true)
                     prankedyManager.onVehicleInteraction()
                     updateNpcsState()
                 }
@@ -118,6 +128,7 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
         } else {
             if (exitVehicle(forced = false)) {
                 lastVehicleToggleMs = nowMs
+                onCarDoor(boarding = false)
             }
         }
     }
@@ -155,6 +166,7 @@ internal fun WorldMapViewModel.handleInteraction() {
         val nearby = collectiblesManager.state.value.nearbyCollectible ?: return
 
         when {
+            nearby.id.startsWith(ovh.gabrielhuav.pow.domain.models.survival.SurvivalLoot.ID_PREFIX) -> pickUpSurvivalLoot(nearby.id)
             nearby.id == "global_zombie_hand" -> toggleGlobalZombieMode()
             nearby.name == "Objeto Misterioso ESCOM" -> {
                 pendingZombieMinigame = true
@@ -166,12 +178,19 @@ internal fun WorldMapViewModel.handleInteraction() {
                 }
             }
             nearby.id.startsWith("escom_door_") -> {
+                if (nearby.id.startsWith(SPEC_DOOR_ID_PREFIX) && interceptSpecDoor(nearby.id)) return
                 // Enrutamos la puerta a su interior por el NOMBRE del landmark, vía el
                 // catálogo data-driven InteriorEntryCatalog (antes era un `when` hardcodeado
                 // aquí). Usa `contains` (no match exacto) para tolerar variantes/acentos al
                 // colocar la puerta en el Diseñador; si nada casa, cae a DEFAULT_ROUTE (lobby
                 // ESCOM). Para añadir un edificio enterable, edita InteriorEntryCatalog. Ver 04/06.
-                val targetRoute = ovh.gabrielhuav.pow.domain.models.map.InteriorEntryCatalog.routeForDoorName(nearby.name)
+                // Las puertas del esquema de edificios traen su propia ruta (`entry`); las del Diseñador, el catálogo por nombre.
+                val targetRoute = if (nearby.id.startsWith(SPEC_DOOR_ID_PREFIX)) {
+                    _uiState.value.campusEntryDoors.firstOrNull { "$SPEC_DOOR_ID_PREFIX${it.id}" == nearby.id }?.entry
+                        ?: ovh.gabrielhuav.pow.domain.models.map.InteriorEntryCatalog.DEFAULT_ROUTE
+                } else {
+                    ovh.gabrielhuav.pow.domain.models.map.InteriorEntryCatalog.routeForDoorName(nearby.name)
+                }
                 // MISIÓN 2 · fase MOCHILA (🆕 2026-07-13): la puerta de la ESCOM YA NO redirige
                 // al salón — se entra por el flujo normal (lobby → Edificio Principal → salón,
                 // puertas en ZombieRoomCatalog). El TP del modo dev sí va directo (devTpRoute).
@@ -221,7 +240,7 @@ internal fun WorldMapViewModel.handleInteraction() {
             nearby.id.startsWith("CAT_") -> {
                 // Acariciar al gato: +10% de vida
                 soundManager.playItem()
-                playerHealth = (playerHealth + 10f).coerceAtMost(100f)
+                combatManager.updateHealth { (it + 10f).coerceAtMost(100f) }
                 showHealthBar = true
                 
                 _uiState.update { it.copy(interactionPrompt = "¡Miau! ❤️ (+10% Salud)") }

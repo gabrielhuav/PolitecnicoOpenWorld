@@ -40,7 +40,8 @@ internal fun StreetFighterViewModel.buildCpuInput(now: Long, sim: StreetFighterV
     if (sim.battleEnded) return SfInput()
     // 🆕 (2026-07-21) TUTORIAL: el rival es un MUÑECO inerte — no ataca ni se mueve, para
     // que el jugador practique la ejecución sin interrupciones.
-    if (inTutorial) return SfInput()
+    // 🆕 BONUS STAGE: el rival oculto tampoco actúa.
+    if (inTutorial || bonusRun != null) return SfInput()
     val i = selfIndex.coerceIn(0, 1)
     repairFacing(sim, i, now)
     val aiVs = _state.value.aiVsAi

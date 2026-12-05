@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sf_fighter_pipeline import build, check, place
+from sf_fighter_pipeline import atlas_pixels_match, build, check, place
 from build_la_planchada import world_sprite
 
 
@@ -29,6 +29,36 @@ class FighterAssetGateTest(unittest.TestCase):
         (self.root / 'DATA/test.json').write_text(json.dumps(data or self.data))
         image.save(self.root / 'IMAGES/Test.webp', lossless=True)
         return check(self.recipe, self.root, self.root / 'qa')
+
+    def test_compact_atlas_keeps_explicit_geometry_and_anchor(self):
+        self.recipe.update(geometry_contract='geometry.json')
+        data = {'frames': {'idle-1': {'src': [0, 0, 40, 110], 'origin': [17, 106]}},
+                'animations': {'idle': [['idle-1', 4]]}}
+        contract = {'idle-1': {'src': [0, 0, 40, 110], 'origin': [17, 106],
+                               'bbox': [4, 6, 28, 106]}}
+        (self.root / 'geometry.json').write_text(json.dumps(contract))
+        image = Image.new('RGBA', (40, 110))
+        image.paste('white', (4, 6, 28, 106))
+        with patch('sf_fighter_pipeline.ROOT', self.root):
+            self.assertFalse(self.run_check(image, data))
+            shifted = copy.deepcopy(data)
+            shifted['frames']['idle-1']['origin'][1] -= 3
+            self.assertTrue(self.run_check(image, shifted))
+            shortened = image.copy()
+            shortened.paste((0, 0, 0, 0), (4, 6, 28, 12))
+            self.assertTrue(self.run_check(shortened, data))
+
+    def test_compact_atlas_rejects_edges_even_if_contract_agrees(self):
+        self.recipe.update(geometry_contract='geometry.json')
+        data = {'frames': {'idle-1': {'src': [0, 0, 40, 110], 'origin': [17, 106]}},
+                'animations': {'idle': [['idle-1', 4]]}}
+        contract = {'idle-1': {'src': [0, 0, 40, 110], 'origin': [17, 106],
+                               'bbox': [0, 6, 28, 106]}}
+        (self.root / 'geometry.json').write_text(json.dumps(contract))
+        image = Image.new('RGBA', (40, 110))
+        image.paste('white', (0, 6, 28, 106))
+        with patch('sf_fighter_pipeline.ROOT', self.root):
+            self.assertTrue(self.run_check(image, data))
 
     def test_detects_original_pr_geometry_and_accepts_normalized_sprite(self):
         image = Image.new('RGBA', (256, 256))
@@ -72,6 +102,15 @@ class FighterAssetGateTest(unittest.TestCase):
     def test_normalizer_refuses_to_silently_clip_art(self):
         with self.assertRaisesRegex(ValueError, 'no cabe'):
             place(Image.new('RGBA', (400, 100), 'white'))
+
+    def test_atlas_comparison_ignores_only_rgb_at_zero_alpha(self):
+        first = Image.new('RGBA', (1, 1), (20, 80, 160, 0))
+        second = Image.new('RGBA', (1, 1), (21, 80, 160, 0))
+        self.assertTrue(atlas_pixels_match(first, second))
+        first.putalpha(1)
+        self.assertFalse(atlas_pixels_match(first, second))
+        second.putalpha(1)
+        self.assertFalse(atlas_pixels_match(first, second))
 
 
 class GridSheetBuildTest(unittest.TestCase):

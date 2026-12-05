@@ -105,6 +105,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.DebugEditTool
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.addLandmarkAtPlayer
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.closeDoorMenu
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.performDoorAction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.cancelPendingProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.centerOnPlayer
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.clearDebugEdits
@@ -137,6 +139,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetrobusSta
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleCampaignRouteNpcsDebug
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleDesignerMode
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleGlobalZombieMode
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setCampusFootprints
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleInteriorDebugOverlay
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleMissionLog
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.togglePrankedy
@@ -164,6 +167,9 @@ internal const val NPC_CULL_MARGIN_M = 0.0
 //  Está en METROS REALES, por eso NO cambia al hacer zoom: siempre ves la misma
 //  distancia alrededor del jugador. Súbelo para ver más lejos, bájalo para menos.
 internal const val NPC_FOG_VISION_METERS = 70.0
+private const val FOG_DRIVING_FACTOR = 1.5
+private const val FOG_DRIVING_MAX_FRACTION = 0.58f
+private const val DAY_FOG_STRENGTH = 0.4f
 // ══════════════════════════════════════════════════════════════════════════
 
 /** Radio de culling de NPCs: fijo en metros, independiente del zoom. */
@@ -319,6 +325,7 @@ fun WorldMapScreen(
         viewModel.worldMapForeground = true
         onDispose {
             viewModel.worldMapForeground = false
+            viewModel.promptQueue.clear()   // t35: los avisos en espera no reaparecen al volver de un interior
             viewModel.soundManager.stopWalk()
             viewModel.soundManager.stopRun()
             viewModel.soundManager.stopCar()
@@ -574,6 +581,42 @@ fun WorldMapScreen(
 
         // ───── CAPA 1: MAPA ────────────────────────────────────────────────────
         when (uiState.mapProvider) {
+            MapProvider.ISOMETRIC -> {
+                val objective = remember(uiState.currentObjective) {
+                    uiState.currentObjective?.let {
+                        ovh.gabrielhuav.pow.domain.models.geo.GeoPoint(it.targetLat, it.targetLon)
+                    }
+                }
+                ovh.gabrielhuav.pow.features.map_exterior.ui.iso.IsoWorldView(
+                    center = uiState.currentLocation,
+                    zoom = uiState.zoomLevel,
+                    roads = roadNetwork,
+                    footprints = uiState.campusFootprints,
+                    npcs = uiState.npcs,
+                    collectibles = allCollectibles,
+                    objective = objective,
+                    destination = uiState.destinationMarker,
+                    route = if (uiState.showDestinationRoute) uiState.routeWaypoints else emptyList(),
+                    missionRoute = uiState.campaignRouteWaypoints,
+                    isDriving = uiState.isDriving,
+                    vehicleHeading = uiState.vehicleRotation,
+                    // t58: en coche se va más rápido, así que se ve más lejos (la cámara también se aleja).
+                    fogVisionMeters = (if (uiState.isDriving) NPC_FOG_VISION_METERS * FOG_DRIVING_FACTOR else NPC_FOG_VISION_METERS) * ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules.visionFactor(uiState.survivalMode && uiState.survivalFlashlight),
+                    fogMaxFraction = if (uiState.isDriving) FOG_DRIVING_MAX_FRACTION else if (uiState.survivalMode && uiState.survivalFlashlight) ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules.MAX_FRACTION_LIT else 0.40f,
+                    // h44: de día la niebla de visión es ligera; de noche vuelve a ser casi opaca.
+                    fogStrength = DAY_FOG_STRENGTH + (1f - DAY_FOG_STRENGTH) * (uiState.nightAlpha / ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MAX_NIGHT_ALPHA).coerceIn(0f, 1f),
+                    lowDetail = uiState.lowDetailMode,
+                    playerMoveAngle = uiState.playerMoveAngle,
+                    playerAction = uiState.playerAction,
+                    vehicleColor = uiState.currentVehicleColor,
+                    vehicleHealth = uiState.survivalVehicleHealth,
+                    vehicleModel = uiState.currentVehicleModel,
+                    vehicleId = uiState.currentVehicleId,
+                    vehiclePolice = uiState.isDrivingPoliceCar,
+                    lootPoints = uiState.survivalLoot,
+                    corpses = uiState.corpses,
+                )
+            }
             MapProvider.OSM -> {
                 NativeOsmMap(
                     uiState = uiState,
@@ -631,19 +674,38 @@ fun WorldMapScreen(
             }
         }
 
+        // Prototipo de mapa cenital estilizado (huellas de OSM). Ver CampusFootprintLayer.
+        if (uiState.showCampusFootprints && uiState.mapProvider != MapProvider.ISOMETRIC) {
+            ovh.gabrielhuav.pow.features.map_exterior.ui.components.CampusFootprintLayer(
+                footprints = uiState.campusFootprints,
+                center = uiState.currentLocation,
+                zoom = uiState.zoomLevel
+            )
+        }
+
         // ───── CAPA DE DIBUJO DEL EDITOR (Debug Interiores) ─────────────────────
         // Va SOBRE el mapa (cualquier renderer: web/OSM/Google) y DEBAJO de los botones y
         // el panel (que se dibujan después). Con herramienta activa intercepta el toque:
         // el mapa NO se mueve y dibujas líneas/rectángulos. Con NONE deja pasar el gesto.
         if (uiState.showInteriorDebugOverlay) {
+            val isIsometric = uiState.mapProvider == MapProvider.ISOMETRIC
+            val debugWalls = remember(isIsometric, uiState.exteriorCollisions, uiState.debugEditWalls) {
+                if (isIsometric) uiState.exteriorCollisions?.walls.orEmpty() + uiState.debugEditWalls
+                else uiState.debugEditWalls
+            }
+            val debugBlocks = remember(isIsometric, uiState.exteriorCollisions, uiState.debugEditBlocks) {
+                if (isIsometric) uiState.exteriorCollisions?.polygons.orEmpty() + uiState.debugEditBlocks
+                else uiState.debugEditBlocks
+            }
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.InteriorDebugDrawSurface(
                 tool = uiState.debugEditTool,
-                walls = uiState.debugEditWalls,
-                blocks = uiState.debugEditBlocks,
+                walls = debugWalls,
+                blocks = debugBlocks,
                 navPed = uiState.debugEditNavPed,
                 navCar = uiState.debugEditNavCar,
                 center = uiState.currentLocation,
                 zoom = uiState.zoomLevel,
+                isIsometric = isIsometric,
                 onCommit = { t, pts -> viewModel.commitDebugStroke(t, pts) }
             )
         }
@@ -688,13 +750,13 @@ fun WorldMapScreen(
 
         if (ovh.gabrielhuav.pow.BuildConfig.DEBUG) {
             val playerLayer = "composePlayer=${!uiState.isUserPanningMap} driving=${uiState.isDriving} " +
-                "panning=${uiState.isUserPanningMap} rotation=${uiState.vehicleRotation}"
+                "panning=${uiState.isUserPanningMap}"
             if (lastPlayerVisualDebug[0] != playerLayer) {
                 android.util.Log.d("VehicleViewport", playerLayer)
                 lastPlayerVisualDebug[0] = playerLayer
             }
         }
-        if (!uiState.isUserPanningMap) {
+        if (!uiState.isUserPanningMap && uiState.mapProvider != MapProvider.ISOMETRIC) {
             // MUERTE: al morir, el jugador queda como "fantasmita" (semitransparente),
             // igual que en el modo zombis.
             val ghostModifier = if (uiState.showWastedScreen)
@@ -752,11 +814,39 @@ fun WorldMapScreen(
         // (nightAlpha) la calcula el game loop (~1 Hz, WorldMapDayNight.kt). No toca los
         // renderers ni el fog → funciona igual en OSM nativo, Google nativo y web.
         if (uiState.nightAlpha > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF091126).copy(alpha = uiState.nightAlpha))
+            ovh.gabrielhuav.pow.features.map_exterior.ui.components.EdgeVeil(
+                color = Color(0xFF091126),
+                alpha = if (uiState.survivalMode) ovh.gabrielhuav.pow.domain.models.survival.TorchRules.veil(ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules.veilAlpha(uiState.nightAlpha, uiState.survivalDay), uiState.survivalTorch) else uiState.nightAlpha,
             )
+        }
+
+        // Clima (t13): velo gris azulado con lluvia y gris claro con niebla; solo con supervivencia.
+        if (uiState.survivalMode && uiState.survivalWeather != ovh.gabrielhuav.pow.domain.models.survival.Weather.CLEAR) {
+            val raining = uiState.survivalWeather == ovh.gabrielhuav.pow.domain.models.survival.Weather.RAIN
+            ovh.gabrielhuav.pow.features.map_exterior.ui.components.EdgeVeil(
+                color = if (raining) Color(0xFF1B2A3A) else Color(0xFFC5CBD1),
+                alpha = if (raining) 0.30f else 0.40f,
+            )
+            if (raining && !uiState.lowDetailMode) ovh.gabrielhuav.pow.features.map_exterior.ui.components.RainStreaks()
+        }
+
+        // Barra de acción del crafteo (t16): avanza sola con el reloj, sin depender del tick de 1 Hz.
+        uiState.survivalCraft?.let { craft ->
+            var craftProgress by remember(craft.startedMs) { mutableStateOf(0f) }
+            LaunchedEffect(craft.startedMs) {
+                while (craftProgress < 1f) {
+                    craftProgress = ((System.currentTimeMillis() - craft.startedMs).toFloat() / craft.durationMs).coerceIn(0f, 1f)
+                    kotlinx.coroutines.delay(50L)
+                }
+            }
+            Box(modifier = Modifier.align(Alignment.Center).padding(top = 120.dp).width(220.dp)) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { craftProgress },
+                    modifier = Modifier.fillMaxWidth().height(10.dp),
+                    color = Color(0xFFD4AF37),
+                    trackColor = Color(0x88000000),
+                )
+            }
         }
 
         // ─── BARRA DE VIDA FIJA (HUD) ────────────────────────────────────────────
@@ -825,8 +915,22 @@ fun WorldMapScreen(
         // ─── MENÚ DE LA TIENDA (Fase 2) ──────────────────────────────────────────
         if (uiState.showVendorMenu) {
             VendorMenuDialog(
+                survivalMode = uiState.survivalMode,
                 onBuyItem = { itemName -> viewModel.buyItemFromVendor(itemName) },
                 onDismiss = { viewModel.closeVendorMenu() }
+            )
+        }
+
+        // ─── MENÚ DE PUERTA (t30, modo supervivencia) ────────────────────────────
+        uiState.doorMenuId?.let { doorId ->
+            DoorMenuDialog(
+                doorState = uiState.doorStates[doorId] ?: ovh.gabrielhuav.pow.domain.models.map.DoorRuntime(ovh.gabrielhuav.pow.domain.models.map.DoorState.OPEN),
+                boards = uiState.survivalBoards,
+                canEnter = uiState.campusEntryDoors.firstOrNull { it.id == doorId }?.entry?.isNotEmpty() == true,
+                padlocks = uiState.survivalPack.candados,
+                crowbar = uiState.survivalArsenal.equipped == ovh.gabrielhuav.pow.domain.models.survival.WeaponKind.PALANCA,
+                onAction = { viewModel.performDoorAction(it) },
+                onDismiss = { viewModel.closeDoorMenu() },
             )
         }
 
@@ -872,7 +976,7 @@ fun WorldMapScreen(
         // MissionLogDialog sirva en el mapa global Y en interiores. ───
 
         // ─── AVISO DE CARJACK (te van a bajar del auto) ──────────────────────────
-        uiState.carjackWarning?.let { warn ->
+        uiState.carjackWarning?.takeIf { it.isNotBlank() }?.let { warn ->
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -918,6 +1022,23 @@ fun WorldMapScreen(
             }
         }
 
+        // Estado de supervivencia en una sola barra delgada abajo al centro, entre el joystick y los botones (t31).
+        // Solo muestra lo que importa; el resto de chips ya no se apila encima del juego.
+        if (uiState.survivalMode) {
+            val survivalPaused by viewModel.survivalPausedFlow.collectAsState()
+            // Con un objetivo de misión visible ese centro lo usa su widget: los moodles se esconden.
+            if (uiState.currentObjective == null) ovh.gabrielhuav.pow.features.map_exterior.ui.components.MoodleColumn(
+                state = uiState,
+                health = viewModel.playerHealth.toInt(),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
+            )
+            ovh.gabrielhuav.pow.features.map_exterior.ui.components.SurvivalStatusBar(
+                state = uiState,
+                paused = survivalPaused,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
+            )
+        }
+
         Column(modifier = Modifier.align(Alignment.TopStart).padding(top = 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimatedVisibility(visible = uiState.showCacheWidget, enter = fadeIn(), exit = fadeOut()) { CacheStatusWidget(roadSource = uiState.roadSource, tileSource = uiState.tileSource, mapProvider = uiState.mapProvider) }
             AnimatedVisibility(visible = uiState.showFpsWidget, enter = fadeIn(), exit = fadeOut()) { CacheChip(label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_performance), text = "$currentFps FPS", color = if (currentFps >= 24) Color(0xFF4CAF50) else Color(0xFFD32F2F), isLoading = false) }
@@ -954,10 +1075,10 @@ fun WorldMapScreen(
                     z = "GLOBAL"
                 )
             }
-            // RELOJ del ciclo día/noche (1 min real = 1 h de juego). Dorado de día, azul de noche.
+            // RELOJ del ciclo día/noche (2 min reales = 1 h de juego, t34). Dorado de día, azul de noche; icono de amanecer/atardecer.
             CacheChip(
                 label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_clock),
-                text = String.format(java.util.Locale.US, "🕐 %02d:00", uiState.gameHour),
+                text = String.format(java.util.Locale.US, "%s %02d:00", ovh.gabrielhuav.pow.features.map_exterior.viewmodel.clockIconForHour(uiState.gameHour), uiState.gameHour),
                 color = if (uiState.nightAlpha > 0.05f) Color(0xFF7FB2FF) else Color(0xFFD4AF37),
                 isLoading = false
             )
@@ -1091,6 +1212,10 @@ fun WorldMapScreen(
                                 // MODO HISTORIA: guardado manual → abre el selector de slots.
                                 add(OptionMenuItem(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_save_game), Icons.Default.School, Color(0xFF4CAF50)) {
                                     onRequestSaveGame()
+                                })
+                                // Prototipo del mapa cenital estilizado (huellas de OSM del campus): solo en Modo Desarrollador (capa costosa de GPU).
+                                if (developerMode) add(OptionMenuItem(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_stylized_map), Icons.Default.Architecture, if (uiState.showCampusFootprints) Color(0xFFD4AF37) else Color.White) {
+                                    viewModel.setCampusFootprints(!uiState.showCampusFootprints)
                                 })
                                 // Teletransportarse: solo en Modo Desarrollador.
                                 if (developerMode) add(OptionMenuItem(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_teleport), Icons.Default.LocationOn, Color(0xFFFF9800)) { viewModel.toggleTeleportMenu(true) })
@@ -1247,6 +1372,9 @@ fun WorldMapScreen(
         // ─── AVISO DE CAMBIO DE PROVEEDOR (precarga en segundo plano) ─────────
         val pending = uiState.pendingProvider
         if (pending != null) {
+            val pendingName = if (pending == MapProvider.ISOMETRIC) {
+                androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_provider_isometric)
+            } else pending.displayName
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -1257,11 +1385,11 @@ fun WorldMapScreen(
                 if (!uiState.pendingProviderReady) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(16.dp), Color(0xFFD4AF37), strokeWidth = 2.dp)
-                        Text(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_preparing_model, pending.displayName), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_preparing_model, pendingName), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_model_ready, pending.displayName), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_model_ready, pendingName), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -1304,7 +1432,8 @@ fun WorldMapScreen(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tp_subtitle), fontSize = 14.sp)
-                        LazyColumn(modifier = Modifier.fillMaxHeight(0.5f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // h46: en horizontal el diálogo es bajo; la lista toma el alto que sobra en vez de un 50 % fijo.
+                        LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             // Primera opción: tu ubicación REAL (GPS del dispositivo, p. ej. volver a
                             // casa). Movida aquí desde el antiguo submenú "Ir a…".
                             item {

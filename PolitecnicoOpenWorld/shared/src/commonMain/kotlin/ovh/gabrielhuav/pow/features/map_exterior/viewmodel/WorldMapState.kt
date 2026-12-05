@@ -19,7 +19,9 @@ const val ZOOM_GAMEPLAY_WEB = 19.0  // Nivel máx. de TILES reales que se pre-de
 // ─── Zoom de juego por estado (todos los proveedores) ────────────────────────
 const val ZOOM_ON_FOOT      = 22.0  // a pie (default)
 const val ZOOM_DRIVING      = 21.0  // conduciendo
-const val ZOOM_DRIVING_FAST = 20.0  // conduciendo MUY rápido (≥85% de MAX_SPEED, histéresis al 65%)
+
+/** Zoom objetivo automático: depende SOLO de si conduces (la velocidad no mueve la cámara). */
+fun autoZoomTarget(isDriving: Boolean): Double = if (isDriving) ZOOM_DRIVING else ZOOM_ON_FOOT
 
 // ─── Zona de interacción de estaciones de transporte (metro/metrobús) ─────────
 // 60 m (4× los 15 m base de coleccionables/puertas). Las estaciones de metro.json
@@ -54,10 +56,60 @@ enum class TileSource  { LOCAL_OSM, LOCAL_CACHE, NETWORK }
 enum class DebugEditTool { NONE, WALL, BLOCK, NAV_PED, NAV_CAR }
 
 data class WorldMapState(
+    /** t21: con poca memoria se omiten los adornos (manchas de suelo y lluvia animada). Lo escribe `updateMemoryPressureTick`. */
+    val lowDetailMode: Boolean = false,
+    // ⚠️ LO POSEE SurvivalManager: solo se escribe a través de sus métodos.
+    val survivalMode: Boolean = false,
+    val survivalNeeds: ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds =
+        ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(),
+    val survivalInfection: ovh.gabrielhuav.pow.domain.models.survival.InfectionState =
+        ovh.gabrielhuav.pow.domain.models.survival.InfectionState(),
+    // ⚠️ LO POSEE SurvivalManager (tablones y puertas cambiadas); `doorMenuId` es de la vista (id `<huella>_e<arista>`).
+    val survivalBoards: Int = 0,
+    val doorStates: Map<String, ovh.gabrielhuav.pow.domain.models.map.DoorRuntime> = emptyMap(),
+    val doorMenuId: String? = null,
+    val survivalPack: ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack = ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack(),
+    val survivalFuel: Double = 70.0,
+    val survivalBleeding: Boolean = false,
+    /** Suciedad de la herida (0-100, t87). */
+    val survivalWoundDirt: Double = 0.0,
+    val survivalTorch: Boolean = false,
+    val survivalFractured: Boolean = false,
+    /** t20: hay un coche al alcance de Y (subir); lo calcula `updateContextActionTick` a ~4 Hz. */
+    val nearCar: Boolean = false,
+    val survivalCoat: Boolean = false,
+    val survivalGear: ovh.gabrielhuav.pow.domain.models.survival.Gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(),
+    val survivalCoatWear: Double = 0.0,
+    val survivalGrime: Double = 0.0,
+    // Agachado (sigilo): solo memoria.
+    val survivalSneaking: Boolean = false,
+    // Cuerpos de zombis que dejó el jugador (solo memoria; la vista iso los dibuja tumbados). La lista se reemplaza solo al cambiar.
+    val corpses: List<ovh.gabrielhuav.pow.domain.models.survival.CorpseView> = emptyList(),
+    val survivalVehicleBattery: Double = 100.0,
+    val survivalRadio: Boolean = false,
+    val survivalFlashlight: Boolean = false,
+    val survivalFlashlightCharge: Double = 60.0,
+    /** t14: está al calor de una fogata (cuenta como estar a cubierto del frío). */
+    val survivalWarm: Boolean = false,
+    /** t05: supervivientes rescatados que viajan contigo (0..3). */
+    val survivalGroup: Int = 0,
+    /** t11: humedad de la ropa (0-100), de `SurvivalManager`. */
+    val survivalWetness: Double = 0.0,
+    val survivalStamina: Double = 100.0,
+    val survivalVehicleHealth: Double = 100.0,
+    /** Clima y día de supervivencia (t13); los publica `SurvivalManager`. */
+    val survivalWeather: ovh.gabrielhuav.pow.domain.models.survival.Weather = ovh.gabrielhuav.pow.domain.models.survival.Weather.CLEAR,
+    val survivalDay: Int = 1,
+    val survivalCraft: ovh.gabrielhuav.pow.domain.models.survival.CraftProgress? = null,
+    val survivalSkills: ovh.gabrielhuav.pow.domain.models.survival.SurvivalSkills = ovh.gabrielhuav.pow.domain.models.survival.SurvivalSkills(),
+    val survivalOccupation: ovh.gabrielhuav.pow.domain.models.survival.Occupation = ovh.gabrielhuav.pow.domain.models.survival.Occupation.NINGUNO,
+    val survivalArsenal: ovh.gabrielhuav.pow.domain.models.survival.SurvivalArsenal = ovh.gabrielhuav.pow.domain.models.survival.SurvivalArsenal(),
+    /** Botín suelto cercano (modo supervivencia, t09): solo para dibujarlo; lo calcula `refreshSurvivalLoot`. */
+    val survivalLoot: List<ovh.gabrielhuav.pow.domain.models.survival.LootPoint> = emptyList(),
     val currentLocation: GeoPoint? = null,
     val isLoadingLocation: Boolean = true,
     val zoomLevel: Double = ZOOM_LOADING,
-    val mapProvider: MapProvider = MapProvider.OSM_WEB, // Default sin credenciales ni marcas de agua
+    val mapProvider: MapProvider = MapProvider.ISOMETRIC, // Vista inicial: la isométrica (local, sin credenciales ni marcas de agua)
     // Cambio de proveedor con precarga: el nuevo se precarga en segundo plano mientras
     // sigues usando el actual. Cuando 'pendingProviderReady' es true, se avisa para cambiar.
     val pendingProvider: MapProvider? = null,
@@ -89,6 +141,8 @@ data class WorldMapState(
     // FALSE: en el mundo abierto todavía no tienen acción, así que solo aparecen si los pides.
     val showShoulderButtons: Boolean = false,
     val swapControls: Boolean = false,
+    // Editor de controles: posición/escala/opacidad de los bloques de movimiento y acción.
+    val controlsLayout: ovh.gabrielhuav.pow.features.settings.models.ControlsLayout = ovh.gabrielhuav.pow.features.settings.models.ControlsLayout(),
 
     // ─── Skin del jugador ────────────────────────────────────────────────
     val selectedSkin: PlayerSkin = PlayerSkin.LAZARO,
@@ -97,10 +151,14 @@ data class WorldMapState(
     // Estados del personaje
     val playerAction: PlayerAction = PlayerAction.IDLE,
     val isPlayerFacingRight: Boolean = true,
+    /** Último ángulo de mundo del movimiento (solo vista isométrica); null = aún no se movió. */
+    val playerMoveAngle: Float? = null,
     val isRunning: Boolean = false,
     val isDriving: Boolean = false,
     val currentVehicleModel: CarModel? = null,
     val currentVehicleColor: Int? = null,
+    /** Id del coche que conduces: de él sale la variante (camión, tractocamión, autobús) y se conserva al bajarte. */
+    val currentVehicleId: String? = null,
     val vehicleSpeed: Double = 0.0,
     val vehicleRotation: Float = 0f,
     val vehicleIsFirstTimeBoarded: Boolean = true,
@@ -185,6 +243,11 @@ data class WorldMapState(
     // Colisiones del exterior (polígonos = zonas NO caminables, p. ej. el edificio ESCOM;
     // walls = bardas). Se exponen para dibujarlas en el overlay de Debug Interiores.
     val exteriorCollisions: ovh.gabrielhuav.pow.domain.models.map.ExteriorCollisionsConfig? = null,
+    // Prototipo de mapa cenital estilizado (solo build debug por ahora): huellas de OSM del campus.
+    val showCampusFootprints: Boolean = false,
+    val campusFootprints: List<ovh.gabrielhuav.pow.domain.models.map.CampusFootprint> = emptyList(),
+    // Puertas de edificio con interior (`entry` del esquema); se cargan con las colisiones, no con la capa cenital.
+    val campusEntryDoors: List<ovh.gabrielhuav.pow.domain.models.map.EntryDoor> = emptyList(),
 
     // CREADOR DE RUTAS: solo las "migas de pan" VISUALES (las dibuja NativeOsmMap). El estado de la
     // sesión de diseño (modo parking, id de carril, nodos capturados) vive en DesignerViewModel; el

@@ -1,16 +1,18 @@
 package ovh.gabrielhuav.pow.features.streetfighter.ui
 
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import ovh.gabrielhuav.pow.domain.platform.sfMultijugadorDisponible
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,18 +54,25 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SfArcadeOutcome
 import ovh.gabrielhuav.pow.features.streetfighter.records.RecordsLoadResult
+import ovh.gabrielhuav.pow.platform.imagen.PowImagen
 import ovh.gabrielhuav.pow.shared.recursos.*
 import ovh.gabrielhuav.pow.ui.components.PowButton
 
@@ -162,9 +171,11 @@ fun SfModeMenuOverlay(
     audioShowcasePhrase: String,
     onArcade: () -> Unit,
     onPractice: () -> Unit,
+    onTeamBattle: () -> Unit,
     onAiVsAi: () -> Unit,
     onCombos: () -> Unit, // 🆕 (2026-07-21) hoja de combos + tutorial interactivo
     onExtraordinario: () -> Unit, // 🆕 EXAMEN EXTRAORDINARIO: práctica de Extraordinarios
+    onBonus: () -> Unit, // 🆕 BONUS STAGES: práctica de las rondas de bonificación
     onMultiplayer: () -> Unit,
     onGauntletAll: () -> Unit,
     onGauntletArcade: () -> Unit,
@@ -205,6 +216,13 @@ fun SfModeMenuOverlay(
                 enabled = true
             )
             Spacer(modifier = Modifier.height(18.dp))
+            PowButton(
+                text = stringResource(Res.string.sf_team_title), onClick = onTeamBattle,
+                color = Color(0xFF8B1538), modifier = Modifier.fillMaxWidth(0.78f),
+            )
+            Text(stringResource(Res.string.sf_team_description), color = Color(0xFFD4AF37), fontSize = 12.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             // Otras modalidades (ahora respetando el color guinda del menú principal)
             PowButton(
                 text = stringResource(Res.string.sf_mode_practice),
@@ -272,6 +290,21 @@ fun SfModeMenuOverlay(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.sf_mode_extraordinario_desc),
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+            )
+            // 🆕 BONUS STAGES: practicar cada ronda de bonificación sin pasar por el arcade.
+            Spacer(modifier = Modifier.height(10.dp))
+            PowButton(
+                text = stringResource(Res.string.sf_mode_bonus),
+                onClick = onBonus,
+                color = Color(0xFF2E5D6B),
+                modifier = Modifier.fillMaxWidth(0.68f),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.sf_mode_bonus_desc),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
@@ -466,26 +499,6 @@ internal fun FeaturedArcadeButton(text: String, tag: String, onClick: () -> Unit
  * Alto FIJO (reserva el espacio aunque no haya flecha) para que los cards no salten.
  */
 @Composable
-internal fun SelectArrowHeader(showAlly: Boolean, showPick: Boolean) {
-    val blue = Color(0xFF2196F3)
-    val red = Color(0xFFE53935)
-    Box(
-        modifier = Modifier.height(22.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        when {
-            // 🆕 (2026-07-18ñ) MISMO personaje para P1 y P2: se muestran AMBAS flechas.
-            showAlly && showPick -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("P1 ▼", color = blue, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                Text("P2 ▼", color = red, fontSize = 13.sp, fontWeight = FontWeight.Black)
-            }
-            showPick -> Text("P2 ▼", color = red, fontSize = 13.sp, fontWeight = FontWeight.Black)
-            showAlly -> Text("P1 ▼", color = blue, fontSize = 13.sp, fontWeight = FontWeight.Black)
-        }
-    }
-}
-
-@Composable
 fun CharacterSelectOverlay(
     fighters: List<SfFighterId>, // DESBLOQUEADOS (RYU/KEN solo con Modo Desarrollador)
     onSelect: (SfFighterId) -> Unit,
@@ -503,104 +516,132 @@ fun CharacterSelectOverlay(
     showPickArrow: Boolean = false,   // true en el paso de elegir P2 → flecha ROJA en el focused
     isActuallyUnlocked: (SfFighterId) -> Boolean = { true },
 ) {
-    // 🆕 Solo el focused anima (y solo si NO es gama baja). 2.º toque confirma.
-    var focusedId by remember(fighters) { mutableStateOf(fighters.firstOrNull()) }
-    // 🆕 (2026-07-18ñ) Parpadeo azul⇄rojo del recuadro cuando P1 y P2 son el MISMO personaje.
-    var flashRed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) { delay(450); flashRed = !flashRed }
+    var focusedId by remember(fighters, allyId, showPickArrow) {
+        mutableStateOf(fighters.firstOrNull())
     }
-    val powMenuBg = remember { Brush.verticalGradient(listOf(Color(0xFF3B0D1B), Color(0xFF0D0D11))) }
-    Box(
-        modifier = Modifier.fillMaxSize().background(powMenuBg),
+    val selected = focusedId
+    val roster = remember(fighters, lockedFighters) {
+        val available = (fighters + lockedFighters).toSet()
+        (SfArcadeLadder.SELECTOR_ROSTER + available).distinct().filter { it in available }
+    }
+    var arena by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(Unit) {
+        arena = withContext(Dispatchers.Default) {
+            runCatching {
+                PowImagen.deAsset("STREETFIGHTER/IMAGES/fondo_piramidesol_noche_1_anim_thumb.webp")
+            }.getOrNull()
+        }
+    }
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF102B58), Color(0xFF080C1A))),
+        ),
         contentAlignment = Alignment.Center,
     ) {
-        // 🛠️ FIX (overflow vertical / accesibilidad): con fuente del sistema muy grande, el
-        // contenido de esta pantalla (título + cards + Confirm + Other modes) es más alto que la
-        // pantalla y, al no haber scroll, los elementos de abajo (ej. "Other modes") quedaban
-        // fuera del área visible sin forma de alcanzarlos. Se agrega verticalScroll, mismo patrón
-        // ya usado en SfModeMenuOverlay.
+        arena?.let {
+            Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(Color(0x70214E99), Color(0xF2080C1A))),
+            ))
+        }
+        val wide = maxWidth >= maxHeight && maxWidth >= 560.dp
+        val showcaseHeight = if (wide) (maxHeight * 0.45f).coerceIn(112.dp, 320.dp) else 172.dp
+        val columns = if (wide) {
+            ((roster.size + 1) / 2).coerceIn(1, 12)
+        } else {
+            (maxWidth.value.toInt() / 64).coerceIn(1, 8)
+        }
+        // 🆕 (2026-12-01) Confirmar y Volver juntos, con marco: junto al retrato si hay espacio, o
+        // en una fila justo debajo de él.
+        val confirmText = stringResource(Res.string.sf_confirm)
+        val backLabel = backText ?: stringResource(Res.string.sf_back)
+        val selectActions: @Composable (Modifier) -> Unit = { itemModifier ->
+            selected?.let { id ->
+                SfSelectButton(
+                    confirmText, "✔", { onSelect(id) }, itemModifier,
+                    accent = Color(0xFFFFD0D8), textColor = Color.White, fontSize = 18,
+                    fill = Brush.verticalGradient(listOf(Color(0xFFD81E45), Color(0xFF8E0C28))),
+                )
+            }
+            onBack?.let { SfBackButton(backLabel, it, itemModifier) }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             // En horizontal la muesca puede tapar la primera tarjeta; el fondo sigue a sangre.
-            modifier = Modifier
+            modifier = Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
+            // 🆕 (2026-12-01) Sin el título grande de arriba: solo "Elige a tu peleador", para que
+            // Confirmar y Volver queden más arriba.
             Text(
                 text = stringResource(Res.string.sf_choose_fighter),
-                color = Color(0xFFD4AF37),
-                fontSize = 22.sp,
+                color = Color(0xFFFFDA75),
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 3.sp,
+                textAlign = TextAlign.Center,
             )
             subtitle?.let {
-                Text(text = it, color = Color(0xFF90CAF9), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(it, color = Color(0xFFB4DBFF), fontSize = 12.sp, textAlign = TextAlign.Center)
             }
-            Spacer(modifier = Modifier.height(12.dp))
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().height(showcaseHeight),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                fighters.forEach { id ->
-                    val isAlly = id == allyId
-                    val isPick = showPickArrow && id == focusedId
-                    val both = isAlly && isPick // el resaltado (P2) es el MISMO que el P1 elegido
-                    // Mismo personaje → recuadro PARPADEA azul⇄rojo; si no, rojo P2 o azul P1.
-                    val hl = when {
-                        both -> if (flashRed) Color(0xFFE53935) else Color(0xFF2196F3)
-                        isPick -> Color(0xFFE53935)
-                        isAlly -> Color(0xFF2196F3)
-                        else -> null
+                allyId?.let {
+                    FighterSelectShowcase(it, "J1", FighterSelectPlayer, lowEnd, !isActuallyUnlocked(it), Modifier.weight(1f))
+                }
+                selected?.let {
+                    FighterSelectShowcase(
+                        it, if (showPickArrow) "J2" else "J1",
+                        if (showPickArrow) FighterSelectRival else FighterSelectPlayer,
+                        lowEnd, !isActuallyUnlocked(it), Modifier.weight(1f), faceLeft = showPickArrow,
+                    )
+                }
+                if (wide && allyId == null && !showPickArrow) {
+                    // Lado libre junto al retrato: ahí van Confirmar y Volver.
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        selectActions(Modifier.fillMaxWidth(0.8f))
                     }
-                    // 🆕 Cada card con un espacio ARRIBA para las flechas P1 (azul) / P2 (roja).
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        SelectArrowHeader(showAlly = isAlly, showPick = isPick)
-                        CharacterCard(
+                }
+            }
+            if (!(wide && allyId == null && !showPickArrow)) {
+                Row(
+                    Modifier.fillMaxWidth(0.8f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    selectActions(Modifier.weight(1f))
+                }
+            }
+            val atlas = rememberIllustratedRoster()
+            roster.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { id ->
+                        val locked = id !in fighters
+                        FighterSelectTile(
                             id = id,
-                            selected = id == focusedId,
-                            animate = !lowEnd && id == focusedId,
-                            highlightColor = hl,
-                            silhouette = !isActuallyUnlocked(id),
+                            atlas = atlas,
+                            locked = locked,
+                            obscure = locked || !isActuallyUnlocked(id),
+                            focused = id == selected,
+                            ally = id == allyId,
+                            rival = showPickArrow,
                             lowEnd = lowEnd,
-                            onSelect = {
-                                if (lowEnd || id == focusedId) onSelect(id)
-                                else focusedId = id
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (id == selected) onSelect(id) else focusedId = id
                             },
                         )
                     }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                // Bloqueados: estáticos (nunca animar)
-                lockedFighters.forEach { id ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        SelectArrowHeader(showAlly = false, showPick = false)
-                        CharacterCard(
-                            id = id,
-                            onSelect = {},
-                            locked = true,
-                            animate = false,
-                            selected = false,
-                            lowEnd = lowEnd,
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(Res.string.sf_alpha_note),
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 11.sp,
-            )
-            // 🆕 Botón de CONFIRMAR el peleador resaltado (antes solo confirmaba el 2.º toque).
-            focusedId?.let { fid ->
-                Spacer(modifier = Modifier.height(8.dp))
-                PowButton(
-                    text = stringResource(Res.string.sf_confirm),
-                    onClick = { onSelect(fid) },
-                    color = Color(0xFFB8143A),
-                    modifier = Modifier.fillMaxWidth(0.5f),
-                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 onArcade?.let {
@@ -610,31 +651,6 @@ fun CharacterSelectOverlay(
                 onOnline?.let {
                     Spacer(modifier = Modifier.height(6.dp))
                     PowButton(text = stringResource(Res.string.sf_mp_button), onClick = it)
-                }
-            }
-            onBack?.let {
-                // 🛠️ FIX (accesibilidad / recorte de texto, mismo problema que PowButton):
-                // con fuente del sistema muy grande este label ("↕ Otros modos") se desbordaba
-                // fuera de la pantalla. Igual que PowButton: se fija un ancho ACOTADO
-                // (fillMaxWidth(0.68f), mismo patrón ya usado en SfModeMenuOverlay) y se usa
-                // BasicText + TextAutoSize para que el texto se achique hasta caber en una sola línea.
-                TextButton(onClick = it, modifier = Modifier.fillMaxWidth(0.68f)) {
-                    BasicText(
-                        text = backText ?: stringResource(Res.string.sf_back),
-                        style = TextStyle(
-                            color = Color(0xFFD4AF37),
-                            fontSize = 16.sp,
-                            textAlign = TextAlign.Center,
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        autoSize = TextAutoSize.StepBased(
-                            minFontSize = 8.sp,
-                            maxFontSize = 16.sp,
-                            stepSize = 0.5.sp,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }

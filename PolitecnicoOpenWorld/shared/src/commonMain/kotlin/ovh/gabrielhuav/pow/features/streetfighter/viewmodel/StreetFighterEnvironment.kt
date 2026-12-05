@@ -41,10 +41,13 @@ data class SfArcadeSession(
     val difficulty: String,
     val baseDifficulty: String = "",
     val paused: Boolean = true,
+    // 🆕 Bonus stage pendiente (nombre de `SfBonusKind`) que toca jugar ANTES de la pelea `step`.
+    // "" = ninguno. Con default para que los guardados viejos sigan cargando.
+    val pendingBonus: String = "",
 )
 
 private object EmptySfArcadeStore : SfArcadeStore {
-    override fun unlockedFighters() = setOf("ESCOMBOY", "ESCOMGIRL", "ROBOT", "ALEXIS_SYNTAXIS")
+    override fun unlockedFighters() = ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder.STARTER_NAMES
     override fun unlockFighter(id: String) = false
     override fun unlockedMaps() = setOf("fondo_escom_anim.webp")
     override fun unlockMap(file: String) = false

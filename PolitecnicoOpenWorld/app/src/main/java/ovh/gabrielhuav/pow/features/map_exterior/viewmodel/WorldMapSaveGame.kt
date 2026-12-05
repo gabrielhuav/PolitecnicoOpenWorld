@@ -1,5 +1,11 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge
+import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.domain.models.survival.CarStateRules
+import ovh.gabrielhuav.pow.shared.recursos.survival_pack_trimmed
 import android.content.Context
 import kotlinx.coroutines.flow.update
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
@@ -24,6 +30,8 @@ private const val SAVE_NPC_RADIUS_DEG = 0.0012
 
 // Construye el snapshot de la sesión actual. `saveType` = "MANUAL" / "AUTO".
 fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL"): GameSaveData {
+    // Una sola lectura: el bucle sigue escribiendo el estado y dos lecturas sueltas podrían guardar valores de instantes distintos.
+    val sv = survivalManager.state.value
     val s = _uiState.value
     val loc = s.currentLocation ?: GeoPoint(19.504603, -99.145985) // fallback: ESCOM
     val nearby = s.npcs
@@ -77,6 +85,7 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         isDrivingPoliceCar = s.isDrivingPoliceCar,
         vehicleModel = s.currentVehicleModel?.name,
         vehicleColor = s.currentVehicleColor,
+        vehicleId = s.currentVehicleId,
         skin = s.selectedSkin.name,
         nearbyNpcs = nearby,
         objectiveId = if (replayObjective) null else s.currentObjective?.id,
@@ -92,6 +101,56 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         // ECONOMÍA: el dinero es campo plano de _uiState (no lo posee ningún manager).
         playerMoney = s.playerMoney,
         completedMissions = campaignManager.state.value.completedMissions,
+        survivalHunger = sv.needs.hunger,
+        survivalThirst = sv.needs.thirst,
+        survivalEnergy = sv.needs.energy,
+        survivalInfected = sv.infection.infected,
+        survivalInfectionMs = sv.infection.elapsedMs,
+        survivalBoards = sv.boards,
+        survivalDoors = ovh.gabrielhuav.pow.domain.models.map.DoorRules.encode(sv.doors),
+        survivalPizza = sv.pack.pizza,
+        survivalRefresco = sv.pack.refresco,
+        survivalKits = sv.pack.botiquin,
+        survivalWeapons = ovh.gabrielhuav.pow.domain.models.survival.WeaponRules.encode(sv.arsenal.weapons),
+        survivalEquipped = sv.arsenal.equipped.name,
+        survivalBalas = sv.arsenal.balas,
+        survivalCartuchos = sv.arsenal.cartuchos,
+        survivalFuel = fuelTank,
+        survivalFuelCans = sv.pack.bidones,
+        survivalBleeding = sv.bleeding,
+        survivalCoat = sv.coat,
+        survivalCoatWear = sv.coatWear,
+        survivalGearHead = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.head),
+        survivalGearHands = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.hands),
+        survivalGearFeet = ovh.gabrielhuav.pow.domain.models.survival.Gear.encode(sv.gear.feet),
+        survivalGrime = sv.grime,
+        survivalWetness = sv.wetness,
+        survivalCarStates = CarStateRules.encode(carStates),
+        survivalFractureHealsAtMs = sv.fractureHealsAtMs,
+        survivalBandages = sv.pack.vendas,
+        survivalRaw = sv.pack.cruda,
+        survivalChapas = sv.pack.chapas,
+        survivalLlaves = sv.pack.llaves,
+        survivalLibros = sv.pack.libros,
+        survivalAntisepticos = sv.pack.antisepticos,
+        survivalCandados = sv.pack.candados,
+        survivalRefacciones = sv.pack.refacciones,
+        survivalSemillas = sv.pack.semillas,
+        survivalPilas = sv.pack.pilas,
+        survivalBackpack = sv.pack.mochila.name,
+        survivalFlashlightCharge = sv.flashlightCharge,
+        survivalWoundDirt = sv.woundDirt,
+        survivalGroup = groupSize,
+        survivalWindows = ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.encodeWindows(InteriorLootBridge.windowStates),
+        survivalRescued = ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.encodeIds(InteriorLootBridge.rescued),
+        survivalPowered = ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.encodePower(InteriorLootBridge.poweredUntil, android.os.SystemClock.elapsedRealtime()),
+        survivalDirty = sv.pack.sucia,
+        survivalVehicleHealth = vehicleHealth,
+        survivalVehicleBattery = vehicleBattery,
+        survivalActiveMs = sv.activeMs,
+        survivalSkills = ovh.gabrielhuav.pow.domain.models.survival.SkillRules.encode(sv.skills),
+        survivalOccupation = sv.occupation.name,
+        survivalZoneKills = ovh.gabrielhuav.pow.domain.models.survival.ZoneKillRules.encode(zoneKills),
         saveType = saveType,
         savedAt = System.currentTimeMillis()
     )
@@ -136,6 +195,68 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     val restoredCompleted: List<String> = data.completedMissions ?: emptyList()
     // wantedLevel (WantedManager) y completedMissions (CampaignManager) los POSEEN sus managers
     // (fachada combine): se restauran vía el manager, NO en el copy de _uiState.
+    val savedPack = ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack(data.survivalPizza, data.survivalRefresco, data.survivalKits, data.survivalFuelCans, data.survivalBandages, data.survivalRaw, data.survivalDirty, data.survivalChapas, data.survivalLlaves, data.survivalLibros, data.survivalAntisepticos, data.survivalCandados, data.survivalRefacciones, data.survivalSemillas, data.survivalPilas, ovh.gabrielhuav.pow.domain.models.survival.BackpackRules.fromName(data.survivalBackpack))
+    // t74: si el guardado traía más de lo que cabe, `restore` lo recorta; se avisa para que no parezca una pérdida sin motivo.
+    val packTrimmed = ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting.sanitized(savedPack) != savedPack
+    survivalManager.restore(
+        ovh.gabrielhuav.pow.domain.models.survival.SurvivalNeeds(
+            data.survivalHunger, data.survivalThirst, data.survivalEnergy,
+        ),
+        data.survivalInfected, data.survivalInfectionMs,
+        data.survivalBoards,
+        // Gson deja en null el texto que un guardado viejo no trae.
+        @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.map.DoorRules.decode(data.survivalDoors ?: ""),
+        savedPack,
+        ovh.gabrielhuav.pow.domain.models.survival.SurvivalArsenal(
+            weapons = @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.WeaponRules.decode(data.survivalWeapons ?: ""),
+            equipped = ovh.gabrielhuav.pow.domain.models.survival.WeaponKind.entries
+                .firstOrNull { it.name == data.survivalEquipped } ?: ovh.gabrielhuav.pow.domain.models.survival.WeaponKind.PUNOS,
+            balas = data.survivalBalas,
+            cartuchos = data.survivalCartuchos,
+        ),
+        data.survivalFuel,
+        data.survivalBleeding,
+        data.survivalVehicleHealth,
+        data.survivalActiveMs,
+        // Gson deja en null el texto que un guardado viejo no trae.
+        @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.SkillRules.decode(data.survivalSkills ?: ""),
+        @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.SkillRules.occupationOf(data.survivalOccupation ?: ""),
+        data.survivalFractureHealsAtMs,
+        data.survivalCoat,
+        data.survivalWetness,
+        woundDirt = data.survivalWoundDirt,
+        coatWear = data.survivalCoatWear,
+        gear = ovh.gabrielhuav.pow.domain.models.survival.Gear(
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearHead),
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearHands),
+            ovh.gabrielhuav.pow.domain.models.survival.Gear.decode(data.survivalGearFeet),
+        ),
+        grime = data.survivalGrime,
+        flashlightCharge = data.survivalFlashlightCharge,
+    )
+    if (packTrimmed) viewModelScope.launch { showSurvivalPrompt(org.jetbrains.compose.resources.getString(Res.string.survival_pack_trimmed)) }
+    vehicleHealth = ovh.gabrielhuav.pow.domain.models.survival.VehicleHealthRules.sanitized(data.survivalVehicleHealth)
+    vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.sanitized(data.survivalVehicleBattery)
+    // Gson deja en null el texto que un guardado viejo no trae.
+    @Suppress("USELESS_ELVIS") carStates = CarStateRules.decode(data.survivalCarStates ?: "")
+    zoneKills = @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.ZoneKillRules.decode(data.survivalZoneKills ?: "")
+    npcAiManager.zoneKills = zoneKills
+    lastRegrowDay = ovh.gabrielhuav.pow.domain.models.survival.DayRules.daysSurvived(data.survivalActiveMs)
+    // Si la partida cargada ya estaba en apagón no se vuelve a avisar.
+    groupSize = data.survivalGroup.coerceIn(0, ovh.gabrielhuav.pow.domain.models.survival.GroupRules.MAX_MEMBERS)
+    // Gson deja en null el texto que un guardado viejo no trae.
+    InteriorLootBridge.windowStates.clear()
+    InteriorLootBridge.windowStates.putAll(@Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.decodeWindows(data.survivalWindows ?: ""))
+    InteriorLootBridge.rescued.clear()
+    InteriorLootBridge.rescued.addAll(@Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.decodeIds(data.survivalRescued ?: ""))
+    InteriorLootBridge.poweredUntil.clear()
+    InteriorLootBridge.poweredUntil.putAll(@Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.interior.InteriorStateRules.decodePower(data.survivalPowered ?: "", android.os.SystemClock.elapsedRealtime()))
+    waterCutAnnounced = !ovh.gabrielhuav.pow.domain.models.survival.WaterRules.running(ovh.gabrielhuav.pow.domain.models.survival.DayRules.daysSurvived(data.survivalActiveMs))
+    blackoutAnnounced = ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules.active(
+        ovh.gabrielhuav.pow.domain.models.survival.DayRules.daysSurvived(data.survivalActiveMs),
+    )
+    fuelTank = ovh.gabrielhuav.pow.domain.models.survival.FuelRules.sanitized(data.survivalFuel)
+    rebuildDoorCollisions()
     wantedManager.setWantedLevel(data.wantedLevel)
     campaignManager.setCompletedMissions(restoredCompleted)
     _uiState.update {
@@ -144,6 +265,7 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
             isDrivingPoliceCar = data.isDrivingPoliceCar,
             currentVehicleModel = model,
             currentVehicleColor = data.vehicleColor,
+            currentVehicleId = data.vehicleId,
             selectedSkin = skin,
             currentObjective = objective,
             objectiveDone = data.objectiveDone,
@@ -219,6 +341,7 @@ fun WorldMapViewModel.retryCampaignMission(context: Context) {
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LAT,
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LON
         )
+        prankedyCompanionActivated = true   // setStorySpawn lo re-arma y, al estar junto a la ENCB, pisaría el objetivo m3_*
         startMission3Story()
         playerHealth = maxPlayerHealth
     } else {
@@ -228,9 +351,13 @@ fun WorldMapViewModel.retryCampaignMission(context: Context) {
         if (!loadGame(context, campaignSlot)) setCampaignObjective(MissionCatalog.ESCOLTAR_PRANKEDY)
     }
     // Prankedy DEBE estar contigo al reintentar (SOLO en la Misión 1: respawnPrankedyCompanionHere
-    // re-fija el objetivo ESCOLTAR_PRANKEDY — en la Misión 2 eso pisaría el objetivo del retry).
-    if (failedObjId?.startsWith(
-            ovh.gabrielhuav.pow.domain.models.campaign.mission2.Mission2.OBJECTIVE_ID_PREFIX) != true) {
+    // re-fija el objetivo ESCOLTAR_PRANKEDY — en las Misiones 2 y 3 eso pisaría el objetivo del retry:
+    // la M3 queda inactiva porque su tick exige el objetivo m3_*; la M3 ya trae su propia escolta).
+    val retriedOwnMission = failedObjId?.startsWith(
+            ovh.gabrielhuav.pow.domain.models.campaign.mission2.Mission2.OBJECTIVE_ID_PREFIX) == true ||
+        failedObjId?.startsWith(
+            ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.OBJECTIVE_ID_PREFIX) == true
+    if (!retriedOwnMission) {
         respawnPrankedyCompanionHere()
     }
     replayingMissionId = keepReplay   // el reintento continúa el replay (si lo había)

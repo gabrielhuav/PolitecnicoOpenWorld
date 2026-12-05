@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
 import kotlinx.serialization.encodeToString
 import ovh.gabrielhuav.pow.data.json.PowJson
+import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
 import platform.Foundation.NSUserDefaults
@@ -20,11 +21,12 @@ private class IosSfArcadeStore(
     private val defaults: NSUserDefaults,
 ) : SfArcadeStore {
     private companion object {
-        const val FIGHTERS = "POW_SF_UNLOCKED_FIGHTERS_V2"
+        const val LEGACY_FIGHTERS = "POW_SF_UNLOCKED_FIGHTERS_V2"
+        const val FIGHTERS = "POW_SF_UNLOCKED_FIGHTERS_V3"
         const val MAPS = "POW_SF_UNLOCKED_MAPS_V2"
         const val STEP = "POW_SF_LADDER_STEP"
         const val SESSION = "POW_SF_ARCADE_SESSION_JSON"
-        val DEFAULT_FIGHTERS = setOf("ESCOMBOY", "ESCOMGIRL", "ROBOT")
+        val DEFAULT_FIGHTERS = SfArcadeLadder.STARTER_NAMES
     }
 
     private fun readSet(key: String): Set<String> =
@@ -36,7 +38,9 @@ private class IosSfArcadeStore(
         defaults.setObject(PowJson.encodeToString(values.toList().sorted()), forKey = key)
     }
 
-    override fun unlockedFighters(): Set<String> = readSet(FIGHTERS) + DEFAULT_FIGHTERS
+    override fun unlockedFighters(): Set<String> =
+        (if (defaults.stringForKey(FIGHTERS) != null) readSet(FIGHTERS)
+        else readSet(LEGACY_FIGHTERS) - SfArcadeLadder.FORMER_DEFAULT_NAMES).filterTo(mutableSetOf()) { name -> SfFighterId.entries.any { it.name == name } } + DEFAULT_FIGHTERS
 
     override fun unlockFighter(id: String): Boolean {
         val current = unlockedFighters()
