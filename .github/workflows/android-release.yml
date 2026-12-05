@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "Número del PR ya integrado en main que se quiere recuperar"
+        description: "Número del PR integrado en main que contiene la versión"
         required: true
         type: number
+      publish_alpha:
+        description: "Enviar este PR integrado a la prueba cerrada alpha, incluso si el merge fue de entrega manual"
+        type: boolean
+        default: false
       artifact_only:
         description: "Solo generar el AAB firmado (entrega manual o ya realizada)"
         type: boolean
@@ -46,6 +50,9 @@ jobs:
           script: |
             const repo = context.repo;
             const dispatch = context.eventName === 'workflow_dispatch';
+            const publishAlpha = dispatch && context.payload.inputs.publish_alpha === 'true';
+            const artifactOnly = dispatch && context.payload.inputs.artifact_only === 'true';
+            if (publishAlpha && artifactOnly) throw Error('Elige enviar a alpha o generar solo el artefacto.');
             let number;
             if (dispatch) {
               number = Number(context.payload.inputs.pr_number);
@@ -83,7 +90,7 @@ jobs:
               core.notice('main ya cambió de versión. Se omite esta entrega anterior.');
               return;
             }
-            const manual = pr.labels.some(l => l.name === 'manual-play-upload') || String(context.payload.inputs?.artifact_only) === 'true';
+            const manual = artifactOnly || (!publishAlpha && pr.labels.some(l => l.name === 'manual-play-upload'));
             core.setOutput('sha', pr.merge_commit_sha);
             core.setOutput('number', number);
             core.setOutput('author', pr.user.login);
@@ -189,7 +196,7 @@ jobs:
   # ── 1) MERGE de PR → APK debug + GitHub Release ───────────────────────────
   release:
     needs: resolve-release
-    if: needs.resolve-release.outputs.sha != ''
+    if: needs.resolve-release.outputs.sha != '' && !inputs.publish_alpha
     runs-on: ubuntu-latest
     env:
       VERSION_NAME: ${{ needs.resolve-release.outputs.version }}
@@ -358,6 +365,19 @@ jobs:
         # key" = RELEASE_KEY_PASSWORD incorrecta) en vez del genérico "A failure occurred...".
         # Zipflinger agotó los 2 GB al firmar el AAB; ampliar solo este build y conservar UTF-8.
         run: gradle :app:bundleRelease '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' --stacktrace
+      - name: Comprobar el SDK mínimo del AAB que recibirá Google Play
+        run: |
+          TOOL="$RUNNER_TEMP/bundletool-1.18.3.jar"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$TOOL"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $TOOL" | sha256sum --check
+          MIN_SDK=$(java -jar "$TOOL" dump manifest --bundle=PolitecnicoOpenWorld/app/build/outputs/bundle/release/app-release.aab \
+            --module=base --xpath='/manifest/uses-sdk/@android:minSdkVersion')
+          if ! [[ "$MIN_SDK" =~ ^[0-9]+$ ]] || (( MIN_SDK < 24 )); then
+            echo "::error::La protección automática de POW en Google Play requiere minSdk 24. El AAB declara '$MIN_SDK'."
+            exit 1
+          fi
+          echo "SDK mínimo del AAB firmado: $MIN_SDK"
       - name: Validar tamaño máximo de Play Store
         shell: bash
         run: |
@@ -407,6 +427,7 @@ jobs:
         if: needs.resolve-release.outputs.manual == 'false'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          EXPLICIT_ALPHA: ${{ inputs.publish_alpha }}
         run: |
           umask 077
           export GOOGLE_APPLICATION_CREDENTIALS
@@ -437,12 +458,20 @@ jobs:
               state = release["releaseLifecycleState"]
               if state not in ("RELEASE_LIFECYCLE_STATE_IN_REVIEW", "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED", "RELEASE_LIFECYCLE_STATE_PUBLISHED"):
                   raise SystemExit(f"La versión ya figura en alpha ({state}); revisa esa entrega en Play Console.")
+              if os.environ.get("EXPLICIT_ALPHA") == "true" and code not in codes:
+                  raise SystemExit(f"Alpha ya tiene {version} con códigos {codes}; comprueba esa entrega antes de sustituirla.")
               delivered = True
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"upload={str(not delivered).lower()}", file=output)
           if delivered:
               print(f"Alpha ya recibió POW {version}. Se omite la segunda subida.")
           PYTHON
+      - name: Preparar las notas para los idiomas de la ficha de Play
+        if: steps.alpha.outputs.upload == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/play-whatsnew"
+          cp distribution/whatsnew/whatsnew-es-MX "$RUNNER_TEMP/play-whatsnew/whatsnew-es-419"
+          cp distribution/whatsnew/whatsnew-en-US "$RUNNER_TEMP/play-whatsnew/whatsnew-en-US"
       - name: Subir a Play Store (prueba cerrada)
         if: steps.alpha.outputs.upload == 'true'
         uses: r0adkll/upload-google-play@v1.1.5
@@ -455,7 +484,7 @@ jobs:
           tracks: alpha
           status: completed
           releaseName: "POW ${{ env.VERSION_NAME }} — Titulación por Combate"
-          whatsNewDirectory: distribution/whatsnew
+          whatsNewDirectory: ${{ runner.temp }}/play-whatsnew
       - name: Confirmar entrega manual solicitada
         if: needs.resolve-release.outputs.manual == 'true'
         run: echo "Subida automática omitida; usa el artefacto firmado app-release-${{ env.VERSION_NAME }}."
@@ -469,7 +498,7 @@ jobs:
   # Actions un bypass en Settings → Branches, o falla con 403). El `[skip ci]` evita relanzar.
   bump-version:
     needs: [resolve-release, release, playstore-closed-testing]
-    if: needs.resolve-release.outputs.manual == 'false'
+    if: needs.resolve-release.outputs.manual == 'false' && !inputs.publish_alpha
     env:
       RELEASED_VERSION: ${{ needs.resolve-release.outputs.version }}
     runs-on: ubuntu-latest
