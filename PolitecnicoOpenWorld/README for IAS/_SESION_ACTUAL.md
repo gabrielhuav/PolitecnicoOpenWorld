@@ -1,7 +1,6 @@
 # Memoria compartida — estado vivo
 
-Actualizado: **2026-12-03 · POW 1.0 (2) publicada en la App Store el 2026-11-30 · PR de
-`ios/appstore-final` · abiertos: #189 (NagaPams) y #164**.
+Actualizado el **2026-12-04**. La App Store distribuye POW 1.0 (2). El PR [#192](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/192) prepara la actualización 1.0.1 (3).
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
 
@@ -159,6 +158,15 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   todos los modos, barra de navegación oculta, atlas en GPU (Android 8+) y relevo sin "Cargando".
 - El bonus de impresora propio se descartó: se conserva el sistema de bonus stages de `main`.
 - Detalle y QA: [`pr-screenshots/peleadores-v2/README.md`](../../pr-screenshots/peleadores-v2/README.md) y [`SF/PELEADORES_V2.md`](SF/PELEADORES_V2.md).
+
+## Integración del rediseño de combate en las dos tiendas (2026-12-04)
+
+- El PR [#193](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/193) se integró en `main` a las 18:53 de Ciudad de México mediante el commit `60660008`. Su árbol es idéntico a la última revisión de ese PR e incluye el trabajo del #189.
+- El PR #192 incorpora ese commit. Se reconciliaron 29 archivos en conflicto y se conservó el selector ilustrado, las transformaciones, los modos de equipo y los bonus junto con las reglas de iOS. Los 23 peleadores del selector están disponibles desde el inicio en iPhone.
+- La integración `59c369d0` pasó 485 pruebas iOS, 482 de Kotlin para Android y 167 de la app Android. GitHub también aprobó los tests unitarios, Detekt y los recursos de peleadores.
+- En el simulador iPhone 18 Pro Max, [Titán y Espía](../../pr-screenshots/ios-1.0.1/titan-espia.png) intercambiaron golpes, conservaron vida y puntuación tras 12 segundos en segundo plano, y se transformaron en [Alebrije y CEO](../../pr-screenshots/ios-1.0.1/alebrije-ceo.png).
+- El PR [#194](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/194) actualiza la política y el soporte públicos de iOS para el multijugador. Las novedades ES/EN y la nota para Apple están en [la ficha de la tienda](APPSTORE_FICHA.md).
+- En [Android CI/CD #89](https://github.com/gabrielhuav/PolitecnicoOpenWorld/actions/runs/47457565350) GitHub bloqueó el evento `pull_request_target` antes de iniciar los trabajos. El PR [#195](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/195) permite construir desde un commit ya integrado y conserva la etiqueta `manual-play-upload`. Para entregar el rediseño junto con la voz exclusiva de Alexis en Android se necesita el código del #192.
 
 ## Siguiente
 
