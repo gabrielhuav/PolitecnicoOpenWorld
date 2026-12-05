@@ -7,38 +7,47 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfCpuDifficulty
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeContinue
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusContinue
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusSkip
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeExit
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.arcadeRetry
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusContinue
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.bonusSkip
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.cancelOnline
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.chooseMapOnline
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.comboSheet
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.connectLanHost
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.cycleShowcaseSpeed
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.dismissBtError
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.dismissGauntletReport
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.exitTutorial
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.extraordinarioFighters
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBonusStage
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startExtraordinario
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.goToPreviousShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.replayCurrentShowcaseAudio
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.requestJoinRoom
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.respondJoin
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.resumeArcadeSession
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipShowcaseFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.skipToNextShowcaseAnimation
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startAiVsAi
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startTeamBattle
-import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tagTeamFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startArcade
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startBonusStage
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startExtraordinario
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startGauntletArcade
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startGauntletRoundRobin
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startLanHost
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startOnline
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startOnlineQuick
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startShowcase
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startTeamBattle
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.startTutorial
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.stopAudioShowcase
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.stopGauntlet
+import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tagTeamFighter
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tutorialRestartLesson
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.tutorialSkipLesson
 
-/** Controlador real del motor offline, usado por iOS. */
-class OfflineStreetFighterController(
-    private val viewModel: StreetFighterViewModel = StreetFighterViewModel(),
+/** Acciones del motor compartidas por los menús de combate. */
+class StreetFighterGameController(
+    private val viewModel: StreetFighterViewModel,
 ) : StreetFighterController {
     override val state get() = viewModel.state
     override val soundEvents get() = viewModel.soundEvents
@@ -100,21 +109,21 @@ class OfflineStreetFighterController(
     override fun startArcade(playerId: SfFighterId, difficulty: SfCpuDifficulty) =
         viewModel.startArcade(playerId, difficulty)
 
-    override fun startOnline(create: Boolean, code: String?) = Unit
-    override fun startOnlineQuick() = Unit
-    override fun cancelOnline() = Unit
-    override fun requestJoinRoom(code: String) = Unit
-    override fun chooseMapOnline(file: String?) = Unit
+    override fun startOnline(create: Boolean, code: String?) = viewModel.startOnline(create, code)
+    override fun startOnlineQuick() = viewModel.startOnlineQuick()
+    override fun cancelOnline() = viewModel.cancelOnline()
+    override fun requestJoinRoom(code: String) = viewModel.requestJoinRoom(code)
+    override fun chooseMapOnline(file: String?) = viewModel.chooseMapOnline(file)
     override fun startBtHost() = Unit
     override fun startBtScan() = Unit
     override fun cancelBtScan() = Unit
     override fun connectBtDevice(address: String) = Unit
-    override fun startLanHost() = Unit
+    override fun startLanHost() = viewModel.startLanHost()
     override fun startLanDiscovery() = Unit
     override fun stopLanDiscovery() = Unit
-    override fun connectLanHost(address: String) = Unit
-    override fun respondJoin(accept: Boolean) = Unit
-    override fun dismissBtError() = Unit
+    override fun connectLanHost(address: String) = viewModel.connectLanHost(address)
+    override fun respondJoin(accept: Boolean) = viewModel.respondJoin(accept)
+    override fun dismissBtError() = viewModel.dismissBtError()
 
     override fun requestExit() = viewModel.requestExit()
     override fun restartBattle() = viewModel.restartBattle()

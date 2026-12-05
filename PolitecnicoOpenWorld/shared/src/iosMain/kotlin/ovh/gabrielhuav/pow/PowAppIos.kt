@@ -12,6 +12,7 @@ import ovh.gabrielhuav.pow.data.repository.CollectibleRepository
 import ovh.gabrielhuav.pow.data.repository.iosSettingsRepository
 import ovh.gabrielhuav.pow.data.cache.RoadNetworkCache
 import ovh.gabrielhuav.pow.data.local.room.crearPowDatabase
+import ovh.gabrielhuav.pow.domain.platform.POLITICA_PRIVACIDAD_IOS_URL
 import ovh.gabrielhuav.pow.features.main_menu.ui.CollectiblesScreen
 import ovh.gabrielhuav.pow.features.main_menu.ui.IosMainMenuController
 import ovh.gabrielhuav.pow.features.main_menu.ui.MainMenuScreen
@@ -20,10 +21,11 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.MapaMundoIos
 import ovh.gabrielhuav.pow.features.settings.aplicarIdiomaIos
 import ovh.gabrielhuav.pow.features.settings.ui.SettingsScreen
 import ovh.gabrielhuav.pow.features.settings.viewmodel.SettingsViewModel
-import ovh.gabrielhuav.pow.features.streetfighter.ui.OfflineStreetFighterController
+import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterGameController
 import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreenCommon
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.IosStreetFighterEnvironment
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
+import ovh.gabrielhuav.pow.platform.log.instalarRegistroDeFallosIos
 import ovh.gabrielhuav.pow.platform.orientacion.ForzarHorizontal
 import platform.UIKit.UIViewController
 
@@ -47,7 +49,12 @@ import platform.UIKit.UIViewController
  * TITULACIÓN POR COMBATE; Mundo Libre, Modo Historia y Multijugador ni se pintan. Si algún día uno de esos
  * modos llega a iOS, se cambia el catálogo (y su test), no esta navegación.
  */
-fun crearAppIos(): UIViewController = ComposeUIViewController { PowAppIos() }
+fun crearAppIos(): UIViewController {
+    // Antes que nada: si una excepción de Kotlin cierra la app, que el registro del sistema diga
+    // cuál fue (marca POW-CRASH) y el informe de fallo traiga su pila. Ver FallosIos.kt.
+    instalarRegistroDeFallosIos()
+    return ComposeUIViewController { PowAppIos() }
+}
 
 /** Las pantallas que iOS puede mostrar hoy. */
 private enum class Pantalla { MENU, AJUSTES, COLECCIONABLES, PELEA, MAPA }
@@ -108,6 +115,9 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             },
             // `accountContent = null` esconde la sección de Cuenta: en iOS no hay Google Sign-In.
             accountContent = null,
+            // 🍏 Sin Cuenta, el enlace a la política va en su propia pestaña (Guideline 5.1.1(i): en la
+            // ficha Y dentro de la app). Es la página de iOS en gh-pages, no la de Google Play.
+            privacyPolicyUrl = POLITICA_PRIVACIDAD_IOS_URL,
         )
 
         // 🌎 Vista previa del mapa. NO es el mundo jugable: sin jugador, NPCs ni landmarks,
@@ -124,21 +134,23 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             onBack = { pantalla = Pantalla.MENU },
         )
 
-        // ⚠️ El controller de la pelea se crea DENTRO de la rama, sin `remember` de sesión: cada
-        // entrada arranca una partida limpia y, al salir, su ViewModel queda libre. Reutilizarlo
-        // dejaría vivo el bucle de combate del anterior.
         Pantalla.PELEA -> {
             // La ruta completa debe girar al entrar, también con el iPhone bloqueado al duplicar.
             // Al volver al menú se libera la orientación mediante el efecto de esta costura.
             ForzarHorizontal()
+            val motor = recordarMotorDePeleaIos()
             StreetFighterScreenCommon(
                 onExitToMap = { pantalla = Pantalla.MENU },
-                controller = remember {
-                    OfflineStreetFighterController(
-                        StreetFighterViewModel(IosStreetFighterEnvironment()),
-                    )
-                },
+                controller = remember(motor) { StreetFighterGameController(motor) },
             )
         }
     }
+}
+
+/** El bucle del motor sigue activo hasta cancelar su scope al salir de la pantalla. */
+@Composable
+internal fun recordarMotorDePeleaIos(): StreetFighterViewModel {
+    val motor = remember { StreetFighterViewModel(IosStreetFighterEnvironment()) }
+    DisposableEffect(motor) { onDispose { motor.clear() } }
+    return motor
 }

@@ -7,6 +7,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import ovh.gabrielhuav.pow.data.json.PowJson
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
+import ovh.gabrielhuav.pow.domain.platform.seEnsenaEn
 import ovh.gabrielhuav.pow.platform.assets.PowAssetsFuente
 
 enum class GalleryCategory { FIGHTERS, MAPS }
@@ -49,18 +52,24 @@ object GalleryCatalog {
 
     // Llamar en segundo plano: listar assets también hace E/S.
     fun load(assets: PowAssetsFuente): List<GalleryItem> =
-        fromPaths(listImages(assets, ""), portraitRects(assets))
+        fromPaths(listImages(assets, ""), portraitRects = portraitRects(assets))
+
+    fun fromPaths(paths: List<String>, plataforma: PowPlataforma): List<GalleryItem> =
+        fromPaths(paths, emptyMap(), plataforma)
 
     /** Función pura: permite auditar cobertura sin cargar imágenes ni depender de Android. */
     fun fromPaths(
         paths: List<String>,
         portraitRects: Map<SfFighterId, List<Int>> = emptyMap(),
+        plataforma: PowPlataforma = plataformaActual,
     ): List<GalleryItem> {
         val images = paths.filter { it.substringAfterLast('.').lowercase() in imageExtensions }.distinct().sorted()
         val remaining = images.toMutableSet()
         val items = mutableListOf<GalleryItem>()
 
-        SfFighterId.entries.forEach { fighter ->
+        // 🍏 Sin los peleadores que esta plataforma no enseña (iOS: los paramédicos). Su arte no cae
+        // en ninguna otra categoría: abajo solo entran escenarios, interiores y mapas de transporte.
+        SfFighterId.entries.filter { it.seEnsenaEn(plataforma) }.forEach { fighter ->
             val shared = fighter.sharedSet
             val frames = if (shared == null) {
                 images.filter { it == fighter.spriteAsset }.map {

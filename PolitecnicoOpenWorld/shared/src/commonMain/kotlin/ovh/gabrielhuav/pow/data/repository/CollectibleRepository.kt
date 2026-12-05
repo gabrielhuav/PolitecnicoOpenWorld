@@ -3,6 +3,9 @@ package ovh.gabrielhuav.pow.data.repository
 import kotlinx.coroutines.flow.Flow
 import ovh.gabrielhuav.pow.data.local.room.dao.CollectibleDao
 import ovh.gabrielhuav.pow.data.local.room.entity.CollectibleEntity
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.peleadoresOcultosEn
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
 
 class CollectibleRepository(
     private val collectibleDao: CollectibleDao
@@ -144,6 +147,19 @@ class CollectibleRepository(
 
         fun fighterCollectibleId(fighterName: String): String =
             FIGHTER_PREFIX + fighterName.lowercase()
+
+        /**
+         * 🍏 La lista sin los coleccionables de los peleadores que [plataforma] no enseña (iOS: los
+         * paramédicos, ver `peleadoresOcultosEn`). Se filtra al LEER, así también desaparece de las
+         * partidas que ya tenían la fila guardada. **Función PURA.**
+         */
+        fun sinPeleadoresOcultos(
+            lista: List<CollectibleEntity>,
+            plataforma: PowPlataforma = plataformaActual,
+        ): List<CollectibleEntity> {
+            val ocultos = peleadoresOcultosEn(plataforma).map { fighterCollectibleId(it.name) }.toSet()
+            return if (ocultos.isEmpty()) lista else lista.filter { it.id !in ocultos }
+        }
 
         /**
          * Un coleccionable por peleador con arte dedicado. `assetPath` apunta a su ATLAS:

@@ -111,6 +111,8 @@ fun StreetFighterViewModel.resumeArcadeSession(): Boolean {
             mapFile = randomMaps[i],
             isBoss = n >= rivals.size - 2,
             isFinal = n == rivals.size,
+            // 🍏 Igual que en SfArcadeLadder.build: la 1ª pelea también abre el escenario del rival oculto.
+            extraMaps = if (n == 1) SfArcadeLadder.mapasDeRivalesOcultos(arcadeChosenDifficulty) else emptyList(),
         )
     }
     arcadeMapCurrent = ses.mapFile.takeIf { sameFight }
@@ -239,6 +241,7 @@ internal fun StreetFighterViewModel.handleArcadeMatchEnd(winnerIdx: Int) {
         // Cada victoria desbloquea al rival y su mapa. En Difícil también da el coleccionable.
         arcadeRepo.unlockFighter(step.rival.name)
         step.mapFile?.let { arcadeRepo.unlockMap(it) }
+        step.extraMaps.forEach { arcadeRepo.unlockMap(it) }
         if (arcadeChosenDifficulty >= SfCpuDifficulty.AVANZADA) {
             scope.launch { runCatching { environment.unlockFighterCollectible(step.rival.name) } }
         }

@@ -22,6 +22,11 @@
          Van por variable para que sigan atadas a los ajustes del proyecto y no se dupliquen. -->
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>es</string>
+        <string>en</string>
+    </array>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -43,6 +48,9 @@
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>POW usa tu red local para jugar Titulación por Combate con otro dispositivo en la misma red Wi-Fi.</string>
+
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>
     <key>UIApplicationSceneManifest</key>
@@ -52,6 +60,17 @@
     </dict>
     <key>UILaunchScreen</key>
     <dict/>
+
+    <!-- iPad (decisión del dueño, 2026-11-21): sin esto iPadOS trata a POW como app de multitarea e
+         IGNORA el bloqueo de orientación, así que Titulación por Combate se queda en vertical en el
+         iPad (escenario recortado, HUD a media pantalla). Con pantalla completa la pelea gira sola a
+         horizontal como en el iPhone (medido en el simulador iPad Pro 13" con iPadOS 27.0). El precio:
+         POW no se puede usar en pantalla dividida en iPad. En el iPhone esta clave no hace nada.
+         ⚠️ Apple la marcó como obsoleta en iPadOS 26: si un iPadOS futuro la ignora, la salida es un
+         diseño vertical para la pelea en iPad o publicar solo para iPhone. -->
+    <key>UIRequiresFullScreen</key>
+    <true/>
+
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>

@@ -439,10 +439,16 @@ internal fun StreetFighterViewModel.applyAttackHit(
         else "${strength.name.lowercase()}-${type.name.lowercase()}-hit"
     )
 
-    // 🆕 Reacción de voz cuando un golpe ESPECIAL (súper, poder extra o fatality) conecta.
-    if (SfSuperHitReaction.deberiaSonar(SfSuperHitReaction.esEstadoEspecial(attacker.state), blocked, now, lastSuperHitReactionMs)) {
+    if (SfSuperHitReaction.deberiaSonar(
+            defensor = defender.id,
+            esGolpeEspecial = SfSuperHitReaction.esEstadoEspecial(attacker.state),
+            bloqueado = blocked,
+            ahora = now,
+            ultimaVezMs = lastSuperHitReactionMs,
+        )
+    ) {
         lastSuperHitReactionMs = now
-        emitVoiceClip("special_super_hit_reaction")
+        withNetAudioCapture(defenderIdx) { emitVoiceClip("special_super_hit_reaction") }
     }
     // 🆕 (2026-07-21) MEDIDOR DE SÚPER: carga al pegar y al recibir (el que va perdiendo
     // también acumula, como en 3rd Strike). El bloqueo carga menos.

@@ -366,3 +366,40 @@ confiando en el desarrollador desde el teléfono (§4.6). Ver el
 - La confirmación de audio general no verifica cada clip del Charro. Comprobar por
   separado daño 1, especial y victoria; el daño elige entre tres variantes aleatorias.
   Mantener la sesión Ambient: respeta intencionalmente el modo silencio.
+
+## 11. Build Release y comprobaciones de tienda (MEDIDO 2026-11-21, rama `ios/appstore-final`)
+
+La configuración **Release** de Xcode enlaza el `releaseFramework` de Kotlin (no el `debugFramework`).
+Es la que usa **Product → Archive** (TestFlight / App Store). Resultado completo en
+[`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
+
+```bash
+cd PolitecnicoOpenWorld/PolitecnicoOpenWorld
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+# 1. Frameworks Release. ⚠️ Con el heap por defecto (2 GB) muere con OutOfMemoryError: 6 GB, solo aquí.
+./gradlew :shared:linkReleaseFrameworkIosSimulatorArm64 :shared:linkReleaseFrameworkIosArm64 \
+  '-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'          # MEDIDO: 11 min
+# 2a. Release para el SIMULADOR. ⚠️ ARCHS=arm64: sin él Xcode enlaza también x86_64 y falla
+#     (el framework de Kotlin solo es arm64). La build de iPhone no lo necesita.
+xcodebuild -project iosApp/POW.xcodeproj -scheme iosApp.POW -configuration Release \
+  -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath <carpeta> build
+# 2b. Release para iPHONE sin firmar (para inspeccionar el binario real de la tienda)
+xcodebuild -project iosApp/POW.xcodeproj -scheme iosApp.POW -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath <carpeta> CODE_SIGNING_ALLOWED=NO build
+# 3. ¿El manifiesto de privacidad cubre lo que usa el binario? (sale 1 si falta una categoría)
+bash tools/check_ios_required_reason_apis.sh <carpeta>/Build/Products/Release-iphoneos/POW.app
+```
+
+- El `.app` de Release pesa **179 MB**. Ícono (`assetutil`), `PrivacyInfo.xcprivacy`,
+  `ITSAppUsesNonExemptEncryption = false` y versión 1.0 (1): comprobados en el bundle.
+- **En Release no existe el Modo Desarrollador** (decisión del dueño): para probar con todo
+  desbloqueado instala un Debug. TestFlight también es Release.
+- **iPad:** `UIRequiresFullScreen = true` hace que la pelea gire sola a horizontal (iPadOS 27).
+- **Capturar la pantalla del iPhone por cable:**
+  `xcrun devicectl device capture screenshot --device <UDID> --destination archivo.png` (1179×2556 en
+  el iPhone 15). Si el iPhone está bloqueado, `process launch` falla con `BSErrorCodeDescription = Locked`.
+- **Si la app se cierra:** el registro del sistema trae la excepción de Kotlin completa con la marca
+  `POW-CRASH` (`xcrun simctl spawn <sim> log show --last 5m --predicate 'eventMessage CONTAINS "POW-CRASH"'`,
+  o Console.app con el iPhone conectado). Ver `shared/src/iosMain/.../platform/log/FallosIos.kt`.
+- Para ver la salida de la app en vivo en el simulador:
+  `xcrun simctl launch --console-pty --terminate-running-process <sim> ovh.gabrielhuav.POW`.

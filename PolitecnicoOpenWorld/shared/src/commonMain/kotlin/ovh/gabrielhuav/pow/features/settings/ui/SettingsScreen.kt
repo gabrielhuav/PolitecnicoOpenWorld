@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
@@ -52,6 +53,7 @@ import ovh.gabrielhuav.pow.domain.platform.PowModo
 import ovh.gabrielhuav.pow.domain.platform.disponible
 import ovh.gabrielhuav.pow.features.settings.models.SettingsCategory
 import ovh.gabrielhuav.pow.features.settings.models.SettingsCategoryIcon
+import ovh.gabrielhuav.pow.features.settings.models.categoriasDeAjustes
 import ovh.gabrielhuav.pow.features.settings.viewmodel.SettingsState
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.menu_back
@@ -64,6 +66,9 @@ import ovh.gabrielhuav.pow.shared.recursos.settings_exit_to_menu
  *
  * Los efectos nativos entran como lambdas y la cuenta Android como slot, igual que el menú
  * canónico. Las categorías del mundo abierto se consultan en [PowModo], no mediante `if (iOS)`.
+ *
+ * @param privacyPolicyUrl si llega, Ajustes gana la pestaña "Privacidad" con un botón que abre esa
+ *   URL. iOS la pasa (no tiene Cuenta); Android no, porque su enlace ya está en Cuenta.
  */
 @Composable
 fun SettingsScreen(
@@ -79,19 +84,15 @@ fun SettingsScreen(
     onOptimizeApplied: () -> Unit = {},
     onLanguageApplied: (String) -> Unit = {},
     accountContent: (@Composable () -> Unit)? = null,
+    privacyPolicyUrl: String? = null,
 ) {
     val state by controller.state.collectAsState()
     val worldAvailable = PowModo.MUNDO_LIBRE.disponible()
-    val categories = buildList {
-        if (worldAvailable) {
-            add(SettingsCategory.Map)
-            add(SettingsCategory.Controls)
-            add(SettingsCategory.Gameplay)
-        }
-        add(SettingsCategory.Interface)
-        add(SettingsCategory.Audio)
-        if (accountContent != null) add(SettingsCategory.Account)
-    }
+    val categories = categoriasDeAjustes(
+        mundoDisponible = worldAvailable,
+        conCuenta = accountContent != null,
+        conPoliticaDePrivacidad = privacyPolicyUrl != null,
+    )
     val selected = state.selectedCategory.takeIf { it in categories } ?: SettingsCategory.Interface
     LaunchedEffect(selected) {
         if (selected != state.selectedCategory) controller.selectCategory(selected)
@@ -161,6 +162,7 @@ fun SettingsScreen(
                         onOptimizeApplied = onOptimizeApplied,
                         onLanguageApplied = onLanguageApplied,
                         accountContent = accountContent,
+                        privacyPolicyUrl = privacyPolicyUrl,
                     )
                     Spacer(Modifier.height(16.dp))
                     ExitToMenuButton(onExitToMainMenu, Modifier.fillMaxWidth().height(56.dp))
@@ -208,6 +210,7 @@ fun SettingsScreen(
                         onOptimizeApplied = onOptimizeApplied,
                         onLanguageApplied = onLanguageApplied,
                         accountContent = accountContent,
+                        privacyPolicyUrl = privacyPolicyUrl,
                     )
                 }
             }
@@ -233,6 +236,7 @@ private fun SettingsPanel(
     onOptimizeApplied: () -> Unit,
     onLanguageApplied: (String) -> Unit,
     accountContent: (@Composable () -> Unit)?,
+    privacyPolicyUrl: String?,
 ) {
     Column(
         modifier.clip(RoundedCornerShape(12.dp))
@@ -262,6 +266,7 @@ private fun SettingsPanel(
             onOptimizeApplied = onOptimizeApplied,
             onLanguageApplied = onLanguageApplied,
             accountContent = accountContent,
+            privacyPolicyUrl = privacyPolicyUrl,
         )
     }
 }
@@ -311,6 +316,7 @@ private fun SettingsCategoryIcon.image(): ImageVector = when (this) {
     SettingsCategoryIcon.INTERFACE -> Icons.Default.Layers
     SettingsCategoryIcon.AUDIO -> Icons.Default.VolumeUp
     SettingsCategoryIcon.ACCOUNT -> Icons.Default.AccountCircle
+    SettingsCategoryIcon.PRIVACY -> Icons.Default.PrivacyTip
 }
 
 @Composable

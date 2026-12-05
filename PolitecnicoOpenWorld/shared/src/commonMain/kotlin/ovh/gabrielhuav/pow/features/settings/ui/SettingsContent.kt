@@ -25,6 +25,7 @@ internal fun SettingsContent(
     onOptimizeApplied: () -> Unit,
     onLanguageApplied: (String) -> Unit,
     accountContent: (@Composable () -> Unit)?,
+    privacyPolicyUrl: String?,
 ) {
     when (category) {
         SettingsCategory.Map -> SettingsSectionMap(state, controller)
@@ -73,6 +74,8 @@ internal fun SettingsContent(
             },
         )
         SettingsCategory.Account -> accountContent?.invoke()
+            ?: Text(stringResource(Res.string.settings_none_available), color = Color.Gray)
+        SettingsCategory.Privacy -> privacyPolicyUrl?.let { SettingsSectionPrivacy(it) }
             ?: Text(stringResource(Res.string.settings_none_available), color = Color.Gray)
     }
 }

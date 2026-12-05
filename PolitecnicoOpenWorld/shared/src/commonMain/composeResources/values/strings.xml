@@ -53,13 +53,18 @@
     <string name="sf_arcade_diff_easy_desc">IA más suave · desbloquea el mapa del rival</string>
     <string name="sf_arcade_diff_hard">DIFÍCIL</string>
     <string name="sf_arcade_diff_hard_desc">IA agresiva · recompensas próximamente</string>
+    <!-- iOS: sin "próximamente" (Guideline 2.1). Ver avisosDeDesarrolloVisibles() en PowModos.kt -->
+    <string name="sf_arcade_diff_hard_desc_ios">IA agresiva</string>
     <string name="sf_arcade_diff_maps_hint">Gana en MEDIO para desbloquear al personaje; en FÁCIL solo su mapa</string>
+    <string name="sf_arcade_diff_maps_hint_ios">Gana para desbloquear el mapa del rival</string>
     <string name="sf_arcade_diff_medium">MEDIO</string>
     <string name="sf_arcade_diff_medium_desc">IA clásica · desbloquea al personaje</string>
+    <string name="sf_arcade_diff_medium_desc_ios">IA clásica · desbloquea el mapa del rival</string>
     <string name="sf_arcade_finish">TERMINAR</string>
     <string name="sf_arcade_lost">PERDISTE</string>
     <string name="sf_arcade_lost_sub">Repite la pelea anterior e inténtalo de nuevo</string>
     <string name="sf_arcade_pick_you">Elige tu peleador (desbloqueas más al ganar)</string>
+    <string name="sf_arcade_pick_you_ios">Elige tu peleador</string>
     <string name="sf_arcade_progress">Pelea %1$d de %2$d</string>
     <string name="sf_arcade_quit">SALIR</string>
     <string name="sf_arcade_retry">REINTENTAR</string>
@@ -149,6 +154,7 @@
     <string name="sf_lan_host">CREAR SERVIDOR</string>
     <string name="sf_lan_host_sub">Tu sala está abierta. Comparte esta dirección con tu rival (misma red Wi-Fi o tu hotspot):\n\n%1$s</string>
     <string name="sf_lan_host_title">SERVIDOR LOCAL</string>
+    <string name="sf_lan_ip_invalid">IP no válida. Ejemplo: 192.168.1.5</string>
     <string name="sf_lan_ip_label">IP del anfitrión</string>
     <string name="sf_lan_no_ip">No se detectó red local: conéctate a una red Wi-Fi o enciende tu hotspot y reintenta.</string>
     <string name="sf_lan_or_ip">…o únete tecleando la IP:</string>
@@ -160,6 +166,7 @@
     <string name="sf_mode_ai_vs_ai_desc">CPU vs CPU a dificultad PESADILLA (para grabar)</string>
     <string name="sf_mode_arcade">ARCADE</string>
     <string name="sf_mode_arcade_desc">Campaña: derrota a todos y desbloquea peleadores</string>
+    <string name="sf_mode_arcade_desc_ios">Campaña: derrota a todos y desbloquea escenarios</string>
     <string name="sf_mode_combos">COMBOS Y TUTORIAL</string>
     <string name="sf_mode_combos_desc">Aprende todos los controles y combos, y practícalos</string>
     <!-- 🆕 EXAMEN EXTRAORDINARIO: práctica de los Extraordinarios (remates de fin de combate) -->
@@ -253,6 +260,9 @@
     <string name="settings_cat_gameplay">Jugabilidad</string>
     <string name="settings_cat_interface">Interfaz</string>
     <string name="settings_cat_map">Mapa</string>
+    <string name="settings_cat_privacy">Privacidad</string>
+    <string name="settings_privacy_desc">El juego individual funciona sin conexión. Por Wi-Fi local, ambos dispositivos intercambian los datos de la pelea directamente. Por internet, el servidor de POW en Render conecta a los jugadores y transmite el estado del combate.</string>
+    <string name="settings_privacy_open">Ver política de privacidad</string>
     <string name="settings_coords_widget">Coordenadas (X/Y/Z)</string>
     <string name="settings_coords_widget_desc">Muestra tu posición X/Y/Z en el mundo y en interiores</string>
     <string name="settings_developer_mode">Modo Desarrollador</string>

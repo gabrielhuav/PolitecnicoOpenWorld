@@ -1,5 +1,8 @@
 package ovh.gabrielhuav.pow.domain.models.streetfighter
 
+import ovh.gabrielhuav.pow.domain.platform.PowPlataforma
+import ovh.gabrielhuav.pow.domain.platform.plataformaActual
+import ovh.gabrielhuav.pow.domain.platform.seEnsenaEn
 import kotlin.random.Random
 
 /**
@@ -8,8 +11,8 @@ import kotlin.random.Random
  * secuencia ORDENADA de rivales + el mapa por escalón. Aislado y puro (sin Android).
  * Ver README for IAS/DISENO_ARCADE_SF_POW.md.
  *
- * Estructura (2026-07-17, dada por el dueño; ≤16 peleas):
- *   1     : PARAMEDICO_CRUZ_ROJA (siempre)
+ * Escalera de Android (21 peleas). En iOS se omite el paramédico y quedan 20:
+ *   1     : PARAMEDICO_CRUZ_ROJA (solo en Android)
  *   2-4   : PAPARAZZI_1, PAPARAZZI_5, SENOR_TIENDA (orden ALEATORIO)
  *   5-6   : REY_GRUPERO, PRANKEDY (orden ALEATORIO) — 2 peleas
  *   7-10  : POLICIA_CDMX_HOMBRE, POLICIA_CDMX (mujer), POLICIA_GRANADERO_HOMBRE,
@@ -20,8 +23,7 @@ import kotlin.random.Random
  *   20    : LA_PRESIDENTA (jefe)
  *   21    : YOALLI_EHECATL (FINAL; a ≤1/4 de vida se metamorfosea en La Presidenta — 2ª vida)
  *
- * Mapas: cada RIVAL tiene su escenario de día (`SfStageCatalog.homeStage`); la iluminación
- * (día / noche / apocalipsis) la elige la dificultad del arcade (Fácil/Medio/Difícil).
+ * Los escenarios se sortean por ciclos sin repeticiones; la dificultad determina la iluminación.
  */
 object SfArcadeLadder {
 
@@ -56,6 +58,27 @@ object SfArcadeLadder {
     val STARTER_NAMES = STARTERS.map { it.name }.toSet()
     val FORMER_DEFAULT_NAMES = ADDITIONAL_RIVALS.map { it.name }.toSet()
 
+    /**
+     * Los participantes que [plataforma] enseña: [ALL_PARTICIPANTS] sin los ocultos de esa plataforma
+     * (en iOS, los paramédicos; ver `peleadoresOcultosEn`). Es lo que leen el selector, los candados
+     * y los bots.
+     */
+    fun participantes(plataforma: PowPlataforma = plataformaActual): List<SfFighterId> =
+        SELECTOR_ROSTER.filter { it.seEnsenaEn(plataforma) }
+
+    /**
+     * 🍏 Mapas (con la iluminación de [difficulty]) de los rivales que [plataforma] no enseña. Se
+     * desbloquean al ganar la primera pelea para conservar acceso a la Facultad de Medicina en
+     * iOS aunque el paramédico no participe. Vacío en Android.
+     */
+    internal fun mapasDeRivalesOcultos(
+        difficulty: SfCpuDifficulty,
+        plataforma: PowPlataforma = plataformaActual,
+    ): List<String> = ALL_PARTICIPANTS
+        .filter { !it.seEnsenaEn(plataforma) }
+        .map { SfStageCatalog.mapForRival(it, difficulty) }
+        .distinct()
+
     /** Un escalón: rival, mapa (null = conservar el anterior), si es jefe y si es el FINAL. */
     data class Step(
         val index: Int,               // 1..TOTAL (para HUD "PELEA N / T")
@@ -63,6 +86,8 @@ object SfArcadeLadder {
         val mapFile: String?,         // null = TBD (el VM conserva el mapa vigente)
         val isBoss: Boolean = false,  // jefes (Tzitzímime/Yoalli/Presidenta) → dificultad tope
         val isFinal: Boolean = false, // Yoalli Ehécatl → PESADILLA + banner especial
+        /** 🍏 Mapas que también se desbloquean al ganar este escalón (ver [mapasDeRivalesOcultos]). */
+        val extraMaps: List<String> = emptyList(),
     )
 
     /** Total de peleas (21). */
@@ -104,13 +129,16 @@ object SfArcadeLadder {
 
     /**
      * Arma la secuencia de escalones para el `player` elegido.
-     * @param difficulty Fácil/Medio/Difícil → ilumina el mapa hogar del rival (día/noche/apocalipsis).
+     * @param difficulty Fácil/Medio/Difícil → ilumina los escenarios de la escalera (día/noche/apocalipsis).
      * @param rng inyectable para tests.
+     * @param plataforma quita a los rivales que esa plataforma no enseña (iOS: el paramédico de la
+     *   primera pelea en Android). Los tres jefes finales se mantienen en ambas plataformas.
      */
     fun build(
         @Suppress("UNUSED_PARAMETER") player: SfFighterId,
         difficulty: SfCpuDifficulty = SfCpuDifficulty.NORMAL,
         rng: Random = Random.Default,
+        plataforma: PowPlataforma = plataformaActual,
     ): List<Step> {
         val rivals = mutableListOf<SfFighterId>()
 
@@ -129,10 +157,11 @@ object SfArcadeLadder {
         rivals += ADDITIONAL_RIVALS
         rivals += SfFighterId.LA_TZITZIMIME  // 19
         // 🆕 (2026-07-25, decisión del dueño) Orden invertido de los 2 jefes finales: primero
-        // LA PRESIDENTA (15) y el jefe FINAL es YOALLI EHÉCATL (16), que a ≤1/4 de vida se
+        // LA PRESIDENTA y el jefe FINAL es YOALLI EHÉCATL, que a ≤1/4 de vida se
         // METAMORFOSEA en La Presidenta (segunda vida) — la dirección inversa a la de antes.
         rivals += SfFighterId.LA_PRESIDENTA  // 20
         rivals += SfFighterId.YOALLI_EHECATL // 21 (FINAL; se transforma en La Presidenta)
+        rivals.removeAll { !it.seEnsenaEn(plataforma) }
 
         val total = rivals.size
         // 🆕 (2026-12-03) Mapa AL AZAR por pelea (sin repetir escenario); la luz sigue la dificultad.
@@ -148,6 +177,7 @@ object SfArcadeLadder {
                 mapFile = maps[i],
                 isBoss = n >= total - 2, // los 3 últimos: Tzitzímime, Yoalli, Presidenta
                 isFinal = n == total,    // Yoalli Ehécatl
+                extraMaps = if (n == 1) mapasDeRivalesOcultos(difficulty, plataforma) else emptyList(),
             )
         }
     }

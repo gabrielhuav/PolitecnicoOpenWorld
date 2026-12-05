@@ -18,6 +18,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_HURT_STATES
+import ovh.gabrielhuav.pow.domain.platform.todosLosPeleadoresDesbloqueados
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BLOCK_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAnimation
@@ -360,7 +361,9 @@ open class StreetFighterViewModel(
     fun isFighterActuallyUnlocked(id: SfFighterId): Boolean =
         // 🆕 (2026-07-19) Con sesión Google en Firebase + Modo Desarrollador se REVELA el arte a
         // color (sin silueta pixelada). Solo en ese caso; para el resto sigue oculto.
-        revealLockedArt() || arcadeRepo.unlockedFighters().contains(id.name)
+        // 🍏 En iOS todos están disponibles desde el inicio (todosLosPeleadoresDesbloqueados).
+        revealLockedArt() || todosLosPeleadoresDesbloqueados() ||
+            arcadeRepo.unlockedFighters().contains(id.name)
 
     /** 🆕 Ajustes → "Mostrar hitboxes": dibuja las cajas push/hurt/hit sobre los peleadores. */
     fun showHitboxes(): Boolean = environment.showHitboxes
@@ -386,17 +389,19 @@ open class StreetFighterViewModel(
      * (RYU/KEN se eliminaron del juego; ver SfFighterId.)
      */
     fun selectableFighters(): List<SfFighterId> {
-        val candidates = SfArcadeLadder.SELECTOR_ROSTER
-        if (devUnlockAll()) return candidates
+        // 🍏 participantes(): sin los que esta plataforma no enseña (iOS: los paramédicos).
+        // 🍏 En iOS, todos desde el inicio (todosLosPeleadoresDesbloqueados, ver PowModos.kt).
+        val candidates = SfArcadeLadder.participantes()
+        if (devUnlockAll() || todosLosPeleadoresDesbloqueados()) return candidates
         val unlocked = unlockedIds()
         return candidates.filter { it in unlocked }
     }
 
-    /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev. */
+    /** Personajes del arcade AÚN bloqueados (la View los pinta con candado 🔒). Vacío en Dev e iOS. */
     fun lockedFighters(): List<SfFighterId> {
-        if (devUnlockAll()) return emptyList()
+        if (devUnlockAll() || todosLosPeleadoresDesbloqueados()) return emptyList()
         val unlocked = unlockedIds()
-        return SfArcadeLadder.SELECTOR_ROSTER.filter { it !in unlocked }
+        return SfArcadeLadder.participantes().filter { it !in unlocked }
     }
 
     /** Archivos de mapa desbloqueados (para el selector con candado 🔒). */
@@ -676,6 +681,8 @@ open class StreetFighterViewModel(
     internal var dispHp1 = SfConstants.HEALTH_MAX_HIT_POINTS.toFloat()
     internal var onlineEndSent = false
     internal var countdownJob: Job? = null
+    internal var netSession = 0L
+    internal var relayConnectJob: Job? = null
     internal var roomsRefreshJob: Job? = null   // refresca LIST_ROOMS mientras estás en la lista de espera
     internal val isOnline: Boolean get() = _state.value.onlineStatus != SfOnlineStatus.OFF
     internal val inOnlineFight: Boolean get() = _state.value.onlineStatus == SfOnlineStatus.FIGHTING
@@ -953,8 +960,8 @@ open class StreetFighterViewModel(
         }
 
         if (online) {
-            platformApplyRemoteSnapshot(sim, now, dt)
-            platformProcessNetDamage(sim, now)
+            applyRemoteSnapshot(sim, now, dt)
+            processNetDamage(sim, now)
         }
 
         // Durante el banner la pelea sigue bloqueada, pero el Idle completo avanza: los
@@ -1026,11 +1033,11 @@ open class StreetFighterViewModel(
         updateKoFlash(sim, now)
 
         if (online) {
-            platformAppendRemoteFireballs(sim, now)
+            appendRemoteFireballs(sim, now)
             // 🆕 FIREBALL-VS-FIREBALL online: los MÍOS contra los del rival (simétrico: él hace
             // lo mismo con los suyos). ANTES de sendNetState para avisar el COLLIDED sin demora.
             collideFireballPairsCommon(sim, now)
-            platformSendNetState(sim, now)
+            sendNetState(sim, now)
         }
 
         // 🆕 ROLL-UP del HUD: el HP mostrado drena gradual hacia el real (subir = instantáneo,
@@ -2065,7 +2072,7 @@ open class StreetFighterViewModel(
     /** Vuelve al selector de personaje (desde el menú de fin de pelea). */
     fun backToCharacterSelect() {
         if (isOnline) {
-            platformCancelOnline()
+            cancelOnline()
             return
         }
         resetInternals()
@@ -2515,10 +2522,10 @@ open class StreetFighterViewModel(
         val s = _state.value
         if ((s.btMode || s.lanMode) && !s.battleEnded && s.onlineStatus != SfOnlineStatus.OPPONENT_LEFT) {
             // BT/LAN sin pelea terminada: reintento (overlay), no selector offline
-            platformOnLocalLinkFailed(reason)
+            onLocalLinkFailed(reason)
             return
         }
-        platformCancelOnline(reason?.let { "Conexión perdida: $it" } ?: "Conexión perdida con el servidor")
+        cancelOnline(reason?.let { "Conexión perdida: $it" } ?: "Conexión perdida con el servidor")
     }
 
     private fun collideFireballPairsCommon(sim: Sim, now: Long) {
@@ -2555,19 +2562,13 @@ open class StreetFighterViewModel(
         else -> 0
     }
 
-    protected open fun platformApplyRemoteSnapshot(sim: Sim, now: Long, dt: Float) = Unit
-    protected open fun platformProcessNetDamage(sim: Sim, now: Long) = Unit
-    protected open fun platformAppendRemoteFireballs(sim: Sim, now: Long) = Unit
-    protected open fun platformSendNetState(sim: Sim, now: Long) = Unit
-    protected open fun platformCancelOnline(errorMsg: String? = null) = Unit
-    protected open fun platformOnLocalLinkFailed(reason: String?) = Unit
-    protected open fun platformStopBtScan() = Unit
-
     // ⚠️ `alLimpiar()`, NO `onCleared()`: en `PowViewModel` el `onCleared` de androidx es FINAL y
     // delega aquí, para que este teardown se ejecute igual en Android y en iOS. Cancelar el scope
     // lo hace la clase base; aquí solo va lo que es de esta pantalla.
     override fun alLimpiar() {
+        netSession++
+        relayConnectJob?.cancel()
         transport?.close()
-        platformStopBtScan()
+        stopBtScanInternal()
     }
 }

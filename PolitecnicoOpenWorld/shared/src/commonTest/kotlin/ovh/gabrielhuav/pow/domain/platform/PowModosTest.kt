@@ -50,11 +50,53 @@ class PowModosTest {
     }
 
     @Test
-    fun `el multijugador de Titulacion solo se ofrece en Android`() {
-        // En iOS no hay menú en línea ni transportes (BT RFCOMM, LAN): si el botón se pintara,
-        // quedaría muerto y la App Store rechaza botones que no hacen nada (Guideline 2.1).
+    fun `el multijugador de Titulacion se ofrece en Android e iOS`() {
         assertTrue(sfMultijugadorDisponible(PowPlataforma.ANDROID))
-        assertFalse(sfMultijugadorDisponible(PowPlataforma.IOS))
+        assertTrue(sfMultijugadorDisponible(PowPlataforma.IOS))
+        assertFalse(PowModo.MULTIJUGADOR in modosDe(PowPlataforma.IOS))
+    }
+
+    @Test
+    fun `solo Android anuncia descubrimiento de salas en la red local`() {
+        assertTrue(sfDescubrimientoLanDisponible(PowPlataforma.ANDROID))
+        assertFalse(sfDescubrimientoLanDisponible(PowPlataforma.IOS))
+    }
+
+    @Test
+    fun `los avisos de en desarrollo o proximamente solo se pintan en Android`() {
+        // La leyenda ALPHA y el "recompensas próximamente" de DIFÍCIL: en iOS la App Store rechaza
+        // lo que se anuncia como sin terminar (Guideline 2.1). Decisión del dueño, 2026-11-21.
+        assertTrue(avisosDeDesarrolloVisibles(PowPlataforma.ANDROID))
+        assertFalse(avisosDeDesarrolloVisibles(PowPlataforma.IOS))
+    }
+
+    // ── 🍏 Modo Desarrollador: en la build de la App Store (Release de iOS) no existe ────────────
+
+    @Test
+    fun `en Android el Modo Desarrollador se ofrece siempre`() {
+        assertTrue(modoDesarrolladorDisponible(PowPlataforma.ANDROID, binarioDebugIos = false))
+        assertTrue(modoDesarrolladorDisponible(PowPlataforma.ANDROID, binarioDebugIos = true))
+    }
+
+    @Test
+    fun `en iOS el Modo Desarrollador solo existe en binarios Debug`() {
+        // Decisión del dueño (2026-11-21): la build de la App Store se archiva en Release y ahí no
+        // puede quedar un interruptor que desbloquea todo el Arcade. En Debug sigue para las pruebas.
+        assertTrue(modoDesarrolladorDisponible(PowPlataforma.IOS, binarioDebugIos = true))
+        assertFalse(modoDesarrolladorDisponible(PowPlataforma.IOS, binarioDebugIos = false))
+    }
+
+    @Test
+    fun `los tests corren donde el Modo Desarrollador existe`() {
+        // Los tests corren en la JVM de Android o en un binario DEBUG de iOS (iosSimulatorArm64Test).
+        // En los dos casos la regla real tiene que dar true. Si en iOS diera false, el actual de
+        // binarioDebugDeIos estaría mal conectado y el interruptor desaparecería también en Debug.
+        assertTrue(modoDesarrolladorDisponible(), "en $plataformaActual el Modo Desarrollador debe existir al probar")
+        if (plataformaActual == PowPlataforma.IOS) {
+            assertTrue(binarioDebugDeIos, "iosSimulatorArm64Test enlaza un binario Debug")
+        } else {
+            assertFalse(binarioDebugDeIos, "en Android no hay binario de iOS")
+        }
     }
 
     @Test

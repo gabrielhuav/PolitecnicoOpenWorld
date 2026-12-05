@@ -969,7 +969,9 @@ fun SfFpsOverlay(modifier: Modifier = Modifier) {
 @Composable
 fun SfLoadingOverlay(
     theme: SfTheme,
-    arcadeText: String = "CARGANDO",   // glifos A-Z 0-9 (fuente del HUD)
+    // Glifos A-Z 0-9 (fuente del HUD): "CARGANDO" / "LOADING" caben. Antes iba fijo en español y
+    // salía "CARGANDO" con la app en inglés.
+    arcadeText: String = stringResource(Res.string.sf_loading),
     fallbackText: String = stringResource(Res.string.sf_loading),
     subtitle: String = stringResource(Res.string.sf_loading_sub),
 ) {
@@ -1167,6 +1169,9 @@ internal fun DrawScope.drawSpriteAnchored(
  */
 internal const val TARGET_BODY_CONTENT_H = 100f
 
+// Una fila de celdas del atlas. Los cuadros contiguos comparten esta lectura.
+private const val ATLAS_STRIP_HEIGHT = 256
+
 /** Estados donde el cuerpo DEBE verse más bajo/tumbado o encogido: no forzar a 100 px. */
 internal fun SfFighterState.keepsNaturalHeight(): Boolean = when (this) {
     SfFighterState.CROUCH, SfFighterState.CROUCH_DOWN, SfFighterState.CROUCH_UP,
@@ -1191,14 +1196,11 @@ fun measureFrameContentHeights(
     sheet: ImageBitmap,
     frames: Map<String, SfFrameDef>,
 ): Map<String, Int> {
-    // 🆕 (2026-12-01) Antes se copiaba la hoja COMPLETA a un IntArray (hasta 2560×7168 = 73 MB, o
-    // 117 MB en atlas de 4096): esa reserva gigante disparaba pausas del recolector justo cuando un
-    // peleador se cargaba a media pelea (relevos de 3 golpes). Ahora se lee cuadro por cuadro con
-    // un búfer chico que se reutiliza. Mismo resultado.
     val out = HashMap<String, Int>(frames.size)
     val wBmp = sheet.width
     val hBmp = sheet.height
-    var buffer = IntArray(0)
+    val pixels = IntArray(wBmp * minOf(hBmp, ATLAS_STRIP_HEIGHT))
+    var loadedStripY = -1
     for ((key, fr) in frames) {
         if (key.startsWith("proj")) continue
         val src = fr.src
@@ -1207,19 +1209,23 @@ fun measureFrameContentHeights(
         val y0 = src[1].coerceIn(0, hBmp - 1)
         val x1 = (src[0] + src[2]).coerceIn(x0 + 1, wBmp)
         val y1 = (src[1] + src[3]).coerceIn(y0 + 1, hBmp)
-        val w = x1 - x0
-        val h = y1 - y0
-        if (buffer.size < w * h) buffer = IntArray(w * h)
-        sheet.readPixels(buffer, x0, y0, w, h)
-        var minY = h
-        var maxY = -1
+        var minY = y1
+        var maxY = y0 - 1
         // Muestreo cada 2 px (suficiente y más barato en gama baja)
-        var y = 0
-        while (y < h) {
-            var x = 0
+        var y = y0
+        while (y < y1) {
+            val stripY = y - y % ATLAS_STRIP_HEIGHT
+            if (stripY != loadedStripY) {
+                // En iOS readPixels también crea un ByteArray de la región leída.
+                val rows = minOf(ATLAS_STRIP_HEIGHT, hBmp - stripY)
+                sheet.readPixels(pixels, 0, stripY, wBmp, rows)
+                loadedStripY = stripY
+            }
+            val rowOffset = (y - stripY) * wBmp
+            var x = x0
             var rowHit = false
-            while (x < w) {
-                if ((buffer[y * w + x] ushr 24) > 16) {
+            while (x < x1) {
+                if ((pixels[rowOffset + x] ushr 24) > 16) {
                     rowHit = true
                     break
                 }

@@ -1,9 +1,6 @@
 package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 
-import android.util.Log
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfAttackStrength
@@ -15,33 +12,20 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFireball
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFireballState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfHurtArea
-import android.content.Context
 import ovh.gabrielhuav.pow.features.streetfighter.data.SF_CLASSIC_THEME
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfBtClient
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfLanClient
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfLanDiscovery
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfMatchClient
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfNetFireball
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfNetMsg
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfNetTransport
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfWebRtcClient
 import kotlin.math.abs
+import ovh.gabrielhuav.pow.platform.log.powLog
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PARCIAL de StreetFighterViewModel: 🌐 MULTIJUGADOR 1v1 (online / BT / LAN / P2P).
-//
-// Extraído de StreetFighterViewModel.kt (6220 líneas) en el refactor de tamaño de la Fase 5.
-// Aquí vive TODO lo de red: conectar, lobby con aprobación, el listener del transporte, el
-// manejo de mensajes entrantes, los snapshots del rival y el envío de estado/daño.
-//
-// ⚠️ Son EXTENSIONES del VM, no miembros: el estado (`_state`, los campos de simulación) sigue
-// viviendo en la clase. NO recrees estas funciones como miembros — quedarían gemelas y ganaría
-// el miembro en silencio (ver 09 §0, el gotcha miembro-vs-extensión que ya costó caro aquí).
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ══════════════════════════════════════════════════════════════════
-// 🆕 MULTIJUGADOR 1v1 — intents y manejo de red (relay puro)
-// ══════════════════════════════════════════════════════════════════
+expect fun StreetFighterViewModel.startLanHost()
+expect fun StreetFighterViewModel.connectLanHost(addressRaw: String)
+internal expect fun StreetFighterViewModel.maybeUpgradeToP2p(offerer: Boolean)
+internal expect fun StreetFighterViewModel.consumePlatformSignaling(msg: SfNetMsg): Boolean
+internal expect fun StreetFighterViewModel.stopLanBeacon()
+internal expect fun StreetFighterViewModel.stopBtScanInternal()
 
 /** Crea sala privada o se une con código. */
 fun StreetFighterViewModel.startOnline(create: Boolean, code: String? = null) =
@@ -53,229 +37,38 @@ fun StreetFighterViewModel.startOnlineQuick() = connectOnline { c ->
     c.listRooms() // de paso, el resumen de partidas activas
 }
 
-/** Conecta (despertando el free tier de Render primero) y ejecuta la acción inicial. */
 internal fun StreetFighterViewModel.connectOnline(onReady: (SfMatchClient) -> Unit) {
     if (isOnline) return
     _state.value = _state.value.copy(onlineStatus = SfOnlineStatus.CONNECTING, onlineError = null)
-    scope.launch(Dispatchers.IO) {
-        val awake = SfMatchClient.warmupBlocking(
-            environment.serverUrl,
-            // 🆕 (2026-07-26) Solo si estaba dormido: la UI explica la espera en vez de
-            // dejar al jugador mirando un "conectando…" durante un minuto sin motivo.
-            onSleeping = {
-                _state.value = _state.value.copy(onlineWaking = true)
-            },
-        )
+    relayConnectJob = scope.launch {
+        val awake = SfMatchClient.warmup(environment.serverUrl) {
+            _state.value = _state.value.copy(onlineWaking = true)
+        }
         if (!awake) {
-            _state.value = _state.value.copy(
-                onlineStatus = SfOnlineStatus.OFF,
-                onlineWaking = false,
-                onlineError = "No se pudo despertar el servidor (plan gratis de Render). Intenta de nuevo.",
-            )
+            cancelOnline("No se pudo conectar con el servidor. Intenta de nuevo.")
             return@launch
         }
         _state.value = _state.value.copy(onlineWaking = false)
         val client = SfMatchClient()
         transport = client
-        relayClient = client // 🆕 canal de señalización y respaldo del P2P
-        client.connect(
-            environment.serverUrl,
-            object : SfNetTransport.Listener {
-                override fun onOpen() {
-                    onReady(client)
-                }
-                override fun onMessage(msg: SfNetMsg) {
-                    // Llega en el hilo de OkHttp → se serializa con el tick en Main
-                    scope.launch { handleNetMessage(msg) }
-                }
-                override fun onClosed() {
-                    scope.launch { onNetDropped(null) }
-                }
-                override fun onFailure(reason: String) {
-                    scope.launch { onNetDropped(reason) }
-                }
-            },
-        )
+        relayClient = client
+        client.connect(environment.serverUrl, makeNetListener { onReady(client) })
     }
 }
 
-// ══════════════════════════════════════════════════════════════════
-// 🆕 MULTIJUGADOR LOCAL por BLUETOOTH (SfBtClient; mismo flujo que online)
-// Los permisos runtime (CONNECT/SCAN/ADVERTISE en Android 12+) los pide la
-// View ANTES de llamar estos intents.
-// ══════════════════════════════════════════════════════════════════
-
-/**
- * 🆕 (2026-07-26) Intenta subir la pelea a una conexión DIRECTA teléfono-a-teléfono. A partir
- * de aquí Render solo hace de CUPIDO: intercambia el SDP y los candidatos ICE de los dos y se
- * aparta. La pelea deja de dar el rodeo hasta Oregón, que era de donde salía casi todo el lag.
- *
- * Solo ONLINE: en BT/LAN los teléfonos YA están conectados directo, no hay nada que mejorar.
- * El HOST hace la oferta y el invitado contesta (si ofrecieran los dos habría colisión).
- *
- * Si algo falla —WebRTC no arranca, el NAT es simétrico, el canal se cae a media pelea— no
- * pasa NADA visible: [SfWebRtcClient] reenvía por el relay de siempre. Por eso no hace falta
- * un TURN de pago y el online sigue siendo gratis.
- */
-internal fun StreetFighterViewModel.maybeUpgradeToP2p(offerer: Boolean) {
-    val s = _state.value
-    if (s.btMode || s.lanMode) return
-    (webRtc as? SfWebRtcClient)?.let {
-        // Ya negociado. Si el que entra es un rival NUEVO (se fue uno y llegó otro), el canal
-        // directo apunta al que se fue: se marca muerto para que todo salga por el relay.
-        it.markPeerChanged()
-        return
-    }
-    val relay = relayClient ?: return
-    val client = SfWebRtcClient(appContext as Context, relay, isOfferer = offerer)
-    webRtc = client
-    transport = client
-    client.start(makeNetListener())
-    Log.d(StreetFighterViewModel.SF_NET_TAG, "P2P: negociando conexión directa (offerer=$offerer)")
-}
-
-/** Listener común de red para los transportes que no necesitan acción al abrir (BT). */
-internal fun StreetFighterViewModel.makeNetListener() = object : SfNetTransport.Listener {
-    override fun onOpen() = Unit
-    override fun onMessage(msg: SfNetMsg) {
-        scope.launch { handleNetMessage(msg) }
-    }
-    override fun onClosed() {
-        scope.launch { onNetDropped(null) }
-    }
-    override fun onFailure(reason: String) {
-        scope.launch { onNetDropped(reason) }
-    }
-}
-
-/** ANFITRIÓN Bluetooth: visible + accept; el flujo sigue como online (ROOM_CREATED "BT"). */
-fun StreetFighterViewModel.startBtHost() {
-    if (isOnline) return
-    stopBtScanInternal()
-    _state.value = _state.value.copy(
-        onlineStatus = SfOnlineStatus.CONNECTING, onlineError = null, btMode = true,
-        btError = null, btRetryAddress = null, btHandshaking = false,
-        lanMode = false, lanLocalIp = null, lanHostAddress = null,
-    )
-    val client = SfBtClient(appContext as Context)
-    transport = client
-    client.startHost(makeNetListener())
-}
-
-/** BUSCAR RIVAL: abre el selector y llena btDevices (emparejados + discovery). */
-fun StreetFighterViewModel.startBtScan() {
-    if (isOnline) return
-    stopBtScanInternal()
-    _state.value = _state.value.copy(
-        btPicking = true, btMode = true, btDevices = emptyList(), onlineError = null,
-    )
-    val scanner = SfBtClient(appContext as Context)
-    btScanner = scanner
-    val ok = scanner.startScan { dev ->
-        _state.update { s ->
-            if (s.btDevices.any { it.address == dev.address }) s
-            else s.copy(btDevices = s.btDevices + dev)
+/** Descarta callbacks tardíos de una sala que el jugador ya abandonó. */
+internal fun StreetFighterViewModel.makeNetListener(onOpenAction: () -> Unit = {}): SfNetTransport.Listener {
+    val session = netSession
+    return object : SfNetTransport.Listener {
+        private fun dispatch(action: () -> Unit) {
+            scope.launch { if (netSession == session) action() }
         }
+
+        override fun onOpen() = dispatch(onOpenAction)
+        override fun onMessage(msg: SfNetMsg) = dispatch { handleNetMessage(msg) }
+        override fun onClosed() = dispatch { onNetDropped(null) }
+        override fun onFailure(reason: String) = dispatch { onNetDropped(reason) }
     }
-    if (!ok) {
-        stopBtScanInternal()
-        _state.value = _state.value.copy(
-            btPicking = false, btMode = false,
-            onlineError = "Bluetooth apagado o no disponible: enciéndelo e intenta de nuevo.",
-        )
-    }
-}
-
-/** Cierra el selector de dispositivos sin conectar. */
-fun StreetFighterViewModel.cancelBtScan() {
-    stopBtScanInternal()
-    _state.value = _state.value.copy(btPicking = false, btMode = false, btDevices = emptyList())
-}
-
-/** INVITADO Bluetooth: conecta al host elegido (el flujo sigue como online). */
-fun StreetFighterViewModel.connectBtDevice(address: String) {
-    if (isOnline) return
-    stopBtScanInternal()
-    _state.value = _state.value.copy(
-        btPicking = false, onlineStatus = SfOnlineStatus.CONNECTING, onlineError = null,
-        btMode = true, btError = null, btRetryAddress = address, btHandshaking = false,
-        lanMode = false, lanLocalIp = null, lanHostAddress = null,
-    )
-    val client = SfBtClient(appContext as Context)
-    transport = client
-    client.connectToHost(address, makeNetListener())
-}
-
-// ══════════════════════════════════════════════════════════════════
-// 🆕 SERVIDOR LOCAL (LAN/Wi-Fi): el jugador hostea su propia sala, estilo LAN party.
-// Sin permisos nuevos (solo INTERNET) ni cambios de Play Console.
-// ══════════════════════════════════════════════════════════════════
-
-/** HOST LAN: abre el servidor y muestra la IP a compartir (misma red Wi-Fi/hotspot). */
-fun StreetFighterViewModel.startLanHost() {
-    if (isOnline) return
-    stopBtScanInternal()
-    (lanDiscovery as? SfLanDiscovery)?.close() // cierra cualquier escucha previa antes de emitir la baliza
-    val ips = SfLanClient.localIpAddresses()
-    _state.value = _state.value.copy(
-        onlineStatus = SfOnlineStatus.CONNECTING, onlineError = null,
-        btMode = false, lanMode = true,
-        lanLocalIp = ips.firstOrNull(), lanLocalIps = ips, lanHostAddress = null,
-        btError = null, btRetryAddress = null, btHandshaking = false,
-    )
-    val client = SfLanClient(appContext as Context)
-    transport = client
-    client.startHost(makeNetListener())
-    // 🆕 (2026-07-26) Emite la baliza para que el invitado encuentre esta sala sin teclear IP.
-    lanDiscovery = SfLanDiscovery(appContext as Context).also { it.startBeacon(android.os.Build.MODEL ?: "POW") }
-}
-
-/**
- * 🆕 (2026-07-26) INVITADO: escucha balizas LAN y va llenando `lanDiscovered` (tarjetas
- * tocables). Se llama al abrir la sección UNIRSE de LAN; `stopLanDiscovery` al salir/unirse.
- */
-fun StreetFighterViewModel.startLanDiscovery() {
-    if (isOnline) return
-    (lanDiscovery as? SfLanDiscovery)?.close()
-    _state.value = _state.value.copy(lanDiscovered = emptyList())
-    lanDiscovery = SfLanDiscovery(appContext as Context).also { disc ->
-        disc.startListening { game ->
-            // Llega en hilo de fondo → re-postear a Main y deduplicar por IP.
-            scope.launch {
-                val cur = _state.value.lanDiscovered
-                if (cur.none { it.ip == game.ip }) {
-                    _state.value = _state.value.copy(lanDiscovered = cur + game)
-                }
-            }
-        }
-    }
-}
-
-/** Detiene la escucha/baliza LAN y limpia la lista de partidas halladas. */
-fun StreetFighterViewModel.stopLanDiscovery() {
-    (lanDiscovery as? SfLanDiscovery)?.close()
-    lanDiscovery = null
-    if (_state.value.lanDiscovered.isNotEmpty()) {
-        _state.value = _state.value.copy(lanDiscovered = emptyList())
-    }
-}
-
-/** INVITADO LAN: conecta a la IP que muestra la pantalla del host (tecleada o autodescubierta). */
-fun StreetFighterViewModel.connectLanHost(addressRaw: String) {
-    if (isOnline) return
-    val address = addressRaw.trim()
-    if (address.isEmpty()) return
-    stopBtScanInternal()
-    stopLanDiscovery() // ya elegiste una sala: deja de escuchar balizas
-    _state.value = _state.value.copy(
-        onlineStatus = SfOnlineStatus.CONNECTING, onlineError = null,
-        btMode = false, lanMode = true,
-        lanLocalIp = null, lanHostAddress = address,
-        btError = null, btRetryAddress = null, btHandshaking = false,
-    )
-    val client = SfLanClient(appContext as Context)
-    transport = client
-    client.connectToHost(address, makeNetListener())
 }
 
 /** Cierra el overlay de error BT/LAN y regresa (EXPLÍCITAMENTE) al selector offline. */
@@ -294,8 +87,8 @@ fun StreetFighterViewModel.dismissBtError() {
  */
 internal fun StreetFighterViewModel.onLocalLinkFailed(reason: String?) {
     val s = _state.value
-    (lanDiscovery as? SfLanDiscovery)?.close()
-    lanDiscovery = null
+    netSession++
+    stopBtScanInternal()
     transport?.close() // si es el P2P, su close() cierra también el relay que decora
     transport = null
     webRtc = null
@@ -313,16 +106,6 @@ internal fun StreetFighterViewModel.onLocalLinkFailed(reason: String?) {
         btRetryAddress = s.btRetryAddress,
         lanHostAddress = s.lanHostAddress,
     )
-}
-
-// Detiene los descubrimientos LOCALES en curso (scan BT + baliza/escucha LAN). Se llama en
-// todos los teardown/reinicio de sesión (cancelOnline, onCleared, y al arrancar host/join).
-internal fun StreetFighterViewModel.stopBtScanInternal() {
-    (btScanner as? SfBtClient)?.stopScan()
-    (btScanner as? SfBtClient)?.close()
-    btScanner = null
-    (lanDiscovery as? SfLanDiscovery)?.close()
-    lanDiscovery = null
 }
 
 /**
@@ -345,6 +128,8 @@ fun StreetFighterViewModel.respondJoin(accept: Boolean) {
 
 /** Sale de la sala y vuelve al selector offline (con error opcional a mostrar). */
 fun StreetFighterViewModel.cancelOnline(errorMsg: String? = null) {
+    netSession++
+    relayConnectJob?.cancel()
     countdownJob?.cancel()
     roomsRefreshJob?.cancel()
     // Lo fino es AVISAR antes de cerrar el WS: CANCEL_QUEUE saca de la lista de espera
@@ -381,7 +166,7 @@ fun StreetFighterViewModel.chooseMapOnline(file: String?) {
 internal fun StreetFighterViewModel.handleNetMessage(msg: SfNetMsg) {
     // 🆕 (2026-07-26) SEÑALIZACIÓN WebRTC: SIGNAL_OFFER/ANSWER/ICE son plomería para abrir
     // la conexión directa, no gameplay. Se los queda el transporte P2P y NO llegan al when.
-    if ((webRtc as? SfWebRtcClient)?.consumeSignaling(msg) == true) return
+    if (consumePlatformSignaling(msg)) return
     val s = _state.value
     when (msg.type) {
         "ROOM_CREATED" -> _state.value = s.copy(
@@ -396,7 +181,7 @@ internal fun StreetFighterViewModel.handleNetMessage(msg: SfNetMsg) {
             maybeUpgradeToP2p(offerer = false)
         }
         "OPPONENT_JOINED" -> {
-            (lanDiscovery as? SfLanDiscovery)?.stopBeacon() // 🆕 sala llena → deja de anunciarse por UDP
+            stopLanBeacon() // 🆕 sala llena → deja de anunciarse por UDP
             if (s.battleEnded || !s.inCharacterSelect) {
                 // Un rival NUEVO entró cuando la pelea anterior ya corrió/terminó (p. ej.
                 // en BT el host sigue aceptando tras un abandono): sala en limpio, como
@@ -472,7 +257,7 @@ internal fun StreetFighterViewModel.handleNetMessage(msg: SfNetMsg) {
         "FIGHT_START" -> startOnlineBattle()
         // 🆕 (2026-07-25) El rival ya cargó sus atlas: parte de la barrera "ambos listos".
         "PLAYER_READY" -> {
-            Log.d(StreetFighterViewModel.SF_NET_TAG, "PLAYER_READY del rival recibido")
+            powLog(StreetFighterViewModel.SF_NET_TAG, "PLAYER_READY del rival recibido")
             peerReady = true
             maybeStartAfterReady()
         }
@@ -544,7 +329,7 @@ internal fun StreetFighterViewModel.startRoomsRefresh() {
 /** FIGHT_START: arranca la pelea online. El anfitrión pelea a la IZQUIERDA. */
 internal fun StreetFighterViewModel.startOnlineBattle() {
     val s = _state.value
-    Log.d(StreetFighterViewModel.SF_NET_TAG, "FIGHT_START recibido → cargando y esperando al rival")
+    powLog(StreetFighterViewModel.SF_NET_TAG, "FIGHT_START recibido → cargando y esperando al rival")
     resetInternals()
     // 🆕 (2026-07-25) BARRERA "AMBOS LISTOS": no arrancar el intro/reloj hasta que AMBOS
     // teléfonos cargaron sus atlas. releaseReadyBarrier fija roundIntroUntilMs al liberarse.
@@ -753,65 +538,3 @@ internal fun StreetFighterViewModel.appendRemoteFireballs(sim: StreetFighterView
         )
     }
 }
-
-/**
- * 🆕 FIREBALL-VS-FIREBALL (SESIÓN 4): dos proyectiles ACTIVOS de DUEÑOS OPUESTOS que se
- * traslapan REVIENTAN los dos (pose COLLIDED, como al pegar). Offline cancela ambos de
- * verdad; online el del rival es render-only — aquí se revienta MI copia y el rival hará
- * lo propio con la suya en su lado (~66 ms; el parpadeo de su copia es aceptado).
- */
-internal fun StreetFighterViewModel.collideFireballPairs(sim: StreetFighterViewModel.Sim, now: Long) {
-    if (sim.fireballs.size < 2) return
-    for (i in sim.fireballs.indices) {
-        val a = sim.fireballs[i]
-        if (a.state != SfFireballState.ACTIVE) continue
-        for (j in i + 1 until sim.fireballs.size) {
-            val b = sim.fireballs[j]
-            if (b.state != SfFireballState.ACTIVE || b.ownerIndex == a.ownerIndex) continue
-            val boxA = fireballBox.toWorld(a.x, a.y, a.direction)
-            val boxB = fireballBox.toWorld(b.x, b.y, b.direction)
-            if (!boxA.overlaps(boxB)) continue
-            sim.fireballs[i] = collidedFireball(a, now)
-            sim.fireballs[j] = collidedFireball(b, now)
-            _soundEvents.tryEmit("light-punch-hit")
-            return // a lo sumo un cruce por tick (2 pares simultáneos es rarísimo)
-        }
-    }
-}
-
-internal fun StreetFighterViewModel.collidedFireball(fb: SfFireball, now: Long): SfFireball = fb.copy(
-    state = SfFireballState.COLLIDED,
-    animationFrame = 0,
-    velocity = fb.velocity * 0.33f,
-    animationTimerMs = now + (fireballCollidedDelays[0] * SfConstants.FRAME_TIME_MS).toLong(),
-)
-
-/** Índice local → lado de red ("p1" = anfitrión), para ROUND/MATCH_ENDED. */
-internal fun StreetFighterViewModel.sideOf(winnerIdx: Int): String {
-    val iAmP1 = _state.value.isHost
-    return if (winnerIdx == 0) (if (iAmP1) "p1" else "p2") else (if (iAmP1) "p2" else "p1")
-}
-
-/** Lado de red → índice local (reconciliación de ROUND/MATCH_ENDED entrantes). */
-internal fun StreetFighterViewModel.idxOf(side: String?): Int = when (side) {
-    "p1" -> if (_state.value.isHost) 0 else 1
-    "p2" -> if (_state.value.isHost) 1 else 0
-    else -> 0
-}
-
-// Puentes públicos mínimos para que el ViewModel Hilt de :app conecte los hooks del motor.
-fun StreetFighterViewModel.androidApplyRemoteSnapshot(sim: StreetFighterViewModel.Sim, now: Long, dt: Float) =
-    applyRemoteSnapshot(sim, now, dt)
-
-fun StreetFighterViewModel.androidProcessNetDamage(sim: StreetFighterViewModel.Sim, now: Long) =
-    processNetDamage(sim, now)
-
-fun StreetFighterViewModel.androidAppendRemoteFireballs(sim: StreetFighterViewModel.Sim, now: Long) =
-    appendRemoteFireballs(sim, now)
-
-fun StreetFighterViewModel.androidSendNetState(sim: StreetFighterViewModel.Sim, now: Long) =
-    sendNetState(sim, now)
-
-fun StreetFighterViewModel.androidCancelOnline(errorMsg: String? = null) = cancelOnline(errorMsg)
-fun StreetFighterViewModel.androidOnLocalLinkFailed(reason: String?) = onLocalLinkFailed(reason)
-fun StreetFighterViewModel.androidStopBtScan() = stopBtScanInternal()

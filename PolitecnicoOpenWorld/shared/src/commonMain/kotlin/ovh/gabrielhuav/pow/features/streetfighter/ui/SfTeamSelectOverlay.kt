@@ -57,6 +57,7 @@ internal fun SfTeamSelectOverlay(
     onStart: (List<SfFighterId>, List<SfFighterId>, SfCpuDifficulty) -> Unit,
     onBack: () -> Unit,
 ) {
+    val roster = remember { SfArcadeLadder.participantes() }
     val available = remember(fighters) { fighters.toSet() }
     var player by remember(available) { mutableStateOf(previousMatch?.playerTeam.orEmpty().filter { it in available }) }
     var cpu by remember(available) { mutableStateOf(previousMatch?.cpuTeam.orEmpty().filter { it in available }) }
@@ -93,7 +94,7 @@ internal fun SfTeamSelectOverlay(
                 Modifier.fillMaxWidth().background(Color(0xE0080C1D)).border(1.dp, TeamGold).padding(3.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                SfArcadeLadder.SELECTOR_ROSTER.chunked(columns).forEach { row ->
+                roster.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         row.forEach { id ->
                             TeamGridTile(

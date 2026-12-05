@@ -243,7 +243,7 @@ fun StreetFighterViewModel.replayCurrentShowcaseAudio() {
 /** Recorre las 21 voces completas respetando la duración real de cada M4A. */
 fun StreetFighterViewModel.startAudioShowcase() {
     if (audioShowcaseJob?.isActive == true) return
-    val fighters = SfArcadeLadder.ALL_PARTICIPANTS.filter { it in specialPhrases }
+    val fighters = SfArcadeLadder.participantes().filter { it in specialPhrases }
     _soundEvents.tryEmit(SF_STOP_SPECIALS_EVENT)
     audioShowcaseJob = scope.launch {
         try {

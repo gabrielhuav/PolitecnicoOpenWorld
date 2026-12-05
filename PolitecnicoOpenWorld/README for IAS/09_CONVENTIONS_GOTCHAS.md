@@ -1572,12 +1572,13 @@ el simulador**. Compilar no es verificar.
 
 ### 🍏 Qué puede enseñar iOS (App Store) — regla del dueño, 2026-11-21
 
-- **iOS se publica solo con Titulación por Combate** (+ Coleccionables y Ajustes). El mundo abierto,
-  el Modo Historia, los zombis y todo el multijugador son **exclusivos de Android**; su código no se borra.
+- **iOS ofrece Titulación por Combate** (+ Coleccionables y Ajustes). La versión 1.0 (2) de la tienda
+  ofrece peleas individuales. El dueño pidió el 2026-12-03 recuperar el 1v1 por Wi-Fi y Render
+  en iOS. El mundo abierto, su multijugador, el Modo Historia y los zombis siguen en Android.
 - **`MODOS_EN_OBRAS_VISIBLES` se queda en `false` en el repo** (`PowModosTest` lo exige). Ningún botón
   "en obras", "próximamente" o que no haga nada puede llegar al menú de iOS (Guideline 2.1).
 - **Todo botón compartido que dependa de algo que solo existe en `:app` se gatea con el catálogo de
-  `PowModos.kt`**, como `sfMultijugadorDisponible()` para el MULTIJUGADOR del modo pelea. Nada de
+  `PowModos.kt`**, como `sfDescubrimientoLanDisponible()` para la búsqueda por balizas UDP. Nada de
   `if (esAndroid)` sueltos en la UI.
 - Antes de pintar algo nuevo en iOS, compruébalo en el simulador o en un iPhone: compilar no basta.
 - **El bundle de la App Store necesita tres cosas que Android no** (2026-11-21, PR #189): ícono de
@@ -1587,6 +1588,50 @@ el simulador**. Compilar no es verificar.
   tiempo desde el arranque, espacio en disco) se declara en el manifiesto con su razón, o App Store Connect
   rechaza la subida (ITMS-91053). La carpeta `POW/` está sincronizada con el proyecto: lo que se pone ahí
   entra solo al target y al bundle, sin tocar el `.pbxproj` (por eso el `Info.plist` vive fuera).
+- **🆕 (2026-11-21, prueba final en la Mac) El manifiesto se mide, no se adivina.** El framework de Kotlin
+  es estático y trae dentro SQLite (Room), Skia e ICU: el binario usa `stat/fstat/lstat` (FileTimestamp,
+  `C617.1`) y `statfs/fstatfs` (DiskSpace, `E174.1`) aunque nadie los escribió. Antes de subir:
+  `bash tools/check_ios_required_reason_apis.sh <POW.app de Release>` (sale 1 si falta una categoría).
+- **🆕 Nada de "en desarrollo" ni de herramientas de QA en la build de la tienda.** El Modo Desarrollador
+  solo existe en binarios Debug de iOS (`modoDesarrolladorDisponible()`; Release = Archive/TestFlight/App
+  Store) y la leyenda ALPHA y el "recompensas próximamente" se ocultan en iOS
+  (`avisosDeDesarrolloVisibles()`). Ambas reglas viven en `PowModos.kt`, con test en `PowModosTest`.
+- **🆕 iPad:** `UIRequiresFullScreen = true` en el `Info.plist`. Sin eso iPadOS ignora el bloqueo de
+  orientación y Titulación por Combate se queda en vertical (escenario recortado).
+- **🆕 (2026-11-22) Una política de privacidad por tienda, todas en `gh-pages`.** Google Play:
+  `policy_en_es.html` y `account-deletion.html` (**no se tocan**; Android enlaza la suya desde Ajustes →
+  Cuenta). App Store: `policy_ios_en_es.html`, que iOS abre desde Ajustes → **Privacidad**
+  (`POLITICA_PRIVACIDAD_IOS_URL`; la Guideline 5.1.1(i) pide el enlace en la ficha y dentro de la app).
+  `gh-pages` está protegida por un ruleset (sin borrar ni forzar; cambios solo por PR con 2 aprobaciones
+  + code owner): una página nueva es un **archivo nuevo** en una rama hecha desde `origin/gh-pages` y un
+  PR a `gh-pages`, nunca una edición de las de Play. Pages publica una sola rama: otra rama no saldría.
+  En la Mac (sin credenciales de git) se hace desde la web de GitHub: *Add file* en `gh-pages` → rama
+  nueva + PR; para unirlo hace falta el bypass del dueño, y solo con su permiso (PR #190, 2026-11-28).
+- **🆕 (2026-11-28) Peleadores que iOS no enseña: `peleadoresOcultosEn()` en `PowModos.kt`** (hoy, los dos
+  paramédicos: su arte lleva el emblema y el nombre de la Cruz Roja). Toda lista de peleadores que llegue
+  a la UI pasa por `SfArcadeLadder.participantes()` o `seEnsenaEn()`, nunca por `SfFighterId.entries` ni
+  `ALL_PARTICIPANTS` a secas. La escalera del Arcade se arma con `plataforma`: en iOS tiene 15 peleas.
+
+### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
+
+1. **`linkReleaseFramework*` con el heap por defecto de Gradle (2 GB) muere con `OutOfMemoryError`.**
+   Pásale `'-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8'` en esa invocación (como el CI de Android
+   con `-Xmx4g`); no hace falta subir `gradle.properties` para todos.
+2. **Compose Resources no desescapa `%%`.** Solo sustituye `%1$d`/`%1$s`; un `%%` sale tal cual en
+   pantalla ("Zoom: 400%%"). Para un `%` literal escribe un solo `%`.
+3. **`NSLog("%@", textoKotlin)` revienta en Kotlin/Native** (SIGSEGV): los argumentos variádicos no
+   convierten un `String` de Kotlin en `NSString` y NSLog lee el texto como puntero. Pasa el texto como
+   formato con los `%` escapados (ver `platform/log/FallosIos.kt`).
+4. **(2026-11-22) Texto que no sale de Compose Resources = texto que no se traduce solo.** El modo
+   pelea saca combos, tutorial, remates y subtítulos de sus **datos** con
+   `StreetFighterEnvironment.languageTag`, cuyo valor por defecto es "es": el entorno de iOS no lo
+   sobrescribía y la app en inglés mezclaba idiomas. Ahora usa `idiomaDelJuego()` (misma regla que los
+   recursos). Lo mismo pasaba con etiquetas escritas a mano en Kotlin ("CARGANDO", los pasos de combo):
+   si un texto visible no es un `stringResource`, necesita su rama en inglés y su test.
+5. **(2026-11-22) El Debug de Xcode no reconstruye el framework de Kotlin.** Enlaza lo que haya en
+   `shared/build/bin/iosSimulatorArm64/debugFramework`: sin `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
+   antes, la app sale con el código viejo y los assets nuevos (que sí copia la fase de Xcode). Antes de
+   probar un cambio en el simulador, comprobar con `nm …/POW.debug.dylib | grep <función nueva>`.
 
 ### Excluir de un cupo exige un tope propio (2026-11-16)
 Si un tipo de NPC se excluye de `maxActiveNpcs`/`maxTotalNpcs` (como los `CAMPUS_PED_*` o los estacionados), debe tener SU PROPIO tope y su recorte: sin él, la condición de spawn `... < maxTotalNpcs` pasa siempre y se acumulan sin límite (llegaron a ~200 y hundieron el WebView, 1 GB de RAM). Ver `domain/models/ai/CampusPedestrianCap.kt` y `MUNDO/04_MAP_EXTERIOR.md`.
