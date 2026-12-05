@@ -11,11 +11,16 @@
 
 ### Novedades · Español (México)
 
-Desafía a otro jugador en un combate 1 contra 1 desde tu iPhone o iPad. Jueguen en la misma Wi-Fi con la dirección que muestra el anfitrión o compartan un código de sala para pelear por internet. También puedes enfrentarte a jugadores de Android. El nuevo selector ilustrado reúne a 23 peleadores, entre ellos Titán del Bienestar, Militar Futurista, Espía Asiática y Cuauhtli. Esta actualización corrige un cierre que podía ocurrir durante las peleas en iPhone.
+Desafía a otro jugador en un combate 1 contra 1 desde tu iPhone o iPad. Jueguen en la misma Wi-Fi con la dirección que muestra el anfitrión o compartan un código de sala para pelear por internet. También puedes enfrentarte a jugadores de Android. El nuevo selector ilustrado reúne a 23 peleadores, entre ellos Titán del Bienestar, Militar Futurista, Espía Asiática y Cuauhtli. Entre peleas de Arcade puedes romper una piñata o golpear los exámenes que caen del cielo. Esta actualización corrige un cierre que podía ocurrir durante las peleas en iPhone.
 
 ### What’s New · English (U.S.)
 
-Challenge another player to a one-on-one fight on iPhone or iPad. Join over the same Wi-Fi using the host’s address, or share a room code to fight over the internet. You can also play against Android players. The new illustrated roster features 23 fighters, including Titán del Bienestar, Militar Futurista, Espía Asiática and Cuauhtli. This update fixes a crash that could occur during fights on iPhone.
+Challenge another player to a one-on-one fight on iPhone or iPad. Join over the same Wi-Fi using the host’s address, or share a room code to fight over the internet. You can also play against Android players. The new illustrated roster features 23 fighters, including Titán del Bienestar, Militar Futurista, Espía Asiática and Cuauhtli. Between Arcade fights, break open a piñata or take on a rain of falling exams. This update fixes a crash that could occur during fights on iPhone.
+
+### Texto promocional
+
+- **Español (México).** Elige entre 23 peleadores y reta a otro jugador en iPhone, iPad o Android. Comparte una sala por internet o pelea en tu red Wi-Fi.
+- **English (U.S.).** Pick from 23 fighters and challenge a player on iPhone, iPad or Android. Share a room online or fight on the same Wi-Fi network.
 
 ### Descripción · Español (México)
 
