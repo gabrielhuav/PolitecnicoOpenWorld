@@ -14,8 +14,8 @@
     Medido el 2026-11-21 con `nm -u` sobre el POW de Release para dispositivo (PR ios/appstore-final). Ni
     mach_absolute_time ni systemUptime ni activeInputModes llegan al binario final: el enlazador quita el
     código que los usa (p. ej. el decodificador DNG de Skia). Si eso cambia, hay que declararlos.
-  - Sin rastreo ni datos recolectados: la build de iOS solo ofrece Titulación por Combate, sin cuentas ni
-    multijugador.
+  - El multijugador por internet intercambia contenido de juego para emparejar jugadores y
+    sincronizar peleas. El cliente de iOS usa una sesión temporal sin cuenta ni rastreo.
 
   ⚠️ Antes de subir, `bash tools/check_ios_required_reason_apis.sh <ruta>/POW.app` compara el binario con
   este archivo. Si Apple avisa de otra categoría al subir (correo ITMS-91053, o el reporte de privacidad del
@@ -29,7 +29,20 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeGameplayContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>

@@ -7,6 +7,43 @@
 > Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
 > resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
+## Actualización 1.0.1 (3) · Preparación de la ficha
+
+### Novedades · Español (México)
+
+Desafía a otro jugador en un combate 1 contra 1 desde tu iPhone o iPad. Jueguen en la misma Wi-Fi con la dirección que muestra el anfitrión o compartan un código de sala para pelear por internet. También puedes enfrentarte a jugadores de Android. Esta actualización corrige un cierre que podía ocurrir durante las peleas en iPhone.
+
+### What’s New · English (U.S.)
+
+Challenge another player to a one-on-one fight on iPhone or iPad. Join over the same Wi-Fi using the host’s address, or share a room code to fight over the internet. You can also play against Android players. This update fixes a crash that could occur during fights on iPhone.
+
+### Descripción · Español (México)
+
+La Llorona, El Charro Negro y otras leyendas mexicanas se disputan el título a golpes. Elige a tu peleador y encadena ataques, agarres y poderes especiales con controles arcade en pantalla.
+
+Desafía a otra persona en iPhone, iPad o Android por internet o en la misma red Wi-Fi. También puedes jugar por tu cuenta sin conexión. En Arcade te esperan rivales y jefes. En Práctica eliges el rival, la dificultad y el escenario. Aprende movimientos en Combos y Tutorial y consulta tus récords y coleccionables.
+
+El juego está disponible en español e inglés, con subtítulos opcionales para las voces. Puedes empezar a pelear sin crear una cuenta. POW es un proyecto independiente de parodia. Los personajes inspirados en figuras públicas son caricaturas de ficción.
+
+### Description · English (U.S.)
+
+La Llorona, El Charro Negro and other Mexican legends fight for the title. Pick a fighter and chain attacks, throws and special moves with on-screen arcade controls.
+
+Challenge a player on iPhone, iPad or Android over the internet or on the same Wi-Fi network. You can also play solo offline. Take on rivals and bosses in Arcade, or choose your opponent, difficulty and stage in Practice. Learn new moves in Combos and Tutorial, then browse your records and collectibles.
+
+Play in English or Spanish with optional subtitles for character voices. You can start fighting without creating an account. POW is an independent parody. Characters inspired by public figures are fictional caricatures.
+
+### App Review · English
+
+No account is required. On the home screen tap “TITULACIÓN POR COMBATE,” then “Other modes” and “MULTIPLAYER” on two devices. To play online, tap “CREATE ROOM” on one device, enter its four-character code on the other and tap “JOIN.” To play over Wi-Fi, connect both devices to the same local network, choose “CREATE SERVER” on one, then enter the displayed host IP address in the local server section on the other and tap “JOIN.” Allow local-network access if iOS prompts. Each player confirms a fighter, then the host chooses a stage. Arcade and Practice work offline.
+
+### Privacidad de la actualización
+
+- Declarar contenido de juego para la función de la app, sin vinculación a la identidad del usuario ni seguimiento. El servidor de POW en Render empareja a los jugadores y retransmite la pelea. La conexión local intercambia el estado entre los dos dispositivos. [Guía de privacidad de Apple](https://developer.apple.com/app-store/app-privacy-details/)
+- El servidor registra aperturas y cierres con un identificador de sesión y registra códigos al limpiar salas. Antes de enviar la ficha, comprobar si la configuración activa de Render retiene direcciones IP y con qué propósito. Apple indica que la categoría de una IP conservada depende del uso. [Registros de Render](https://render.com/docs/logging) · [Criterios de Apple](https://developer.apple.com/app-store/app-privacy-details/)
+
+## Ficha histórica · 1.0
+
 ## ✅ Llenado en App Store Connect (2026-11-28, con permiso del dueño)
 
 - **Versión 1.0, Español (México) e Inglés (EE. UU.):** texto promocional, descripción, palabras clave y
