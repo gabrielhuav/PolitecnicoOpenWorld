@@ -129,7 +129,10 @@ open class SettingsViewModel(
     // Los cambios de controles solo tocan el estado TEMPORAL: no afectan al juego
     // hasta que el usuario presiona GUARDAR (saveControlsSettings()).
     override fun changeControlType(type: ControlType) { _state.update { it.copy(tempControlType = type) } }
-    override fun changeControlsScale(scale: Float) { _state.update { it.copy(tempControlsScale = scale) } }
+    // Se acota ya al editar: antes el estado temporal (y la vista previa) aceptaba cualquier valor y solo se corregía al guardar.
+    override fun changeControlsScale(scale: Float) {
+        _state.update { it.copy(tempControlsScale = scale.coerceIn(SettingsRepository.SCALE_MIN, SettingsRepository.SCALE_MAX)) }
+    }
     override fun toggleSwapControls(enabled: Boolean) { _state.update { it.copy(tempSwapControls = enabled) } }
     override fun changeControlsLayout(layout: ControlsLayout) { _state.update { it.copy(tempControlsLayout = layout.clamped()) } }
 
