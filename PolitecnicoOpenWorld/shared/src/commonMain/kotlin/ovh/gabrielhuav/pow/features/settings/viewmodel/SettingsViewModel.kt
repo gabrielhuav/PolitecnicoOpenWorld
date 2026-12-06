@@ -35,6 +35,8 @@ open class SettingsViewModel(
                 swapControls = swap,
                 controlsLayout = layout,
                 showRoadNetwork = repository.getShowRoadNetwork(),
+                showCacheWidget = repository.getShowCacheWidget(),
+                showFpsWidget = repository.getShowFpsWidget(),
                 showZoomWidget = repository.getShowZoomWidget(),
                 showSpeedometer = repository.getShowSpeedometer(),
                 showCoordsWidget = repository.getShowCoordsWidget(),
@@ -64,8 +66,15 @@ open class SettingsViewModel(
     override fun changeMapProvider(provider: MapProvider) {
         _state.update { it.copy(mapProvider = provider.keyFreeProvider) }
     }
-    override fun toggleCacheWidget(enabled: Boolean) { _state.update { it.copy(showCacheWidget = enabled) } }
-    override fun toggleFpsWidget(enabled: Boolean) { _state.update { it.copy(showFpsWidget = enabled) } }
+    // Persisten al instante, como el resto de widgets de Interfaz: antes volvían a su valor de fábrica al reabrir la app.
+    override fun toggleCacheWidget(enabled: Boolean) {
+        _state.update { it.copy(showCacheWidget = enabled) }
+        repository.saveShowCacheWidget(enabled)
+    }
+    override fun toggleFpsWidget(enabled: Boolean) {
+        _state.update { it.copy(showFpsWidget = enabled) }
+        repository.saveShowFpsWidget(enabled)
+    }
     override fun toggleZoomWidget(enabled: Boolean) {
         _state.update { it.copy(showZoomWidget = enabled) }
         repository.saveShowZoomWidget(enabled)
@@ -120,7 +129,10 @@ open class SettingsViewModel(
     // Los cambios de controles solo tocan el estado TEMPORAL: no afectan al juego
     // hasta que el usuario presiona GUARDAR (saveControlsSettings()).
     override fun changeControlType(type: ControlType) { _state.update { it.copy(tempControlType = type) } }
-    override fun changeControlsScale(scale: Float) { _state.update { it.copy(tempControlsScale = scale) } }
+    // Se acota ya al editar: antes el estado temporal (y la vista previa) aceptaba cualquier valor y solo se corregía al guardar.
+    override fun changeControlsScale(scale: Float) {
+        _state.update { it.copy(tempControlsScale = scale.coerceIn(SettingsRepository.SCALE_MIN, SettingsRepository.SCALE_MAX)) }
+    }
     override fun toggleSwapControls(enabled: Boolean) { _state.update { it.copy(tempSwapControls = enabled) } }
     override fun changeControlsLayout(layout: ControlsLayout) { _state.update { it.copy(tempControlsLayout = layout.clamped()) } }
 
