@@ -35,6 +35,8 @@ open class SettingsViewModel(
                 swapControls = swap,
                 controlsLayout = layout,
                 showRoadNetwork = repository.getShowRoadNetwork(),
+                showCacheWidget = repository.getShowCacheWidget(),
+                showFpsWidget = repository.getShowFpsWidget(),
                 showZoomWidget = repository.getShowZoomWidget(),
                 showSpeedometer = repository.getShowSpeedometer(),
                 showCoordsWidget = repository.getShowCoordsWidget(),
@@ -64,8 +66,15 @@ open class SettingsViewModel(
     override fun changeMapProvider(provider: MapProvider) {
         _state.update { it.copy(mapProvider = provider.keyFreeProvider) }
     }
-    override fun toggleCacheWidget(enabled: Boolean) { _state.update { it.copy(showCacheWidget = enabled) } }
-    override fun toggleFpsWidget(enabled: Boolean) { _state.update { it.copy(showFpsWidget = enabled) } }
+    // Persisten al instante, como el resto de widgets de Interfaz: antes volvían a su valor de fábrica al reabrir la app.
+    override fun toggleCacheWidget(enabled: Boolean) {
+        _state.update { it.copy(showCacheWidget = enabled) }
+        repository.saveShowCacheWidget(enabled)
+    }
+    override fun toggleFpsWidget(enabled: Boolean) {
+        _state.update { it.copy(showFpsWidget = enabled) }
+        repository.saveShowFpsWidget(enabled)
+    }
     override fun toggleZoomWidget(enabled: Boolean) {
         _state.update { it.copy(showZoomWidget = enabled) }
         repository.saveShowZoomWidget(enabled)
