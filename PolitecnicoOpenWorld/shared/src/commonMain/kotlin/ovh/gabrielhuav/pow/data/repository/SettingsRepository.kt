@@ -25,8 +25,9 @@ class SettingsRepository(
         private const val KEY_PLAYER_SKIN = "PLAYER_SKIN"
 
         private const val KEY_SHOW_ROAD_NETWORK = "SHOW_ROAD_NETWORK"
-        private const val SCALE_MIN = 0.6f
-        private const val SCALE_MAX = 1.4f
+        /** Rango permitido de la escala de controles (compartido con el ViewModel). */
+        const val SCALE_MIN = 0.6f
+        const val SCALE_MAX = 1.4f
 
         // ─── Jugabilidad: población de NPCs ──────────────────────────────────
         private const val KEY_SURVIVAL_MODE = "SURVIVAL_MODE"
