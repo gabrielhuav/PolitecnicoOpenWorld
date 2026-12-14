@@ -3,11 +3,16 @@
 <p align="center"><b>🥊 Titulación por Combate</b><br>
 A 1v1 arcade fighting game where Mexican legends, students and city icons settle the score on real campuses and landmarks.</p>
 
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=ovh.gabrielhuav.pow"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="72"></a>
+  <a href="https://apps.apple.com/app/id6840441613"><img alt="Download on the App Store" src="https://tools.applemarketingtools.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" height="48"></a>
+</p>
+
 **Titulación por Combate** is the star of POW. Play and unlock **24 fighters** — La Llorona, El Charro Negro, La Tzitzimime, Yoalli Ehécatl, La Presidenta, ESCOM students, CDMX police and more — and fight across **18 stages** from IPN, UNAM, UAM and Mexico City, each in day, night and Night 2 versions.
 
 | Platform | Status | What you can play |
 |---|---|---|
-| 🍏 **iPhone** | Coming soon to the App Store | Titulación por Combate, plus Collectibles and Settings |
+| 🍏 **iPhone** | [Available on the App Store](https://apps.apple.com/app/id6840441613) | Titulación por Combate, plus Collectibles and Settings |
 | 🤖 **Android** | [Available on Google Play](https://play.google.com/store/apps/details?id=ovh.gabrielhuav.pow) | Titulación por Combate with online, Bluetooth and LAN versus, plus the Android-exclusive open world, story campaign and zombie minigame |
 
 POW is one **Kotlin Multiplatform** project: the fighting mode lives in the shared module and runs on both platforms, while the open world stays exclusive to Android.
