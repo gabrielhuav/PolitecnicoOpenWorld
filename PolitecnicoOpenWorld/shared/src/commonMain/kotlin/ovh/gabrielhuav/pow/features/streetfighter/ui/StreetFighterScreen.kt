@@ -1403,10 +1403,13 @@ fun StreetFighterScreenCommon(
                 modifier = Modifier.fillMaxSize().background(Color(0xB3000000)),
                 contentAlignment = Alignment.Center,
             ) {
+                // Con scroll SIEMPRE: en un iPhone en horizontal (1.0.1) "Salir al menú" quedaba fuera
+                // de la pantalla también en las peleas 1 contra 1, no solo en equipos.
                 Column(
-                    modifier = if (state.teamBattle != null) {
-                        Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)
-                    } else Modifier,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
