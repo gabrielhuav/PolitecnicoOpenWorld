@@ -121,6 +121,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 08 | `MUNDO/08_SERVERS.md` | Servidores Node.js (open world v3 + zombi) + protocolo de red |
 | — | `MUNDO/CAMPAIGN/` | Campaña: overview + misiones 1-3 + secundarias |
 | — | `MUNDO/NPC_SPRITES_PIPELINE.md` | Pipeline de sprites de NPC |
+| — | **`MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md`** | 🔎 **Foto del mundo abierto y del Modo Historia tal como están en el código (2026-12-17):** cómo empieza la historia paso a paso, misiones, guardado, sistemas, bugs, diferencias con estos docs y preguntas de diseño abiertas. **Léelo antes de rediseñar la campaña.** |
 
 ### 🥊 `SF/` — peleas "Titulación por Combate"
 
