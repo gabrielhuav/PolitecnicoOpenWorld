@@ -73,7 +73,7 @@ Desde la raíz del repo.
 | **Salida · tanda B** (archivo nuevo) | `PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp` — 1350×1165 |
 | **Salida · tanda C** (hojas fuente) | `PolitecnicoOpenWorld/tools/iso_art_sources/<nombre>_sheet.png`. **No se versionan** (ver `13_ASSETS_Y_TAMANO.md` §«Vista isométrica»); ojo: la carpeta no está en `.gitignore`, así que no las añadas al commit |
 | **Salida · tanda C** (lo que usa el juego) | `PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/EscomGirlIso/`, `EscomBoyIso/`, `RobotIso/` (40 WebP 193×249 cada una) y `SPRITES/NPC/Iso/prankedy_sheet.webp` |
-| Cortadores | `PolitecnicoOpenWorld/tools/slice_iso_player.py` (jugador, 40 cuadros sueltos) y `PolitecnicoOpenWorld/tools/slice_iso_actor.py` (modo `sheet`: una hoja WebP por personaje) |
+| Cortador | `PolitecnicoOpenWorld/tools/slice_iso_actor.py`: modo `character` (jugador: detecta cada figura y escribe 40 cuadros sueltos) y modo `sheet` (una hoja WebP por personaje). `slice_iso_player.py` solo sirve si la hoja tiene celdas exactamente iguales, y un generador de imágenes no las da |
 | Catálogo de cómics (textos y posición del diálogo) | `PolitecnicoOpenWorld/shared/src/commonMain/kotlin/ovh/gabrielhuav/pow/domain/models/campaign/StoryComicCatalog.kt:98-110` |
 
 ## 3. Garantías de calidad (por qué esta vez no debe salir «otro estilo»)
@@ -124,7 +124,8 @@ REFERENCIAS (rutas dentro del repositorio; si tienes el repo abierto, ábrelas t
  R1 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW1.webp
     -> estilo de línea y color; Prankedy de cuerpo entero.
  R2 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW13.webp
-    -> Prankedy de pie, estudiantes y edificios del campus de día.
+    -> Prankedy de pie, estudiantes y edificios del campus de día. OJO: en R2 la banda del
+       sombrero se ve LISA; la correcta es la de CUADROS de R1.
  R3 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW10.webp
     -> vista en PRIMERA PERSONA: manos del protagonista HOMBRE.
  R4 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW10Girl.webp
@@ -147,7 +148,7 @@ parecer de la misma mano.
 PROHIBIDO: acabado pictórico o de acuarela, luz dorada o contraluz anaranjado, fotorrealismo,
 anime, render 3D, desenfoques de cámara.
 
-PERSONAJE "PRANKEDY" — IDENTIDAD BLOQUEADA (cópialo de R1 y R2, sin variantes):
+PERSONAJE "PRANKEDY" — IDENTIDAD BLOQUEADA (cópialo de R1; de R2, solo complexión y ropa):
 Sombrero negro de ala ancha con BANDA DE CUADROS BLANCOS Y NEGROS, cabello negro largo y
 rizado, cubrebocas negro que tapa nariz y boca (la expresión va en ojos y cejas), chamarra
 negra de piel con cierres, playera amarillo mostaza, pantalón negro, tenis negros de lona con
@@ -197,18 +198,17 @@ IMAGEN 4 — archivo IntroPOW17.webp
 Tercera persona. Prankedy en primer plano a la izquierda, de tres cuartos de espaldas,
 entreabre una puerta azul y se asoma al salón de R8 en plena clase: 20 a 25 alumnos sentados
 en las mesas largas tomando apuntes, mochilas en el piso, y al fondo un profesor explicando
-junto al pizarrón. Nadie lo ha visto. En la mano libre, pegada al cuerpo, lleva la lata R6
-cerrada.
+junto al pizarrón. Nadie lo ha visto. Con la mano libre hace señas hacia atrás, hacia el
+jugador (fuera de cuadro). Prankedy NO lleva la lata: ya se la dio al jugador en la imagen 1.
 (Diálogo: "El salón está a reventar de alumnos. Con esto sale hasta el maestro.")
 
 IMAGEN 5 — archivo IntroPOW18.webp
-Mismo salón y misma puerta que la imagen 4, un instante después de lanzar la lata: la lata R6
-ABIERTA en el piso, al centro, suelta una nube densa amarillo-verdosa; alumnos y profesor
-huyen hacia el fondo tapándose nariz y boca, con sillas volcadas. En el piso del pasillo
-central, junto a una mesa, en primer plano a la derecha y bien visible, queda sin dueño la
-mochila R7 (morada, con una etiqueta clara SIN letras legibles). Prankedy, en el marco de la
-puerta a la izquierda, se aprieta el cubrebocas con una mano y con la otra señala la mochila.
-Nadie resulta herido.
+Mismo salón y misma puerta que la imagen 4, UN INSTANTE ANTES de actuar: el salón sigue lleno
+y en clase, y nadie los ha visto. Prankedy, agachado en el marco de la puerta a la izquierda,
+levanta TRES dedos con una mano (cuenta regresiva) y con la otra señala la mochila R7 (morada,
+con una etiqueta clara SIN letras legibles), que está en el piso junto a una mesa, bien
+visible y fuera de la franja del diálogo. La lata NO aparece abierta ni lanzada: la tiene el
+jugador, que no sale en cuadro. Sin nube y sin gente huyendo.
 (Diálogo: "A la cuenta de tres la avientas y agarras la mochila. ¡Órale!")
 
 ENTREGA:
@@ -252,7 +252,8 @@ SE CAMBIA:
  3. Sillas: azul marino (en R1 son guinda).                                  [AJUSTABLE]
  4. El pizarrón verde pasa a ser un pizarrón blanco.
  5. Quita los dos carteles con escudo de la pared derecha; pon en su lugar un corcho con hojas
-    y un cartel abstracto azul, sin letras legibles.
+    y un cartel abstracto azul, sin letras legibles. Quita también las dos placas con letras
+    de la pared de ARRIBA, junto a la puerta superior izquierda (número de aula y aforo).
  6. PUERTA NUEVA: en la pared de ABAJO, centrada (entre el 42 % y el 58 % del ancho de la
     imagen), sustituye la ventana central por una puerta azul de doble hoja. Es la única
     salida que usa el juego. Las otras dos ventanas de abajo se quedan. Las puertas de las
@@ -296,8 +297,12 @@ REFERENCIAS (rutas dentro del repositorio):
  R2 la imagen de identidad indicada en el apartado PERSONAJE.
 
 REJILLA (crítica: un programa corta la hoja por figuras):
- - 5 FILAS x 8 COLUMNAS = 40 figuras del MISMO personaje, una por celda, con hueco claro
-   entre todas. Ninguna figura toca a otra ni al borde.
+ - 5 FILAS x 8 COLUMNAS = 40 figuras del MISMO personaje. Ninguna figura toca a otra ni al
+   borde. Entre una fila y la siguiente deja una franja horizontal COMPLETAMENTE transparente
+   a lo ancho de toda la hoja: ninguna parte de una figura (sombrero, brazo, pie) entra en la
+   altura de la fila vecina. Entre dos figuras de la misma fila deja una franja vertical
+   transparente a todo el alto de la fila. Cada figura es una sola pieza: nada suelto ni
+   flotando a su lado.
  - FILAS, de arriba a abajo = hacia dónde mira: 1) SUR, de frente a la cámara; 2) SURESTE;
    3) ESTE, perfil mirando a la DERECHA; 4) NORESTE; 5) NORTE, de espaldas. (Las otras tres
    direcciones las saca el juego espejando.)
@@ -305,7 +310,8 @@ REJILLA (crítica: un programa corta la hoja por figuras):
    contrario); 5, 6 y 7 = correr; 8 = la acción indicada en PERSONAJE.
  - Cámara alta de tres cuartos, igual que R1. Proporciones realistas (no cabezón), el MISMO
    alto de personaje en las 40 celdas y los pies sobre la misma línea base en cada fila.
- - Fondo TRANSPARENTE (PNG con canal alfa): el cortador lo necesita.
+ - Fondo TRANSPARENTE de verdad (PNG con canal alfa): el cortador lo necesita. No pintes un
+   damero gris y blanco que simule transparencia ni uses un color de fondo.
  - Sin texto, números, líneas de rejilla, sombras en el suelo ni objetos sueltos.
  - Lienzo horizontal, a la mayor resolución que permita tu generador.
  - Diseño propio: no imites el arte de ningún otro videojuego.
@@ -332,7 +338,9 @@ PERSONAJE (deja solo uno):
   Guarda la hoja en PolitecnicoOpenWorld/tools/iso_art_sources/robot_iso_sheet.png
 
  C4 · PRANKEDY (igual que en el cómic)
-  R2 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW13.webp
+  R2 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW13.webp (cuerpo y ropa)
+  R3 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW1.webp (banda de cuadros del
+     sombrero y tenis: en R2 no se ven)
   Sombrero negro de ala ancha con banda de cuadros blancos y negros, cabello negro largo y
   rizado, cubrebocas negro, chamarra negra de piel, playera amarillo mostaza, pantalón negro,
   tenis negros de puntera blanca. Sin cámara al hombro. Acción: señalar al frente con el brazo
@@ -346,15 +354,15 @@ hace después con las herramientas del proyecto.
 Corte de cada hoja (desde `PolitecnicoOpenWorld/`; necesita `pip install pillow numpy scipy`):
 
 ```powershell
-python tools/slice_iso_player.py tools/iso_art_sources/escomgirl_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomGirlIso iso_
+python tools/slice_iso_actor.py character tools/iso_art_sources/escomgirl_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomGirlIso
 ```
 
 ```powershell
-python tools/slice_iso_player.py tools/iso_art_sources/escomboy_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomBoyIso iso_
+python tools/slice_iso_actor.py character tools/iso_art_sources/escomboy_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomBoyIso
 ```
 
 ```powershell
-python tools/slice_iso_player.py tools/iso_art_sources/robot_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/RobotIso iso_
+python tools/slice_iso_actor.py character tools/iso_art_sources/robot_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/RobotIso
 ```
 
 ```powershell
