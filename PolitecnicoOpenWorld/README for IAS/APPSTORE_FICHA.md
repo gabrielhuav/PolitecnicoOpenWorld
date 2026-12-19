@@ -14,19 +14,19 @@ promocional, las palabras clave, las capturas y la privacidad ("Actividad en jue
 
 ### Novedades · Español (México)
 
-Mejoras para el multijugador y las pausas: el menú de pausa ahora se puede desplazar en cualquier pelea, el menú multijugador respeta los bordes de la pantalla en horizontal y los avisos de conexión aparecen en el idioma del juego.
+Titulación por Combate ahora empieza en "3 golpes y a dormir": arma tu equipo de tres y pelea de inmediato. Arcade, Práctica y Multijugador siguen en "Otros modos". Además, el menú de pausa se puede desplazar en cualquier pelea, el menú multijugador respeta los bordes de la pantalla en horizontal y los avisos de conexión aparecen en el idioma del juego.
 
 ### What’s New · English (U.S.)
 
-Multiplayer and pause improvements: the pause menu now scrolls in every fight, the multiplayer menu stays clear of the screen edges in landscape, and connection messages appear in the game’s language.
+Titulación por Combate now opens on "3 golpes y a dormir": build a team of three and jump straight into the fight. Arcade, Practice and Multiplayer are still under "Other modes". Also, the pause menu now scrolls in every fight, the multiplayer menu stays clear of the screen edges in landscape, and connection messages appear in the game’s language.
 
 ### App Review · English
 
 ```text
-Thank you for reviewing POW – Titulación por Combate 1.0.2. This update fixes layout issues in the pause and multiplayer menus and shows multiplayer connection messages in the selected language. No new features, data types or services.
+Thank you for reviewing POW – Titulación por Combate 1.0.2. Tapping "TITULACIÓN POR COMBATE" now opens the "3 golpes y a dormir" team mode (3 vs 3 against the CPU; tap "FIGHT!" to start). This update also fixes layout issues in the pause and multiplayer menus and shows multiplayer connection messages in the selected language. No new data types or services.
 
 How to test multiplayer (two devices are required; a screen recording of the full flow is attached):
-1. On the home screen tap "TITULACIÓN POR COMBATE", tap "Other modes" at the bottom of the fighter screen, then scroll down and tap "MULTIPLAYER".
+1. On the home screen tap "TITULACIÓN POR COMBATE", tap "Other modes" at the bottom left of the team screen, then scroll down and tap "MULTIPLAYER".
 2. Online: tap "CREATE ROOM" on one device; it shows "ROOM" and a four-character code. On the other device, type the code in "Code" and tap the "JOIN" button next to it. Alternatively, tap "PUBLIC ROOM" on both devices to be paired automatically. The first connection can take up to a minute while our server starts.
 3. Same Wi-Fi: tap "CREATE SERVER" on one device; it shows its IP address. On the other device, type that address in "Host IP" and tap the "JOIN" button next to it. If iOS asks for local network access, tap Allow, then tap "RETRY" if the first attempt failed.
 4. Each player taps a fighter and "Confirm"; when both have confirmed, the host picks a stage.

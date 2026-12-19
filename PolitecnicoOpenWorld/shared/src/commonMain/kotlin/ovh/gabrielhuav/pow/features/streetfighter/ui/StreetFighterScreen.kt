@@ -889,13 +889,15 @@ fun StreetFighterScreenCommon(
 
         // ---- Selección pre-pelea: paso 1 PELEADOR, paso 2 MAPA (offline y online) ----
         var showOnlineMenu by remember { mutableStateOf(false) }
-        // 🆕 ARCADE es el modo POR DEFECTO al entrar (se ven los personajes, más llamativo).
-        var arcadeSetup by remember { mutableStateOf(true) }
+        // Arcade se abre desde "Otros modos". Desde la 1.0.2 de iOS (decisión del dueño, 2026-12-19),
+        // al entrar a Titulación por Combate se abre "3 golpes y a dormir" (ver `teamSetup`).
+        var arcadeSetup by remember { mutableStateOf(false) }
         // Menú de MODOS (PRÁCTICA / IA VS IA / MULTIJUGADOR) = SECUNDARIO, se abre con "Otros modos".
         var sfMenu by remember { mutableStateOf(false) }
         // 🆕 Flujo IA vs IA: elige peleador A → peleaador B → startAiVsAi (PESADILLA, sin mapa).
         var aiVsAiSetup by remember { mutableStateOf(false) }
-        var teamSetup by remember { mutableStateOf(false) }
+        // 🆕 "3 golpes y a dormir" es el modo POR DEFECTO al entrar; su "Atrás" lleva al menú de modos.
+        var teamSetup by remember { mutableStateOf(true) }
         var previousTeamMatch by remember { mutableStateOf<QuickTeamMatch?>(null) }
         // 🆕 (2026-07-21) HOJA DE COMBOS: lista de controles y combos + "PROBAR" (tutorial).
         var showComboSheet by remember { mutableStateOf(false) }
@@ -912,7 +914,7 @@ fun StreetFighterScreenCommon(
         // 🆕 (2026-07-22) MEMORIA DEL MODO: al salir de una pelea se vuelve al selector DEL
         // MISMO modo (antes SIEMPRE forzaba el selector de Arcade). Se registra al LANZAR
         // cada modo; "menu" = gauntlet/showcase (no tienen selector propio) → menú de modos.
-        var lastLaunchedMode by remember { mutableStateOf("arcade") }
+        var lastLaunchedMode by remember { mutableStateOf("team") }
         LaunchedEffect(state.inCharacterSelect) {
             if (state.inCharacterSelect) {
                 arcadeSetup = false
@@ -1547,7 +1549,7 @@ fun StreetFighterScreenCommon(
                                 controller.forcePause() // guarda la sesión arcade igual que "Salir"
                                 controller.dismissExitDialog()
                                 controller.backToCharacterSelect()
-                            }) { Text(stringResource(Res.string.sf_change_character), color = Color.White) }
+                            }) { Text(stringResource(if (state.teamBattle != null) Res.string.sf_team_change else Res.string.sf_change_character), color = Color.White) }
                         }
                         // Al salir a menú con arcade activo, se re-guarda por si acaso despues de forcePause
                         TextButton(onClick = {

@@ -173,8 +173,7 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 
 ## iOS 1.0.2 (2026-12-17, rama `ios/1.0.2`)
 
-- App Store Connect (visto el 2026-12-17): 1.0.1 (3) publicada; la privacidad declara "Actividad en
-  juegos" (no vinculada, funcionalidad de la app), igual que `PrivacyInfo.xcprivacy`.
+- App Store Connect (2026-12-17): 1.0.1 (3) publicada; privacidad "Actividad en juegos". PR #214.
 - Revisión de la 1.0.1: 1258 tests en verde y prueba en el simulador del iPhone 17 (CREAR SALA en
   Render, Práctica, 23 peleadores sin paramédicos). Problemas encontrados y corregidos en la 1.0.2:
   - El menú de pausa de una pelea 1 contra 1 no tenía scroll y "Salir al menú" quedaba fuera de la
@@ -184,6 +183,7 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
   - Los avisos de red (del servidor, de `SfMatchClient` y de `IosSfLanClient`) salían en español con
     la app en inglés. Ahora los traduce `SfAvisoDeRed.kt`. El servidor no cambió.
   - Retirados "(para grabar)" (IA vs IA) y "(plan gratis de Render)" (al conectar) de la UI compartida.
+  - Dueño, 2026-12-19: Titulación abre "3 golpes y a dormir" (botón "Otros modos"), no Arcade. iOS y Android.
 - Pendiente físico: un iPhone como **invitado por Wi-Fi** con instalación limpia (aviso de red local)
   y un video del multijugador con dos aparatos para App Review.
 
