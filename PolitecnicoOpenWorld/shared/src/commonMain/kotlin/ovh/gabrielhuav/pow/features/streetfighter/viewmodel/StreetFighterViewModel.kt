@@ -2525,7 +2525,7 @@ open class StreetFighterViewModel(
             onLocalLinkFailed(reason)
             return
         }
-        cancelOnline(reason?.let { "Conexión perdida: $it" } ?: "Conexión perdida con el servidor")
+        cancelOnline(SfAvisoDeRed.conexionPerdida(reason, environment.languageTag))
     }
 
     private fun collideFireballPairsCommon(sim: Sim, now: Long) {

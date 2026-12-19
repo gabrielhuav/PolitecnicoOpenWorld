@@ -163,7 +163,7 @@
     <string name="sf_loading">CARGANDO</string>
     <string name="sf_loading_sub">Preparando pelea…</string>
     <string name="sf_mode_ai_vs_ai">IA VS IA</string>
-    <string name="sf_mode_ai_vs_ai_desc">CPU vs CPU a dificultad PESADILLA (para grabar)</string>
+    <string name="sf_mode_ai_vs_ai_desc">Mira a dos peleadores de la CPU pelear en dificultad PESADILLA</string>
     <string name="sf_mode_arcade">ARCADE</string>
     <string name="sf_mode_arcade_desc">Campaña: derrota a todos y desbloquea peleadores</string>
     <string name="sf_mode_arcade_desc_ios">Campaña: derrota a todos y desbloquea escenarios</string>
@@ -201,7 +201,7 @@
     <string name="sf_mp_cancel">Cancelar</string>
     <string name="sf_mp_code_label">Código</string>
     <string name="sf_mp_connecting_fast">Conectando con el servidor…</string>
-    <string name="sf_mp_connecting_sub">Despertando el servidor (plan gratis de Render): puede tardar hasta un minuto</string>
+    <string name="sf_mp_connecting_sub">Despertando el servidor de peleas: puede tardar hasta un minuto</string>
     <string name="sf_mp_connecting_title">CONECTANDO…</string>
     <string name="sf_mp_create">CREAR SALA</string>
     <string name="sf_mp_host_choosing_map">El anfitrión está eligiendo el mapa…</string>

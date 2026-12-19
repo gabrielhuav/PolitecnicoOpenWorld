@@ -73,7 +73,13 @@ internal fun SfTeamSelectOverlay(
         val cardHeight = if (wide) (h * 0.26f).coerceIn(60.dp, 200.dp) else 120.dp
         val tileHeight = if (wide) (h * 0.115f).coerceIn(34.dp, 96.dp) else 62.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            // Márgenes laterales de la zona segura: desde la 1.0.2 es la pantalla de entrada de
+            // Titulación y en horizontal la Dynamic Island tapaba el panel J1 y la primera carta.
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -114,7 +120,9 @@ internal fun SfTeamSelectOverlay(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                SfBackButton(stringResource(Res.string.sf_back), onBack, Modifier.weight(0.9f))
+                // "Otros modos", como en Arcade: este selector es la entrada de Titulación y su
+                // botón lleva al menú de modos (Arcade, Práctica, Multijugador…).
+                SfBackButton(stringResource(Res.string.sf_other_modes), onBack, Modifier.weight(0.9f))
                 DifficultyPicker(difficulty, { difficulty = it }, Modifier.weight(1.3f))
                 SfSelectButton(stringResource(Res.string.sf_team_random_all).uppercase(), "🎲", {
                     player = fighters.shuffled().take(SfTeamBattle.SIZE)

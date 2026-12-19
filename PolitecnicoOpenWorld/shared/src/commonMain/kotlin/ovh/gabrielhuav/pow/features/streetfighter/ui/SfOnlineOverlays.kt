@@ -8,17 +8,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -37,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -236,12 +243,20 @@ fun OnlineMenuOverlay(
         }
     }
     Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xF0101018)),
+        // Opaco: con transparencia se leían los botones del menú de modos detrás del diálogo.
+        modifier = Modifier.fillMaxSize().background(Color(0xFF101018)),
         contentAlignment = Alignment.Center,
     ) {
         // Cancelar queda fuera del scroll para que el error de IP no lo oculte en landscape.
+        // Márgenes laterales de la zona segura: en un iPhone en horizontal el campo "Código"
+        // quedaba pegado al borde, debajo de la Dynamic Island (1.0.1).
         Column(
-            modifier = Modifier.fillMaxSize().imePadding().navigationBarsPadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 16.dp)
+                .imePadding()
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
@@ -350,6 +365,8 @@ fun OnlineMenuOverlay(
                         onValueChange = { lanIp = SfLanIp.filtrarEntrada(it) },
                         label = { Text(stringResource(Res.string.sf_lan_ip_label)) },
                         singleLine = true,
+                        // Teclado con números y separador: antes abría el de letras.
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = lanIpShowError,
                         supportingText = if (lanIpShowError) {
                             { Text(stringResource(Res.string.sf_lan_ip_invalid)) }
@@ -564,11 +581,17 @@ private fun LocalConnectionRetryOverlay(titleRes: StringResource, error: String,
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF0101018))
+            .background(Color(0xFF101018)) // opaco, como el menú multijugador
             .clickable(enabled = true, onClick = {}), // bloquea los toques hacia abajo
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            // REINTENTAR iba de borde a borde, bajo la Dynamic Island en horizontal.
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 text = stringResource(titleRes),
                 color = Color(0xFFFFB74D),

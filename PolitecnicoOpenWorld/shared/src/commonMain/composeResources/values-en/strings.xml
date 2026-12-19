@@ -163,7 +163,7 @@
     <string name="sf_loading">LOADING</string>
     <string name="sf_loading_sub">Preparing fight…</string>
     <string name="sf_mode_ai_vs_ai">AI VS AI</string>
-    <string name="sf_mode_ai_vs_ai_desc">CPU vs CPU at NIGHTMARE difficulty (for recording)</string>
+    <string name="sf_mode_ai_vs_ai_desc">Watch two CPU fighters battle at NIGHTMARE difficulty</string>
     <string name="sf_mode_arcade">ARCADE</string>
     <string name="sf_mode_arcade_desc">Campaign: beat everyone and unlock fighters</string>
     <string name="sf_mode_arcade_desc_ios">Campaign: beat everyone and unlock stages</string>
@@ -201,7 +201,7 @@
     <string name="sf_mp_cancel">Cancel</string>
     <string name="sf_mp_code_label">Code</string>
     <string name="sf_mp_connecting_fast">Connecting to the server…</string>
-    <string name="sf_mp_connecting_sub">Waking up the server (Render free plan): it can take up to a minute</string>
+    <string name="sf_mp_connecting_sub">Waking up the game server: this can take up to a minute</string>
     <string name="sf_mp_connecting_title">CONNECTING…</string>
     <string name="sf_mp_create">CREATE ROOM</string>
     <string name="sf_mp_host_choosing_map">The host is choosing the stage…</string>

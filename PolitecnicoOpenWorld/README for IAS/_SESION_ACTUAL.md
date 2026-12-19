@@ -1,6 +1,7 @@
 # Memoria compartida — estado vivo
 
-Actualizado el **2026-12-04**. La App Store distribuye POW 1.0 (2). El PR [#192](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/192) prepara la actualización 1.0.1 (3).
+Actualizado el **2026-12-17**. La App Store distribuye POW **1.0.1 (3)** desde el 2026-12-05, con la ficha en español e inglés.
+La rama `ios/1.0.2` prepara la **1.0.2 (4)**; ver la sección "iOS 1.0.2" al final.
 Ventana de dos días, máximo 200 líneas. La sesión anterior (QA física del 2026-11-15/16) está en
 [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
 
@@ -170,16 +171,30 @@ Resultado completo: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_f
 - El PR [#194](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/194) actualiza la política y el soporte públicos de iOS para el multijugador. Las novedades ES/EN y la nota para Apple están en [la ficha de la tienda](APPSTORE_FICHA.md).
 - En [Android CI/CD #89](https://github.com/gabrielhuav/PolitecnicoOpenWorld/actions/runs/47457565350) GitHub bloqueó el evento `pull_request_target` antes de iniciar los trabajos. El PR [#195](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/195) permite construir desde un commit ya integrado y conserva la etiqueta `manual-play-upload`. Para entregar el rediseño junto con la voz exclusiva de Alexis en Android se necesita el código del #192.
 
+## iOS 1.0.2 (2026-12-17, rama `ios/1.0.2`)
+
+- App Store Connect (2026-12-17): 1.0.1 (3) publicada; privacidad "Actividad en juegos". PR #214.
+- Revisión de la 1.0.1: 1258 tests en verde y prueba en el simulador del iPhone 17 (CREAR SALA en
+  Render, Práctica, 23 peleadores sin paramédicos). Problemas encontrados y corregidos en la 1.0.2:
+  - El menú de pausa de una pelea 1 contra 1 no tenía scroll y "Salir al menú" quedaba fuera de la
+    pantalla en horizontal (`StreetFighterScreen.kt`).
+  - "MULTIJUGADOR 1v1" y el error de Wi-Fi sin márgenes de zona segura (bajo la Dynamic Island) y con
+    fondo translúcido; la IP abría el teclado de letras (`SfOnlineOverlays.kt`, `SfLanIp.kt`).
+  - Los avisos de red (del servidor, de `SfMatchClient` y de `IosSfLanClient`) salían en español con
+    la app en inglés. Ahora los traduce `SfAvisoDeRed.kt`. El servidor no cambió.
+  - Retirados "(para grabar)" (IA vs IA) y "(plan gratis de Render)" (al conectar) de la UI compartida.
+  - Dueño, 2026-12-19: Titulación abre "3 golpes y a dormir" (botón "Otros modos"), no Arcade. iOS y Android.
+- Pendiente físico: un iPhone como **invitado por Wi-Fi** con instalación limpia (aviso de red local)
+  y un video del multijugador con dos aparatos para App Review.
+
 ## Siguiente
 
 1. **Prioridad del dueño: cierres durante peleas en iPhone real.** Comparar cualquier informe nuevo
    con la traza simbolizada del 29 de noviembre y repetir el combate en la copia de pruebas.
-2. Al publicar la siguiente versión, comprobar que la ficha de la App Store muestre español e inglés.
-   La compilación local ya declara ambos idiomas en `iosApp/Info.plist`.
-3. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
-4. Unir PRs (lo decide el dueño): el trabajo de #189 quedó incluido en #193, integrado en `main` el 4 de diciembre. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
+2. Si el cierre de "Cambiar personaje" reaparece: leer `POW-CRASH` en el registro y arreglar con test.
+3. Unir PRs (lo decide el dueño): el trabajo de #189 quedó incluido en #193, integrado en `main` el 4 de diciembre. Guardar por escrito los permisos de Prankedy y Rey Grupero (y de Alexis
    Syntaxis, si es persona real) por si Apple los pide.
-5. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
+4. La política de Google Play (gh-pages) sigue sin tocarse; iOS tiene la suya. Decidido el 2026-11-28:
    página de soporte propia en `gh-pages` (`support_ios_en_es.html`), sin personas reales (creadores de
    internet con permiso), groserías sí, alcohol no, paramédicos ocultos en iOS (Cruz Roja) y **no
    comerciante** en la UE (DSA).
