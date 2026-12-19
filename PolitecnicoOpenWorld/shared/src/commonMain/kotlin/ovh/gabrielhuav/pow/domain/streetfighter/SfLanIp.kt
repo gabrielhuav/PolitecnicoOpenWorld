@@ -17,9 +17,13 @@ object SfLanIp {
         return partes.size == OCTETOS && partes.all(::esOctetoValido)
     }
 
-    /** Conserva los caracteres admitidos mientras se escribe, aunque la IP aún esté incompleta. */
+    /**
+     * Conserva los caracteres admitidos mientras se escribe, aunque la IP aún esté incompleta.
+     * La coma cuenta como punto: el teclado decimal de iOS y Android pone coma en los idiomas que
+     * la usan como separador decimal.
+     */
     fun filtrarEntrada(texto: String): String =
-        texto.filter { it in '0'..'9' || it == '.' }.take(LONGITUD_MAXIMA)
+        texto.replace(',', '.').filter { it in '0'..'9' || it == '.' }.take(LONGITUD_MAXIMA)
 
     /** No anticipa un error mientras faltan octetos o el usuario acaba de escribir un punto. */
     fun debeMostrarError(texto: String): Boolean =

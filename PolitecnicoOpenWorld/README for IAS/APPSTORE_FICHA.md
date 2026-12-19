@@ -7,7 +7,37 @@
 > Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
 > resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
-## Actualización 1.0.1 (3) · Preparación de la ficha
+## Actualización 1.0.2 (4) · Preparación de la ficha
+
+La 1.0.1 (3) está publicada desde el 2026-12-05. Para la 1.0.2 se conservan la descripción, el texto
+promocional, las palabras clave, las capturas y la privacidad ("Actividad en juegos") de la 1.0.1.
+
+### Novedades · Español (México)
+
+Mejoras para el multijugador y las pausas: el menú de pausa ahora se puede desplazar en cualquier pelea, el menú multijugador respeta los bordes de la pantalla en horizontal y los avisos de conexión aparecen en el idioma del juego.
+
+### What’s New · English (U.S.)
+
+Multiplayer and pause improvements: the pause menu now scrolls in every fight, the multiplayer menu stays clear of the screen edges in landscape, and connection messages appear in the game’s language.
+
+### App Review · English
+
+```text
+Thank you for reviewing POW – Titulación por Combate 1.0.2. This update fixes layout issues in the pause and multiplayer menus and shows multiplayer connection messages in the selected language. No new features, data types or services.
+
+How to test multiplayer (two devices are required; a screen recording of the full flow is attached):
+1. On the home screen tap "TITULACIÓN POR COMBATE", tap "Other modes" at the bottom of the fighter screen, then scroll down and tap "MULTIPLAYER".
+2. Online: tap "CREATE ROOM" on one device; it shows "ROOM" and a four-character code. On the other device, type the code in "Code" and tap the "JOIN" button next to it. Alternatively, tap "PUBLIC ROOM" on both devices to be paired automatically. The first connection can take up to a minute while our server starts.
+3. Same Wi-Fi: tap "CREATE SERVER" on one device; it shows its IP address. On the other device, type that address in "Host IP" and tap the "JOIN" button next to it. If iOS asks for local network access, tap Allow, then tap "RETRY" if the first attempt failed.
+4. Each player taps a fighter and "Confirm"; when both have confirmed, the host picks a stage.
+Players on Android can join the same rooms (cross-play with our Google Play version).
+
+External services: internet rooms use our own game server hosted on Render, which pairs the two players and relays the match data (fighters, stage, movements, damage, result) in real time. There is no chat, free text, user names, profiles or other user-generated content, and no ads, purchases, analytics, tracking or third-party SDKs. Local Wi-Fi games connect the two devices directly. Arcade and Practice work offline without an account.
+
+Content: characters are original designs, figures from Mexican legends and parody caricatures. Internet creators who appear as fighters (Prankedy, Rey Grupero) gave their permission, and music and voices are used with permission. We can provide the written permissions on request.
+```
+
+## Actualización 1.0.1 (3) · Publicada el 2026-12-05
 
 ### Novedades · Español (México)
 
