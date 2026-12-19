@@ -48,7 +48,8 @@ Hay dos puntos más que no impiden llegar a la M2, pero la tuercen. Una partida 
 la app hereda las misiones completadas de la anterior (D-29, [E] + [C]): conviene arreglarlo antes de
 tocar las reglas de campaña. Y salir de un interior con el botón Atrás del sistema, en vez de por la
 puerta, deja al juego creyendo que el jugador sigue dentro: las misiones del mapa quedan en pausa hasta
-que se sale de otro interior por la puerta (D-11; [E] la salida y la sala guardada, [C] la pausa).
+que se sale de otro interior por la puerta (D-11; [E] la salida, la sala guardada y la pausa de la M2;
+[C] las demás pausas).
 
 ### 0.3 La propuesta, en una pantalla
 
@@ -107,7 +108,8 @@ traza del bug §8.1 del contexto y los hallazgos D-01 a D-28 resistieron el inte
 revisión salieron además una prueba nueva en el emulador (el botón Atrás durante el asalto, D-10) y el
 hallazgo D-29. Las correcciones pasaron una segunda revisión, de cinco lectores, que dejó otras 15
 objeciones (1 alta, 3 medias y 11 bajas), también comprobadas y corregidas. La alta amplió D-11: salir de
-un interior con Atrás deja en pausa las misiones del mapa.
+un interior con Atrás deja en pausa las misiones del mapa. Esa pausa se reprodujo después en el emulador
+con la M2 (receta R12 de §11).
 
 **Etiquetas de evidencia.**
 
@@ -462,7 +464,7 @@ o deuda. La columna «Arreglo» remite a §8.
 | **D-08** | P0 | Tras cargar partida, la escolta de la M1 se vuelve a armar cerca de la ENCB (§4.5) | [E] + [C] | C-10 |
 | **D-09** | P1 | Cargar dentro de la ENCB durante el asalto deja la sala vacía (§4.5) | [E] + [C] | C-11 |
 | **D-10** | P1 | En el asalto no hay salida visible y morir no cuesta nada. El botón Atrás del sistema saca al mapa y la partida sigue creyendo que el jugador está dentro (§4.5) | [E] + [C] | C-12, C-13 |
-| **D-11** | P1 | Recién empezada la partida, el botón Atrás del sistema en el Lobby de la ENCB cierra la app. La pila de navegación solo tiene esa pantalla (`NAV:436-438`) y el único `BackHandler` del grafo es el del mapa (`NAV:733`). En los interiores a los que se entra desde el mapa, Atrás devuelve al mapa sin pasar por la salida normal (`NAV:1054-1058`) y la sala sigue puesta: el siguiente guardado dice que el jugador está dentro (visto en el asalto, D-10). Mientras siga puesta, en el mapa no corren la M2, la M3, las secundarias, los eventos ambientales ni la vida del campus, y la supervivencia queda en pausa (`VM/WorldMapMission2.kt:82`; `VM/WorldMapMission3.kt:84`; `VM/WorldMapSideMissions.kt:55`; `VM/WorldMapDynamicEvents.kt:69`; `VM/WorldMapCampusLife.kt:87`; `VM/WorldMapSurvival.kt:139`). También espera el cómic que abre la M3, y la M3 arranca al terminar ese cómic (`NAV:580-593, 793-802`). Se destraba al salir de otro interior por la puerta o al cargar partida [T] | [E] la salida y la sala guardada; [C] lo demás | C-13 |
+| **D-11** | P1 | Recién empezada la partida, el botón Atrás del sistema en el Lobby de la ENCB cierra la app. La pila de navegación solo tiene esa pantalla (`NAV:436-438`) y el único `BackHandler` del grafo es el del mapa (`NAV:733`). En los interiores a los que se entra desde el mapa, Atrás devuelve al mapa sin pasar por la salida normal (`NAV:1054-1058`) y la sala sigue puesta: el siguiente guardado dice que el jugador está dentro (visto en el asalto, D-10). Mientras siga puesta, en el mapa no corren la M2, la M3, las secundarias, los eventos ambientales ni la vida del campus, y la supervivencia queda en pausa (`VM/WorldMapMission2.kt:82`; `VM/WorldMapMission3.kt:84`; `VM/WorldMapSideMissions.kt:55`; `VM/WorldMapDynamicEvents.kt:69`; `VM/WorldMapCampusLife.kt:87`; `VM/WorldMapSurvival.kt:139`). También espera el cómic que abre la M3, y la M3 arranca al terminar ese cómic (`NAV:580-593, 793-802`). Se destraba al salir de otro interior por la puerta o al cargar partida [T] | [E] la salida, la sala guardada y la pausa de la M2 (receta R12: con Atrás la escena del brote no arranca; saliendo por la puerta, sí); [C] lo demás | C-13 |
 | **D-12** | P2 | Idiomas mezclados con el sistema en inglés: «Elige tu personaje» (`NewGameCharacterDialog.kt:64-66, 93`), el texto de los cómics (`StoryComicCatalog.kt`) y los avisos de misión salen en español. Están escritos en el código: 18 avisos en `VM/WorldMapMission2.kt`, `WorldMapMission3.kt` y `WorldMapSideMissions.kt`, igual que el rumor y la plática (`Mission2.kt:162-194`) | [E] + [C] | C-17 |
 | **D-13** | P2 | Los paneles 16 a 29 están en otro estilo (pintura cálida) y fuera de modelo respecto a los 15 primeros; el 30 es una tarjeta de texto. `IntroPOW16Girl` y `IntroPOW16Robot` existen y el código no los usa (`StoryIntroScreen.kt:453-458`) | Medido sobre `AS/STORY/INTRO/` | C-05 y P-7 |
 | **D-14** | P2 | El Salón 2009 de la ESCOM usa el fondo de un salón de la ENCB (`CAT:206`), con carteles de la ENCB | [C] | C-06 |
@@ -1069,6 +1071,7 @@ JSON y cambian solo los campos de la tabla:
 | **R9** · D-04, D-11, D-12 | Ninguno: partida nueva desde el menú | Jugar hasta el Lobby de la ENCB y pulsar Atrás | Diálogo de personaje en español, texto del cómic sin recuadro, la app se cierra |
 | **R10** · D-10 | Como R1 | Cargar y pulsar el botón Atrás del sistema en el lobby de la ENCB. Después, Atrás otra vez y «Back to Menu» | Pasa al mapa sin diálogo, con el objetivo de la escolta (D-08). El autoguardado conserva `interiorRoomId: 'encb_lobby'` y `mission3Phase: 3` |
 | **R11** · D-29 | Ninguno: sigue a R10 sin cerrar la app | En el menú: «NEW GAME», personaje, una ranura manual vacía y pasar el cómic | La ranura nueva se guarda con `completedMissions: ['mission1','mission2']` y `mission2Phase: 6` |
+| **R12** · D-11 | `lat: 19.50410`, `lon: -99.14614`, `objectiveId: "m2_pista_brote"`, `mission2Phase: 3`, `completedMissions: ["mission1"]`. En las pasadas (b) y (c), además `interiorRoomId: "lobby_campus"` | Tres pasadas, cerrando la app entre una y otra. (a) Cargar y esperar. (b) Cargar y pulsar el botón Atrás del sistema. (c) Cargar y salir por la puerta del lobby («SALIR AL MAPA (X)») | (a) y (c): el jugador queda a 15 m del punto del brote, la escena empieza sola (en (c), a los 5 s de salir) y la M2 pasa a la fase 4 en algo más de medio minuto (36 s en (c)). (b): mismo sitio y mismo objetivo en pantalla, pero en más de minuto y medio no hay escena ni cambio de fase, tampoco al acercarse a 5 m del punto. El reloj del juego avanza y el jugador se mueve |
 
 Sobre R7: en un tercer intento, caminando unos 45 m al este hasta campo abierto y quedándose quieto
 allí, la misión no falló en más de tres minutos. El fallo es seguro si el jugador se queda en el punto
@@ -1077,11 +1080,12 @@ de aparición, no en cualquier sitio: los policías se mueven por la red de call
 echa a andar de inmediato por la calle los deja atrás.
 
 **Capturas.** Las capturas de estas reproducciones no se versionan, para no engordar el repositorio.
-Se entregaron al dueño en la sesión, agrupadas en cinco hojas de contacto.
+Se entregaron al dueño en la sesión, agrupadas en seis hojas de contacto.
 
 **Lo que queda sin comprobar en el emulador.** Todo lo marcado [T]. Lo principal: D-15, D-22, D-24, D-25
-y D-28; el bug §8.1 del contexto en una M3 jugada de corrido, sin cargar partida (§4.3); la pausa de las
-misiones del mapa después de salir de un interior con Atrás (D-11), que se leyó en el código; el
+y D-28; el bug §8.1 del contexto en una M3 jugada de corrido, sin cargar partida (§4.3); de la pausa de
+D-11, todo salvo la M2 (R12): la M3, las secundarias, los eventos ambientales, la vida del campus y la
+supervivencia se leyeron en el código, y no se probó que se destrabe al salir de otro interior; el
 reintento de la persecución de la M1; la escolta guardada lejos de la ENCB (§3.1); la versión exterior
 del rumor; los interiores `gen_*`; el cruce del cordón de la M3 en coche; la causa de D-05; la herencia
 del arma y del dinero en D-29; y el primer infectado de §2.2 y los tiempos de §2.4.
