@@ -120,6 +120,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 06 | `MUNDO/06_INTERIOR_METRO.md` | Interiores ESCOM + metro + CollisionGrid |
 | 08 | `MUNDO/08_SERVERS.md` | Servidores Node.js (open world v3 + zombi) + protocolo de red |
 | — | `MUNDO/CAMPAIGN/` | Campaña: overview + misiones 1-3 + secundarias |
+| — | **`MUNDO/CAMPAIGN/05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`** | 🧭 **Diagnóstico del Modo Historia y propuesta de campaña (2026-12-19).** Arranque y misiones 1 a 3 contrastados con el código y con reproducciones en emulador, bug de la Misión 3 confirmado y reproducido, 29 hallazgos `D-xx`, propuesta (reglas de contagio, etapa del brote, Prankedy, Rey Grupero, Misión 4 en adelante), plan de cambios `C-xx` por hitos y 38 preguntas de diseño `Q-xx` para el dueño. **Es análisis y diseño: lo propuesto aún no está en el código.** |
 | — | `MUNDO/NPC_SPRITES_PIPELINE.md` | Pipeline de sprites de NPC |
 
 ### 🥊 `SF/` — peleas "Titulación por Combate"
@@ -185,6 +186,7 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
 | `MUNDO/NPC_SPRITES_PIPELINE.md` | Recorte estándar de NPCs del mundo. |
 | `CHECKPOINT_SENIOR_refactor.md` | Receta del patrón manager/Hilt/detekt (referencia). *(raíz)* |
 | `MUNDO/CAMPAIGN/` | Guion Modo Historia (misiones 1–3 + side). |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_CAMPANA_M2.md`** | **Prompts para generar con GPT el arte de campaña que falta hasta la Misión 2** (cómic de la M2, fondo del Salón 2009 y hojas isométricas de los protagonistas), con rutas de referencia y de salida dentro del repo. |
 | `_ARCHIVO/` | **Histórico. NO son tareas.** Solo quedan los planes y traspasos que el código o los docs citan por nombre (`PLAN_DI_hilt.md`, `PLAN_SF_EN_iOS.md`, etc.). La purga del 2026-11-21 retiró 30 docs ejecutados o sin referencias; siguen en el historial de git. |
 
 ---
