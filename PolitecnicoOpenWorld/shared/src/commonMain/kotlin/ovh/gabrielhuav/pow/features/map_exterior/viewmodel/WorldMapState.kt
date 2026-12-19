@@ -200,6 +200,10 @@ data class WorldMapState(
     val showVendorMenu: Boolean = false,
     // MODO HISTORIA: pantalla "MISIÓN FALLIDA" (cuando la policía mata a Prankedy en la escolta).
     val showMissionFailed: Boolean = false,
+    // MODO HISTORIA: el aviso de primera visita «Tutorial de controles» del exterior está pendiente o
+    // abierto. Mientras sea true la escolta de la M1 NO arranca: antes corría detrás del aviso (D-18).
+    // Lo fija el VM al crearse (ajuste TUTORIAL_EXTERIOR_SEEN) y lo apaga la View al cerrar el aviso.
+    val exteriorTutorialPending: Boolean = false,
     // 🆕 INVENTARIO EN EL MAPA (2026-07-13): panel de solo lectura con los objetos de misión
     // (llaves/lata; mismos datos que interiores vía currentInteriorInventory). Abre MANTENIENDO
     // Y a pie; el toque corto de Y sigue siendo subir/bajar del auto.

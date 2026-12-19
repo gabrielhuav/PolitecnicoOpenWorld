@@ -455,6 +455,19 @@ matrices por defecto son **border-only** hasta reemplazarse.
 
 ## 12. Otros / Misc
 
+- **🆕 Puertas de interiores: el JSON SUSTITUYE al catálogo (2026-12-19, D-01):** al arrancar los
+  interiores, la lista de puertas de cada sala presente en `assets/waypoints.json` (o en el
+  `waypoints.json` del usuario, si usó el Diseñador) **reemplaza entera** la de `ZombieRoomCatalog`
+  (`ZombieInteriorViewModel`, «Aplicar waypoints»). Una puerta nueva del catálogo en una sala que ya
+  está en el JSON **no existe al ejecutar** si no se añade también al JSON. Así se perdió la puerta
+  «Salón 2009» de la M2. `ZombieWaypointsFabricaTest` (`:app`) lo vigila para el JSON de fábrica.
+- **🆕 Escolta de la M1: un solo reloj (2026-12-19, D-02):** `CampaignEscortPolice` (`:shared`) no toma
+  la hora: `spawn`, `spawnChase`, `tick` y `startResolution` la reciben en `now`, del mismo reloj de
+  quien llama (`WorldMapCampaignPolice`, hora del sistema). Mezclar un `TimeSource.Monotonic` propio con
+  `System.currentTimeMillis()` de quien llama compila y hace la resta enorme (la rampa de 70 s
+  desaparecía). Al portar a `:shared` algo que mide tiempo, o se pasa `now` en todas las llamadas o se
+  cambia el reloj en todas a la vez; nunca a medias. Test: `CampaignEscortPoliceRelojTest`.
+
 - **🆕🍏 GOTCHA KMP — el SMART CAST muere al cruzar de módulo (2026-07-27, Fase 1):** al mover el
   dominio puro de SF a `:shared`, `:app` dejó de compilar con 7 errores del tipo *"Smart cast to
   'SfAttackStrength' is impossible, because 'special' is a public API property declared in different

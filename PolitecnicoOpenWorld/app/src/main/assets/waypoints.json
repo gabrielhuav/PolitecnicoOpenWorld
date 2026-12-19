@@ -288,6 +288,15 @@
         "right": 0.1,
         "targetRoomId": "za_cafeteria",
         "top": 0.38
+      },
+      {
+        "bottom": 0.16,
+        "kind": "GENERIC",
+        "label": "Salón 2009",
+        "left": 0.4,
+        "right": 0.6,
+        "targetRoomId": "escom_salon_m2",
+        "top": 0.02
       }
     ],
     "za_estacionamiento": [

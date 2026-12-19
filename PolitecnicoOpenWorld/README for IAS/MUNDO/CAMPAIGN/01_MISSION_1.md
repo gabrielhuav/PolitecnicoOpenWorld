@@ -93,6 +93,20 @@ marca cumplido al entrar en `arriveRadiusMeters`.
 - **Prankedy ACOMPAÑANTE (fase `HIRED`):** te **sigue** sin atacarte (`p_walk`/`p_run`). Solo en campaña y
   en el vecindario ENCB (`maybeSpawnPrankedyCompanion`). Se **sube al coche** contigo y se
   **teletransporta** contigo.
+- **Policía de la escolta (`CampaignEscortPolice`, tick en `WorldMapCampaignPolice.runCampaignEscortTick`):**
+  2 policías a pie aparecen ~55 m detrás y persiguen a **Prankedy**. La distancia que guardan encoge de
+  ~45 m (`FOLLOW_DISTANCE`) a contacto (~3 m) en **~70 s** (`CLOSE_IN_MS`); en contacto le pegan 7 cada
+  1,1 s por policía y, si lo matan, **MISIÓN FALLIDA**. 🆕 (2026-12-19) **Un solo reloj:** todos los
+  tiempos llegan en `now` desde quien llama (`spawn(…, now, …)`, `tick`, `startResolution`); antes
+  `spawn` usaba un reloj monótono propio y `tick` la hora del sistema, la rampa de 70 s no existía y,
+  quieto en el punto de aparición, se perdía en ~20 s (D-02 de `05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`).
+  Test: `shared/…/ai/CampaignEscortPoliceRelojTest.kt`.
+- **La escolta espera al aviso del tutorial (🆕 2026-12-19):** la primera vez que sales al mapa se ofrece
+  el «Tutorial de controles». Mientras el aviso (o el tutorial, si lo aceptas) está en pantalla,
+  `WorldMapState.exteriorTutorialPending` es `true` y la escolta **no arranca**: no aparecen los policías
+  ni corre la rampa. Lo fija el VM al crearse con el ajuste `TUTORIAL_EXTERIOR_SEEN` y lo apaga
+  `onExteriorTutorialClosed()` (lo llama `ControlsTutorialFirstRun` al cerrarse). Antes la escolta corría
+  detrás del aviso (D-18). Solo la escolta espera: la persecución final y las demás misiones no.
 - **Línea GPS de campaña (ENCB → ESCOM):** ruta **verde vivo `#00E676`** calculada con A* sobre la red
   vial; "la ruta a seguir" hasta el "lugar seguro" (ESCOM). Desaparece a ~100 m de la ESCOM.
 - **Coche obligado a pie cerca de la ESCOM:** a ≤50 m de `ESCOM_FORCEWALK` y con objetivo escolta/ingreso,

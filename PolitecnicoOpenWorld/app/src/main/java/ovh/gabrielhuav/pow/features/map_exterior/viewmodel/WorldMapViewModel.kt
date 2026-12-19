@@ -132,7 +132,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             npcFullEmoji  = settingsRepository.getNpcFullEmoji(), // optimizar para gama baja (emoji total)
             showZoomWidget = settingsRepository.getShowZoomWidget(),
             showSpeedometer = settingsRepository.getShowSpeedometer(),
-            showCoordsWidget = settingsRepository.getShowCoordsWidget()
+            showCoordsWidget = settingsRepository.getShowCoordsWidget(),
+            // La escolta de la M1 espera a que se cierre el aviso del tutorial (si aún no se vio).
+            exteriorTutorialPending = !settingsRepository.getTutorialExteriorSeen()
         )
     )
     // Guardaremos el grafo de ESCOM en memoria para no leer el archivo cada vez
@@ -1087,7 +1089,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         when {
                             // MISIÓN 1: escolta (2 a pie, te siguen a distancia).
                             isCampaignEscortActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                // No arranca (ni avanza) con el aviso del tutorial en pantalla (D-18).
+                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen &&
+                                    !_uiState.value.exteriorTutorialPending) {
                                     runCampaignEscortTick(location)
                                 }
                             }

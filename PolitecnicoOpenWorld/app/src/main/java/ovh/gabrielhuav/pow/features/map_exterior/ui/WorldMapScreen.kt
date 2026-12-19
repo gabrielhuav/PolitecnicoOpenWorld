@@ -106,6 +106,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.addLandmarkAtPlayer
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.closeDoorMenu
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onExteriorTutorialClosed
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.performDoorAction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.cancelPendingProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.centerOnPlayer
@@ -1658,7 +1659,11 @@ fun WorldMapScreen(
 
     // 🆕 TUTORIAL de controles (optativo, 2026-07-11): se OFRECE una sola vez, con el mundo ya
     // cargado (no encima de la pantalla de carga). Se puede re-ver en Ajustes → Controles.
+    // Al cerrarlo se avisa al VM: la escolta de la M1 espera a eso (exteriorTutorialPending, D-18).
     if (uiState.isMapReady && uiState.npcsWarmedUp && !uiState.isLoadingLocation) {
-        ovh.gabrielhuav.pow.features.settings.ui.ControlsTutorialFirstRun(interior = false)
+        ovh.gabrielhuav.pow.features.settings.ui.ControlsTutorialFirstRun(
+            interior = false,
+            onClosed = { viewModel.onExteriorTutorialClosed() }
+        )
     }
 }

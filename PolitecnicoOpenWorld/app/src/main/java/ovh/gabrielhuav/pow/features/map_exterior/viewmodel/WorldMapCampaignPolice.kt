@@ -107,12 +107,20 @@ internal fun WorldMapViewModel.isMission1ChaseActive(): Boolean {
     return obj.id == MissionCatalog.INGRESAR_ESCOM.id && !_uiState.value.objectiveDone
 }
 
+// El jugador cerró el aviso del tutorial de controles del exterior (o el tutorial, si lo aceptó):
+// la escolta de la M1 ya puede arrancar. Lo llama la View (ControlsTutorialFirstRun).
+internal fun WorldMapViewModel.onExteriorTutorialClosed() {
+    _uiState.update { it.copy(exteriorTutorialPending = false) }
+}
+
 // ── MISIÓN 1: escolta (2 policías que te siguen a distancia, despacio) ──
 internal fun WorldMapViewModel.runCampaignEscortTick(playerLoc: GeoPoint) {
     val snap = roadSnap(playerLoc)
+    // UN SOLO RELOJ: el mismo `now` para crear a los policías y para cada tick (ver CampaignEscortPolice).
+    val now = System.currentTimeMillis()
     if (!campaignPoliceActivated) {
         campaignPoliceActivated = true
-        campaignEscortPolice.spawn(playerLoc.latitude, playerLoc.longitude, snap)
+        campaignEscortPolice.spawn(playerLoc.latitude, playerLoc.longitude, now, snap)
     }
     // Los policías PERSIGUEN A PRANKEDY (lo van a atacar) y se acercan cada vez más con el tiempo.
     val pkLoc = prankedyManager.location
@@ -121,7 +129,7 @@ internal fun WorldMapViewModel.runCampaignEscortTick(playerLoc: GeoPoint) {
     val pkDamage = campaignEscortPolice.tick(
         playerLat = playerLoc.latitude, playerLon = playerLoc.longitude,
         targetLat = tgtLat, targetLon = tgtLon,
-        now = System.currentTimeMillis(), snap = snap,
+        now = now, snap = snap,
         pathfind = { from, to -> findRoadRoute(from, to) }
     )
     // La policía SÍ puede dañar a Prankedy (tú no). Si lo MATAN → MISIÓN FALLIDA.
@@ -152,13 +160,14 @@ internal fun WorldMapViewModel.runMission1ChaseTick(playerLoc: GeoPoint) {
     val snap = roadSnap(playerLoc)
     // ENTRADA de la ESCOM marcada con 🎯 (objetivo sincronizado al landmark real de la puerta).
     val door = mission1ChaseDoorTarget()
+    val now = System.currentTimeMillis()   // UN SOLO RELOJ para spawnChase, tick y startResolution
     if (!mission1ChaseActivated) {
         mission1ChaseActivated = true
         // Los 6 policías aparecen desde un PUNTO FIJO (MISSION2_POLICE_SPAWN), no relativos al
         // jugador. `awayFrom = door` los coloca en el lado contrario a la entrada para empujarte
         // hacia ella; la multitud sale de la propia entrada.
         campaignEscortPolice.spawnChase(
-            6, MISSION1_CHASE_POLICE_SPAWN_LAT, MISSION1_CHASE_POLICE_SPAWN_LON, snap,
+            6, MISSION1_CHASE_POLICE_SPAWN_LAT, MISSION1_CHASE_POLICE_SPAWN_LON, now, snap,
             awayFromLat = door.latitude, awayFromLon = door.longitude
         )
         android.util.Log.d("POW_DBG", "Misión 2: spawnChase de 6 policías desde ($MISSION1_CHASE_POLICE_SPAWN_LAT,$MISSION1_CHASE_POLICE_SPAWN_LON)")
@@ -171,7 +180,7 @@ internal fun WorldMapViewModel.runMission1ChaseTick(playerLoc: GeoPoint) {
         playerLat = playerLoc.latitude, playerLon = playerLoc.longitude,
         targetLat = pk?.latitude ?: playerLoc.latitude,
         targetLon = pk?.longitude ?: playerLoc.longitude,
-        now = System.currentTimeMillis(), snap = snap,
+        now = now, snap = snap,
         pathfind = { from, to -> findRoadRoute(from, to) }
     )
     // REMATE: en cuanto Prankedy se les ESCAPÓ a la ESCOM, los 6 policías se DIRIGEN a la PUERTA
@@ -186,7 +195,7 @@ internal fun WorldMapViewModel.runMission1ChaseTick(playerLoc: GeoPoint) {
         campaignEscortPolice.startResolution(
             gather.latitude, gather.longitude,
             MISSION1_CHASE_POLICE_SPAWN_LAT, MISSION1_CHASE_POLICE_SPAWN_LON,
-            System.currentTimeMillis()
+            now
         )
         android.util.Log.d("POW_DBG", "Misión 2 REMATE: Prankedy entró en (${gather.latitude},${gather.longitude}) → 6 policías van AHÍ, platican y se reparten")
     }
