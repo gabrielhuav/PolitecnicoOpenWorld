@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-10 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06, D-08, D-14 y D-18, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-10, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06, D-08, D-14, D-18 y D-29, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
 
 ---
 
@@ -46,8 +46,8 @@ sobre `main`.
 | **D-05** | Al salir al mapa por primera vez, un edificio tapa al jugador | Punto `MISSION1_SPAWN` (`SH/domain/models/campaign/mission1/Mission1.kt:30-31`) | [E]; causa probable en §5 [T] |
 
 Hay dos puntos más que no impiden llegar a la M2, pero la tuercen. Una partida nueva empezada sin cerrar
-la app hereda las misiones completadas de la anterior (D-29, [E] + [C]): conviene arreglarlo antes de
-tocar las reglas de campaña. Y salir de un interior con el botón Atrás del sistema, en vez de por la
+la app hereda las misiones completadas de la anterior (D-29, [E] + [C]; arreglado en el PR #216).
+Y salir de un interior con el botón Atrás del sistema, en vez de por la
 puerta, deja al juego creyendo que el jugador sigue dentro: las misiones del mapa quedan en pausa hasta
 que se sale de otro interior por la puerta (D-11; [E] la salida, la sala guardada y la pausa de la M2;
 [C] las demás pausas).
@@ -74,7 +74,7 @@ que se sale de otro interior por la puerta (D-11; [E] la salida, la sala guardad
 | Hito | Qué se consigue | Cambios (§8) | Depende de decisiones |
 |---|---|---|---|
 | **0** | La campaña se juega de corrido hasta la M2 y el arte es coherente | C-01 a C-08 más las tandas de arte A, B y C | P-1 y P-9 del doc de prompts |
-| **1** | Empezar partida, cargarla y jugar la M3 dejan de romper el progreso (incluye D-07, el bug §8.1 del contexto) | C-28, C-09, C-11 a C-15 y C-26 (C-10 ya está hecho) | Q-06, Q-13, Q-16 |
+| **1** | Empezar partida, cargarla y jugar la M3 dejan de romper el progreso (incluye D-07, el bug §8.1 del contexto) | C-09, C-11 a C-15 y C-26 (C-10 y C-28 ya están hechos) | Q-06, Q-13, Q-16 |
 | **2** | Los primeros minutos se entienden | C-16 a C-19 y C-27 | Q-01 a Q-05, Q-07 a Q-09, Q-35, Q-36 |
 | **3** | Una regla de contagio y una etapa del brote | C-20 a C-22 | Q-19 a Q-27, Q-37 |
 | **4** | Misión 4 | C-23 a C-25 | Q-15, Q-18, Q-28 a Q-31, Q-38 |
@@ -443,7 +443,7 @@ suficiente: no cubre cargar partida. Se proponen tres cambios pequeños y uno me
 en §8): C-09 (la puerta del fondo no lleva al cómic de la M1 si la M1 ya está completada), C-10 (la
 escolta de la M1 no se arma si la M1 ya está completada), C-11 (`mission3Assault` se decide por fase y
 sala, no por la sala de entrada) y C-14 (reglas puras con tests para que no vuelva a pasar). C-09
-se apoya en «M1 completada», y hoy ese dato se hereda de una partida a otra (D-29): C-28 va antes. C-10
+se apoya en «M1 completada», un dato que se heredaba de una partida a otra (D-29) hasta C-28, ya hecho. C-10
 se hizo mirando el objetivo activo. Qué debe hacer esa puerta durante el asalto es una decisión de diseño (Q-16).
 
 ---
@@ -616,7 +616,7 @@ guarda (`APP/data/repository/SaveGameRepository.kt:57`), y todos los sistemas la
 mirar misiones sueltas. Si la etapa avanzara también con el tiempo de juego, la otra opción de Q-25,
 habría que guardar ese tiempo. Hoy no existe nada parecido: el único enlace entre la campaña y el mundo
 es el peso del mini-brote (§3.4). La etapa depende de que la lista de misiones completadas sea fiable,
-y hoy no lo es al empezar una partida nueva (D-29).
+y lo es al empezar una partida nueva desde el PR #216 (D-29).
 
 | Etapa | Se llega al | Autoridades | Mundo abierto | Interiores | Supervivencia |
 |---|---|---|---|---|---|
@@ -880,7 +880,7 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 
 | Id | Cambio | Archivos | Tamaño | Arregla | Decidir antes |
 |---|---|---|---|---|---|
-| **C-28** | Empezar una partida nueva con el progreso de campaña en blanco: misiones completadas, arma y dinero | `NAV:405-429`; `VM/CampaignManager.kt:55-57` (el método para fijar la lista ya existe); `VM/WorldMapViewModel.kt:443`; test | S | D-29 | — |
+| **C-28** | **Hecho.** Empezar una partida nueva con el progreso de campaña en blanco: misiones completadas, arma y dinero | `NAV:405-429`; `VM/CampaignManager.kt:55-57` (el método para fijar la lista ya existe); `VM/WorldMapViewModel.kt:443`; test | S | D-29 | — |
 | **C-09** | La puerta del fondo del laboratorio 2 no abre el cómic de la M1 si la M1 ya está completada | La condición va en `ZVM:877-883`: `goToRoom` para el bucle del juego antes de avisar a la navegación (`ZVM:655-658`), así que no basta con no navegar en `NAV:477-483, 1078-1085`. El dato de «M1 completada» no llega hoy al interior: habría que pasarlo por la fábrica, como `mission3Assault` (`ZVM:80, 1225-1234`; `ZGS:187, 209-212`) | S | D-07 (bug §8.1 del contexto) | Q-16 |
 | **C-10** | **Hecho.** La escolta de la M1 solo se arma con un objetivo de la M1 que lleve a ella | `VM/WorldMapPrankedy.kt:54-57` | S | D-08 | — |
 | **C-11** | `mission3Assault` se decide por fase y sala actual | `NAV:1000-1003`; `ZVM:482, 559-562` | S | D-09 | — |
@@ -904,9 +904,13 @@ depende de D-29, así que no hizo falta C-28. La regla es la primera de C-14 (`C
   objetivo; la escolta de la M1 se arma al cargarla y al salir del cómic; cargar la M3 después de la
   escolta, sin cerrar la app, no deja la ruta roja; el brote de la M3 sale y su reintento sigue en la M3.
   No se vio rejugar la M1.
+- **C-28, hecho en el mismo PR.** «NUEVA PARTIDA» llama a `resetProgressForNewGame` antes del primer
+  guardado. Al reproducir D-29 con el arma y $777 se vio que también se heredaban la vida (empezaba con
+  40) y el coche (empezaba conduciendo), así que se reinician con lo demás, junto con las estrellas [E].
+  Mundo Libre no cambia: al entrar sin cerrar la app conserva la lista de misiones y el dinero.
+  Repetida la prueba con el arreglo, la ranura nueva se guarda sin nada de eso y la anterior sigue igual [E].
 
-Orden dentro del hito: C-28 primero, porque C-09 se apoya en «M1 completada» y hoy ese dato se
-hereda de una partida a otra. C-09 y C-11 son independientes entre sí y cada uno cierra un fallo
+Orden dentro del hito: C-09 se apoya en «M1 completada», que con C-28 ya es fiable. C-09 y C-11 son independientes entre sí y cada uno cierra un fallo
 por sí solo. C-14 es el que evita que vuelvan: hoy la campaña solo tiene tests del modelo de guardado,
 del catálogo y del gestor de misiones completadas
 (`app/src/test/java/ovh/gabrielhuav/pow/data/repository/GameSaveDataTest.kt` y tres más), y ninguno cubre
@@ -1154,5 +1158,4 @@ y D-28; el bug §8.1 del contexto en una M3 jugada de corrido, sin cargar partid
 D-11, todo salvo la M2 (R12): la M3, las secundarias, los eventos ambientales, la vida del campus y la
 supervivencia se leyeron en el código, y no se probó que se destrabe al salir de otro interior; el
 reintento de la persecución de la M1; la escolta guardada lejos de la ENCB (§3.1); la versión exterior
-del rumor; los interiores `gen_*`; el cruce del cordón de la M3 en coche; la causa de D-05; la herencia
-del arma y del dinero en D-29; y el primer infectado de §2.2 y los tiempos de §2.4.
+del rumor; los interiores `gen_*`; el cruce del cordón de la M3 en coche; la causa de D-05; y el primer infectado de §2.2 y los tiempos de §2.4.

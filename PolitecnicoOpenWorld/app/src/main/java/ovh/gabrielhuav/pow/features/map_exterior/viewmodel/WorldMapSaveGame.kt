@@ -286,6 +286,16 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     }
 }
 
+// "NUEVA PARTIDA": progreso en blanco (D-29). Este ViewModel dura lo que la actividad y estos datos solo se
+// asignaban al cargar, así que se heredaban de la partida anterior. Va antes del primer guardado.
+fun WorldMapViewModel.resetProgressForNewGame() {
+    campaignManager.setCompletedMissions(emptyList())
+    hasFirearm = false
+    playerHealth = maxPlayerHealth
+    wantedManager.clearWanted()
+    _uiState.update { it.clearedForNewGame() }
+}
+
 // "CARGAR PARTIDA": lee el slot; si existe, fija el spawn en la posición guardada
 // (re-armando las compuertas como un teletransporte) y restaura el estado. Devuelve true
 // si cargó. El menú hace fallback al spawn de la escuela si el slot está vacío.
