@@ -15,6 +15,10 @@
 > de ese documento.
 >
 > **Estado.** Sin ejecutar: ningún asset de este documento se ha generado todavía.
+>
+> **Revisión.** Cuatro lectores independientes contrastaron el documento con el código y con los
+> archivos de arte, y dejaron 39 objeciones (3 altas, 7 medias y 29 bajas). Cada una se comprobó
+> en el archivo que cita y las válidas están aplicadas aquí.
 
 ## 0. Lo que el arte NO arregla (léelo antes de gastar generaciones)
 
@@ -35,6 +39,9 @@ D-06 está verificado en código:
 Orden que propongo: **D-01 y D-02 primero** (sin ellos no existe «hasta la M2»); las tandas A y
 B de arte pueden generarse en paralelo porque no dependen de ese código.
 
+D-01 y D-02 tienen arreglo propuesto en el PR #216, abierto y sin fusionar el 2026-12-19; ese PR
+hace además que la escolta espere a que se cierre el aviso del tutorial (D-18).
+
 ## 1. Inventario medido: qué hay y qué falta hasta la M2
 
 Rutas relativas a `PolitecnicoOpenWorld/app/src/main/assets/`.
@@ -49,7 +56,7 @@ Rutas relativas a `PolitecnicoOpenWorld/app/src/main/assets/`.
 | M1 y M2 · mapa | Prankedy isométrico | `SPRITES/NPC/Iso/prankedy_sheet.webp` (1552×1250) | Existe y sirve; no lleva la banda de cuadros ni la playera mostaza del cómic | No bloquea (C4 opcional). Lo que falta es dibujarlo: D-03 |
 | Mapa | Jugador isométrico | `SPRITES/PLAYER/EstudianteIso/` (40 cuadros 193×249) | Un único muñeco (chamarra azul marino, pantalón caqui) que no es ninguno de los 3 protagonistas | **Tanda C** (C1–C3) + D-06 |
 | M2 · mapa | Policía, estudiantes y zombis isométricos | `SPRITES/POLICE/Iso/`, `SPRITES/NPC/Iso/`, `SPRITES/ZOMBIE/Iso/` | Existen | Nada |
-| M2 · plática | Cómic «La mochila», paneles 16–18 | `STORY/INTRO/IntroPOW16.webp`, `IntroPOW17.webp`, `IntroPOW18.webp` | Son ilustraciones, pero en **otro estilo** (pictórico, luz dorada); en el 16 el sombrero no lleva la banda de cuadros. `IntroPOW16Girl.webp` e `IntroPOW16Robot.webp` existen, tienen otra composición y **el juego no las usa** | **Tanda A** |
+| M2 · plática | Cómic «La mochila», paneles 16–18 | `STORY/INTRO/IntroPOW16.webp`, `IntroPOW17.webp`, `IntroPOW18.webp` | Son ilustraciones, pero en **otro estilo** (pictórico, luz dorada); en el 16 el sombrero no lleva la banda de cuadros (tampoco la llevan los canon 12 y 13; la banda correcta es la del prólogo, `IntroPOW1.webp`). `IntroPOW16Girl.webp` e `IntroPOW16Robot.webp` existen, tienen otra composición y **el juego no las usa** | **Tanda A** |
 | M2 · salón | Fondo del «Salón 2009» | hoy reutiliza `INTERIORS/ENCB/ENCB_salon1.webp` (`ZombieRoomCatalog.kt:206`) | Es el aula de la ENCB, con sus carteles; la puerta lógica de salida (abajo al centro) cae sobre una ventana; hay mochilas decorativas que pueden confundirse con el objetivo | **Tanda B** |
 | M2 · salón | Lata y mochila | `CAMPAIGN/MISSION2/lata_apestosa.webp` (260×275), `CAMPAIGN/MISSION2/mochila_prankedy.webp` (311×414) | Finales | Nada (son referencia de la tanda A) |
 | M2 · interiores | Alumnos, profesor, policía CDMX | `SPRITES/NPC/NPCS/`, `SPRITES/NPC/PoliciaCDMX/` | Existen | Nada |
@@ -71,8 +78,8 @@ Desde la raíz del repo.
 | **Identidad de los protagonistas** (tanda C) | `PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/escomgirlIdle/escomgirl_i_1.webp`, `escomboyIdle/escomboy_i_1.webp`, `robotIdle/robot_i_1.webp` |
 | **Salida · tanda A** (sobrescribe) | `PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW16.webp`, `IntroPOW16Girl.webp`, `IntroPOW16Robot.webp`, `IntroPOW17.webp`, `IntroPOW18.webp` — 1920×1080 |
 | **Salida · tanda B** (archivo nuevo) | `PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp` — 1350×1165 |
-| **Salida · tanda C** (hojas fuente) | `PolitecnicoOpenWorld/tools/iso_art_sources/<nombre>_sheet.png`. **No se versionan** (ver `13_ASSETS_Y_TAMANO.md` §«Vista isométrica»); ojo: la carpeta no está en `.gitignore`, así que no las añadas al commit |
-| **Salida · tanda C** (lo que usa el juego) | `PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/EscomGirlIso/`, `EscomBoyIso/`, `RobotIso/` (40 WebP 193×249 cada una) y `SPRITES/NPC/Iso/prankedy_sheet.webp` |
+| **Salida · tanda C** (hojas fuente) | `PolitecnicoOpenWorld/tools/iso_art_sources/<nombre>_sheet.png`. La carpeta **no existe todavía: hay que crearla**. Las hojas **no se versionan** (ver `PolitecnicoOpenWorld/README for IAS/13_ASSETS_Y_TAMANO.md`, §«Vista isométrica»), pero la carpeta no está ni en `.gitignore` ni en `.git/info/exclude`: no las añadas al commit |
+| **Salida · tanda C** (lo que usa el juego) | `PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/escomgirlIso/`, `escomboyIso/`, `robotIso/` (40 WebP 193×249 cada una; el nombre es el `skinFolder` de `PlayerSkin.kt` seguido de `Iso`, para que el código saque la ruta de la propia skin) y `PolitecnicoOpenWorld/app/src/main/assets/SPRITES/NPC/Iso/prankedy_sheet.webp` (1552×1250) |
 | Cortador | `PolitecnicoOpenWorld/tools/slice_iso_actor.py`: modo `character` (jugador: detecta cada figura y escribe 40 cuadros sueltos) y modo `sheet` (una hoja WebP por personaje). `slice_iso_player.py` solo sirve si la hoja tiene celdas exactamente iguales, y un generador de imágenes no las da |
 | Catálogo de cómics (textos y posición del diálogo) | `PolitecnicoOpenWorld/shared/src/commonMain/kotlin/ovh/gabrielhuav/pow/domain/models/campaign/StoryComicCatalog.kt:98-110` |
 
@@ -81,15 +88,20 @@ Desde la raíz del repo.
 1. **Identidad por referencia, no por descripción.** Los paneles 16–18 actuales se salieron de
    estilo porque se pidieron solo con texto. Cada tanda adjunta el arte aprobado y lo declara
    regla; la descripción escrita solo desambigua.
-2. **Tamaño exacto, comprobado con programa** (§9). Un panel que no mida 1920×1080 se ve con
-   bandas, porque `StoryIntroScreen.kt:253-270` lo dibuja con `ContentScale.Fit`.
+2. **Proporción 16:9 y tamaño exactos, comprobados con programa** (§9).
+   `StoryIntroScreen.kt:253-270` dibuja el panel con `ContentScale.Fit`: con otra proporción
+   aparecen bandas negras de más. Se piden 1920×1080 exactos para igualar a los 40 que ya hay.
 3. **Franja del diálogo libre.** El juego escribe el diálogo encima de la imagen, en la franja
    inferior que fija `StoryComicCatalog.kt` (para 16–18: `boxTopFrac = 0.79`,
-   `boxHeightFrac = 0.18`, `boxWidthFrac = 0.90`). Nada importante ahí.
+   `boxHeightFrac = 0.18`, `boxWidthFrac = 0.90`). Nada importante ahí. Son valores por
+   defecto: un ajuste guardado con el editor del cómic en ese dispositivo los sustituye (§4).
 4. **Sin texto dentro de la imagen.** El juego está en español e inglés: los rótulos pintados no
    se pueden traducir.
-5. **Peso.** Los paneles actuales pesan 350–480 KB; el fondo `ENCB_salon1.webp`, 1,26 MB.
-   Presupuesto: panel ≤ 500 KB, fondo ≤ 1,5 MB (límites de tienda en `13_ASSETS_Y_TAMANO.md`).
+5. **Peso.** Los paneles actuales pesan de 300 a 640 KB (siete pasan de 500 KB; los 16–18 de
+   hoy, de 340 a 420 KB), sin contar la tarjeta de texto `IntroPOW30.webp` (40 KB). El fondo
+   `ENCB_salon1.webp` pesa 1,29 MB. Presupuesto propio de este documento: panel ≤ 500 KB, fondo
+   ≤ 1,5 MB. Los límites de tienda son del paquete entero (500 MB el módulo base, ver
+   `PolitecnicoOpenWorld/README for IAS/13_ASSETS_Y_TAMANO.md`), no por archivo.
 6. **Arte original.** Sin marcas ni logotipos reales, sin escudos oficiales y sin imitar
    franquicias (la vista isométrica **no** copia a Project Zomboid). «Prankedy» se dibuja a
    partir del arte del juego que se adjunta, nunca a partir de fotos de una persona real.
@@ -99,11 +111,11 @@ Desde la raíz del repo.
 | Tanda | Cambio | Archivo | Tamaño |
 |---|---|---|---|
 | A | Añadir `"STORY/INTRO/IntroPOW16.webp"` a `SKIN_VARIANT_PANELS` para que se usen las variantes `Girl`/`Robot` | `app/src/main/java/ovh/gabrielhuav/pow/features/campaign/ui/StoryIntroScreen.kt:453-458` | 1 línea |
-| A | Quitar el aviso «PLACEHOLDER» y, si hace falta, reajustar la caja del diálogo con el editor del cómic (pastilla «Edit», solo con Modo Desarrollador) | `StoryComicCatalog.kt:94-110` | S |
+| A | Quitar el aviso «PLACEHOLDER» y, si hace falta, reajustar la caja del diálogo cambiando los valores del catálogo. El editor del cómic (pastilla «Edit», solo con Modo Desarrollador) sirve para probar posiciones, pero guarda por índice de panel y no por secuencia (`app/src/main/java/ovh/gabrielhuav/pow/data/repository/StoryLayoutRepository.kt:29-55`): guardar el panel 16 mueve también, en ese dispositivo, la caja del primer panel de las otras siete secuencias | `StoryComicCatalog.kt:94-110` | S |
 | B | Apuntar la sala al fondo nuevo: `backgroundAsset = "INTERIORS/ESCOM/z_salon_2009.webp"` | `app/src/main/java/ovh/gabrielhuav/pow/domain/models/zombie/ZombieRoomCatalog.kt:206` | 1 línea |
-| B | Si el GPT movió algún mueble: repintar la matriz `escom_salon_m2` con el editor de interiores del Modo Desarrollador y volcarla a `app/src/main/assets/collision_matrices.json`; revisar la posición de la mochila (`M2_BACKPACK_X_FRAC`/`Y_FRAC`, `ZombieGameConstants.kt:54-55`) | — | S |
-| C | Elegir la carpeta del jugador isométrico según la skin (hoy `ISO_PLAYER_PATH` es fija) | `IsoWorldView.kt:130, 141-152, 279` y `IsoInteriorActors.kt:37`; la skin elegida llega desde `WorldMapScreen.kt:590` y `ZombieGameScreen.kt:432` | M |
-| C | Dibujar a Prankedy en la vista isométrica (D-03). La hoja nueva entra sola: `prankedy` ya está en `SHEET_SKINS` (`IsoActorArt.kt`) | `WorldMapScreen.kt:584-617`, `IsoWorldView.kt:244-276` | M |
+| B | Retocar la matriz `escom_salon_m2` (70×70 celdas; filas y columnas contadas desde 0) con el editor de interiores del Modo Desarrollador y volcarla a `app/src/main/assets/collision_matrices.json`. Siempre: cerrar el hueco de la esquina inferior izquierda (fila 57, columnas 10–14, y el bolsillo que sigue en las filas 58–61), que hoy es transitable y en el fondo nuevo es pared; y comprobar que el paso de la puerta (columnas 32–38 en las filas 57–58, del 45,7 % al 55,7 % del ancho) coincide con el vano dibujado. Si el GPT movió algún mueble, repintarlo también y revisar la posición de la mochila (`M2_BACKPACK_X_FRAC`/`Y_FRAC`, `ZombieGameConstants.kt:54-55`) | — | S |
+| C | Elegir la carpeta del jugador isométrico según la skin (hoy `ISO_PLAYER_PATH` es fija). Con las carpetas de §2 la ruta sale de la propia skin, `"SPRITES/PLAYER/${skin.skinFolder}Iso/"`, y si esa carpeta no existe se usa `EstudianteIso/`. Android distingue mayúsculas en los nombres de assets | `IsoWorldView.kt:130, 141-152, 279` y `IsoInteriorActors.kt:37`; la skin elegida llega desde `WorldMapScreen.kt:590` y `ZombieGameScreen.kt:432` | M |
+| C | Dibujar a Prankedy en la vista isométrica (D-03). La hoja nueva entra sola: `prankedy` ya está en `SHEET_SKINS` (`IsoActorArt.kt`). Dos avisos: esa misma hoja la lleva 1 de cada 24 peatones (`personSkin`, `IsoActorArt.kt:114-119`), así que C4 también les cambia el aspecto (Q-32); y su columna 8 no se muestra (el cargador solo copia las columnas 1 a 7, `IsoActorArt.kt:317-339`) | `WorldMapScreen.kt:584-617`, `IsoWorldView.kt:244-276` | M |
 
 ---
 
@@ -133,18 +145,21 @@ REFERENCIAS (rutas dentro del repositorio; si tienes el repo abierto, ábrelas t
  R5 PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW10Robot.webp
     -> manos del protagonista ROBOT.
  R6 PolitecnicoOpenWorld/app/src/main/assets/CAMPAIGN/MISSION2/lata_apestosa.webp
-    -> la lata de pescado fermentado (objeto del juego).
+    -> la lata de pescado fermentado (objeto del juego). En R6 está ABIERTA, con vapores y con
+       letras: copia solo su forma y sus colores (amarilla, con un óvalo rojo).
  R7 PolitecnicoOpenWorld/app/src/main/assets/CAMPAIGN/MISSION2/mochila_prankedy.webp
-    -> la mochila de Prankedy (objeto del juego).
+    -> la mochila de Prankedy (objeto del juego), morado-fucsia. Su etiqueta trae letras: en
+       tus dibujos la etiqueta va SIN letras legibles.
  R8 PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp
     (si no existe todavía: PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ENCB/ENCB_salon1.webp)
     -> plano cenital del salón: mesas largas, sillas, escritorio del profesor, pizarrón.
 
-REGLA PRINCIPAL — ESTILO BLOQUEADO, IDÉNTICO A R1–R5:
+REGLA PRINCIPAL — ESTILO BLOQUEADO: LÍNEA Y COLOR IDÉNTICOS A R1–R5:
 Ilustración digital de cómic con línea negra definida y gruesa, color por bloques saturados,
-sombreado con textura fina tipo pixel-art, luz de DÍA neutra y nítida, personajes ligeramente
-caricaturizados y fondos detallados. Los paneles nuevos deben poder ponerse junto a R1 y R2 y
-parecer de la misma mano.
+sombreado con textura fina tipo pixel-art, personajes ligeramente caricaturizados y fondos
+detallados. LUZ: la de R1 y R2, de DÍA, neutra y nítida. R3–R5 son un interior de noche con
+luz cálida: de ellas copia las manos del jugador y el trazo, NO la iluminación. Los paneles
+nuevos deben poder ponerse junto a R1 y R2 y parecer de la misma mano.
 PROHIBIDO: acabado pictórico o de acuarela, luz dorada o contraluz anaranjado, fotorrealismo,
 anime, render 3D, desenfoques de cámara.
 
@@ -161,12 +176,14 @@ Horizontal 16:9. Entrega final de 1920x1080 px exactos, WebP calidad 85, RGB sin
 transparencia, de 500 KB o menos. Si tu generador no da 16:9 exacto, compón de modo que el
 recorte central 16:9 conserve todo lo importante y entrega además el PNG original a la mayor
 resolución; si puedes ejecutar código, haz tú el recorte centrado y el reescalado.
+Deja sin nada importante las dos esquinas superiores (un 20 % del ancho por un 10 % del alto
+cada una): en algunas pantallas el juego pone ahí sus botones.
 
 FRANJA DEL DIÁLOGO — DÉJALA LIBRE:
 El juego escribe el diálogo ENCIMA de la imagen, en el 90 % central del ancho y entre el 79 %
 y el 97 % del alto (en 1920x1080: de x=96 a x=1824 y de y=853 a y=1048). En esa franja no
-pongas caras, manos con objetos, la lata ni la mochila: solo piso, mesa, antebrazo o fondo,
-porque quedará tapada. NO dibujes tú el recuadro ni ningún texto.
+pongas caras, manos, la lata ni la mochila: solo piso, mesa, ropa, antebrazo o fondo, porque
+el texto del juego va encima. NO dibujes tú el recuadro ni ningún texto.
 
 PROHIBIDO EN TODAS LAS IMÁGENES:
 Texto, globos de diálogo, onomatopeyas, marcos de viñeta, firmas, marcas de agua; letras
@@ -181,9 +198,11 @@ Vista en PRIMERA PERSONA, como R3: la cámara son los ojos del jugador. Lugar: p
 techado de una escuela de ingeniería, de día: columnas de concreto, jardín con árboles, un
 edificio blanco de aulas al fondo y 4 a 6 estudiantes lejos, platicando o caminando.
 Prankedy, al centro-derecha, de frente y de la cadera para arriba, extiende con la mano
-derecha hacia la cámara la lata R6 CERRADA (amarilla con óvalo rojo, sin vapores). Desde la
-esquina inferior izquierda entra el antebrazo y la mano abierta del jugador, la misma de R3
-(piel morena, manga oscura), a punto de recibirla. Mirada cómplice, de travesura.
+derecha hacia la cámara la lata de R6, pero CERRADA: con tapa, amarilla, con el óvalo rojo
+como mancha sin letras y sin vapores. Desde la esquina inferior izquierda entra el antebrazo
+del jugador y, más arriba, su mano abierta, la misma de R3 (piel morena, manga oscura), a
+punto de recibirla. La lata y las dos manos quedan por encima de la franja del diálogo.
+Mirada cómplice, de travesura.
 (Diálogo que pondrá el juego, NO lo dibujes: "Toma, es una lata de surströmming. Apesta a
 muerto, wey.")
 
@@ -205,10 +224,10 @@ jugador (fuera de cuadro). Prankedy NO lleva la lata: ya se la dio al jugador en
 IMAGEN 5 — archivo IntroPOW18.webp
 Mismo salón y misma puerta que la imagen 4, UN INSTANTE ANTES de actuar: el salón sigue lleno
 y en clase, y nadie los ha visto. Prankedy, agachado en el marco de la puerta a la izquierda,
-levanta TRES dedos con una mano (cuenta regresiva) y con la otra señala la mochila R7 (morada,
-con una etiqueta clara SIN letras legibles), que está en el piso junto a una mesa, bien
-visible y fuera de la franja del diálogo. La lata NO aparece abierta ni lanzada: la tiene el
-jugador, que no sale en cuadro. Sin nube y sin gente huyendo.
+levanta TRES dedos con una mano (cuenta regresiva) y con la otra señala la mochila R7
+(morado-fucsia, con su etiqueta clara SIN letras legibles), que está en el piso junto a una
+mesa, bien visible y por encima de la franja del diálogo. La lata NO aparece abierta ni
+lanzada: la tiene el jugador, que no sale en cuadro. Sin nube y sin gente huyendo.
 (Diálogo: "A la cuenta de tres la avientas y agarras la mochila. ¡Órale!")
 
 ENTREGA:
@@ -254,10 +273,13 @@ SE CAMBIA:
  5. Quita los dos carteles con escudo de la pared derecha; pon en su lugar un corcho con hojas
     y un cartel abstracto azul, sin letras legibles. Quita también las dos placas con letras
     de la pared de ARRIBA, junto a la puerta superior izquierda (número de aula y aforo).
- 6. PUERTA NUEVA: en la pared de ABAJO, centrada (entre el 42 % y el 58 % del ancho de la
-    imagen), sustituye la ventana central por una puerta azul de doble hoja. Es la única
-    salida que usa el juego. Las otras dos ventanas de abajo se quedan. Las puertas de las
-    esquinas superior izquierda e inferior izquierda de R1 pasan a ser pared lisa.
+ 6. PUERTA NUEVA: en la pared de ABAJO, centrada, sustituye la ventana central por una puerta
+    azul de doble hoja con las hojas ABIERTAS (el jugador camina a través de ella). El vano
+    por donde se pasa va del 45 % al 56 % del ancho de la imagen; el marco puede llegar del
+    42 % al 58 %. Es la única salida que usa el juego. Pasan a ser pared lisa la puerta de la
+    esquina superior izquierda y el hueco acristalado de la esquina inferior izquierda (el
+    vidrio del arranque de la pared de abajo y el de la pared izquierda). En la pared de abajo
+    quedan solo tres huecos: ventana izquierda, puerta nueva y ventana derecha.
  7. Sobre las mesas solo cuadernos, laptops y estuches. NINGUNA mochila en toda la imagen: el
     juego dibuja encima la mochila de la misión y una mochila pintada confundiría al jugador.
     Deja despejado el pasillo entre la primera y la segunda fila de mesas, sobre todo
@@ -271,8 +293,9 @@ ENTREGA:
 PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp — 1350x1165 px
 exactos, WebP calidad 88, de 1,5 MB o menos. Si tu generador devuelve otra proporción, NO
 recortes la sala: vuelve a encuadrar o reescala con código hasta que las cuatro esquinas
-interiores de la sala coincidan con las de R1 (tolerancia: 1 % del ancho). Di al final el
-tamaño en píxeles y el peso en KB.
+interiores de la sala coincidan con las de R1 (tolerancia: 1 % del ancho). En R1 el piso
+interior va de x = 164 a x = 1166 y de y = 186 a y = 967 (píxeles). Di al final el tamaño en
+píxeles y el peso en KB.
 ```
 
 ---
@@ -281,7 +304,7 @@ tamaño en píxeles y el peso en KB.
 
 No bloquea la M2; arregla que en la vista por defecto el jugador no se parezca al personaje
 elegido (D-06) y deja a Prankedy igual que en el cómic. Adjunta `paramedico_sheet.webp` y la
-imagen de identidad del personaje. Pega el bloque y **deja solo UNO** de los cuatro apartados
+imagen de identidad del personaje (en C4 son dos: `IntroPOW13.webp` e `IntroPOW1.webp`). Pega el bloque y **deja solo UNO** de los cuatro apartados
 `PERSONAJE`.
 
 **C4 espera una decisión tuya.** Dibuja a Prankedy con el diseño del cómic, y que el juego use un
@@ -294,24 +317,28 @@ World". Solo generas la IMAGEN: no escribas ni modifiques código y no hagas com
 REFERENCIAS (rutas dentro del repositorio):
  R1 PolitecnicoOpenWorld/app/src/main/assets/SPRITES/NPC/Iso/paramedico_sheet.webp
     -> REJILLA, cámara, escala, proporciones y acabado que debes igualar (8 columnas x 5 filas).
- R2 la imagen de identidad indicada en el apartado PERSONAJE.
+ R2 (y R3, si la hay) las imágenes de identidad indicadas en el apartado PERSONAJE.
 
 REJILLA (crítica: un programa corta la hoja por figuras):
- - 5 FILAS x 8 COLUMNAS = 40 figuras del MISMO personaje. Ninguna figura toca a otra ni al
-   borde. Entre una fila y la siguiente deja una franja horizontal COMPLETAMENTE transparente
-   a lo ancho de toda la hoja: ninguna parte de una figura (sombrero, brazo, pie) entra en la
+ - 5 FILAS x 8 COLUMNAS = 40 figuras del MISMO personaje, una por celda, en celdas del mismo
+   tamaño e igualmente espaciadas. Ninguna figura toca a otra ni al borde. Entre una fila y
+   la siguiente deja una franja horizontal COMPLETAMENTE transparente, de al menos 12 px, a
+   lo ancho de toda la hoja: ninguna parte de una figura (sombrero, brazo, pie) entra en la
    altura de la fila vecina. Entre dos figuras de la misma fila deja una franja vertical
-   transparente a todo el alto de la fila. Cada figura es una sola pieza: nada suelto ni
-   flotando a su lado.
- - FILAS, de arriba a abajo = hacia dónde mira: 1) SUR, de frente a la cámara; 2) SURESTE;
-   3) ESTE, perfil mirando a la DERECHA; 4) NORESTE; 5) NORTE, de espaldas. (Las otras tres
-   direcciones las saca el juego espejando.)
+   transparente, de al menos 12 px, a todo el alto de la fila. Cada figura es una sola pieza:
+   nada suelto ni flotando a su lado.
+ - FILAS, de arriba a abajo = hacia dónde mira EN LA PANTALLA: 1) de frente, hacia abajo;
+   2) tres cuartos de frente, hacia abajo y a la DERECHA; 3) perfil mirando a la DERECHA;
+   4) tres cuartos de espaldas, hacia arriba y a la DERECHA; 5) de espaldas, hacia arriba.
+   Ninguna fila mira a la izquierda: esas tres direcciones las saca el juego espejando.
  - COLUMNAS, de izquierda a derecha: 1 = quieto; 2, 3 y 4 = caminar (contacto, paso, contacto
    contrario); 5, 6 y 7 = correr; 8 = la acción indicada en PERSONAJE.
  - Cámara alta de tres cuartos, igual que R1. Proporciones realistas (no cabezón), el MISMO
    alto de personaje en las 40 celdas y los pies sobre la misma línea base en cada fila.
  - Fondo TRANSPARENTE de verdad (PNG con canal alfa): el cortador lo necesita. No pintes un
-   damero gris y blanco que simule transparencia ni uses un color de fondo.
+   damero gris y blanco que simule transparencia. Solo si tu generador no puede dar
+   transparencia real, dilo al entregar y usa un fondo liso magenta puro #FF00FF, también en
+   los huecos; ese color no puede aparecer en el personaje.
  - Sin texto, números, líneas de rejilla, sombras en el suelo ni objetos sueltos.
  - Lienzo horizontal, a la mayor resolución que permita tu generador.
  - Diseño propio: no imites el arte de ningún otro videojuego.
@@ -327,14 +354,15 @@ PERSONAJE (deja solo uno):
  C2 · PROTAGONISTA HOMBRE
   R2 PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/escomboyIdle/escomboy_i_1.webp
   Joven, cabello negro corto, sudadera verde con capucha y cierre, pantalón de mezclilla azul,
-  tenis blancos, mochila gris. Acción: golpe de puño al frente.
+  tenis blancos, mochila muy oscura (casi negra, con tono morado). Acción: golpe de puño al
+  frente.
   Guarda la hoja en PolitecnicoOpenWorld/tools/iso_art_sources/escomboy_iso_sheet.png
 
  C3 · PROTAGONISTA ROBOT
   R2 PolitecnicoOpenWorld/app/src/main/assets/SPRITES/PLAYER/robotIdle/robot_i_1.webp
   Robot blanco y guinda que FLOTA (sin piernas), visor negro con ojos azules luminosos y base
-  con halo azul. "Caminar" = flotar inclinado hacia adelante; "correr" = más inclinado.
-  Acción: golpe con el brazo al frente.
+  con halo azul. El halo va pegado a la base, nunca separado ni a un lado. "Caminar" = flotar
+  inclinado hacia adelante; "correr" = más inclinado. Acción: golpe con el brazo al frente.
   Guarda la hoja en PolitecnicoOpenWorld/tools/iso_art_sources/robot_iso_sheet.png
 
  C4 · PRANKEDY (igual que en el cómic)
@@ -351,18 +379,35 @@ ENTREGA: el PNG en la ruta indicada. No lo cortes ni toques la carpeta assets: e
 hace después con las herramientas del proyecto.
 ```
 
-Corte de cada hoja (desde `PolitecnicoOpenWorld/`; necesita `pip install pillow numpy scipy`):
+Todo lo que sigue se ejecuta desde `PolitecnicoOpenWorld/` y necesita
+`pip install pillow numpy scipy`. Crea antes la carpeta `tools/iso_art_sources/` y guarda ahí
+las hojas.
+
+Antes de cortar, comprueba que la hoja trae transparencia real (debe salir `RGBA (0, 255)`):
 
 ```powershell
-python tools/slice_iso_actor.py character tools/iso_art_sources/escomgirl_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomGirlIso
+python -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]); print(im.mode, im.getextrema()[3] if im.mode=='RGBA' else 'SIN ALFA')" tools/iso_art_sources/escomgirl_iso_sheet.png
+```
+
+Si el GPT entregó fondo magenta en vez de transparencia, conviértelo primero. Queda un filo
+rosado en el borde de las figuras: si se nota, repite la generación.
+
+```powershell
+python -c "import sys, numpy as np; from PIL import Image; a=np.array(Image.open(sys.argv[1]).convert('RGBA')); m=(a[:,:,0]>200)&(a[:,:,1]<70)&(a[:,:,2]>200); a[m,3]=0; Image.fromarray(a).save(sys.argv[1]); print('transparentes:', int(m.sum()))" tools/iso_art_sources/escomgirl_iso_sheet.png
+```
+
+Corte de cada hoja:
+
+```powershell
+python tools/slice_iso_actor.py character tools/iso_art_sources/escomgirl_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/escomgirlIso
 ```
 
 ```powershell
-python tools/slice_iso_actor.py character tools/iso_art_sources/escomboy_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/EscomBoyIso
+python tools/slice_iso_actor.py character tools/iso_art_sources/escomboy_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/escomboyIso
 ```
 
 ```powershell
-python tools/slice_iso_actor.py character tools/iso_art_sources/robot_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/RobotIso
+python tools/slice_iso_actor.py character tools/iso_art_sources/robot_iso_sheet.png app/src/main/assets/SPRITES/PLAYER/robotIso
 ```
 
 ```powershell
@@ -380,8 +425,8 @@ No las convierto en prompt porque cada una cuelga de una decisión de diseño qu
 
 | Pregunta | De qué depende | Qué arte saldría |
 |---|---|---|
-| **P-1** ¿El recuadro del diálogo lo pinta el código o va dibujado en cada panel? | Si es por código (lo que propongo en D-04: un solo cambio vale para las 40 imágenes, que son 30 paneles más 10 variantes por personaje), el arte sigue sin recuadro, como 1–15. Si va en el dibujo, habría que rehacer también los 15 paneles finales | Nada, o las 40 imágenes |
-| **P-2** ¿Se queda el acertijo de las 5 llaves de la ENCB? | Si se queda | D1: 5 iconos de llave coherentes entre sí, 256×256, que sustituyen a `CAMPAIGN/KEYS/*` (hoy 2816×1536) |
+| **P-1** ¿El recuadro del diálogo lo pinta el código o va dibujado en cada panel? | Si es por código (lo que propongo en D-04: un solo cambio vale para las 40 imágenes, que son 30 paneles más 10 variantes por personaje), el arte sigue sin recuadro, como 1–15. Si va en el dibujo, habría que rehacer también las 23 imágenes finales (paneles 1–15 y sus 8 variantes por personaje) | Nada, o las 40 imágenes |
+| **P-2** ¿Se queda el acertijo de las 5 llaves de la ENCB? | Si se queda | D1: 5 iconos de llave coherentes entre sí, 256×256, que sustituyen a `CAMPAIGN/KEYS/*` (hoy una de 570×1275 y cuatro de 2816×1536) con los mismos nombres, mayúsculas incluidas: `Llave.webp`, `LLave2.webp`, `Llave3.webp`, `LLave4.webp` (la correcta, `KeyDrop.kt:37`) y `Llave5.webp` |
 | **P-3** ¿Qué hay dentro de la mochila y cómo cierra la M2? | La plática dice que es «la evidencia de la broma» (`Mission2.kt:191`), pero el juego no enseña qué es ni vuelve a usarla (Q-12 del documento 05) | Uno o dos paneles de cierre de la M2 |
 | **P-4** ¿Quién es el hombre del polo azul del prólogo? ¿Vuelve a salir? | Está en los paneles 1–8 y nunca en el juego | Sprites de interior y hoja isométrica |
 | **P-5** ¿La investigadora del laboratorio (panel 8) es la paciente cero y aparece en la M2? | Regla de contagio de la campaña | Sprites de civil y de zombi |
@@ -389,13 +434,17 @@ No las convierto en prompt porque cada una cuelga de una decisión de diseño qu
 | **P-7** ¿Se rehacen los paneles 19–29 en el estilo canon y se dibuja el 30? | Mismo problema que 16–18; el 30 es una tarjeta de texto | 12 paneles (tanda siguiente, mismo prompt A con otras escenas) |
 | **P-8** ¿Los paneles 12–15 de la persecución llevan texto? | Hoy el catálogo les pone texto vacío | Nada de arte; solo cadenas |
 | **P-9** ¿Paleta del Salón 2009? | Líneas `[AJUSTABLE]` del prompt B | — |
+| **P-10** ¿Qué enseña el panel 18? | El diálogo del panel va en futuro («A la cuenta de tres la avientas…») y en el juego la lata la lanza el jugador después del cómic (`WorldMapMission2.kt:130-142`). Por eso el prompt A dibuja el instante anterior. La alternativa es enseñar el lanzamiento en primera persona, con la mano del jugador | Con la alternativa: 3 imágenes en vez de 1 (el 18 necesitaría variantes `Girl` y `Robot`) y añadir el 18 a `SKIN_VARIANT_PANELS` |
 
 ## 9. Postproceso y comprobación
 
 Recorte centrado y conversión de un panel a 1920×1080 (guárdalo fuera del repo, por ejemplo
-como `panel_a_webp.py`, y llámalo con `python panel_a_webp.py entrada.png salida.webp`):
+como `panel_a_webp.py`, y llámalo con `python panel_a_webp.py entrada.png salida.webp`). Imprime
+el tamaño y el peso; si pasa de 500 KB, repítelo con calidad 80:
+`python panel_a_webp.py entrada.png salida.webp 1920 1080 80`.
 
 ```python
+import os
 import sys
 from PIL import Image
 
@@ -409,21 +458,24 @@ if w * H > h * W:                       # sobra ancho: recorte centrado
 else:                                   # sobra alto: recorte centrado
     nh = w * H // W
     im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
-im.resize((W, H), Image.LANCZOS).save(dst, "WEBP", quality=85, method=6)
-print(dst, Image.open(dst).size)
+Q = int(sys.argv[5]) if len(sys.argv) > 5 else 85
+im.resize((W, H), Image.LANCZOS).save(dst, "WEBP", quality=Q, method=6)
+print(dst, Image.open(dst).size, round(os.path.getsize(dst) / 1000), "KB")
 ```
 
-Tamaños de la tanda A (desde la raíz del repo; deben salir cinco líneas con `(1920, 1080)`):
+Tamaños de la tanda A (desde la raíz del repo). Deben salir cinco líneas con `(1920, 1080)`,
+500 KB o menos y la fecha de hoy; una fecha vieja significa que el archivo no se sobrescribió:
 
 ```powershell
-python -c "from PIL import Image; import glob; [print(f, Image.open(f).size) for f in sorted(glob.glob('PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW1[678]*.webp'))]"
+python -c "from PIL import Image; import glob, os, time; [print(os.path.basename(f), Image.open(f).size, round(os.path.getsize(f)/1000), 'KB', time.strftime('%Y-%m-%d %H:%M', time.localtime(os.path.getmtime(f)))) for f in sorted(glob.glob('PolitecnicoOpenWorld/app/src/main/assets/STORY/INTRO/IntroPOW1[678]*.webp'))]"
 ```
 
-Alineación de la tanda B con el fondo original (escribe `salon_superpuesto.png` en la carpeta
-actual; paredes y mesas deben coincidir):
+Alineación de la tanda B con el fondo original (desde la raíz del repo; escribe
+`salon_superpuesto.png` en la carpeta temporal del sistema, fuera del repo, e imprime su ruta;
+paredes y mesas deben coincidir):
 
 ```powershell
-python -c "from PIL import Image; a=Image.open('PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ENCB/ENCB_salon1.webp').convert('RGB'); b=Image.open('PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp').convert('RGB'); print(a.size, b.size); Image.blend(a, b.resize(a.size), 0.5).save('salon_superpuesto.png')"
+python -c "import os, tempfile; from PIL import Image; a=Image.open('PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ENCB/ENCB_salon1.webp').convert('RGB'); b=Image.open('PolitecnicoOpenWorld/app/src/main/assets/INTERIORS/ESCOM/z_salon_2009.webp').convert('RGB'); out=os.path.join(tempfile.gettempdir(), 'salon_superpuesto.png'); print(a.size, b.size); Image.blend(a, b.resize(a.size), 0.5).save(out); print(out)"
 ```
 
 ## 10. Lista de aceptación
@@ -433,9 +485,15 @@ python -c "from PIL import Image; a=Image.open('PolitecnicoOpenWorld/app/src/mai
       (línea gruesa, luz de día; nada pictórico).
 - [ ] **A.** Prankedy lleva la banda de cuadros, el cubrebocas y la playera mostaza en los cinco.
 - [ ] **A.** Las tres versiones del 16 solo se diferencian en la mano.
+- [ ] **A.** En el 16 la lata está cerrada y sin letras; en el 17 y el 18 Prankedy no lleva la
+      lata; en el 18 la clase sigue sentada: ni nube ni gente huyendo.
 - [ ] **A.** Nada importante entre el 79 % y el 97 % del alto.
 - [ ] **B.** 1350×1165; superpuesto con `ENCB_salon1.webp`, paredes y mesas coinciden.
-- [ ] **B.** Puerta abajo al centro; ninguna mochila ni persona pintada; sin letras legibles.
+- [ ] **B.** Puerta abajo al centro, con el vano entre el 45 % y el 56 % del ancho; las dos
+      esquinas de la izquierda son pared lisa; ninguna mochila ni persona pintada; sin letras
+      legibles (tampoco las placas de la pared de arriba).
 - [ ] **C.** 40 figuras por hoja, fondo transparente, sin tocarse; tras cortar, 40 WebP de
       193×249 por protagonista.
+- [ ] **C4.** Tras el corte, `SPRITES/NPC/Iso/prankedy_sheet.webp` mide 1552×1250 y `git status`
+      solo muestra ese archivo cambiado.
 - [ ] Después del código de §4: recorrido en emulador de la M1 a la M2 con cada protagonista.
