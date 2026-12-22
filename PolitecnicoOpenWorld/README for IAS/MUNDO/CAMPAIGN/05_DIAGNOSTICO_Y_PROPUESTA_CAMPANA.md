@@ -857,6 +857,15 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 - **C-07.** La carpeta sale de `skinFolder`; las skins sin hoja propia conservan la figura de antes.
 - **Quedan, y ya estaban con el fondo anterior.** La matriz deja pasar por encima de la mesa 8 (segunda
   fila, la cuarta) y salir por el paso de la puerta al exterior dibujado.
+- **Visto en el emulador [E].** Las viñetas 16 a 18 y el avatar del mapa, con Lázaro, el chico, la chica
+  y el robot. En el salón: entrar, empujar contra las dos esquinas corregidas sin pasar, lanzar la lata,
+  recoger la mochila y salir por la puerta. No se vio el avatar en los interiores generados.
+- **Nuevo: al cargar una partida no vuelve su personaje. Sin arreglar.** `restoreSaveData` pone el
+  personaje guardado (`VM/WorldMapSaveGame.kt:177, 269`), pero al abrirse el mapa `refreshSkin` lo cambia
+  por el último elegido en el teléfono (`ME/ui/WorldMapScreen.kt:313`; `VM/WorldMapSettings.kt:31-33`).
+  Los interiores (`ZVM:97`) y el cómic (`StoryIntroScreen.kt:226-228`) leen ese mismo ajuste. Una partida
+  guardada con la chica se abrió con Lázaro [E]. Ya pasaba antes de este PR; con C-07 se nota más, porque
+  la vista isométrica ya muestra al personaje. Cabe en el Hito 1, junto a C-28.
 
 ### Hito 1 · Empezar partida, cargarla y jugar la M3 dejan de romper el progreso
 
