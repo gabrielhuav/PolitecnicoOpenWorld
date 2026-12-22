@@ -44,7 +44,7 @@ D-06 está verificado en código:
 Orden que propongo: **D-01 y D-02 primero** (sin ellos no existe «hasta la M2»); las tandas A y
 B de arte pueden generarse en paralelo porque no dependen de ese código.
 
-D-01 y D-02 tienen arreglo propuesto en el PR #216, abierto y sin fusionar el 2026-12-19; ese PR
+D-01 y D-02 están arreglados en el PR #216, el mismo que trae este documento; ese PR
 hace además que la escolta espere a que se cierre el aviso del tutorial (D-18).
 
 ## 1. Inventario medido: qué hay y qué falta hasta la M2
