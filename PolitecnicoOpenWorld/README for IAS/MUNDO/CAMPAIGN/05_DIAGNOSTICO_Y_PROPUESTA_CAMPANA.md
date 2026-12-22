@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06 y C-07, que arreglan D-01, D-02, D-06, D-14 y D-18, y D-13 solo en los paneles 16 a 18. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06 y C-07, que arreglan D-01, D-02, D-06, D-14 y D-18, y D-13 solo en los paneles 16 a 18, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
 
 ---
 
@@ -860,12 +860,14 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 - **Visto en el emulador [E].** Las viñetas 16 a 18 y el avatar del mapa, con Lázaro, el chico, la chica
   y el robot. En el salón: entrar, empujar contra las dos esquinas corregidas sin pasar, lanzar la lata,
   recoger la mochila y salir por la puerta. No se vio el avatar en los interiores generados.
-- **Nuevo: al cargar una partida no vuelve su personaje. Sin arreglar.** `restoreSaveData` pone el
-  personaje guardado (`VM/WorldMapSaveGame.kt:177, 269`), pero al abrirse el mapa `refreshSkin` lo cambia
-  por el último elegido en el teléfono (`ME/ui/WorldMapScreen.kt:313`; `VM/WorldMapSettings.kt:31-33`).
-  Los interiores (`ZVM:97`) y el cómic (`StoryIntroScreen.kt:226-228`) leen ese mismo ajuste. Una partida
-  guardada con la chica se abrió con Lázaro [E]. Ya pasaba antes de este PR; con C-07 se nota más, porque
-  la vista isométrica ya muestra al personaje. Cabe en el Hito 1, junto a C-28.
+- **Nuevo: al cargar una partida no volvía su personaje. Arreglado.** `restoreSaveData` ponía el personaje
+  guardado solo en el estado del mapa (`VM/WorldMapSaveGame.kt:177, 269`), y al abrirse el mapa
+  `refreshSkin` lo cambiaba por el último elegido en el teléfono (`ME/ui/WorldMapScreen.kt:313`;
+  `VM/WorldMapSettings.kt:31-33`). Los interiores (`ZVM:97`) y el cómic (`StoryIntroScreen.kt:226-228`) leen
+  ese mismo ajuste. Una partida guardada con la chica se abría con Lázaro [E]. Ahora la carga lo escribe en
+  el ajuste (`SettingsRepository.restorePlayerSkin`, con test) y el guardado lo lee de ahí. Un guardado sin
+  personaje, o con uno que ya no existe, conserva el actual. Comprobado en el mapa, en el Edificio
+  Principal y en el cómic [E].
 
 ### Hito 1 · Empezar partida, cargarla y jugar la M3 dejan de romper el progreso
 

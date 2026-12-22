@@ -890,11 +890,16 @@ matrices por defecto son **border-only** hasta reemplazarse.
   `mapPrepStarted`). No volver a confiar solo en `prepareMapForEntry` para el spawn de campaña.
 - **Guardado de partida (JSON) = `SaveGameRepository`, NO `CampaignRepository`:** `CampaignRepository`
   (prefs) solo guarda ESCUELA + fecha (habilita "CARGAR PARTIDA"). El **estado completo** (posición, vida,
-  nivel de búsqueda, vehículo, skin, NPCs cercanos) va a un **JSON** (`filesDir/pow_campaign_save.json`) vía
+  nivel de búsqueda, vehículo, skin, NPCs cercanos) va a un **JSON** (`filesDir/pow_campaign_save_<n>.json`) vía
   `SaveGameRepository` + las extensiones `WorldMapSaveGame.kt` (`saveGame`/`loadGame`/`buildSaveData`/
   `restoreSaveData`, **sin gemelo miembro**). Guardado **MANUAL** (ítem "Guardar partida" del menú Opciones) y
   **AUTO al salir/cerrar** (solo si `WorldMapViewModel.inCampaign`; MUNDO LIBRE lo pone en false y NO guarda).
   `MainActivity` es el punto de DI (fija `campaignSchoolId`/`inCampaign` y dispara el auto-guardado).
+  ⚠️ **El personaje lo POSEE `SettingsRepository`, no el estado del mapa (2026-12-22):** `refreshSkin` (cada
+  `ON_RESUME` del mapa), los interiores y el cómic leen `getPlayerSkin()`. Por eso la carga lo escribe ahí
+  (`restorePlayerSkin(data.skin)`; si falta o ya no existe, conserva el actual) y `buildSaveData` lo lee de
+  ahí, no de `_uiState.value.selectedSkin`: el selector de los interiores solo escribe el ajuste. Antes la
+  carga tocaba solo el estado y salía el último personaje elegido. Test: `PersonajeDeLaPartidaTest`.
 - **Editor del Debug Interiores (líneas rojas/verdes/naranjas):** con `showInteriorDebugOverlay` activo,
   `InteriorDebugEditorPanel` (barra horizontal abajo; los controles de movimiento se **ocultan** al editar) +
   `WorldMapDebugEditor.kt` (extensiones, sin gemelo miembro) EDITAN la geometría **DIBUJANDO con el dedo**
