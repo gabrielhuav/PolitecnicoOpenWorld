@@ -56,6 +56,13 @@ object ZombieRoomCatalog {
     fun assaultCheckpoint(room: ZombieRoom, mission3Assault: Boolean): String? =
         if (mission3Assault && room.id in ENCB_STORY_ROOM_IDS) ENCB_LOBBY_ID else null
 
+    /**
+     * ¿El botón Atrás del sistema saca de [room] al mapa? En la ENCB solo durante el asalto de la M3: en la
+     * Misión 1 no hay salida al mapa (se saltaría la llave y el cómic), así que ahí Atrás lleva al menú (C-13).
+     */
+    fun backLeadsToMap(room: ZombieRoom, mission3Assault: Boolean): Boolean =
+        mission3Assault || room.id !in ENCB_STORY_ROOM_IDS
+
     private val buildingOrder = listOf(
         "za_auditorio", "za_biblioteca", "za_cafeteria",
         "za_edificio", "za_estacionamiento", "za_palapas", "za_canchas_futbol"

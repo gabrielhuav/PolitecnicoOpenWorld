@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.interiores.zombies.ui
 // REFACTOR: funciones del Modo Diseñador extraídas a ZombieGameDesigner.kt (parcial del VM)
 // → ahora son extensiones y requieren import explícito desde el paquete ui. Ver 09 §0.
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -149,6 +150,8 @@ private const val ZOMBIE_LIGHT_RADIUS = ZOMBIE_SPRITE_BASE * 2f
 @Composable
 fun ZombieGameScreen(
     onExitToWorld: () -> Unit,
+    // Atrás del sistema en la ENCB de la Misión 1, donde no hay salida al mapa: guarda y vuelve al menú (C-13).
+    onExitToMainMenu: () -> Unit,
     isMultiplayer: Boolean,
     playerName: String,
     onNavigateToSettings: () -> Unit = {},
@@ -236,6 +239,20 @@ fun ZombieGameScreen(
     val importWpLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.importWaypointsFromUri(it) } }
+
+    BackHandler { viewModel.onSystemBack() }
+    if (state.showLeaveDialog) {
+        val toMap = viewModel.backLeadsToMap()
+        ovh.gabrielhuav.pow.ui.components.ConfirmLeaveDialog(
+            title = stringResource(if (toMap) R.string.leave_interior_title else R.string.leave_to_menu_title),
+            text = stringResource(if (toMap) R.string.leave_interior_text else R.string.leave_to_menu_text),
+            onConfirm = {
+                viewModel.dismissLeave()
+                if (toMap) viewModel.exitToWorld() else onExitToMainMenu()
+            },
+            onDismiss = viewModel::dismissLeave
+        )
+    }
 
     LaunchedEffect(state.isExitingToWorld) {
         if (state.isExitingToWorld) { viewModel.consumeExit(); onExitToWorld() }

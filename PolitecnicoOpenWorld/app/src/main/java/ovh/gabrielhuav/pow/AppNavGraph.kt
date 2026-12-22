@@ -201,6 +201,29 @@ fun AppNavGraph(
                         )
                     }
 
+                    // Salida al menú principal desde el juego (mapa y ENCB de la Misión 1).
+                    val leaveToMainMenu: () -> Unit = remember(worldMapViewModel, navController) {
+                        {
+                            // AUTO-GUARDADO: si estamos en Modo Historia, persistimos el
+                            // estado completo en el slot activo antes de volver al menú.
+                            if (worldMapViewModel.inCampaign) worldMapViewModel.saveGame(activity, worldMapViewModel.campaignSlot, auto = true)
+                            worldMapViewModel.disconnectFromMultiplayer()
+
+                            // Detener audios del modo historia al salir al menu
+                            ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).apply {
+                                stopInvestigarMusic()
+                                stopLugarSeguroMusic()
+                                stopMainMusic()
+                            }
+
+                            navController.navigate("main_menu") {
+                                // Vacía toda la pila: puede empezar en el mapa o en el lobby de la ENCB.
+                                popUpTo(navController.graph.id) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+
                     NavHost(navController = navController, startDestination = "main_menu") {
 
                         composable(
@@ -463,6 +486,7 @@ fun AppNavGraph(
                                         popUpTo("encb_lobby") { inclusive = true }
                                     }
                                 },
+                                onExitToMainMenu = leaveToMainMenu,
                                 isMultiplayer = wmState.isMultiplayer,
                                 playerName = wmState.playerName,
                                 onNavigateToSettings = { navController.navigate("settings?fromGame=true") },
@@ -681,28 +705,6 @@ fun AppNavGraph(
                                         scaleIn(animationSpec = tween(1000), initialScale = 1.2f)
                             }
                         ) {
-                            // Lógica compartida para volver al menú principal
-                            val navigateBackToMainMenu = remember(worldMapViewModel, navController) {
-                                {
-                                    // AUTO-GUARDADO: si estamos en Modo Historia, persistimos el
-                                    // estado completo en el slot activo antes de volver al menú.
-                                    if (worldMapViewModel.inCampaign) worldMapViewModel.saveGame(activity, worldMapViewModel.campaignSlot, auto = true)
-                                    worldMapViewModel.disconnectFromMultiplayer()
-
-                                    // Detener audios del modo historia al salir al menu
-                                    ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).apply {
-                                        stopInvestigarMusic()
-                                        stopLugarSeguroMusic()
-                                        stopMainMusic()
-                                    }
-                                    
-                                    navController.navigate("main_menu") {
-                                        popUpTo("world_map") { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-
                             // Diálogo de confirmación para salir del mapa
                             var showExitDialog by remember { mutableStateOf(false) }
 
@@ -714,7 +716,7 @@ fun AppNavGraph(
                                     confirmButton = {
                                         TextButton(onClick = {
                                             showExitDialog = false
-                                            navigateBackToMainMenu()
+                                            leaveToMainMenu()
                                         }) {
                                             Text(stringResource(R.string.exit_dialog_confirm))
                                         }
@@ -741,7 +743,7 @@ fun AppNavGraph(
                             WorldMapScreen(
                                 context = activity,
                                 viewModel = worldMapViewModel,
-                                onNavigateToMainMenu = navigateBackToMainMenu,
+                                onNavigateToMainMenu = leaveToMainMenu,
                                 onNavigateToSettings = {
                                     // Desde el JUEGO: mantener horizontal en Ajustes.
                                     navController.navigate("settings?fromGame=true")
@@ -1064,6 +1066,7 @@ val startRoom = backStackEntry.arguments?.getString("startRoom")
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).stopInvestigarMusic()
                                     navController.popBackStack("world_map", inclusive = false)
                                 },
+                                onExitToMainMenu = leaveToMainMenu,
                                 isMultiplayer = wmState.isMultiplayer,
                                 playerName = wmState.playerName,
                                 onNavigateToSettings = { navController.navigate("settings?fromGame=true") },

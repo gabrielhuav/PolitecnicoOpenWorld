@@ -52,6 +52,8 @@ data class ZombieGameState(
     val isExitingToStoryOutro: Boolean = false,
 
     val showExitToLobbyDialog: Boolean = false,
+    /** Pregunta del botón Atrás del sistema (C-13). */
+    val showLeaveDialog: Boolean = false,
     val showExitGuide: Boolean = false,
 
     val nearbyDoorLabel: String? = null,
@@ -139,7 +141,10 @@ data class ZombieGameState(
     val designerTarget: DesignerTarget = DesignerTarget.MATRIX,
     val designerDoors: List<ovh.gabrielhuav.pow.domain.models.zombie.ZoneDoor> = emptyList(),
     val selectedDoorIndex: Int = -1
-)
+) {
+    /** Hay una pregunta de salida en pantalla: el juego se detiene. */
+    val hasExitDialog: Boolean get() = showExitToLobbyDialog || showLeaveDialog
+}
 
 /** Pincel del Modo Disenador de la MATRIZ: WALL='#', OCCLUDER='^' (tapa+y-sort), ERASE='.'. */
 enum class DesignerBrush { WALL, OCCLUDER, ERASE }

@@ -138,6 +138,14 @@ fun StoryIntroScreen(
 
     if (panels.isEmpty()) { onBegin(); return }
 
+    // Atrás del sistema: pregunta y hace lo mismo que «< Volver». Sin esto, cerraba la app en el cómic de salida
+    // de la ENCB y, en los que van sobre el mapa, volvía a él sin arrancar la fase siguiente (D-11).
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack(
+        title = stringResource(R.string.leave_comic_title),
+        text = stringResource(if (sequenceId == null) R.string.leave_comic_intro_text else R.string.leave_comic_skip_text),
+        onLeave = onBack
+    )
+
     var index by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf(false) }
     // Modo Desarrollador: el botón "Editar" (editor del cuadro de texto del cómic) solo se muestra
