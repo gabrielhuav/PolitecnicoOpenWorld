@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01 y C-02, que arreglan D-01, D-02 y D-18. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06 y C-07, que arreglan D-01, D-02, D-06, D-14 y D-18, y D-13 solo en los paneles 16 a 18. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
 
 ---
 
@@ -846,6 +846,17 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
   reloj monótono de `SH/domain/models/ai/PrankedyManager.kt:28-31, 514-519`, mientras el resto de su
   ciclo recibe la hora del sistema (`VM/WorldMapViewModel.kt:1049-1059`). La frase de pánico de
   Prankedy caducaba antes de pintarse (`VM/WorldMapPrankedy.kt:226-227`). Ahora recibe la misma hora.
+
+**El arte (2026-12-22).** C-05, C-06 y C-07 están hechos en el mismo PR, cada uno en su commit.
+
+- **C-05.** Los cinco paneles nuevos, y el 16 cambia con el personaje. La caja del texto no se movió:
+  el arte deja libre la franja donde se escribe.
+- **C-06.** El Salón 2009 usa `z_salon_2009.webp`. En la matriz `escom_salon_m2` cambian 32 celdas: 29
+  se cierran (la puerta y el entrante del salón de la ENCB, que aquí son pared) y 3 se abren. La mochila
+  no se movió. La paleta es la propuesta en el prompt B; P-9 sigue abierta.
+- **C-07.** La carpeta sale de `skinFolder`; las skins sin hoja propia conservan la figura de antes.
+- **Quedan, y ya estaban con el fondo anterior.** La matriz deja pasar por encima de la mesa 8 (segunda
+  fila, la cuarta) y salir por el paso de la puerta al exterior dibujado.
 
 ### Hito 1 · Empezar partida, cargarla y jugar la M3 dejan de romper el progreso
 
