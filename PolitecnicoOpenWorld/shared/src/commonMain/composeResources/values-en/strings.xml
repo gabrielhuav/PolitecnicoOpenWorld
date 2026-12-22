@@ -389,6 +389,7 @@
     <string name="obj_m2_recuperar_mochila_desc">The backpack is hidden in an ESCOM classroom. Class is in session: use the STINK CAN.</string>
     <string name="obj_m2_recuperar_mochila_title">Recover Prankedy's backpack</string>
     <string name="obj_m3_evidencia_desc">There are infected inside. Find the 🧪 evidence in the lab and get out alive.</string>
+    <string name="wm_m3_left_without_evidence">🧪 You left without the evidence. To go back in, walk away a little and return to the 🎯.</string>
     <string name="obj_m3_evidencia_title">Recover the lab evidence</string>
     <string name="obj_m3_infiltrarse_desc">Evade the riot-police cordon WITHOUT being seen and reach the entrance.</string>
     <string name="obj_m3_infiltrarse_title">Infiltrate the ENCB</string>

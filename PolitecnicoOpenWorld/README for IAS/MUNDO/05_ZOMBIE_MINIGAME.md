@@ -42,8 +42,8 @@ autoritativos del servidor** (`MultiplayerInteriores/`); **offline: simulación 
 > final** cuyo `targetRoomId` es el sentinela **`EXIT_TO_STORY_OUTRO`**: `goToRoom` lo intercepta (igual que
 > `EXIT_TO_WORLD`), pone `isExitingToStoryOutro=true` y `ZombieGameScreen` invoca `onPlayStoryOutro()` →
 > `MainActivity` navega a `story_outro` (cómic `ENCB_OUTRO`, ver 07). **NINGUNA** sala tiene puerta `TO_WORLD`
-> → sin flechas/marcadores de escape (flujo "atrapado"; la única salida directa al mapa es
-> el menú de Opciones → "Salir al mapa"). Mano zombi, fondo apocalíptico, prompt "Mano Misteriosa" y horda están
+> → sin flechas/marcadores de escape (flujo "atrapado"; en la M1 solo se sale al mapa con el
+> menú de Opciones → "Salir al mapa" del Modo Desarrollador). En el asalto de la M3, `activeDoors` añade una salida en `encb_lobby`. Mano zombi, fondo apocalíptico, prompt "Mano Misteriosa" y horda están
 > **gateados a `LOBBY_ID`/`BUILDING`**, así que en estas salas no aparecen. Se entra tras la intro con
 > `interiores_zombies?startRoom=encb_lobby` (en `MainActivity`, ruta `encb_lobby`); las transiciones internas
 > ocurren dentro del mismo `ZombieGameScreen` (mismo VM). El banner **"Objetivo: Investiga qué pasó"** se pinta

@@ -465,7 +465,7 @@ fun ZombieGameScreen(
                             dstSize = if (isoLayout != null) IntSize(bg.width, bg.height) else IntSize(room.worldWidth.toInt(), room.worldHeight.toInt())
                         )
                         if (debugHitboxes) {
-                            room.doors.forEach { d ->
+                            viewModel.activeDoors(room).forEach { d ->
                                 val r = d.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                                 drawRect(Color(0x5500FF00), Offset(r.left, r.top), Size(r.right - r.left, r.bottom - r.top))
                             }
@@ -561,7 +561,7 @@ fun ZombieGameScreen(
 
             // Indicadores de puertas
             if (!state.designerMode) {
-                room.doors.forEach { door ->
+                viewModel.activeDoors(room).forEach { door ->
                     val r = door.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                     DoorIndicator(
                         label = door.label, kind = door.kind,
