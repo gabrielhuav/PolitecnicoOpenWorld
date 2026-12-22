@@ -1657,8 +1657,10 @@ fun WorldMapScreen(
         onNavigateToInterior = onNavigateToInterior
     )
 
-    // 🆕 TUTORIAL de controles (optativo, 2026-07-11): se OFRECE una sola vez, con el mundo ya
-    // cargado (no encima de la pantalla de carga). Se puede re-ver en Ajustes → Controles.
+    // 🆕 TUTORIAL de controles (optativo, 2026-07-11): se OFRECE una sola vez, con el mapa listo y los
+    // NPC calentados. ⚠️ Esta condición NO incluye sceneReady (la de worldReady), así que el aviso, que
+    // es un diálogo en su propia ventana, puede salir ENCIMA de la pantalla de carga. Se puede re-ver
+    // en Ajustes → Controles.
     // Al cerrarlo se avisa al VM: la escolta de la M1 espera a eso (exteriorTutorialPending, D-18).
     if (uiState.isMapReady && uiState.npcsWarmedUp && !uiState.isLoadingLocation) {
         ovh.gabrielhuav.pow.features.settings.ui.ControlsTutorialFirstRun(

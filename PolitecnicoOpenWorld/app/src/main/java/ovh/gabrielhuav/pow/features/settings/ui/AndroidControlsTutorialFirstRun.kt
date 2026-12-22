@@ -37,10 +37,11 @@ fun ControlsTutorialFirstRun(interior: Boolean, onClosed: () -> Unit = {}) {
         else repository.saveTutorialExteriorSeen()
     }
     // Si la pantalla se va con el tutorial abierto, el aviso ya quedó como visto y no volverá a salir:
-    // se avisa igual, o la escolta de la M1 esperaría para siempre.
-    val tutorialOpen by rememberUpdatedState(showTutorial)
+    // se avisa igual, o la escolta de la M1 esperaría para siempre. Se lee `showTutorial` (el estado de
+    // verdad) y no una copia de rememberUpdatedState: la copia solo se actualiza al recomponerse, y si se
+    // acepta el aviso en el mismo frame en que el padre quita este componible, seguiría en false.
     val latestOnClosed by rememberUpdatedState(onClosed)
-    DisposableEffect(Unit) { onDispose { if (tutorialOpen) latestOnClosed() } }
+    DisposableEffect(Unit) { onDispose { if (showTutorial) latestOnClosed() } }
     if (showPrompt) {
         ControlsTutorialPrompt(
             onAccept = {

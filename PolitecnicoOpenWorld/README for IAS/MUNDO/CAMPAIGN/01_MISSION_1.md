@@ -100,13 +100,18 @@ marca cumplido al entrar en `arriveRadiusMeters`.
   tiempos llegan en `now` desde quien llama (`spawn(…, now, …)`, `tick`, `startResolution`); antes
   `spawn` usaba un reloj monótono propio y `tick` la hora del sistema, la rampa de 70 s no existía y,
   quieto en el punto de aparición, se perdía en ~20 s (D-02 de `05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`).
-  Test: `shared/…/ai/CampaignEscortPoliceRelojTest.kt`.
+  El daño de la escolta a Prankedy (`takeDamage(…, now)`) usa el mismo `now`. La rampa cuenta hora del
+  sistema, no tiempo jugado: sigue corriendo en segundo plano, en interiores y mientras se esperan las
+  calles (pregunta abierta en el PR #216). Test: `shared/…/ai/CampaignEscortPoliceRelojTest.kt`.
 - **La escolta espera al aviso del tutorial (🆕 2026-12-19):** la primera vez que sales al mapa se ofrece
-  el «Tutorial de controles». Mientras el aviso (o el tutorial, si lo aceptas) está en pantalla,
-  `WorldMapState.exteriorTutorialPending` es `true` y la escolta **no arranca**: no aparecen los policías
-  ni corre la rampa. Lo fija el VM al crearse con el ajuste `TUTORIAL_EXTERIOR_SEEN` y lo apaga
-  `onExteriorTutorialClosed()` (lo llama `ControlsTutorialFirstRun` al cerrarse). Antes la escolta corría
-  detrás del aviso (D-18). Solo la escolta espera: la persecución final y las demás misiones no.
+  el «Tutorial de controles». `WorldMapState.exteriorTutorialPending` vale `true` desde que arranca la app
+  si el aviso no se ha visto, y mientras vale `true` la escolta **no arranca**: no aparecen los policías,
+  no corre la rampa y no se pone la 1★. Lo fija el VM al crearse con el ajuste `TUTORIAL_EXTERIOR_SEEN` y
+  lo apaga `onExteriorTutorialClosed()` (lo llama `ControlsTutorialFirstRun` al cerrarse, o al salir de la
+  pantalla con el tutorial abierto). Antes la escolta corría detrás del aviso (D-18). Solo la escolta
+  espera: la persecución final y las demás misiones no, y el resto del mundo (daño de NPC, supervivencia,
+  eventos) sigue corriendo. ⚠️ El aviso no espera a `sceneReady`: puede salir encima de la pantalla de
+  carga y, si se cierra ahí, la escolta arranca detrás de la carga (pregunta abierta en el PR #216).
 - **Línea GPS de campaña (ENCB → ESCOM):** ruta **verde vivo `#00E676`** calculada con A* sobre la red
   vial; "la ruta a seguir" hasta el "lugar seguro" (ESCOM). Desaparece a ~100 m de la ESCOM.
 - **Coche obligado a pie cerca de la ESCOM:** a ≤50 m de `ESCOM_FORCEWALK` y con objetivo escolta/ingreso,

@@ -134,7 +134,9 @@ internal fun WorldMapViewModel.runCampaignEscortTick(playerLoc: GeoPoint) {
     )
     // La policía SÍ puede dañar a Prankedy (tú no). Si lo MATAN → MISIÓN FALLIDA.
     if (pkDamage > 0f && pkLoc != null) {
-        val died = prankedyManager.takeDamage(pkDamage)
+        // El mismo `now` que el resto del tick: con el reloj propio de PrankedyManager, la frase de pánico
+        // (dialogueUntil) caducaba antes de mostrarse.
+        val died = prankedyManager.takeDamage(pkDamage, now)
         _uiState.update { it.copy(prankedyHealth = prankedyManager.health) }
         if (died) {
             clearCampaignPolice()

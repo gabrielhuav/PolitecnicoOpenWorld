@@ -40,6 +40,7 @@ import ovh.gabrielhuav.pow.data.repository.SettingsRepository
 import ovh.gabrielhuav.pow.data.repository.WaypointRepository
 import ovh.gabrielhuav.pow.domain.models.zombie.CollisionMatrix
 import ovh.gabrielhuav.pow.domain.models.zombie.CombatMode
+import ovh.gabrielhuav.pow.domain.models.zombie.ZombieDoorSpawn
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieEntity
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoom
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
@@ -673,7 +674,7 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         }
         val targetRoom = ZombieRoomCatalog.rooms[idx]
 
-        if (targetRoom.type == ZoneType.LOBBY && fromRoom.type == ZoneType.BUILDING) {
+        if (ZombieDoorSpawn.returnsToCampusLobby(fromRoom, targetRoom)) {
             spawnAtLobbyDoorFor(fromRoom.id)?.let { (sx, sy) ->
                 _state.update { it.copy(pendingSpawnX = sx, pendingSpawnY = sy) }
             }
@@ -681,31 +682,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
             // TP puerta↔puerta: aparece JUNTO a la puerta del cuarto DESTINO que regresa al cuarto de
             // ORIGEN (al pulsar "Continuar →" en el cuarto N, spawneas junto a la "← Regresar" del N+1,
             // y viceversa), en vez de en el centro. (Se excluye "lobby → edificio": esa entrada conserva
-            // su spawn central + siembra de zombis.)
-            // ⚠️ CLAVE: el spawn debe quedar JUSTO FUERA del hitbox de esa puerta. `onInteract` dispara la
-            // puerta cuyo hitbox contiene al jugador, así que si spawneas DENTRO, la siguiente X te regresa
-            // al cuarto anterior (rebote = "TP mal"). Antes se desplazaba un 30% fijo hacia el centro, lo
-            // que NO bastaba si la puerta era grande o estaba cerca del centro (caso encb_lobby). Ahora se
-            // empuja por la ORILLA de la puerta que da al interior (el eje donde está más pegada a un muro),
-            // quedando fuera del rectángulo + margen, SEA CUAL SEA su tamaño o posición.
-            targetRoom.doors.firstOrNull { it.targetRoomId == fromRoom.id }?.let { backDoor ->
-                val r = backDoor.hitboxFrac
-                val fx = (r.left + r.right) * 0.5f
-                val fy = (r.top + r.bottom) * 0.5f
-                val halfW = (r.right - r.left) * 0.5f
-                val halfH = (r.bottom - r.top) * 0.5f
-                val margin = 0.04f // ~4% del cuarto: te deja parado pegado a la puerta, pero fuera del hitbox
-                var sxFrac = fx
-                var syFrac = fy
-                // Sale por el eje donde la puerta está MÁS descentrada (su lado contra el muro), hacia el centro.
-                if (kotlin.math.abs(0.5f - fx) >= kotlin.math.abs(0.5f - fy)) {
-                    sxFrac = fx + (if (0.5f - fx >= 0f) 1f else -1f) * (halfW + margin)
-                } else {
-                    syFrac = fy + (if (0.5f - fy >= 0f) 1f else -1f) * (halfH + margin)
-                }
-                sxFrac = sxFrac.coerceIn(0.04f, 0.96f)
-                syFrac = syFrac.coerceIn(0.04f, 0.96f)
-                _state.update { it.copy(pendingSpawnX = sxFrac * targetRoom.worldWidth, pendingSpawnY = syFrac * targetRoom.worldHeight) }
+            // su spawn central + siembra de zombis.) Incluye edificio → Salón 2009: el salón es tipo LOBBY
+            // pero no es un lobby de campus (ver ZombieDoorSpawn.returnsToCampusLobby).
+            // ⚠️ El spawn queda JUSTO FUERA del hitbox de esa puerta (si no, la siguiente X rebota).
+            ZombieDoorSpawn.besideBackDoor(targetRoom, fromRoom.id)?.let { p ->
+                _state.update { it.copy(pendingSpawnX = p.x * targetRoom.worldWidth, pendingSpawnY = p.y * targetRoom.worldHeight) }
             }
         }
 

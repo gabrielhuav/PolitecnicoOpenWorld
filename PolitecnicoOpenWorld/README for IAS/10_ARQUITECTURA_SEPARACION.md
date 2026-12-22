@@ -227,7 +227,7 @@ El `WorldMapViewModel` ya estaba partido en parciales (`WorldMapCombat.kt`, `Wor
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testAndroidHostTest
 ```
 
-**Debe salir: `BUILD SUCCESSFUL` y 0 fallos.** El 2026-12-19 eran 715 tests (169 en `:app` + 546 en `:shared`).
+**Debe salir: `BUILD SUCCESSFUL` y 0 fallos.** El 2026-12-21 eran 718 tests (171 en `:app` + 547 en `:shared`).
 En Windows es `.\gradlew.bat`. ⚠️ La tarea de `:shared` se llama **`testAndroidHostTest`**, no
 `testDebugUnitTest`.
 
