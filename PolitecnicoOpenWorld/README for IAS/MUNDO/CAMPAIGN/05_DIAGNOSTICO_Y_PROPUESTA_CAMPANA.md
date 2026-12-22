@@ -14,9 +14,9 @@
 | Fecha | 2026-12-19 |
 | Base | `main` @ `91db59e4` (Android 1.0.0.28). El mundo abierto y el Modo Historia son solo de Android |
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
-| Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (PR #212, aún sin fusionar): la foto del código de la que parte este análisis |
+| Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Los cambios C-01 y C-02 (hallazgos D-01, D-02 y D-18) están propuestos en el PR #216, abierto y sin fusionar el 2026-12-19. Este documento describe `main` antes de ese PR; lo que su revisión añadió está al final del Hito 0 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01 y C-02, que arreglan D-01, D-02 y D-18. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
 
 ---
 
@@ -827,25 +827,25 @@ sobre el de fábrica (`APP/data/repository/WaypointRepository.kt:92-98`); eso so
 el Modo Desarrollador. Y la alternativa de fondo, fusionar las puertas del catálogo con las del JSON
 en vez de sustituirlas (`ZVM:229-233`), es de tamaño M y cambia el comportamiento del Diseñador.
 
-**Seguimiento (2026-12-19).** C-01 y C-02 están propuestos en el PR #216, abierto y sin fusionar. Al
-revisarlo salieron tres cosas que este análisis no podía ver, porque sin la puerta nadie pasaba por
-ese código. Las tres están leídas en `main` [C]; ninguna está reproducida en emulador.
+**Seguimiento (2026-12-22).** C-01 y C-02 están hechos en el PR #216, el mismo que trae este
+documento. Al revisarlos salieron tres cosas que este análisis no podía ver, porque sin la puerta
+nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 
-- **C-01 toca un archivo más.** Al cruzar la puerta nueva, `goToRoom` trata el salón como si fuera el
-  lobby del campus, porque el salón es de tipo `LOBBY` (`CAT:205`) y se llega desde un edificio
-  (`ZVM:676-679`). El punto de aparición se calcula con la puerta «Edificio Principal» de
-  `lobby_campus` (`ZVM:412-429`), no con la del salón: el jugador aparece fuera del aula dibujada.
-  `onInteract` ya exceptúa el salón (`ZVM:889-890`); `goToRoom` no.
-- **Con la puerta se puede volver al salón sin salir al mapa.** Si el jugador lanza la lata, vuelve
-  al edificio sin la mochila y entra otra vez, la escena se rearma (`ZVM:549-557`), pero la lata ya
-  se gastó (`ZVM:808-822`) y solo se repone al entrar a interiores desde el mapa (`NAV:1015-1020`).
-  Hasta que salga al mapa y vuelva no hay nada que hacer en el salón, y el juego no lo dice. Qué
-  debe pasar ahí es decisión del dueño; la pregunta está en la descripción del PR #216.
-- **Un pariente de D-02.** Durante la escolta el daño a Prankedy se aplica sin pasar la hora
-  (`VM/WorldMapCampaignPolice.kt:129`), así que `takeDamage` usa el reloj monótono de
-  `SH/domain/models/ai/PrankedyManager.kt:28-31, 514-519`, mientras el resto de su ciclo recibe la
-  hora del sistema (`VM/WorldMapViewModel.kt:1049-1059`). La frase de pánico de Prankedy caduca
-  antes de pintarse (`VM/WorldMapPrankedy.kt:226-227`): en la escolta no se ve nunca.
+- **C-01 tocaba un archivo más. Arreglado.** Al cruzar la puerta nueva, `goToRoom` trataba el salón
+  como si fuera el lobby del campus, porque el salón es de tipo `LOBBY` (`CAT:205`) y se llega desde
+  un edificio (`ZVM:676-679`). El punto de aparición se calculaba con la puerta «Edificio Principal»
+  de `lobby_campus` (`ZVM:412-429`) y el jugador aparecía fuera del aula dibujada. La regla está
+  ahora en `ZombieDoorSpawn`, con su test, y se aparece junto a la puerta de vuelta del salón [E].
+- **Con la puerta se puede volver al salón sin salir al mapa. Sin decidir.** Si el jugador lanza la
+  lata, vuelve al edificio sin la mochila y entra otra vez, la escena se rearma (`ZVM:549-557`), pero
+  la lata ya se gastó (`ZVM:808-822`) y solo se repone al entrar a interiores desde el mapa
+  (`NAV:1015-1020`). Hasta que salga al mapa y vuelva no hay nada que hacer en el salón, y el juego no
+  lo dice. Qué debe pasar ahí es decisión del dueño; la pregunta está en la descripción del PR #216.
+- **Un pariente de D-02. Arreglado, sin ver en pantalla.** Durante la escolta el daño a Prankedy se
+  aplicaba sin pasar la hora (`VM/WorldMapCampaignPolice.kt:129`), así que `takeDamage` usaba el
+  reloj monótono de `SH/domain/models/ai/PrankedyManager.kt:28-31, 514-519`, mientras el resto de su
+  ciclo recibe la hora del sistema (`VM/WorldMapViewModel.kt:1049-1059`). La frase de pánico de
+  Prankedy caducaba antes de pintarse (`VM/WorldMapPrankedy.kt:226-227`). Ahora recibe la misma hora.
 
 ### Hito 1 · Empezar partida, cargarla y jugar la M3 dejan de romper el progreso
 
@@ -1020,10 +1020,12 @@ son identificadores, no un orden: Q-38 se añadió en la revisión y está en el
 
 ## 10. Correcciones a otros docs
 
-Este PR no los edita: `CAMPAIGN/00` a `04` describen comportamiento y se actualizan junto con el código
-(`09` §13), y el contexto vive en otro PR.
+Siguen pendientes, salvo la puerta «Salón 2009» de `CAMPAIGN/02`, que ya está corregida con C-01.
+`CAMPAIGN/00` a `04` describen comportamiento y se actualizan junto con el código (`09` §13). El
+contexto entra en el mismo PR que este documento y se deja como se escribió: es la foto de la que
+parte el análisis, y estas son las diferencias.
 
-**`MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (PR #212)**
+**`MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md`**
 
 | Dónde | Dice | El código hace |
 |---|---|---|
