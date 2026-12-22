@@ -293,7 +293,7 @@ de `tickCombat`. **Seguimiento optimizado:** se detiene MUY cerca (`FOLLOW_STOP_
 atajos por césped/edificios); la **orientación** se calcula con el **vector de movimiento real**
 (`atan2(dLat,dLon)` → voltea el sprite hacia donde avanza, ya no parece caminar al revés).
 `PrankedyAnimState` = `IDLE, WALK, RUN,
-RUN_TANQUE, ATTACK`. La activación (solo `inCampaign` && vecindario ENCB) la hace
+RUN_TANQUE, ATTACK`. La activación (solo `inCampaign` && objetivo de la M1 && vecindario ENCB) la hace
 `WorldMapPrankedy.maybeSpawnPrankedyCompanion` (ver 04/07).
 
 **Constantes clave / key constants:**

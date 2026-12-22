@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 import kotlinx.coroutines.flow.update
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase
+import ovh.gabrielhuav.pow.domain.models.campaign.CampaignRules
 import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.wm_prankedy_down
@@ -40,7 +41,8 @@ private const val PRANKEDY_BOARD_TIMEOUT_MS = 8000L
 
 /**
  * Enciende a Prankedy en modo ACOMPAÑANTE (fase HIRED) UNA sola vez, y SOLO si:
- *  - estamos en una sesión de campaña (`inCampaign == true`), y
+ *  - estamos en una sesión de campaña (`inCampaign == true`),
+ *  - el objetivo activo es de la Misión 1 y lleva a la escolta ([CampaignRules.armsMission1Escort]), y
  *  - el jugador está en el vecindario de la ENCB.
  * Fija el objetivo "Lleva a un lugar seguro a Prankedy". En MUNDO LIBRE (inCampaign=false)
  * o fuera de la ENCB no hace NADA (no interfiere con el Prankedy hostil del menú de Opciones
@@ -52,6 +54,7 @@ internal fun WorldMapViewModel.maybeSpawnPrankedyCompanion(
     now: Long = System.currentTimeMillis()
 ) {
     if (!inCampaign || prankedyCompanionActivated) return
+    if (!CampaignRules.armsMission1Escort(_uiState.value.currentObjective?.id)) return
     val dLat = playerLoc.latitude - ENCB_LAT
     val dLon = playerLoc.longitude - ENCB_LON
     if (kotlin.math.sqrt(dLat * dLat + dLon * dLon) > ENCB_NEIGHBORHOOD_DEG) return

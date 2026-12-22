@@ -688,7 +688,7 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   que **reusa `StoryIntroScreen`** con `sequenceId = StoryComicCatalog.ENCB_OUTRO_ID` (paneles
   `STORY/INTRO/IntroPOW9..11.webp`, vía la nueva `StoryComicCatalog.sequence(id)`). Al ser otra pantalla, la
   **UI de juego (joysticks/indicadores/objetivo) queda oculta**. Al terminar `IntroPOW11` (o "Saltar"/"Volver")
-  **`MainActivity` llama `setStorySpawn(MissionCatalog.MISSION1_SPAWN_LAT, _LON)` (19.50102, -99.14421 =
+  **`AppNavGraph` llama `startMission1EscortCheckpoint()`: `setStorySpawn(MISSION1_SPAWN_LAT, _LON)` y el objetivo de la M1 que arma la escolta (19.50102, -99.14421 =
   CHECKPOINT de la Misión 1, donde se entra al mapa global; antes eran las coords de la ENCB)** y
   entra al mundo: `navigate("world_map") { popUpTo("story_outro"){inclusive=true} }`. `setStorySpawn` activa
   `inCampaign=true`. El **MUNDO LIBRE** del menú NO se altera: `onNavigateToMap` fuerza `inCampaign=false` y
@@ -702,9 +702,9 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   no depende del gate de vecindario ENCB del game loop). Callback `onRetryMission` (WorldMapScreen→MainActivity).
 - **⚠️ REINTENTAR en la Misión 3 (2026-11-28):** `retryCampaignMission` tiene ramas `m2_` y `m3_`; en ambas NO se llama a
   `respawnPrankedyCompanionHere()` (fija el objetivo `ESCOLTAR_PRANKEDY` y el tick de la M3 solo corre con un objetivo `m3_*`).
-  Además `setStorySpawn` re-arma `prankedyCompanionActivated` y el punto de reintento cae en el vecindario de la ENCB,
-  así que la rama M3 lo deja en `true` antes de `startMission3Story()` para que `maybeSpawnPrankedyCompanion` no vuelva a
-  pisar el objetivo. Síntoma si se rompe: tras REINTENTAR el HUD muestra «Lleva a Prankedy a la puerta de la ESCOM».
+  Además `setStorySpawn` re-arma `prankedyCompanionActivated` y el punto de reintento cae en el vecindario de la ENCB:
+  lo que evita que `maybeSpawnPrankedyCompanion` pise el objetivo, aquí y al cargar partida (D-08), es
+  `CampaignRules.armsMission1Escort` (`:shared`), que solo deja armar la escolta con `ir_encb` o `escoltar_prankedy`. Síntoma si se rompe: tras REINTENTAR el HUD muestra «Lleva a Prankedy a la puerta de la ESCOM».
 - **🆕 MORIR en una misión = MISIÓN FALLIDA (checkpoint):** si te matan estando en una misión de campaña
   (`inCampaign` && objetivo `ESCOLTAR_PRANKEDY`/`INGRESAR_ESCOM`/cualquier `m2_*`), `triggerWastedSequence`
   NO hace el respawn normal cerca del lugar de muerte: tras un WASTED breve pone `showMissionFailed = true`
@@ -749,7 +749,7 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   `collectibles`), llama `stopInvestigarMusic`/`stopLugarSeguroMusic`/`stopMainMusic`/`stopPrankedyRemixMusic`/
   `stopAllStorySounds`, así ningún MediaPlayer de fondo sigue sonando al salir del juego/cómic.
 - **🆕 Prankedy ACOMPAÑANTE (solo campaña ENCB):** al entrar al mundo en la ENCB,
-  `WorldMapPrankedy.maybeSpawnPrankedyCompanion` (en el game loop, gateado por `inCampaign` && vecindario ENCB,
+  `WorldMapPrankedy.maybeSpawnPrankedyCompanion` (en el game loop, gateado por `inCampaign` && objetivo de la M1 (`CampaignRules`) && vecindario ENCB,
   bandera `prankedyCompanionActivated` re-armada por `setStorySpawn`) enciende a Prankedy en fase **`HIRED`**
   (`spawnCompanion`): te **sigue** con animaciones `p_walk`/`p_run` (sin atacarte) y fija el objetivo
   **`MissionCatalog.ESCOLTAR_PRANKEDY`** → el widget muestra **"Lleva a un lugar seguro a Prankedy"**. En

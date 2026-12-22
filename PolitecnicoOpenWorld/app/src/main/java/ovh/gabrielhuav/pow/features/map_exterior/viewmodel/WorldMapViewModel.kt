@@ -1476,7 +1476,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var campaignSchoolId: String = "escom"
     internal var inCampaign: Boolean = false
     // MODO HISTORIA: el acompañante Prankedy (fase HIRED) se enciende una sola vez por entrada
-    // de campaña, solo en el vecindario de la ENCB. setStorySpawn re-arma esta bandera.
+    // de campaña, solo junto a la ENCB y con un objetivo de la M1 (CampaignRules). setStorySpawn re-arma esta bandera.
     internal var prankedyCompanionActivated: Boolean = false
     // Slot de guardado activo (1..SaveGameRepository.SLOT_COUNT). Lo fija MainActivity al
     // COMENZAR/CARGAR; el auto-guardado al salir escribe en este slot.

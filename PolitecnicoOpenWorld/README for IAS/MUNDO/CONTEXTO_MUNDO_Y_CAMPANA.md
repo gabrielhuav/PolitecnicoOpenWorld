@@ -267,8 +267,8 @@ cuenta como encontrada desde la M1 (`initialLab1KeyFound`), así que la puerta d
 (`ZombieRoomCatalog.kt:196`, `ZombieInteriorViewModel.kt:654-658`). Si el jugador la cruza:
 
 1. Se muestra otra vez el cómic de Prankedy atrapado (`AppNavGraph.kt:1078-1085` → `story_outro`).
-2. `story_outro` llama a `setStorySpawn`, que pone `mission2Phase = 0` y `mission3Phase = 0`
-   (`VM/WorldMapCampaign.kt:40-42`), mientras el objetivo `m3_*` sigue activo.
+2. `story_outro` llama a `startMission1EscortCheckpoint`, que pone `mission2Phase = 0` y `mission3Phase = 0`
+   (`VM/WorldMapCampaign.kt`) y cambia el objetivo `m3_*` por el de la escolta de la M1.
 
 Falta reproducirlo en el emulador. El arreglo obvio es cerrar esa puerta cuando `mission3Assault`
 está activo.
@@ -298,7 +298,7 @@ Estos docs siguen siendo útiles, pero hay que corregirlos. Hasta entonces, **cr
 | `CAMPAIGN/00` §3 | 5 ranuras de guardado | 7 (2 automáticas + 5 manuales) |
 | `CAMPAIGN/00` §5 | Pantallas de historia en `features/main_menu/` | En `APP/features/campaign/` |
 | `CAMPAIGN/00`, `01` §5 | Textos de objetivos en `res/values*/strings.xml` | En `SH/…/composeResources/values*/strings.xml` |
-| `CAMPAIGN/01` §2.4 | `MainActivity` llama `setStorySpawn` y enciende a Prankedy | Lo llama `AppNavGraph.kt:511`; Prankedy se enciende en el bucle |
+| `CAMPAIGN/01` §2.4 | `MainActivity` llama `setStorySpawn` y enciende a Prankedy | Lo llama `AppNavGraph` con `startMission1EscortCheckpoint`; Prankedy se enciende en el bucle |
 | `CAMPAIGN/01` §2.2 | Inventario de 1 espacio | 2 por defecto, 4 tras la M2 |
 | `CAMPAIGN/01` §3 | `ir_encb` se cumple llegando; `buscar_pistas_escom` sale tras la M1 | Ninguno de los dos ocurre en una partida normal |
 | `CAMPAIGN/02` §1 | La M2 se sigue desde el registro | Arranca sola al completar la M1 |
