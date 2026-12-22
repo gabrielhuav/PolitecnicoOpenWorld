@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
+import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 import ovh.gabrielhuav.pow.platform.tiempo.ahoraMs
@@ -126,8 +127,9 @@ private const val ISO_METERS_PER_DEGREE_LON = 104_800.0
 
 private const val ISO_MAX_SPRITE_BOOST = 2.5f
 
-// Hoja del jugador al estándar POW (tools/slice_iso_player.py): 5 direcciones x 8 cuadros.
-private const val ISO_PLAYER_PATH = "SPRITES/PLAYER/EstudianteIso/"
+// Hojas del jugador al estándar POW (tools/slice_iso_actor.py character): 5 direcciones x 8 cuadros.
+/** Figura de las skins que no tienen hoja isométrica propia. */
+private const val ISO_PLAYER_FALLBACK_PATH = "SPRITES/PLAYER/EstudianteIso/"
 private const val ISO_PLAYER_REDUCTION = 2
 private const val ISO_PLAYER_CANVAS_METERS = 2.3f
 private const val ISO_PLAYER_FOOT_FRACTION = 0.036f
@@ -138,12 +140,19 @@ private val ISO_SLOT_NUMBER = intArrayOf(1, 1, 2, 3, 1, 2, 3, 1)
 internal val ISO_SECTOR_ROW = intArrayOf(4, 3, 2, 1, 0, 1, 2, 3)
 private val ISO_STEP_ORDER = intArrayOf(0, 1, 2, 1)
 
-internal suspend fun loadIsoPlayerSprites(): Array<ImageBitmap?> = withContext(Dispatchers.Default) {
+/** Carpeta isométrica de [skin] (`<skinFolder>Iso/`); si no existe, la de respaldo. Android distingue mayúsculas. */
+internal fun isoPlayerPath(skin: PlayerSkin, exists: (String) -> Boolean = PowAssets::existe): String {
+    val own = "SPRITES/PLAYER/${skin.skinFolder}Iso/"
+    return if (exists("${own}Idle/iso_s_i_1.webp")) own else ISO_PLAYER_FALLBACK_PATH
+}
+
+internal suspend fun loadIsoPlayerSprites(skin: PlayerSkin): Array<ImageBitmap?> = withContext(Dispatchers.Default) {
+    val folder = isoPlayerPath(skin)
     val slots = ISO_SLOT_FOLDER.size
     val out = arrayOfNulls<ImageBitmap>(ISO_PLAYER_DIRS.size * slots)
     for (d in ISO_PLAYER_DIRS.indices) {
         for (slot in 0 until slots) {
-            val path = "$ISO_PLAYER_PATH${ISO_SLOT_FOLDER[slot]}/iso_${ISO_PLAYER_DIRS[d]}_${ISO_SLOT_LETTER[slot]}_${ISO_SLOT_NUMBER[slot]}.webp"
+            val path = "$folder${ISO_SLOT_FOLDER[slot]}/iso_${ISO_PLAYER_DIRS[d]}_${ISO_SLOT_LETTER[slot]}_${ISO_SLOT_NUMBER[slot]}.webp"
             out[d * slots + slot] = runCatching { decodificarReducido(PowAssets.bytes(path), ISO_PLAYER_REDUCTION) }.getOrNull()
         }
     }
@@ -263,6 +272,7 @@ fun IsoWorldView(
     modifier: Modifier = Modifier,
     playerMoveAngle: Float? = null,
     playerAction: PlayerAction = PlayerAction.IDLE,
+    playerSkin: PlayerSkin = PlayerSkin.LAZARO,
     vehicleColor: Int? = null,
     lootPoints: List<LootPoint> = emptyList(),
     /** Salud del coche del jugador (0-100): con poca sale humo del motor (t04). */
@@ -276,7 +286,7 @@ fun IsoWorldView(
 ) {
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
-    val playerFrames by produceState<Array<ImageBitmap?>?>(null) { value = loadIsoPlayerSprites() }
+    val playerFrames by produceState<Array<ImageBitmap?>?>(null, playerSkin) { value = loadIsoPlayerSprites(playerSkin) }
     val textureArt by produceState<IsoTextures?>(null) { value = loadIsoTextures() }
     // Ventanas encendidas de noche: solo cuenta si pasa el umbral (no cada cambio de la niebla), para no rehornear a cada instante.
     val windowsLit by rememberUpdatedState(fogStrength >= ISO_LIT_FOG_STRENGTH)
