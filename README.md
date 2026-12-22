@@ -512,6 +512,7 @@ Install and sign the iPhone build step by step: [`14_INSTALAR_EN_IPHONE_Y_SIMULA
 
 ### 🔄 Recent Changes
 
+- **Prankedy is visible on the isometric map (2026-12-22)** — he now walks next to you during the escort instead of being invisible, drawn with the clothes he wears in the comics, and random pedestrians no longer look like him. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/04_MAP_EXTERIOR.md).
 - **A loaded game keeps its character (2026-12-22)** — loading a saved game now brings back the character it was saved with on the map, indoors and in the comics; before, the last character picked on the phone was shown. [Details](PolitecnicoOpenWorld/README%20for%20IAS/07_OTHER_FEATURES.md).
 - **Mission 2 art (2026-12-22)** — comic panels 16 to 18 are no longer placeholders, the isometric map shows the character you chose, and the "Salón 2009" classroom has its own background. [Mission 2](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/CAMPAIGN/02_MISSION_2.md).
 - **Collectibles search ignores accents (2026-12-22)** — typing "mictlan" now finds "Mictlán", and a button clears the search.

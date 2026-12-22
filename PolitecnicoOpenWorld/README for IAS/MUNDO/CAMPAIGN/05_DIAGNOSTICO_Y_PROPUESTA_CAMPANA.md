@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06 y C-07, que arreglan D-01, D-02, D-06, D-14 y D-18, y D-13 solo en los paneles 16 a 18, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07 y parte de C-03, que arreglan D-01, D-02, D-03, D-06, D-14 y D-18, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
 
 ---
 
@@ -73,7 +73,7 @@ que se sale de otro interior por la puerta (D-11; [E] la salida, la sala guardad
 
 | Hito | Qué se consigue | Cambios (§8) | Depende de decisiones |
 |---|---|---|---|
-| **0** | La campaña se juega de corrido hasta la M2 y el arte es coherente | C-01 a C-08 más las tandas de arte A, B y C | P-1 y P-9 del doc de prompts. Q-32 solo para la hoja nueva de Prankedy (tanda C4) |
+| **0** | La campaña se juega de corrido hasta la M2 y el arte es coherente | C-01 a C-08 más las tandas de arte A, B y C | P-1 y P-9 del doc de prompts |
 | **1** | Empezar partida, cargarla y jugar la M3 dejan de romper el progreso (incluye D-07, el bug §8.1 del contexto) | C-28, C-09 a C-15 y C-26 | Q-06, Q-13, Q-16 |
 | **2** | Los primeros minutos se entienden | C-16 a C-19 y C-27 | Q-01 a Q-05, Q-07 a Q-09, Q-35, Q-36 |
 | **3** | Una regla de contagio y una etapa del brote | C-20 a C-22 | Q-19 a Q-27, Q-37 |
@@ -89,8 +89,8 @@ Q-38 (si vale la premisa propuesta), Q-01 (quién es el jugador y por qué está
 la evidencia de la mochila), Q-15 (si Prankedy se convierte de verdad), Q-19 a Q-21 (vector, incubación y
 si el jugador se infecta en campaña), Q-25 (qué hace avanzar el brote), Q-27 (qué es el modo
 supervivencia respecto a la campaña), Q-28 (el final) y Q-31 (el papel del Rey Grupero). Están en §9 con
-sus opciones. Ninguna de ellas hace falta para el hito 0: de las de §9 solo lo toca Q-32, y solo para la
-hoja nueva de Prankedy. Las dos decisiones que sí necesita, P-1 y P-9, están en el doc de prompts.
+sus opciones. Ninguna de ellas hace falta para el hito 0: de las de §9 solo lo tocaba Q-32, por la hoja nueva
+de Prankedy, y en el mapa isométrico ya está respondida. Las dos decisiones que sí necesita, P-1 y P-9, están en el doc de prompts.
 
 ---
 
@@ -674,9 +674,9 @@ a 15), el de los sprites del mapa 2D (`AS/SPRITES/NPC/Prankedy/`, anterior) y el
 | **B · El mordido que lo oculta** | En la M3 lo muerden por guion, lo esconde y se convierte al final de la M4 o en la M5. El «este viene MORDIDO» del cierre de la M4 puede ser él | La conversión y el arte `AS/SPRITES/ZOMBIE/PRANKEDY/`, que ya existen; la incubación de R2 | Medio: guardar su estado, un cómic y una escena final | Caída, o cura que llega tarde |
 | **C · El portador que no enferma** | Estuvo en el derrame y no se convierte. Es la pista de una cura, y por eso lo busca todo el mundo | La escolta como mecánica recurrente, ahora con motivo | Medio o alto: cambia la M3 (no se convierte: lo hieren o lo capturan) y da destino a la M6 | Cura |
 
-En cualquiera de los tres se recomienda un solo diseño, el de los paneles 1 a 15 (Q-32; la tanda C4 del
-doc de prompts lo dibuja así, es opcional y espera esa respuesta), y quitar su hoja del reparto de
-peatones al azar (D-17). Queda por decidir qué se hace con el Prankedy hostil del menú de desarrollador.
+En cualquiera de los tres se recomienda un solo diseño, el de los paneles 1 a 15 (Q-32). En
+el mapa isométrico ya es así desde el 2026-12-22, y su hoja salió del reparto de peatones al azar
+(D-17). Queda por decidir si el mapa 2D cambia también y qué se hace con el Prankedy hostil del menú de desarrollador.
 Preguntas Q-15, Q-30 y Q-32.
 
 ### 7.5 El Rey Grupero
@@ -855,6 +855,13 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
   se cierran (la puerta y el entrante del salón de la ENCB, que aquí son pared) y 3 se abren. La mochila
   no se movió. La paleta es la propuesta en el prompt B; P-9 sigue abierta.
 - **C-07.** La carpeta sale de `skinFolder`; las skins sin hoja propia conservan la figura de antes.
+- **C-03, en parte.** El dueño aprobó el 2026-12-22 la hoja nueva de Prankedy (tanda C4, con la ropa del
+  cómic y sin cámara) y sacarlo de los peatones. `IsoWorldView` recibe su posición y su vida y lo dibuja
+  cuando `prankedyVisible` es verdadero, con destello al recibir un golpe. También se ve así el hostil del
+  menú de desarrollador, pero no el tanque que lanza. Visto en el emulador [E]: la escolta de la M1, la
+  plática de la M2 y la escolta de la M3 lejos de la ENCB. No se vio el destello, subir al coche, la huida a la puerta
+  ni el brote de la M3. Falta el resto de D-17: Prankedy convertido, los granaderos del cordón y el
+  paramédico de side1.
 - **Quedan, y ya estaban con el fondo anterior.** La matriz deja pasar por encima de la mesa 8 (segunda
   fila, la cuarta) y salir por el paso de la puerta al exterior dibujado.
 - **Visto en el emulador [E].** Las viñetas 16 a 18 y el avatar del mapa, con Lázaro, el chico, la chica
@@ -1026,7 +1033,7 @@ son identificadores, no un orden: Q-38 se añadió en la revisión y está en el
 |---|---|---|---|
 | **Q-30** | ¿Cuál es el arco de Prankedy? | A, B o C de §7.4 | C-23, C-24, M5 y M6 |
 | **Q-31** | ¿Qué papel tiene el Rey Grupero? | 1, 2, 3 o 4 de §7.5 | C-23, arte |
-| **Q-32** | ¿Un solo diseño de Prankedy, el de los paneles 1 a 15, para cómic, mapa 2D e isométrico? ¿Qué se hace con el Prankedy hostil del menú de desarrollador? | Unificar; o mantener los tres. Quitar el hostil; o darle un sitio en la historia | Tanda C4 del arte. C-03 no depende: usa la hoja isométrica que ya existe |
+| **Q-32** | **Respondida en parte (2026-12-22): sí en el isométrico, y fuera de los peatones.** Quedan el mapa 2D y el hostil. ¿Un solo diseño de Prankedy, el de los paneles 1 a 15, para cómic, mapa 2D e isométrico? ¿Qué se hace con el Prankedy hostil del menú de desarrollador? | Unificar; o mantener los tres. Quitar el hostil; o darle un sitio en la historia | Sprites del mapa 2D |
 | **Q-33** | ¿Quién es el hombre del polo azul del prólogo, y la investigadora es la paciente cero? | Son P-4 y P-5 del doc de prompts | Arte, Q-11 |
 | **Q-34** | Prankedy y el Rey Grupero llevan nombres de creadores reales. ¿Hay algún límite acordado sobre cómo se les representa? | Condiciona los arcos B y C y los papeles 3 y 4 | Q-30, Q-31 |
 

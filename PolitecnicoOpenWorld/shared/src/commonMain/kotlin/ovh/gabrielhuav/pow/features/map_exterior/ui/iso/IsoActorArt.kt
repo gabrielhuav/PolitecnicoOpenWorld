@@ -60,9 +60,10 @@ private val ZOMBIE_SKINS = arrayOf(
 )
 private const val COP_SKIN = "POLICE/Iso/police_officer"
 // Skins añadidas sin quitar las anteriores (t22, arte provisional generado por código; ver tools/make_iso_derived_sheets.py):
-// paramédico y Prankedy como peatones raros, granaderos como parte de la policía a pie y el gato del campus.
+// paramédico como peatón raro, granaderos como parte de la policía a pie y el gato del campus.
 private const val PARAMEDIC_SKIN = "NPC/Iso/paramedico"
-private const val PRANKEDY_SKIN = "NPC/Iso/prankedy"
+/** Exclusiva del personaje: no entra en el reparto de peatones. La dibuja [IsoWorldView] cuando Prankedy está en el mapa. */
+internal const val PRANKEDY_SKIN = "NPC/Iso/prankedy"
 private const val CAT_SKIN = "NPC/Iso/cat"
 private val RIOT_COP_SKINS = arrayOf("POLICE/Iso/granadero_hombre", "POLICE/Iso/granadero_mujer")
 
@@ -111,12 +112,9 @@ internal fun isoSkinFor(type: NpcType?, id: String): String? = when (type) {
     else -> null
 }
 
-/** Peatón: 1 de cada 24 es paramédico o Prankedy; el resto conserva el reparto de siempre por id. */
-internal fun personSkin(id: String): String = when ((id.hashCode() ushr 7).mod(24)) {
-    0 -> PARAMEDIC_SKIN
-    1 -> PRANKEDY_SKIN
-    else -> PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
-}
+/** Peatón: 1 de cada 24 es paramédico; el resto conserva el reparto de siempre por id. */
+internal fun personSkin(id: String): String =
+    if ((id.hashCode() ushr 7).mod(24) == 0) PARAMEDIC_SKIN else PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
 
 /** Policía a pie: 1 de cada 3 es granadero (hombre o mujer); el resto, el oficial de siempre. */
 internal fun copSkin(id: String): String {
@@ -161,7 +159,7 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
                 try {
                     val sheet = if (skin in SHEET_SKINS) withContext(Dispatchers.Default) { runCatching { loadSheet(skin) }.getOrNull() } else null
                     val frames = sheet?.walk ?: withContext(Dispatchers.Default) { loadSkin(skin) }
-                    if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())?.let { sheetRuns.keys.retainAll(skins.keys) }
+                    if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first { it != PRANKEDY_SKIN })?.let { sheetRuns.keys.retainAll(skins.keys) }
                     skins[skin] = frames
                     if (sheet != null) sheetRuns[skin] = sheet.run
                 } finally {

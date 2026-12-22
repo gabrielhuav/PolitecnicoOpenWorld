@@ -126,6 +126,9 @@ private const val ISO_METERS_PER_DEGREE_LAT = 111_320.0
 private const val ISO_METERS_PER_DEGREE_LON = 104_800.0
 
 private const val ISO_MAX_SPRITE_BOOST = 2.5f
+private const val PRANKEDY_ACTOR_ID = "PRANKEDY"
+/** Al cargar o reintentar aparece justo donde el jugador: con este margen queda detrás y no lo tapa. */
+private const val PRANKEDY_BEHIND_METERS = 0.4
 
 // Hojas del jugador al estándar POW (tools/slice_iso_actor.py character): 5 direcciones x 8 cuadros.
 /** Figura de las skins que no tienen hoja isométrica propia. */
@@ -283,6 +286,9 @@ fun IsoWorldView(
     vehiclePolice: Boolean = false,
     /** Cuerpos de zombis abatidos (t89 paso 6): se dibujan tumbados y a media opacidad aunque su NPC ya no exista. */
     corpses: List<CorpseView> = emptyList(),
+    /** Posición de Prankedy, o null si no se ve (no está, o ya va en tu coche). No viene en [npcs]: lo lleva su propio manager. */
+    prankedy: GeoPoint? = null,
+    prankedyHealth: Float = 1f,
 ) {
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
@@ -296,6 +302,8 @@ fun IsoWorldView(
     val zoomState by rememberUpdatedState(zoom)
     val npcState by rememberUpdatedState(npcs)
     val corpseState by rememberUpdatedState(corpses)
+    val prankedyState by rememberUpdatedState(prankedy)
+    val prankedyHealthState by rememberUpdatedState(prankedyHealth)
     val collectibleState by rememberUpdatedState(collectibles)
     val lootState by rememberUpdatedState(lootPoints)
     val objectiveState by rememberUpdatedState(objective)
@@ -557,6 +565,17 @@ fun IsoWorldView(
             }
             actors.insert(playerX, playerCarY, playerDepth, null, "", vehicleHeadingState, vehicleColorState ?: -1,
                 playerCar, playerCarMirror, playerVehicle.drawMeters, playerVehicle.tintable)
+            // Prankedy va antes que los NPC: si la lista de actores se llena, quien no puede faltar es él.
+            prankedyState?.let { at ->
+                val x = projection.projectX(at.latitude, at.longitude).toFloat()
+                val y = projection.projectY(at.latitude, at.longitude).toFloat()
+                if (x < left - 20f || x > right + 20f || y < top - 20f || y > bottom + 20f) return@let
+                val track = art.track(PRANKEDY_ACTOR_ID, at.latitude, at.longitude, elapsed)
+                art.observe(track, prankedyHealthState, false, elapsed)
+                actors.insert(x, y, projection.depth(at) + PRANKEDY_BEHIND_METERS, NpcType.PERSON, PRANKEDY_ACTOR_ID, 0f,
+                    sprite = art.frame(PRANKEDY_SKIN, track, elapsed), mirror = IsoActorArt.mirrored(track.sector),
+                    hurtFlash = IsoHitRules.isHurt(elapsed, track.hurtUntilMs))
+            }
             var threatCount = 0
             var wallNowMs = 0L
             val currentNpcs = npcState
