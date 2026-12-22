@@ -51,6 +51,15 @@ class AsaltoEncbTest {
     }
 
     @Test
+    fun `Atras saca al mapa en todas las salas menos en la ENCB de la Mision 1`() {
+        ZombieRoomCatalog.rooms.forEach { sala ->
+            val encb = sala.id in ZombieRoomCatalog.ENCB_STORY_ROOM_IDS
+            assertEquals(sala.id, !encb, ZombieRoomCatalog.backLeadsToMap(sala, mission3Assault = false))
+        }
+        assertTrue(ZombieRoomCatalog.backLeadsToMap(lobby, mission3Assault = true))
+    }
+
+    @Test
     fun `se llega andando a la salida y no se aparece encima`() {
         val filas = PowJson.parseToJsonElement(File(assets, "collision_matrices.json").readText())
             .jsonObject.getValue("rooms").jsonObject.getValue(lobby.id).jsonArray.map { it.jsonPrimitive.content }

@@ -1,7 +1,6 @@
 package ovh.gabrielhuav.pow.features.interiores.shinecto.ui
 
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -88,8 +87,8 @@ fun ShineCTOScreen(onExitToWorld: () -> Unit) {
     // Respeta la skin elegida (antes ShineCTO siempre dibujaba a Lázaro porque no pasaba skin).
     val playerSkin = remember { ovh.gabrielhuav.pow.data.repository.SettingsRepository(context).getPlayerSkin() }
 
-    // Back button exits to world
-    BackHandler { onExitToWorld() }
+    // Back button asks first, then exits to world
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack { onExitToWorld() }
 
     LaunchedEffect(state.shouldExitToWorld) {
         if (state.shouldExitToWorld) onExitToWorld()

@@ -2,7 +2,6 @@ package ovh.gabrielhuav.pow.features.interiores.escom.ui
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -97,8 +96,8 @@ fun InteriorScreenBase(
         }
     }
 
-    // Back físico → salir
-    BackHandler { onExit() }
+    // Back físico → pregunta y sale
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack { onExit() }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
 

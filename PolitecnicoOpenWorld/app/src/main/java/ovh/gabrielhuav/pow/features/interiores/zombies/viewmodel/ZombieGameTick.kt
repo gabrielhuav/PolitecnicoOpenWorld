@@ -26,7 +26,7 @@ internal fun ZombieInteriorViewModel.tick() {
 
         // Pantallas bloqueantes / modo diseñador: no simular.
         if (s.showVictoryScreen || s.showWastedScreen || s.isExitingToWorld ||
-            s.showExitToLobbyDialog || s.designerMode) {
+            s.hasExitDialog || s.designerMode) {
             soundManager.stopWalk()
             soundManager.stopRun()
             return

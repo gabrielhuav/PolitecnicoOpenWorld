@@ -925,6 +925,7 @@ matrices por defecto son **border-only** hasta reemplazarse.
   activado; FES tiene horda **online** (el server siembra en BUILDING). La transición open-world↔interior
   **no** toca `Multiplayer/server.js`: el `WorldMapViewModel` (Activity-scoped) + el back stack preservan
   conexión y coordenadas.
+- **Botón Atrás en un cómic o interior nuevo:** usa `ConfirmLeaveOnBack` (`app/.../ui/components/ConfirmLeave.kt`) con la salida normal de la pantalla, nunca un `BackHandler` que salga directo ni la pila de navegación sola: esa vía se salta `currentInteriorRoomId = null` y deja las misiones en pausa. Lo vigila `BotonAtrasTest`.
 - **i18n / internacionalización (strings.xml + cambio de idioma):** los textos de UI se externalizan a
   recursos. **Base = español** en `res/values/strings.xml`; **inglés** en `res/values-en/strings.xml`
   (paridad 1:1 de claves). Para añadir un idioma (p. ej. ruso) basta con crear `res/values-ru/strings.xml`

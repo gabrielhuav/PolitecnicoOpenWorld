@@ -2,7 +2,6 @@ package ovh.gabrielhuav.pow.features.interiores.escom.ui
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -128,7 +127,7 @@ fun MetrobusStationInteriorScreen(
     val importGlobalWpLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument())
         { uri -> uri?.let { viewModel.importGlobalWaypointsFromUri(it) } }
 
-    BackHandler { onExit(stationName) }
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack { onExit(stationName) }
 
     LaunchedEffect(state.exitStationRequested) {
         if (state.exitStationRequested) {

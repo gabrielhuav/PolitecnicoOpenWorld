@@ -2,7 +2,6 @@ package ovh.gabrielhuav.pow.features.interiores.escom.ui
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -148,7 +147,7 @@ fun MetroStationInteriorScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.importGlobalWaypointsFromUri(it) } }
 
-    BackHandler { onExit(stationName) }
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack { onExit(stationName) }
 
     // Observar si el ViewModel solicita salir de la estación (waypoint "salida")
     LaunchedEffect(state.exitStationRequested) {

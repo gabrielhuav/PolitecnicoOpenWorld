@@ -646,6 +646,21 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
     /** Salir del minijuego al mapa abierto (equivale a cruzar la puerta TO_WORLD). */
     fun exitToWorld() = goToRoom(ZombieRoomCatalog.EXIT_TO_WORLD)
 
+    /** Botón Atrás del sistema: cierra la pregunta del lobby si está abierta y, si no, pregunta si salir (C-13). */
+    fun onSystemBack() {
+        val s = _state.value
+        when {
+            s.showWastedScreen || s.isExitingToWorld || s.isExitingToStoryOutro -> Unit
+            s.showExitToLobbyDialog -> dismissExitToLobby()
+            else -> _state.update { it.copy(showLeaveDialog = true) }
+        }
+    }
+
+    fun dismissLeave() = _state.update { it.copy(showLeaveDialog = false) }
+
+    /** ¿Atrás lleva al mapa? Si no, al menú principal (ver [ZombieRoomCatalog.backLeadsToMap]). */
+    fun backLeadsToMap(): Boolean = ZombieRoomCatalog.backLeadsToMap(currentRoom(), mission3Assault)
+
     /** Hasta cuándo vale la confirmación de salir del salón de la M2 con la mochila pendiente (t33). */
     private var m2LeaveConfirmUntilMs = 0L
 

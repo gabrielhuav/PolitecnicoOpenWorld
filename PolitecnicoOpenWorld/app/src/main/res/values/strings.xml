@@ -166,6 +166,13 @@
     <string name="common_no">No</string>
 
     <!-- ─── Minijuego interiores: pantallas y opciones ─── -->
+    <string name="leave_interior_title">¿Salir al mapa?</string>
+    <string name="leave_interior_text">Dejarás este lugar y volverás al mapa.</string>
+    <string name="leave_to_menu_title">¿Volver al menú principal?</string>
+    <string name="leave_to_menu_text">La misión aún no te deja salir al mapa. Tu partida se guardará sola y podrás seguir desde aquí.</string>
+    <string name="leave_comic_title">¿Salir del cómic?</string>
+    <string name="leave_comic_intro_text">Volverás al Modo Historia sin empezar la partida.</string>
+    <string name="leave_comic_skip_text">Te saltarás lo que falta del cómic y la partida continuará.</string>
     <string name="zgame_exit_lobby_title">Volver al Lobby</string>
     <string name="zgame_exit_lobby_text">¿Estás seguro de que quieres volver al lobby? Perderás el progreso de este edificio.</string>
     <string name="zgame_victory_title">¡Felicidades!</string>
