@@ -78,6 +78,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcEmojiLod
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.resetSurvivalForNewGame
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcFullEmoji
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setStorySpawn
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1EscortCheckpoint
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1Chase
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetroStation
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetrobusStation
@@ -507,8 +508,8 @@ fun AppNavGraph(
                                     // SPAWN EXCLUSIVO DEL MODO HISTORIA: al terminar el outro
                                     // (IntroPOW11), el jugador entra al mapa global en el punto de
                                     // arranque de la Misión 1 (checkpoint de la escolta).
-                                    // setStorySpawn fija la posición y activa inCampaign=true.
-                                    worldMapViewModel.setStorySpawn(ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LAT, ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LON)
+                                    // Fija la posición, activa inCampaign=true y deja un objetivo que arma la escolta.
+                                    worldMapViewModel.startMission1EscortCheckpoint()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     // Inicia la música de dirigirse al lugar seguro
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playLugarSeguroMusic()
@@ -518,7 +519,7 @@ fun AppNavGraph(
                                 },
                                 onBack = {
                                     // Misma transición narrativa (saltar/volver el outro): mismo checkpoint.
-                                    worldMapViewModel.setStorySpawn(ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LAT, ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LON)
+                                    worldMapViewModel.startMission1EscortCheckpoint()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playLugarSeguroMusic()
                                     navController.navigate("world_map") {

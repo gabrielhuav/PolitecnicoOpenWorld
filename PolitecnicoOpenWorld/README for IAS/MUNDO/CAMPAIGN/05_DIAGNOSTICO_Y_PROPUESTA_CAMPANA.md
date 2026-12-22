@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07 y parte de C-03, que arreglan D-01, D-02, D-03, D-06, D-14 y D-18, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final del Hito 0 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-10 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06, D-08, D-14 y D-18, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
 
 ---
 
@@ -74,7 +74,7 @@ que se sale de otro interior por la puerta (D-11; [E] la salida, la sala guardad
 | Hito | Qué se consigue | Cambios (§8) | Depende de decisiones |
 |---|---|---|---|
 | **0** | La campaña se juega de corrido hasta la M2 y el arte es coherente | C-01 a C-08 más las tandas de arte A, B y C | P-1 y P-9 del doc de prompts |
-| **1** | Empezar partida, cargarla y jugar la M3 dejan de romper el progreso (incluye D-07, el bug §8.1 del contexto) | C-28, C-09 a C-15 y C-26 | Q-06, Q-13, Q-16 |
+| **1** | Empezar partida, cargarla y jugar la M3 dejan de romper el progreso (incluye D-07, el bug §8.1 del contexto) | C-28, C-09, C-11 a C-15 y C-26 (C-10 ya está hecho) | Q-06, Q-13, Q-16 |
 | **2** | Los primeros minutos se entienden | C-16 a C-19 y C-27 | Q-01 a Q-05, Q-07 a Q-09, Q-35, Q-36 |
 | **3** | Una regla de contagio y una etapa del brote | C-20 a C-22 | Q-19 a Q-27, Q-37 |
 | **4** | Misión 4 | C-23 a C-25 | Q-15, Q-18, Q-28 a Q-31, Q-38 |
@@ -335,7 +335,7 @@ buscaran en el lobby.
 | Funciona | Sobra | Falta |
 |---|---|---|
 | Es la misión con más atmósfera: cordón, prensa y refriega | Los paparazzi: están quietos y no hacen nada (`VM/WorldMapMission3.kt:139-150, 182-187`) | **Cerrar la puerta del laboratorio 2 (D-07, §4)** |
-| La máquina de fases se guarda y el reintento está protegido contra la escolta de la M1 (`VM/WorldMapSaveGame.kt:336-346`) | Los policías de contención se ven igual que los granaderos, pero no detectan (`VM/WorldMapMission3.kt:124, 298`) | Cargar partida sin perder la misión (D-08, D-09) |
+| La máquina de fases se guarda y el reintento está protegido contra la escolta de la M1 (`VM/WorldMapSaveGame.kt:336-346`) | Los policías de contención se ven igual que los granaderos, pero no detectan (`VM/WorldMapMission3.kt:124, 298`) | Cargar partida sin perder la misión (D-09; D-08 ya está arreglado) |
 | Los infectados y Prankedy convertido tienen arte propio en los mapas 2D (`zombieSpriteSet`) | La inmortalidad de Prankedy convertido: no tiene ninguna consecuencia (D-20) | Una salida visible de la ENCB y una muerte con consecuencias en el asalto (D-10) |
 | El cierre deja una pregunta clara: «¿Y ahora a QUIÉN se lo llevamos?» | — | Sigilo con cobertura o línea de visión: hoy es distancia y tiempo, y en coche se cruza sin que cuente [T] |
 | — | Hoy no se alcanza la lógica para volver a entrar a la ENCB (`VM/WorldMapMission3.kt:100-110`): sin la evidencia solo se sale con el botón Atrás (D-10), y Atrás deja la sala puesta, así que el tick de la M3 sale en su primera línea (`VM/WorldMapMission3.kt:84`) [C]. Volvería a servir con una salida normal (C-12) | Que el arma de fuego sirva fuera de los interiores de campaña (D-21) |
@@ -433,8 +433,8 @@ La cadena ENCB y la escolta de la M1 no saben en qué misión está el jugador.
 | **D-09** | Cargar una partida guardada dentro de `encb_salon1`, `encb_lab1` o `encb_lab2` durante el asalto abre la sala sin infectados y sin evidencia, con el letrero de la M1 | `mission3Assault` exige `startRoom == encb_lobby` (`NAV:1000-1003`) y no se recalcula al cambiar de sala | [E] cargando en `encb_lab1` |
 | **D-10** | En el asalto no hay salida visible y morir no cuesta nada: a los 4 s se revive en el mismo sitio con 100 de vida. Sin la evidencia solo se sale con el botón Atrás del sistema, que devuelve al mapa sin pasar por la salida normal: la partida sigue creyendo que el jugador está dentro (consecuencias en D-11) | Sin puerta al mapa (`CAT:186-187`); la evidencia saca sola a los 2,6 s (`ZVM:836-846`); toda sala de tipo `LOBBY` revive en el sitio (`ZVM:746-751`); la ruta de interiores no tiene `BackHandler` (`NAV:733` es el del mapa) y la sala guardada solo se borra en `onExitToWorld` (`NAV:1054-1058`) | [C]. En el emulador [E]: «WASTED» dentro del asalto, y Atrás lleva al mapa sin diálogo; el autoguardado siguiente conserva `interiorRoomId: 'encb_lobby'` |
 
-El reintento de la M3 ya se protege a mano de D-08 con `prankedyCompanionActivated = true`
-(`VM/WorldMapSaveGame.kt:344`). Cargar partida no tiene esa protección.
+El reintento de la M3 se protegía a mano de D-08 con `prankedyCompanionActivated = true`
+(`VM/WorldMapSaveGame.kt:344`) y cargar partida no. Arreglado en el PR #216 para los dos casos (Hito 1, §8).
 
 ### 4.6 Arreglo propuesto
 
@@ -442,9 +442,9 @@ El arreglo que sugería el contexto (cerrar la puerta si `mission3Assault`) es n
 suficiente: no cubre cargar partida. Se proponen tres cambios pequeños y uno mediano (detalle y tamaños
 en §8): C-09 (la puerta del fondo no lleva al cómic de la M1 si la M1 ya está completada), C-10 (la
 escolta de la M1 no se arma si la M1 ya está completada), C-11 (`mission3Assault` se decide por fase y
-sala, no por la sala de entrada) y C-14 (reglas puras con tests para que no vuelva a pasar). C-09 y C-10
-se apoyan en «M1 completada», y hoy ese dato se hereda de una partida a otra (D-29): C-28 va antes. Qué
-debe hacer esa puerta durante el asalto es una decisión de diseño (Q-16).
+sala, no por la sala de entrada) y C-14 (reglas puras con tests para que no vuelva a pasar). C-09
+se apoya en «M1 completada», y hoy ese dato se hereda de una partida a otra (D-29): C-28 va antes. C-10
+se hizo mirando el objetivo activo. Qué debe hacer esa puerta durante el asalto es una decisión de diseño (Q-16).
 
 ---
 
@@ -882,7 +882,7 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 |---|---|---|---|---|---|
 | **C-28** | Empezar una partida nueva con el progreso de campaña en blanco: misiones completadas, arma y dinero | `NAV:405-429`; `VM/CampaignManager.kt:55-57` (el método para fijar la lista ya existe); `VM/WorldMapViewModel.kt:443`; test | S | D-29 | — |
 | **C-09** | La puerta del fondo del laboratorio 2 no abre el cómic de la M1 si la M1 ya está completada | La condición va en `ZVM:877-883`: `goToRoom` para el bucle del juego antes de avisar a la navegación (`ZVM:655-658`), así que no basta con no navegar en `NAV:477-483, 1078-1085`. El dato de «M1 completada» no llega hoy al interior: habría que pasarlo por la fábrica, como `mission3Assault` (`ZVM:80, 1225-1234`; `ZGS:187, 209-212`) | S | D-07 (bug §8.1 del contexto) | Q-16 |
-| **C-10** | La escolta de la M1 no se arma si la M1 ya está completada, salvo al rejugarla | `VM/WorldMapPrankedy.kt:54-57` | S | D-08 | — |
+| **C-10** | **Hecho.** La escolta de la M1 solo se arma con un objetivo de la M1 que lleve a ella | `VM/WorldMapPrankedy.kt:54-57` | S | D-08 | — |
 | **C-11** | `mission3Assault` se decide por fase y sala actual | `NAV:1000-1003`; `ZVM:482, 559-562` | S | D-09 | — |
 | **C-12** | Salida de la ENCB y muerte con consecuencias durante el asalto | `ZGS:1389, 1411`; `ZVM:746-751`; un aviso nuevo del interior al mundo, con el patrón de `onMission3EvidenceRecovered` (`ZGS:189, 253`; `NAV:1111`); quizá `AS/waypoints.json` | S o M | D-10 | Q-16 |
 | **C-13** | Botón Atrás en los cómics y en los interiores: que no cierre la app ni saque al mapa dejando la sala guardada | `StoryIntroScreen.kt`; `ZGS`; `NAV:436-438, 733, 1054-1058` | S | D-10, D-11 | Q-06 |
@@ -890,8 +890,23 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
 | **C-15** | Guardar los cómics pendientes o deducirlos al cargar | `APP/data/repository/SaveGameRepository.kt:22-137`; `VM/WorldMapSaveGame.kt:76-156, 175-287` | S o M | D-25 | — |
 | **C-26** | Reintento de la M2 desde la fase en la que se falló | `VM/WorldMapSaveGame.kt:326-335`. La fase hay que leerla antes de `setStorySpawn`, que la pone a 0 (`VM/WorldMapCampaign.kt:40`), o deducirla del objetivo fallido. `resumeMission2Objective` (`VM/WorldMapMission2.kt:68-78`) vuelve a fijar el objetivo de una fase, pero no el punto de aparición, y las fases 1 y 5 se juegan en interiores | S o M | D-19 | Q-13 |
 
-Orden dentro del hito: C-28 primero, porque C-09 y C-10 se apoyan en «M1 completada» y hoy ese dato se
-hereda de una partida a otra. C-09, C-10 y C-11 son independientes entre sí y cada uno cierra un fallo
+**Seguimiento (2026-12-22).** C-10 está hecho en el PR #216, con una regla distinta de la propuesta: mira
+el objetivo activo y no «M1 completada». El objetivo va en el guardado, vale igual al rejugar la M1 y no
+depende de D-29, así que no hizo falta C-28. La regla es la primera de C-14 (`CampaignRules`, con test).
+
+- El cómic de salida de la ENCB contaba con que la escolta se armara con cualquier objetivo; ahora fija
+  el de la M1 (`startMission1EscortCheckpoint`). D-07 sigue igual: esa puerta aún vuelve a la escolta.
+- `loadGame` suelta el objetivo y la ruta de la partida anterior antes de fijar el punto de aparición,
+  porque el bucle del juego corre en otro hilo.
+- Quien deje de seguir la M1, guarde y cargue ya no la recupera por acercarse a la ENCB: la vuelve a
+  seguir desde el registro.
+- Visto en el emulador [E]: las recetas R3 y R5 y una secundaria, cargadas junto a la ENCB, conservan su
+  objetivo; la escolta de la M1 se arma al cargarla y al salir del cómic; cargar la M3 después de la
+  escolta, sin cerrar la app, no deja la ruta roja; el brote de la M3 sale y su reintento sigue en la M3.
+  No se vio rejugar la M1.
+
+Orden dentro del hito: C-28 primero, porque C-09 se apoya en «M1 completada» y hoy ese dato se
+hereda de una partida a otra. C-09 y C-11 son independientes entre sí y cada uno cierra un fallo
 por sí solo. C-14 es el que evita que vuelvan: hoy la campaña solo tiene tests del modelo de guardado,
 del catálogo y del gestor de misiones completadas
 (`app/src/test/java/ovh/gabrielhuav/pow/data/repository/GameSaveDataTest.kt` y tres más), y ninguno cubre

@@ -293,6 +293,10 @@ fun WorldMapViewModel.loadGame(context: Context, slot: Int): Boolean {
     val data = SaveGameRepository(context).load(slot) ?: return false
     campaignSlot = slot
     campaignSchoolId = data.schoolId
+    // El bucle del juego corre en otro hilo: sin soltar antes el objetivo y la ruta de la partida anterior,
+    // un tick entre estas llamadas podría armar la escolta de la M1 en la que se está cargando (D-08).
+    clearCampaignRouteNpcs()
+    _uiState.update { it.copy(currentObjective = null, campaignRouteWaypoints = emptyList()) }
     setStorySpawn(data.lat, data.lon)   // re-descarga el mundo en la posición guardada
     restoreSaveData(data)
     return true
@@ -341,7 +345,6 @@ fun WorldMapViewModel.retryCampaignMission(context: Context) {
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LAT,
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LON
         )
-        prankedyCompanionActivated = true   // setStorySpawn lo re-arma y, al estar junto a la ENCB, pisaría el objetivo m3_*
         startMission3Story()
         playerHealth = maxPlayerHealth
     } else {

@@ -69,9 +69,10 @@ penumbra; es **Prankedy**, atrapado, pidiendo ayuda:
 
 ### 2.4 · Entrada al mundo abierto (checkpoint)
 
-Al terminar el outro, `MainActivity` hace `setStorySpawn(MISSION1_SPAWN)` y entra al mapa global. Ese
+Al terminar el outro, `AppNavGraph` llama a `startMission1EscortCheckpoint()` y entra al mapa global. Ese
 punto es el **CHECKPOINT de la Misión 1**: si fallas la escolta, reapareces **aquí** (no en la posición
-guardada). `setStorySpawn` activa `inCampaign=true` y enciende a Prankedy acompañante en el vecindario ENCB.
+guardada). Activa `inCampaign=true` y deja el objetivo `ir_encb`, con el que el bucle enciende a Prankedy
+acompañante en el vecindario ENCB.
 
 ---
 
@@ -90,8 +91,9 @@ marca cumplido al entrar en `arriveRadiusMeters`.
 
 ### Mecánicas clave de la escolta (objetivos 2–3)
 
-- **Prankedy ACOMPAÑANTE (fase `HIRED`):** te **sigue** sin atacarte (`p_walk`/`p_run`). Solo en campaña y
-  en el vecindario ENCB (`maybeSpawnPrankedyCompanion`). Se **sube al coche** contigo y se
+- **Prankedy ACOMPAÑANTE (fase `HIRED`):** te **sigue** sin atacarte (`p_walk`/`p_run`). Solo en campaña,
+  en el vecindario ENCB y con `ir_encb` o `escoltar_prankedy` de objetivo (`maybeSpawnPrankedyCompanion`,
+  `CampaignRules`): cargar otra misión cerca de la ENCB ya no la arma. Se **sube al coche** contigo y se
   **teletransporta** contigo.
 - **Policía de la escolta (`CampaignEscortPolice`, tick en `WorldMapCampaignPolice.runCampaignEscortTick`):**
   2 policías a pie aparecen ~55 m detrás y persiguen a **Prankedy**. La distancia que guardan encoge de
