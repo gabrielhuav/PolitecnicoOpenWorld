@@ -14,9 +14,9 @@
 > `05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md` (misma carpeta); los identificadores `D-xx` y `Q-xx` son
 > de ese documento.
 >
-> **Estado (2026-12-22).** Las tandas A, B y C1–C3 están generadas y conectadas al juego en el PR
-> #216, con el código de §4. C4 (Prankedy) no se ha generado: espera a Q-32. Las tablas de §1 y §2
-> describen el juego antes de ese arte.
+> **Estado (2026-12-22).** Las tandas A, B y C (C1–C4) están generadas y conectadas al juego en el PR
+> #216, con el código de §4. Con C4, Prankedy se dibuja en la vista isométrica y ya no sale entre los
+> peatones. Las tablas de §1, §2 y §4 describen el juego antes de ese arte.
 >
 > **Si se repite la tanda C.** GPT dibujó bien las hojas, pero al guardarlas estiró cada figura hasta
 > dejarlas todas del mismo alto, porque el prompt pide «el MISMO alto de personaje en las 40 celdas».
@@ -332,8 +332,8 @@ elegido (D-06) y deja a Prankedy igual que en el cómic. Adjunta `paramedico_she
 imagen de identidad del personaje (en C4 son dos: `IntroPOW13.webp` e `IntroPOW1.webp`). Pega el bloque y **deja solo UNO** de los cuatro apartados
 `PERSONAJE`.
 
-**C4 espera una decisión tuya.** Dibuja a Prankedy con el diseño del cómic, y que el juego use un
-solo diseño de Prankedy es la pregunta Q-32 del documento 05. C1, C2 y C3 no dependen de nada.
+**C4** dibuja a Prankedy con el diseño del cómic. El dueño lo aprobó para el mapa isométrico el
+2026-12-22 (Q-32 del documento 05); el mapa 2D sigue con sus sprites anteriores.
 
 ```text
 Genera UNA hoja de sprites isométrica de UN personaje para mi videojuego "Politécnico Open
