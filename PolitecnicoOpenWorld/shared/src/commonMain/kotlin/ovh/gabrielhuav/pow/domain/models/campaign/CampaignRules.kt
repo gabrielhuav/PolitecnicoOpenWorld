@@ -1,5 +1,7 @@
 package ovh.gabrielhuav.pow.domain.models.campaign
 
+import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
+
 /** Reglas puras de la campaña: sin estado y sin Android, para poder probarlas solas. */
 object CampaignRules {
 
@@ -14,4 +16,25 @@ object CampaignRules {
      */
     fun armsMission1Escort(objectiveId: String?): Boolean =
         objectiveId == MissionCatalog.IR_ENCB.id || objectiveId == MissionCatalog.ESCOLTAR_PRANKEDY.id
+
+    /**
+     * ¿Una sesión de interiores que arranca en la ENCB es el asalto de la Misión 3 (infectados y evidencia)?
+     *
+     * No importa en cuál de sus salas arranque: al cargar una partida guardada en un laboratorio se entra por
+     * él y no por el lobby (D-09). La excepción es `ir_encb`: ahí se está rejugando la exploración de la M1.
+     */
+    fun isMission3Assault(mission3Phase: Int, startsInEncb: Boolean, objectiveId: String?): Boolean =
+        startsInEncb && mission3Phase == Mission3.PHASE_ASSAULT && objectiveId != MissionCatalog.IR_ENCB.id
+
+    /**
+     * Estado de la puerta del fondo del laboratorio 2, la que saca al cómic de la M1. En el asalto está cerrada
+     * aunque la llave ya se probara en la M1: cruzarla reiniciaba la M3 y volvía a la escolta (D-07).
+     */
+    fun encbExitDoor(mission3Assault: Boolean, labKeyFound: Boolean): EncbExitDoor = when {
+        mission3Assault -> EncbExitDoor.CLOSED_BY_ASSAULT
+        !labKeyFound -> EncbExitDoor.NEEDS_KEY
+        else -> EncbExitDoor.OPEN
+    }
 }
+
+enum class EncbExitDoor { OPEN, NEEDS_KEY, CLOSED_BY_ASSAULT }

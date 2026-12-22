@@ -60,7 +60,7 @@ encb_lobby → encb_salon1 → encb_lab1 → encb_lab2
 
 ### 2.3 · Outro / 2ª parte de la intro (paneles `IntroPOW9..11`)
 
-El waypoint final de `encb_lab2` cierra la exploración → cómic `ENCB_OUTRO`. Alguien aparece en la
+El waypoint final de `encb_lab2` (cerrado durante el asalto de la M3) cierra la exploración → cómic `ENCB_OUTRO`. Alguien aparece en la
 penumbra; es **Prankedy**, atrapado, pidiendo ayuda:
 
 1. *"¿Quién es?..."*

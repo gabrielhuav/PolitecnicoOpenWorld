@@ -998,12 +998,15 @@ val startRoom = backStackEntry.arguments?.getString("startRoom")
                             // MODO HISTORIA: tras la Misión 1 (INGRESAR_ESCOM cumplida), al entrar al
                             // interior de la ESCOM (lobby) se muestra el objetivo "Busca pistas en la ESCOM".
                             // El objetivo exterior NO cambia (allá sigue "Ingresa a la ESCOM, Cumplido").
-                            // MISIÓN 3 · ASALTO: entrar a la cadena ENCB durante la fase 3 siembra
-                            // zombis + la evidencia (la navegación la disparó WorldMapMission3).
+                            // MISIÓN 3 · ASALTO: entrar a la cadena ENCB durante la fase 3 (por el lobby o
+                            // cargando en cualquiera de sus salas) siembra zombis + la evidencia.
                             val mission3Assault = worldMapViewModel.inCampaign &&
-                                startRoom == ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog.ENCB_LOBBY_ID &&
-                                worldMapViewModel.mission3Phase ==
-                                    ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.PHASE_ASSAULT
+                                ovh.gabrielhuav.pow.domain.models.campaign.CampaignRules.isMission3Assault(
+                                    mission3Phase = worldMapViewModel.mission3Phase,
+                                    startsInEncb = startRoom in
+                                        ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog.ENCB_STORY_ROOM_IDS,
+                                    objectiveId = wmState.currentObjective?.id
+                                )
                             // MISIÓN 2 · fase 1 "ESCONDERSE": se juega DENTRO del lobby de la ESCOM.
                             val mission2Hide = worldMapViewModel.inCampaign &&
                                 worldMapViewModel.mission2Phase ==

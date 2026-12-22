@@ -259,19 +259,19 @@ Niebla de visión de NPC a 70 m.
 
 ## 8. Problemas encontrados en el código
 
-### 8.1 Bug probable: la Misión 3 se puede reiniciar sola (trazado)
+### 8.1 La Misión 3 se podía reiniciar sola (arreglado en el PR #216)
 
 Durante el asalto de la M3 el jugador recorre la cadena de la ENCB. La llave del laboratorio ya
 cuenta como encontrada desde la M1 (`initialLab1KeyFound`), así que la puerta del fondo de
-`encb_lab2` está abierta y sigue apuntando a `EXIT_TO_STORY_OUTRO`
-(`ZombieRoomCatalog.kt:196`, `ZombieInteriorViewModel.kt:654-658`). Si el jugador la cruza:
+`encb_lab2` estaba abierta y seguía apuntando a `EXIT_TO_STORY_OUTRO`
+(`ZombieRoomCatalog.kt:196`, `ZombieInteriorViewModel.kt:654-658`). Si el jugador la cruzaba:
 
-1. Se muestra otra vez el cómic de Prankedy atrapado (`AppNavGraph.kt:1078-1085` → `story_outro`).
+1. Se mostraba otra vez el cómic de Prankedy atrapado (`AppNavGraph.kt:1078-1085` → `story_outro`).
 2. `story_outro` llama a `startMission1EscortCheckpoint`, que pone `mission2Phase = 0` y `mission3Phase = 0`
    (`VM/WorldMapCampaign.kt`) y cambia el objetivo `m3_*` por el de la escolta de la M1.
 
-Falta reproducirlo en el emulador. El arreglo obvio es cerrar esa puerta cuando `mission3Assault`
-está activo.
+Se reprodujo en el emulador (`CAMPAIGN/05` §4.3). Ahora esa puerta está cerrada durante el asalto
+(`CampaignRules.encbExitDoor`).
 
 ### 8.2 Otros huecos
 
