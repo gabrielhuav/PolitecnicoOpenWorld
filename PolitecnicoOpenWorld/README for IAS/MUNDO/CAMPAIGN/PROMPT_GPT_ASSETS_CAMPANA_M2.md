@@ -18,7 +18,12 @@
 >
 > **Revisión.** Cuatro lectores independientes contrastaron el documento con el código y con los
 > archivos de arte, y dejaron 39 objeciones (3 altas, 7 medias y 29 bajas). Cada una se comprobó
-> en el archivo que cita y las válidas están aplicadas aquí.
+> en el archivo que cita y las válidas están aplicadas aquí. Una segunda pasada (tres lectores y
+> un verificador) dejó 19 objeciones más (8 medias y 11 bajas). Se comprobaron en el código y en
+> las imágenes: 17 están aplicadas (dos pares eran la misma objeción y se aplicaron juntas) y 2 se
+> descartaron como defecto: la de la esquina en la imagen 4 (la regla de las esquinas ya vale
+> para las cinco imágenes y la lista de §10 la comprueba) y la de la puerta entreabierta del
+> cómic, que es una elección de diseño y pasa a la pregunta P-11.
 
 ## 0. Lo que el arte NO arregla (léelo antes de gastar generaciones)
 
@@ -178,12 +183,20 @@ recorte central 16:9 conserve todo lo importante y entrega además el PNG origin
 resolución; si puedes ejecutar código, haz tú el recorte centrado y el reescalado.
 Deja sin nada importante las dos esquinas superiores (un 20 % del ancho por un 10 % del alto
 cada una): en algunas pantallas el juego pone ahí sus botones.
+Todos los porcentajes y píxeles de este prompt son de la imagen FINAL, ya recortada a 16:9.
+Si tu lienzo es de 1536x1024, el recorte quita 80 px arriba y 80 px abajo; en TU lienzo, la
+franja del diálogo va de x=77 a x=1459 y de y=763 a y=918, cada esquina libre mide 307 px de
+ancho por 166 px de alto desde el borde superior, y lo que quede por encima de y=80 o por
+debajo de y=944 se pierde.
 
 FRANJA DEL DIÁLOGO — DÉJALA LIBRE:
 El juego escribe el diálogo ENCIMA de la imagen, en el 90 % central del ancho y entre el 79 %
-y el 97 % del alto (en 1920x1080: de x=96 a x=1824 y de y=853 a y=1048). En esa franja no
-pongas caras, manos, la lata ni la mochila: solo piso, mesa, ropa, antebrazo o fondo, porque
-el texto del juego va encima. NO dibujes tú el recuadro ni ningún texto.
+y el 97 % del alto (en 1920x1080: de x=96 a x=1824 y de y=853 a y=1048), en letra oscura y
+sin recuadro. En esa franja no pongas caras, manos, la lata ni la mochila: solo piso, mesa,
+pared o fondo, de tono CLARO y poco detalle, para que el texto se lea. Solo el antebrazo del
+jugador de las imágenes 1 a 3 puede entrar, y únicamente por la esquina inferior izquierda, a
+la izquierda de x=96 o lo más pegado posible a ella. NO dibujes tú el recuadro ni ningún
+texto.
 
 PROHIBIDO EN TODAS LAS IMÁGENES:
 Texto, globos de diálogo, onomatopeyas, marcos de viñeta, firmas, marcas de agua; letras
@@ -201,8 +214,9 @@ Prankedy, al centro-derecha, de frente y de la cadera para arriba, extiende con 
 derecha hacia la cámara la lata de R6, pero CERRADA: con tapa, amarilla, con el óvalo rojo
 como mancha sin letras y sin vapores. Desde la esquina inferior izquierda entra el antebrazo
 del jugador y, más arriba, su mano abierta, la misma de R3 (piel morena, manga oscura), a
-punto de recibirla. La lata y las dos manos quedan por encima de la franja del diálogo.
-Mirada cómplice, de travesura.
+punto de recibirla. La lata, la mano de Prankedy y la única mano del jugador quedan por
+encima de la franja del diálogo; la otra mano del jugador no sale. Mirada cómplice, de
+travesura.
 (Diálogo que pondrá el juego, NO lo dibujes: "Toma, es una lata de surströmming. Apesta a
 muerto, wey.")
 
@@ -216,9 +230,11 @@ EDICIÓN de la imagen 1: lo mismo, cambiando SOLO la mano por la mano robótica 
 IMAGEN 4 — archivo IntroPOW17.webp
 Tercera persona. Prankedy en primer plano a la izquierda, de tres cuartos de espaldas,
 entreabre una puerta azul y se asoma al salón de R8 en plena clase: 20 a 25 alumnos sentados
-en las mesas largas tomando apuntes, mochilas en el piso, y al fondo un profesor explicando
-junto al pizarrón. Nadie lo ha visto. Con la mano libre hace señas hacia atrás, hacia el
-jugador (fuera de cuadro). Prankedy NO lleva la lata: ya se la dio al jugador en la imagen 1.
+en las mesas largas tomando apuntes, mochilas en el piso (ninguna morada ni fucsia), y a la
+derecha, junto al pizarrón de la pared derecha como en R8, un profesor explicando; los
+alumnos miran hacia él. Nadie ha visto a Prankedy. Con la mano libre hace señas hacia atrás,
+hacia el jugador (fuera de cuadro). Prankedy NO lleva la lata: ya se la dio al jugador en la
+imagen 1.
 (Diálogo: "El salón está a reventar de alumnos. Con esto sale hasta el maestro.")
 
 IMAGEN 5 — archivo IntroPOW18.webp
@@ -259,7 +275,7 @@ mover nada de sitio.
 
 SE CONSERVA EXACTAMENTE (el juego tiene una matriz de colisiones pintada encima de R1):
  - el mismo tamaño de imagen, 1350x1165, y el mismo encuadre: las cuatro paredes, su grosor y
-   las esquinas en la misma posición;
+   las esquinas en la misma posición (salvo lo que pide el punto 6);
  - la misma cámara cenital con las paredes abatidas hacia afuera;
  - cada mesa, cada silla y el escritorio del profesor en la MISMA posición, tamaño y
    orientación; los pasillos entre filas, igual de anchos y vacíos;
@@ -278,7 +294,9 @@ SE CAMBIA:
     por donde se pasa va del 45 % al 56 % del ancho de la imagen; el marco puede llegar del
     42 % al 58 %. Es la única salida que usa el juego. Pasan a ser pared lisa la puerta de la
     esquina superior izquierda y el hueco acristalado de la esquina inferior izquierda (el
-    vidrio del arranque de la pared de abajo y el de la pared izquierda). En la pared de abajo
+    vidrio del arranque de la pared de abajo, el de la pared izquierda y el entrante de piso
+    que hay entre ellos, de x≈160 a x≈290 y de y≈967 a y≈1040: la pared de abajo debe arrancar
+    recta desde la pared izquierda, con el mismo grosor que el resto). En la pared de abajo
     quedan solo tres huecos: ventana izquierda, puerta nueva y ventana derecha.
  7. Sobre las mesas solo cuadernos, laptops y estuches. NINGUNA mochila en toda la imagen: el
     juego dibuja encima la mochila de la misión y una mochila pintada confundiría al jugador.
@@ -363,6 +381,8 @@ PERSONAJE (deja solo uno):
   Robot blanco y guinda que FLOTA (sin piernas), visor negro con ojos azules luminosos y base
   con halo azul. El halo va pegado a la base, nunca separado ni a un lado. "Caminar" = flotar
   inclinado hacia adelante; "correr" = más inclinado. Acción: golpe con el brazo al frente.
+  Conserva la cabeza grande de R2 (la regla "no cabezón" no aplica al robot); su línea base
+  es la parte baja del halo.
   Guarda la hoja en PolitecnicoOpenWorld/tools/iso_art_sources/robot_iso_sheet.png
 
  C4 · PRANKEDY (igual que en el cómic)
@@ -380,20 +400,29 @@ hace después con las herramientas del proyecto.
 ```
 
 Todo lo que sigue se ejecuta desde `PolitecnicoOpenWorld/` y necesita
-`pip install pillow numpy scipy`. Crea antes la carpeta `tools/iso_art_sources/` y guarda ahí
-las hojas.
+`pip install pillow numpy scipy`. Crea antes la carpeta
+(`New-Item -ItemType Directory -Force tools/iso_art_sources`), descarga el PNG de cada
+conversación y renómbralo como indica su apartado (`escomgirl_iso_sheet.png`,
+`escomboy_iso_sheet.png`, `robot_iso_sheet.png` o `prankedy_canon_sheet.png`): ChatGPT no guarda
+en el repo y la descarga lleva otro nombre. Las carpetas de salida las crea el cortador.
 
-Antes de cortar, comprueba que la hoja trae transparencia real (debe salir `RGBA (0, 255)`):
+Antes de cortar, comprueba que la hoja trae transparencia real. Debe salir `RGBA (0, 255)`. Si
+sale `RGB SIN ALFA` con fondo magenta, conviértela con el comando siguiente. Si sale
+`RGBA (255, 255)`, o `SIN ALFA` sin magenta (fondo blanco o damero pintado), repite la
+generación. `P SIN ALFA` es un PNG con paleta: el cortador lo acepta.
 
 ```powershell
 python -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]); print(im.mode, im.getextrema()[3] if im.mode=='RGBA' else 'SIN ALFA')" tools/iso_art_sources/escomgirl_iso_sheet.png
 ```
 
-Si el GPT entregó fondo magenta en vez de transparencia, conviértelo primero. Queda un filo
-rosado en el borde de las figuras: si se nota, repite la generación.
+Si el GPT entregó fondo magenta en vez de transparencia, conviértelo primero. Este comando quita
+también el filo rosado de 1 px que queda en el borde de las figuras (probado con
+`paramedico_sheet.webp` sobre magenta: quita unos 21 000 píxeles de filo y deja unos 140). Ojo:
+borraría también píxeles magenta o violeta del propio personaje pegados al fondo; no es el caso
+de C1–C4.
 
 ```powershell
-python -c "import sys, numpy as np; from PIL import Image; a=np.array(Image.open(sys.argv[1]).convert('RGBA')); m=(a[:,:,0]>200)&(a[:,:,1]<70)&(a[:,:,2]>200); a[m,3]=0; Image.fromarray(a).save(sys.argv[1]); print('transparentes:', int(m.sum()))" tools/iso_art_sources/escomgirl_iso_sheet.png
+python -c "import sys, numpy as np; from PIL import Image; from scipy import ndimage as ndi; a=np.array(Image.open(sys.argv[1]).convert('RGBA')); r,g,b=[a[:,:,i].astype(int) for i in range(3)]; m=(r>200)&(g<70)&(b>200); a[m,3]=0; f=(r-g>60)&(b-g>60)&ndi.binary_dilation(m,iterations=2)&~m; a[f,3]=0; Image.fromarray(a).save(sys.argv[1]); print('transparentes:', int(m.sum()), 'filo quitado:', int(f.sum()))" tools/iso_art_sources/escomgirl_iso_sheet.png
 ```
 
 Corte de cada hoja:
@@ -417,6 +446,14 @@ python tools/slice_iso_actor.py sheet tools/iso_art_sources/prankedy_canon_sheet
 El último comando **sobrescribe** la hoja actual de Prankedy: revisa el resultado antes de
 hacer commit (la actual se recupera con `git checkout`).
 
+Si el cortador para con «se esperaban 5 filas y hay N», alguna fila toca a la vecina o hay algo
+suelto entre filas (N = 1: el fondo no es transparente). Con «fila R: se esperaban 8 figuras y
+hay N», en la fila R+1 de la hoja (el cortador cuenta desde 0) dos figuras se tocan (N < 8) o
+hay un trozo suelto o una figura partida en dos (N > 8). En los dos casos pide al GPT que repita
+la hoja separando esa fila; no la retoques a mano. Ojo: el cortador borra sin avisar los trozos
+sueltos de menos de 150 px, así que tras un corte correcto revisa que en `Special/` y en `Run/`
+no falten puños ni partes del halo.
+
 ---
 
 ## 8. Tandas que dependen de decisiones tuyas (no generar todavía)
@@ -425,7 +462,7 @@ No las convierto en prompt porque cada una cuelga de una decisión de diseño qu
 
 | Pregunta | De qué depende | Qué arte saldría |
 |---|---|---|
-| **P-1** ¿El recuadro del diálogo lo pinta el código o va dibujado en cada panel? | Si es por código (lo que propongo en D-04: un solo cambio vale para las 40 imágenes, que son 30 paneles más 10 variantes por personaje), el arte sigue sin recuadro, como 1–15. Si va en el dibujo, habría que rehacer también las 23 imágenes finales (paneles 1–15 y sus 8 variantes por personaje) | Nada, o las 40 imágenes |
+| **P-1** ¿El recuadro del diálogo lo pinta el código o va dibujado en cada panel? | Si es por código (lo que propongo en D-04: un solo cambio vale para las 40 imágenes, que son 30 paneles más 10 variantes por personaje), el arte sigue sin recuadro, como 1–15, y sobra la exigencia de tono claro en la franja del prompt A. Si va en el dibujo, habría que rehacer también las 23 imágenes finales (paneles 1–15 y sus 8 variantes por personaje) | Nada, o las 40 imágenes |
 | **P-2** ¿Se queda el acertijo de las 5 llaves de la ENCB? | Si se queda | D1: 5 iconos de llave coherentes entre sí, 256×256, que sustituyen a `CAMPAIGN/KEYS/*` (hoy una de 570×1275 y cuatro de 2816×1536) con los mismos nombres, mayúsculas incluidas: `Llave.webp`, `LLave2.webp`, `Llave3.webp`, `LLave4.webp` (la correcta, `KeyDrop.kt:37`) y `Llave5.webp` |
 | **P-3** ¿Qué hay dentro de la mochila y cómo cierra la M2? | La plática dice que es «la evidencia de la broma» (`Mission2.kt:191`), pero el juego no enseña qué es ni vuelve a usarla (Q-12 del documento 05) | Uno o dos paneles de cierre de la M2 |
 | **P-4** ¿Quién es el hombre del polo azul del prólogo? ¿Vuelve a salir? | Está en los paneles 1–8 y nunca en el juego | Sprites de interior y hoja isométrica |
@@ -434,7 +471,8 @@ No las convierto en prompt porque cada una cuelga de una decisión de diseño qu
 | **P-7** ¿Se rehacen los paneles 19–29 en el estilo canon y se dibuja el 30? | Mismo problema que 16–18; el 30 es una tarjeta de texto | 12 paneles (tanda siguiente, mismo prompt A con otras escenas) |
 | **P-8** ¿Los paneles 12–15 de la persecución llevan texto? | Hoy el catálogo les pone texto vacío | Nada de arte; solo cadenas |
 | **P-9** ¿Paleta del Salón 2009? | Líneas `[AJUSTABLE]` del prompt B | — |
-| **P-10** ¿Qué enseña el panel 18? | El diálogo del panel va en futuro («A la cuenta de tres la avientas…») y en el juego la lata la lanza el jugador después del cómic (`WorldMapMission2.kt:130-142`). Por eso el prompt A dibuja el instante anterior. La alternativa es enseñar el lanzamiento en primera persona, con la mano del jugador | Con la alternativa: 3 imágenes en vez de 1 (el 18 necesitaría variantes `Girl` y `Robot`) y añadir el 18 a `SKIN_VARIANT_PANELS` |
+| **P-10** ¿Qué enseña el panel 18? | El diálogo del panel va en futuro («A la cuenta de tres la avientas…») y en el juego la lata la lanza el jugador después del cómic (`WorldMapMission2.kt:130-142`). Por eso el prompt A dibuja el instante anterior. La alternativa es enseñar el lanzamiento en primera persona, con la mano del jugador. Además, en el juego Prankedy no va al salón (el jugador entra solo) y la mochila solo aparece cuando el salón queda vacío (`ZombieGameTick.kt:246`); los paneles 17 y 18 lo ponen en la puerta y con la mochila a la vista. ¿Se acepta como licencia del cómic o se cambia la escena? | Con la alternativa: 3 imágenes en vez de 1 (el 18 necesitaría variantes `Girl` y `Robot`) y añadir el 18 a `SKIN_VARIANT_PANELS` |
+| **P-11** ¿La puerta del salón en el cómic es la misma que en el fondo del juego? | El prompt A pide que Prankedy «entreabra una puerta azul»; el prompt B dibuja una puerta azul de doble hoja con las hojas abiertas, porque el jugador pasa por ella. No es un error (el cómic la ve desde el pasillo), pero se puede pedir que coincidan | Nada nuevo: cambiaría una frase de la imagen 4 del prompt A |
 
 ## 9. Postproceso y comprobación
 
@@ -487,13 +525,16 @@ python -c "import os, tempfile; from PIL import Image; a=Image.open('Politecnico
 - [ ] **A.** Las tres versiones del 16 solo se diferencian en la mano.
 - [ ] **A.** En el 16 la lata está cerrada y sin letras; en el 17 y el 18 Prankedy no lleva la
       lata; en el 18 la clase sigue sentada: ni nube ni gente huyendo.
-- [ ] **A.** Nada importante entre el 79 % y el 97 % del alto.
+- [ ] **A.** Nada importante entre el 79 % y el 97 % del alto, y esa franja es de tono claro.
+- [ ] **A.** Las dos esquinas superiores (20 % del ancho × 10 % del alto cada una) no tienen
+      nada importante.
 - [ ] **B.** 1350×1165; superpuesto con `ENCB_salon1.webp`, paredes y mesas coinciden.
 - [ ] **B.** Puerta abajo al centro, con el vano entre el 45 % y el 56 % del ancho; las dos
-      esquinas de la izquierda son pared lisa; ninguna mochila ni persona pintada; sin letras
+      esquinas de la izquierda son pared lisa (sin el entrante de piso de abajo); ninguna mochila ni persona pintada; sin letras
       legibles (tampoco las placas de la pared de arriba).
 - [ ] **C.** 40 figuras por hoja, fondo transparente, sin tocarse; tras cortar, 40 WebP de
       193×249 por protagonista.
-- [ ] **C4.** Tras el corte, `SPRITES/NPC/Iso/prankedy_sheet.webp` mide 1552×1250 y `git status`
-      solo muestra ese archivo cambiado.
+- [ ] **C4.** Tras el corte, `SPRITES/NPC/Iso/prankedy_sheet.webp` mide 1552×1250 y es el único
+      archivo de `app/src/main/assets` que `git status` da como modificado.
+      `tools/iso_art_sources/` saldrá como «sin seguimiento»: es normal, no la añadas al commit.
 - [ ] Después del código de §4: recorrido en emulador de la M1 a la M2 con cada protagonista.
