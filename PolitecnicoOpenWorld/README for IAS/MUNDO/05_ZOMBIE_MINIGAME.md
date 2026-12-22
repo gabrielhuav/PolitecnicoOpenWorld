@@ -49,7 +49,7 @@ autoritativos del servidor** (`MultiplayerInteriores/`); **offline: simulación 
 > ocurren dentro del mismo `ZombieGameScreen` (mismo VM). El banner **"Objetivo: Investiga qué pasó"** se pinta
 > cuando `room.id in ZombieRoomCatalog.ENCB_STORY_ROOM_IDS`. Ver 06/07.
 > **🆕 SALÓN DE LA MISIÓN 2 (`ESCOM_SALON_M2_ID="escom_salon_m2"`, 2026-07-03 / rev 2026-07-13):** sala
-> tipo `LOBBY` (fondo reusa `INTERIORS/ENCB/ENCB_salon1.webp`, `playerScaleMul=3f` — 🆕 el multiplicador
+> tipo `LOBBY` (fondo propio `INTERIORS/ESCOM/z_salon_2009.webp`, `playerScaleMul=3f` — 🆕 el multiplicador
 > aplica también a los NPCs ambientales vía `rpSize`, antes se veían diminutos). 🆕 Se entra por el
 > **flujo NORMAL de interiores**: lobby ESCOM → **Edificio Principal** (`za_edificio`, puerta
 > "Salón 2009" arriba-centro, solo ese edificio) → salón; su ÚNICA puerta REGRESA al edificio (ya no

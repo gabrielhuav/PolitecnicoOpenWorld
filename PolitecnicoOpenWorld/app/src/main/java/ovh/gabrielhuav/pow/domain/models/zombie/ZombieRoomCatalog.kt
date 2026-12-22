@@ -195,7 +195,8 @@ object ZombieRoomCatalog {
         add(encbStoryRoom(ENCB_LAB1_ID,   "Lab. ENCB 1", "INTERIORS/ENCB/ENCB_lab1.webp",   nextTargetId = ENCB_LAB2_ID, prevTargetId = ENCB_SALON1_ID, playerScaleMul = 3f))
         add(encbStoryRoom(ENCB_LAB2_ID,   "Lab. ENCB 2", "INTERIORS/ENCB/ENCB_lab2.webp",   nextTargetId = EXIT_TO_STORY_OUTRO, prevTargetId = ENCB_LAB1_ID, playerScaleMul = 3f))
         // ─── MISIÓN 2 · SALÓN DE LA MOCHILA (ESCOM) ──────────────────────────
-        // Reusa el fondo de salón de la ENCB (mismo estilo de aula; sin asset propio todavía).
+        // Fondo propio (1350×1165), con paredes y mesas donde las tiene el salón de la ENCB del que
+        // partió. La matriz `escom_salon_m2` está ajustada a él: si cambia el fondo, revísala.
         // Única puerta = regreso al EDIFICIO PRINCIPAL (🆕 2026-07-13; antes salía directo al
         // mapa). Los estudiantes "en clase" son NPCs ambientales (ZombieAmbientNpcs); la lata
         // apestosa y la mochila viven en el VM de interiores.
@@ -203,7 +204,7 @@ object ZombieRoomCatalog {
             ZombieRoom(
                 id = ESCOM_SALON_M2_ID,
                 type = ZoneType.LOBBY,
-                backgroundAsset = "INTERIORS/ENCB/ENCB_salon1.webp",
+                backgroundAsset = "INTERIORS/ESCOM/z_salon_2009.webp",
                 displayName = "Salón ESCOM",
                 worldWidth = 1920f,
                 worldHeight = 1080f,

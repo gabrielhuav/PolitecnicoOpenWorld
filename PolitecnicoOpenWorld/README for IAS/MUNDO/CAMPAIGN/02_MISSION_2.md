@@ -58,8 +58,8 @@ fase 5 en el interior (salón).
 
 **Archivos:** `domain/models/campaign/mission2/Mission2.kt` (fases/coords/umbrales/diálogos),
 `viewmodel/WorldMapMission2.kt` (tick), `WorldMapState.storyConvoSpeaker/Text` + overlay de
-subtítulos (`WorldMapScreenOverlays`), `ZombieRoomCatalog.ESCOM_SALON_M2_ID` (sala, fondo reusa
-`INTERIORS/ENCB/ENCB_salon1.webp`), `ZombieGameState.mission2*`, `ZombieAmbientNpcs.evacuateAmbientNpcs`,
+subtítulos (`WorldMapScreenOverlays`), `ZombieRoomCatalog.ESCOM_SALON_M2_ID` (sala, fondo propio
+`INTERIORS/ESCOM/z_salon_2009.webp`), `ZombieGameState.mission2*`, `ZombieAmbientNpcs.evacuateAmbientNpcs`,
 `ZombieGameTick` (mochila), `ZombieInteriorViewModel.onInteract` (lata/mochila), `AppNavGraph`
 (objetivo del salón + callback). **Strings:** `obj_m2_*`, `zgame_stink_prompt`, `zgame_backpack_prompt`
 (ES+EN). Los DIÁLOGOS van hardcodeados en español (convención de textos de historia).
