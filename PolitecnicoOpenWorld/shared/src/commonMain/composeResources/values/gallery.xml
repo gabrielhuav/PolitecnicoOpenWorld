@@ -26,4 +26,5 @@
     <string name="gallery_zoom_in">Ampliar</string>
     <string name="gallery_zoom_reset">Ajustar</string>
     <string name="gallery_zoom_level">Zoom: %1$d%</string>
+    <string name="gallery_search_clear">Limpiar búsqueda</string>
 </resources>
