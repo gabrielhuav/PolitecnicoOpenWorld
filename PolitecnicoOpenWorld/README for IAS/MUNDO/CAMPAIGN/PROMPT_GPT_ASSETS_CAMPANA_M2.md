@@ -14,7 +14,14 @@
 > `05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md` (misma carpeta); los identificadores `D-xx` y `Q-xx` son
 > de ese documento.
 >
-> **Estado.** Sin ejecutar: ningún asset de este documento se ha generado todavía.
+> **Estado (2026-12-22).** Las tandas A, B y C1–C3 están generadas y conectadas al juego en el PR
+> #216, con el código de §4. C4 (Prankedy) no se ha generado: espera a Q-32. Las tablas de §1 y §2
+> describen el juego antes de ese arte.
+>
+> **Si se repite la tanda C.** GPT dibujó bien las hojas, pero al guardarlas estiró cada figura hasta
+> dejarlas todas del mismo alto, porque el prompt pide «el MISMO alto de personaje en las 40 celdas».
+> Al animarse, el personaje cambiaba de tamaño. Se usaron sus originales, sin estirar. Hay que pedirle
+> una sola escala para las 40 figuras y que guarde la imagen tal como la genera.
 >
 > **Revisión.** Cuatro lectores independientes contrastaron el documento con el código y con los
 > archivos de arte, y dejaron 39 objeciones (3 altas, 7 medias y 29 bajas). Cada una se comprobó
