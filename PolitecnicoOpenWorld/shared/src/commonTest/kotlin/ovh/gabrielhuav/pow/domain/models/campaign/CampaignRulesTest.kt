@@ -28,4 +28,31 @@ class CampaignRulesTest {
     fun sinObjetivoNoSeArmaLaEscolta() {
         assertFalse(CampaignRules.armsMission1Escort(null))
     }
+
+    @Test
+    fun elAsaltoValeEnCualquierSalaDeLaEncbYSoloEnSuFase() {
+        val evidencia = MissionCatalog.M3_RECUPERAR_EVIDENCIA.id
+        assertTrue(CampaignRules.isMission3Assault(Mission3.PHASE_ASSAULT, startsInEncb = true, evidencia))
+        assertTrue(CampaignRules.isMission3Assault(Mission3.PHASE_ASSAULT, startsInEncb = true, null))
+        assertFalse(CampaignRules.isMission3Assault(Mission3.PHASE_ASSAULT, startsInEncb = false, evidencia))
+        assertFalse(CampaignRules.isMission3Assault(Mission3.PHASE_INFILTRATE, startsInEncb = true, evidencia))
+        assertFalse(CampaignRules.isMission3Assault(Mission3.PHASE_DONE, startsInEncb = true, null))
+    }
+
+    @Test
+    fun explorarLaEncbEnLaMision1NoEsElAsalto() {
+        assertFalse(CampaignRules.isMission3Assault(Mission3.PHASE_ASSAULT, startsInEncb = true, MissionCatalog.IR_ENCB.id))
+    }
+
+    @Test
+    fun enElAsaltoLaPuertaDelFondoEstaCerradaAunqueSeTengaLaLlave() {
+        assertEquals(EncbExitDoor.CLOSED_BY_ASSAULT, CampaignRules.encbExitDoor(mission3Assault = true, labKeyFound = true))
+        assertEquals(EncbExitDoor.CLOSED_BY_ASSAULT, CampaignRules.encbExitDoor(mission3Assault = true, labKeyFound = false))
+    }
+
+    @Test
+    fun fueraDelAsaltoLaPuertaDependeDeLaLlave() {
+        assertEquals(EncbExitDoor.NEEDS_KEY, CampaignRules.encbExitDoor(mission3Assault = false, labKeyFound = false))
+        assertEquals(EncbExitDoor.OPEN, CampaignRules.encbExitDoor(mission3Assault = false, labKeyFound = true))
+    }
 }

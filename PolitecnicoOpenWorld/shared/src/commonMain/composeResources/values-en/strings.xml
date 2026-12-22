@@ -603,6 +603,7 @@
     <string name="zinterior_stink_thrown">💨 You threw the STINK CAN! The smell is UNBEARABLE…</string>
     <string name="zinterior_backpack_taken">🎒 Prankedy's backpack! Inventory UNLOCKED (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 Evidence recovered! Leaving the ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 This door is blocked. The evidence is in Lab 1 (←).</string>
     <string name="zinterior_key_need">🔒 You need the right key. Go back to Lab 1 (←) and pick one up.</string>
     <string name="zinterior_key_try">🔒 Try the key from your inventory (hold Y). If it is wrong, discard it and look for another.</string>
     <string name="zinterior_no_firearm">🔒 You don't have a firearm yet. Complete it in Mission 3 (ENCB).</string>

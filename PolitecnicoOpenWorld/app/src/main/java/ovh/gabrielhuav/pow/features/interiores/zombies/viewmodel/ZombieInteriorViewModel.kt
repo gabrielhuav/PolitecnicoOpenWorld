@@ -7,6 +7,7 @@ import ovh.gabrielhuav.pow.shared.recursos.zinterior_inventory_full
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stink_thrown
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_backpack_taken
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_evidence_recovered
+import ovh.gabrielhuav.pow.shared.recursos.zinterior_assault_door_closed
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_need
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_try
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_no_firearm
@@ -18,6 +19,8 @@ import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_locked
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_test_first
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_discarded
 import kotlinx.serialization.encodeToString
+import ovh.gabrielhuav.pow.domain.models.campaign.CampaignRules
+import ovh.gabrielhuav.pow.domain.models.campaign.EncbExitDoor
 import ovh.gabrielhuav.pow.data.json.PowJson
 import ovh.gabrielhuav.pow.data.json.jsonOf
 
@@ -854,13 +857,20 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         //
         // GATING en ENCB_lab2: la puerta del fondo (EXIT_NEXT → EXIT_TO_STORY_OUTRO, dispara la 2ª
         // secuencia de cómic) permanece CERRADA hasta haber PROBADO la llave CORRECTA en el inventario
-        // (lab1KeyFound). Si aún no, avisa y NO avanza.
+        // (lab1KeyFound), y durante el asalto de la M3 siempre (CampaignRules). Si no, avisa y NO avanza.
         if (room.id == ZombieRoomCatalog.ENCB_LAB2_ID &&
             door.kind == ovh.gabrielhuav.pow.domain.models.zombie.DoorKind.EXIT_NEXT &&
-            door.targetRoomId == ZombieRoomCatalog.EXIT_TO_STORY_OUTRO &&
-            !s.lab1KeyFound) {
-            showKeyRes(if (s.inventoryKeys.isEmpty()) Res.string.zinterior_key_need else Res.string.zinterior_key_try)
-            return
+            door.targetRoomId == ZombieRoomCatalog.EXIT_TO_STORY_OUTRO) {
+            val aviso = when (CampaignRules.encbExitDoor(mission3Assault, s.lab1KeyFound)) {
+                EncbExitDoor.OPEN -> null
+                EncbExitDoor.CLOSED_BY_ASSAULT -> Res.string.zinterior_assault_door_closed
+                EncbExitDoor.NEEDS_KEY ->
+                    if (s.inventoryKeys.isEmpty()) Res.string.zinterior_key_need else Res.string.zinterior_key_try
+            }
+            if (aviso != null) {
+                showKeyRes(aviso)
+                return
+            }
         }
 
         // Puerta de un EDIFICIO hacia el lobby de SU campus (ESCOM o FES): pide confirmación.

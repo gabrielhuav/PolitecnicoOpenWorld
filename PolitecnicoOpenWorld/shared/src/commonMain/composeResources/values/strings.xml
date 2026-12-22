@@ -603,6 +603,7 @@
     <string name="zinterior_stink_thrown">💨 ¡Lanzaste la LATA APESTOSA! El olor es INSOPORTABLE…</string>
     <string name="zinterior_backpack_taken">🎒 ¡Mochila de Prankedy! Inventario DESBLOQUEADO (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 ¡Evidencia recuperada! Saliendo de la ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 Esta puerta está bloqueada. La evidencia está en el Laboratorio 1 (←).</string>
     <string name="zinterior_key_need">🔒 Necesitas la llave correcta. Vuelve al Laboratorio 1 (←) y recoge una.</string>
     <string name="zinterior_key_try">🔒 Prueba la llave en tu inventario (mantén Y). Si no es, deséchala y busca otra.</string>
     <string name="zinterior_no_firearm">🔒 Aún no tienes un arma de fuego. Complétala en la Misión 3 (ENCB).</string>
