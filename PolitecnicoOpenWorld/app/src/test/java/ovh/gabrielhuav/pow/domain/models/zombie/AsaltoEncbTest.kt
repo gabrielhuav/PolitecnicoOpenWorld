@@ -6,12 +6,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ovh.gabrielhuav.pow.data.json.PowJson
 
-/** La salida al mapa del lobby de la ENCB: solo en el asalto de la M3, y se llega andando hasta ella. */
-class SalidaAsaltoEncbTest {
+/** El lobby de la ENCB en el asalto de la M3: tiene salida al mapa, se llega andando a ella y ahí se revive. */
+class AsaltoEncbTest {
 
     private val assets = sequenceOf(File("src/main/assets"), File("app/src/main/assets"))
         .firstOrNull(File::isDirectory) ?: error("No se encontró app/src/main/assets")
@@ -32,6 +33,21 @@ class SalidaAsaltoEncbTest {
     @Test
     fun `fuera del asalto el lobby no tiene salida al mapa`() {
         assertTrue(salidas(lobby, asalto = false).isEmpty())
+    }
+
+    @Test
+    fun `al morir en el asalto se revive en el lobby desde cualquier sala`() {
+        ZombieRoomCatalog.ENCB_STORY_ROOM_IDS.forEach { id ->
+            val sala = ZombieRoomCatalog.roomById(id) ?: error("Falta $id")
+            assertEquals(ZombieRoomCatalog.ENCB_LOBBY_ID, ZombieRoomCatalog.assaultCheckpoint(sala, mission3Assault = true))
+            assertNull(ZombieRoomCatalog.assaultCheckpoint(sala, mission3Assault = false))
+        }
+    }
+
+    @Test
+    fun `el punto de control de la ENCB no afecta a las demas salas`() {
+        val otras = ZombieRoomCatalog.rooms.filter { it.id !in ZombieRoomCatalog.ENCB_STORY_ROOM_IDS }
+        assertTrue(otras.isNotEmpty() && otras.all { ZombieRoomCatalog.assaultCheckpoint(it, mission3Assault = true) == null })
     }
 
     @Test

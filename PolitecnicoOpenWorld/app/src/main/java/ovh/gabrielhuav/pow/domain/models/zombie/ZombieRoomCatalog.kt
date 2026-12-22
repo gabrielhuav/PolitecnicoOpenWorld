@@ -49,6 +49,13 @@ object ZombieRoomCatalog {
     fun activeDoors(room: ZombieRoom, mission3Assault: Boolean): List<ZoneDoor> =
         if (mission3Assault && room.id == ENCB_LOBBY_ID) room.doors + encbAssaultExit else room.doors
 
+    /**
+     * Sala donde se revive al morir en [room] durante el asalto de la M3: el lobby de la ENCB, como punto de
+     * control. Null fuera del asalto: ahí la cadena es zona segura y se revive donde diga la regla general.
+     */
+    fun assaultCheckpoint(room: ZombieRoom, mission3Assault: Boolean): String? =
+        if (mission3Assault && room.id in ENCB_STORY_ROOM_IDS) ENCB_LOBBY_ID else null
+
     private val buildingOrder = listOf(
         "za_auditorio", "za_biblioteca", "za_cafeteria",
         "za_edificio", "za_estacionamiento", "za_palapas", "za_canchas_futbol"
