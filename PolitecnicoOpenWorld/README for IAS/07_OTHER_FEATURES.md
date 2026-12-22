@@ -785,7 +785,10 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
 - `StoryIntroScreen` ("Listo para Iniciar"): **placeholder** narrativo (futuros banners/sprites del prólogo).
   Al **INICIAR** (`onBegin`) `MainActivity` **guarda** la partida (`campaignRepository.saveCampaign(school.id)`),
   fija el spawn (`setStorySpawn`) + objetivo y navega a **`encb_lobby`** (Lobby ENCB) con `popUpTo("main_menu")
-  { inclusive = true }`; el lobby sale a `world_map`. "CARGAR PARTIDA" entra directo a `world_map` **sin** guardar de nuevo.
+  { inclusive = true }`; el lobby sale a `world_map`. Antes del primer guardado llama a `resetProgressForNewGame()`
+  (misiones completadas, arma, dinero, vida, estrellas y vehículo en blanco): el ViewModel del mundo dura lo que la
+  actividad, y sin eso la partida nueva heredaba lo de la anterior (D-29). ⚠️ Un dato nuevo del guardado que
+  viva en ese ViewModel hay que reiniciarlo ahí. "CARGAR PARTIDA" entra directo a `world_map` **sin** guardar de nuevo.
 - El guardado lo escribe **`MainActivity`** (punto de DI), no las Views. La partida ligera (escuela) va a
   `CampaignRepository`; el **estado completo** (posición/vida/buscado/vehículo/skin/NPCs) va al JSON de
   `SaveGameRepository` (ver "Sistema de guardado COMPLETO" arriba).
