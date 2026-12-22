@@ -93,8 +93,8 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 2 · "La mochila" (al terminar de hablar con Prankedy → fase 5) ──────
     // Se reproduce cuando la Misión 2 pasa a la fase MOCHILA: explica que hay que ir al salón y
-    // usar la LATA APESTOSA. 🆕 Paneles PLACEHOLDER en assets/STORY/INTRO/IntroPOW16..18.webp
-    // (imágenes horizontales con recuadro blanco para el texto — SUSTITÚYELAS por el arte real).
+    // usar la LATA APESTOSA. El 16 cambia según la skin (Girl/Robot). El arte no trae recuadro:
+    // deja libre y clara la franja del 79 % al 97 % del alto, que es donde se escribe el diálogo.
     const val MISSION2_BACKPACK_INTRO_ID = "mission2_backpack_intro"
 
     private val mission2BackpackIntro = listOf(

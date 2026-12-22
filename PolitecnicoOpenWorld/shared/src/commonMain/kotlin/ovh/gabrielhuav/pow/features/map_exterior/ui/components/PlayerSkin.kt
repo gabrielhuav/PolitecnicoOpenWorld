@@ -34,7 +34,7 @@ enum class PlayerSkin(
     val previewAsset: String = "${basePath}${skinFolder}Idle/${skinPrefix}i_1.webp",
     /**
      * Sufijo del cómic del Modo Historia para los paneles que cambian según la skin
-     * (IntroPOW9/10/11/15). "" = panel por defecto (Lázaro/hombre). Ej.: con "Girl" se usa
+     * (IntroPOW9/10/11/15/16). "" = panel por defecto (Lázaro/hombre). Ej.: con "Girl" se usa
      * `IntroPOW9Girl.webp`; con "Robot" se usa `IntroPOW9Robot.webp`. Ver StoryIntroScreen.
      */
     val comicSuffix: String = "",
