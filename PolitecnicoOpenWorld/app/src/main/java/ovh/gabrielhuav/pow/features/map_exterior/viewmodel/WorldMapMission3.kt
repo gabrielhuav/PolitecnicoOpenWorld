@@ -1,6 +1,12 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.shared.recursos.wm_m3_left_without_evidence
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
@@ -220,6 +226,19 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
 // La View consumió la navegación al interior (evita re-disparar al recomponer).
 internal fun WorldMapViewModel.consumeMission3EnterEncb() {
     _uiState.update { it.copy(mission3EnterEncb = false) }
+}
+
+// Salió del asalto SIN la evidencia (con ella la fase ya es DONE): se le explica cómo volver, porque aparece
+// sobre el 🎯 y ahí no pasa nada hasta alejarse. La reentrada se desarma para que no lo meta otra vez al instante.
+internal fun WorldMapViewModel.onLeftMission3Assault() {
+    if (mission3Phase != Mission3.PHASE_ASSAULT) return
+    mission3ReentryArmed = false
+    viewModelScope.launch {
+        val aviso = getString(Res.string.wm_m3_left_without_evidence)
+        _uiState.update { it.copy(interactionPrompt = aviso) }
+        delay(8000L)
+        _uiState.update { if (it.interactionPrompt == aviso) it.copy(interactionPrompt = null) else it }
+    }
 }
 
 // ── FASE 3 · EVIDENCIA: la completa el INTERIOR (encb_lab1) vía este callback (AppNavGraph) ──

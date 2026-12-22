@@ -62,6 +62,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission2Backpa
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission3IntroComic
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission3OutroComic
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumePendingMission1ChaseIntro
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onLeftMission3Assault
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectCampaignMission
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.failMission2Hide
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.grantMission2StinkCan
@@ -1058,6 +1059,7 @@ val startRoom = backStackEntry.arguments?.getString("startRoom")
                             }
                             ZombieGameScreen(
                                 onExitToWorld = {
+                                    if (mission3Assault) worldMapViewModel.onLeftMission3Assault()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).stopInvestigarMusic()
                                     navController.popBackStack("world_map", inclusive = false)

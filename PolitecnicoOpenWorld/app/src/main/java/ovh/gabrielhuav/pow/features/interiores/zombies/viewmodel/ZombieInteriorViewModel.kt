@@ -846,7 +846,7 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
 
         // 2. Puertas
         val room = currentRoom()
-        val door = room.doors.firstOrNull {
+        val door = activeDoors(room).firstOrNull {
             it.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                 .contains(s.playerX, s.playerY)
         } ?: return
@@ -975,9 +975,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         updateDoorPrompt(fx, fy)
     }
 
+    internal fun activeDoors(room: ZombieRoom) = ZombieRoomCatalog.activeDoors(room, mission3Assault)
+
     internal fun updateDoorPrompt(px: Float, py: Float) {
         val room = currentRoom()
-        val door = room.doors.firstOrNull {
+        val door = activeDoors(room).firstOrNull {
             it.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight).contains(px, py)
         }
         val handLabel = if (currentRoom().id == ZombieRoomCatalog.LOBBY_ID &&

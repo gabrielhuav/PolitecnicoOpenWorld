@@ -389,6 +389,7 @@
     <string name="obj_m2_recuperar_mochila_desc">La mochila quedó escondida en un salón de la ESCOM. El salón está en clases: usa la LATA APESTOSA.</string>
     <string name="obj_m2_recuperar_mochila_title">Recupera la mochila de Prankedy</string>
     <string name="obj_m3_evidencia_desc">Dentro hay infectados. Encuentra la evidencia 🧪 en el laboratorio y sal con vida.</string>
+    <string name="wm_m3_left_without_evidence">🧪 Saliste sin la evidencia. Para volver a entrar, aléjate un poco y regresa al 🎯.</string>
     <string name="obj_m3_evidencia_title">Recupera la evidencia del laboratorio</string>
     <string name="obj_m3_infiltrarse_desc">Evade el cordón de granaderos SIN que te vean y llega a la entrada.</string>
     <string name="obj_m3_infiltrarse_title">Infíltrate en la ENCB</string>
