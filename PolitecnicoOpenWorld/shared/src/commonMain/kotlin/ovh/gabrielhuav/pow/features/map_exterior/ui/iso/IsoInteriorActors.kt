@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.IntSize
 import ovh.gabrielhuav.pow.domain.models.interior.InteriorIso
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
+import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 
 // Personajes y zombis con las hojas ISOMÉTRICAS dentro de un interior generado (t82): la misma arte que el mundo exterior,
 // con la dirección de pantalla sacada del rumbo en la cuadrícula del interior. Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
@@ -30,11 +31,12 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
 /** Arte isométrica cargada para los interiores (hojas del jugador y de los zombis). */
 class IsoInteriorArt internal constructor(internal val art: IsoActorArt, internal val playerFrames: State<Array<ImageBitmap?>?>)
 
+/** [skin] es el personaje elegido: decide la hoja del jugador. */
 @Composable
-fun rememberIsoInteriorArt(): IsoInteriorArt {
+fun rememberIsoInteriorArt(skin: PlayerSkin): IsoInteriorArt {
     val scope = rememberCoroutineScope()
     val art = remember { IsoActorArt(scope) }
-    val frames = produceState<Array<ImageBitmap?>?>(null) { value = loadIsoPlayerSprites() }
+    val frames = produceState<Array<ImageBitmap?>?>(null, skin) { value = loadIsoPlayerSprites(skin) }
     return remember(art, frames) { IsoInteriorArt(art, frames) }
 }
 

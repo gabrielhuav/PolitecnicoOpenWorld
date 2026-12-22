@@ -429,7 +429,7 @@ fun ZombieGameScreen(
                 if (isoLayout != null) computeIsoCamera(state.playerX, state.playerY, ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, isoLayout.cols, isoLayout.rows, viewportWpx, viewportHpx, 1f)
                 else computeCamera(state.playerX, state.playerY, room.worldWidth, room.worldHeight, viewportWpx, viewportHpx, room.zoom)
             }
-            val isoArt = if (isoLayout != null) ovh.gabrielhuav.pow.features.map_exterior.ui.iso.rememberIsoInteriorArt() else null
+            val isoArt = if (isoLayout != null) ovh.gabrielhuav.pow.features.map_exterior.ui.iso.rememberIsoInteriorArt(state.selectedSkin) else null
             // t82: en un interior generado el mundo (x, y en píxeles) se proyecta en isométrico; los demás cuartos siguen en 2D.
             fun toScreenX(wx: Float, wy: Float): Float = if (isoLayout != null) cam.offsetX + ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.x(wx / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, wy / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, isoLayout.rows) * cam.scale else cam.offsetX + wx * cam.scale
             fun toScreenY(wx: Float, wy: Float): Float = if (isoLayout != null) cam.offsetY + ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.y(wx / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, wy / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX) * cam.scale else cam.offsetY + wy * cam.scale

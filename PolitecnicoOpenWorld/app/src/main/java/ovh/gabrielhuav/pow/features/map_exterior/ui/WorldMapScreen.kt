@@ -609,6 +609,7 @@ fun WorldMapScreen(
                     lowDetail = uiState.lowDetailMode,
                     playerMoveAngle = uiState.playerMoveAngle,
                     playerAction = uiState.playerAction,
+                    playerSkin = uiState.selectedSkin,
                     vehicleColor = uiState.currentVehicleColor,
                     vehicleHealth = uiState.survivalVehicleHealth,
                     vehicleModel = uiState.currentVehicleModel,
