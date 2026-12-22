@@ -642,26 +642,27 @@ escuela** y **"CARGAR PARTIDA"** (habilitado solo si hay una partida guardada). 
 
 ### 🆕 Sistema de guardado COMPLETO en JSON con SLOTS — `data/repository/SaveGameRepository.kt`
 **ES:** `CampaignRepository` (prefs) solo dice QUÉ escuela. El **estado completo** se guarda en **JSON con
-hasta `SLOT_COUNT`=5 SLOTS** (`filesDir/pow_campaign_save_<n>.json`):
+`SLOT_COUNT`=7 SLOTS**, 1-2 automáticos y 3-7 manuales (`filesDir/pow_campaign_save_<n>.json`):
 `GameSaveData(schoolId, lat, lon, health, wantedLevel, isDriving, isDrivingPoliceCar, vehicleModel,
 vehicleColor, skin, nearbyNpcs: List<SavedNpc>, objectiveId, objectiveDone, interiorRoomId,
 inventoryKeys: List<String>, lab1KeyFound, saveType, savedAt)` — `inventoryKeys`/`lab1KeyFound`
 persisten el INVENTARIO y el progreso del puzzle de llave de ENCB_lab1 (puente
 `WorldMapViewModel.currentInteriorInventory/…Lab1KeyFound`, restaurado en `ZombieGameViewModel`). API del repo:
-`save(slot,data)`, `load(slot)`, `hasSave(slot)`, `anySave()`, `firstEmptySlot()`, `summaries(): List<SaveSlotSummary>`, `clear(slot)`.
-- **Selector de slots:** `features/main_menu/ui/SaveSlotsDialog.kt` (`SaveSlotsMode.LOAD`/`SAVE`) muestra los 5
+`save(slot,data)`, `load(slot)`, `hasSave(slot)`, `anySave()`, `firstEmptyManualSlot()`, `nextAutoSlot()`, `summaries(): List<SaveSlotSummary>`, `clear(slot)`.
+- **Selector de slots:** `features/main_menu/ui/SaveSlotsDialog.kt` (`SaveSlotsMode.LOAD`/`SAVE`) muestra los 7
   slots con escuela + fecha. Lo hospeda **`MainActivity`** a nivel de Activity (un diálogo de GUARDAR común a
   mapa e interiores; otro de CARGAR en `story_mode`).
 - **Guardado MANUAL** desde el ítem **"Guardar partida"** — disponible en el menú de Opciones del **mapa
   global Y en interiores** (`ZombieGameScreen`); ambos llaman `onRequestSaveGame` → abre el selector y eliges
-  slot. **AUTO-GUARDADO** al salir/cerrar escribe en el **slot activo** (`campaignSlot`), solo si `inCampaign`.
+  slot. **AUTO-GUARDADO** al salir/cerrar rota entre los **slots 1 y 2** (`nextAutoSlot()`), solo si `inCampaign`.
 - **API del VM (extensiones en `viewmodel/WorldMapSaveGame.kt`):** `saveGame(context, slot)`,
   `loadGame(context, slot): Boolean`, `buildSaveData(schoolId)`, `restoreSaveData(data)`,
   `setCampaignObjective(obj)`, `checkObjectiveProgress(loc)`. Campos del VM: `campaignSchoolId`, `inCampaign`,
   `campaignSlot` (los fija `MainActivity`).
-- **"COMENZAR"** ocupa el **primer slot vacío** (no pisa otras partidas), fija el objetivo de la Misión 1 y
-  spawnea en ESCOM. **"CARGAR PARTIDA"** abre el selector de slots y restaura el estado completo del slot
-  elegido (posición/vida/buscado/vehículo/skin/objetivo + NPCs cercanos).
+- **"COMENZAR"** pide personaje y **slot manual** (avisa si sobrescribe), vacía los 2 automáticos, fija el
+  objetivo de la Misión 1 y arranca en el Lobby de la ENCB. **"CARGAR PARTIDA"** abre el selector de slots y
+  restaura el estado completo del elegido (posición/vida/buscado/vehículo/skin/objetivo + NPCs cercanos). La
+  skin vuelve por `SettingsRepository.restorePlayerSkin`: el mapa, los interiores y el cómic la leen de ahí.
 
 ### 🆕 Intro como CÓMIC + Objetivos (Misión 1) 
 **ES:** `StoryIntroScreen` ahora es un **visor de cómic**: muestra los 8 paneles de `StoryComicCatalog`

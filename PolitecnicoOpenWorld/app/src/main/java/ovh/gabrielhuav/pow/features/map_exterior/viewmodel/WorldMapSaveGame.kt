@@ -17,7 +17,6 @@ import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
-import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 
 // ─── GUARDADO / CARGA DE LA PARTIDA (MODO HISTORIA, CON SLOTS) ────────────────
 // Extensiones del WorldMapViewModel (sin gemelo miembro). Construyen/aplican el snapshot
@@ -86,7 +85,8 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         vehicleModel = s.currentVehicleModel?.name,
         vehicleColor = s.currentVehicleColor,
         vehicleId = s.currentVehicleId,
-        skin = s.selectedSkin.name,
+        // Del ajuste, no de `s`: el selector de los interiores solo escribe ahí y el mapa puede ir atrasado.
+        skin = settingsRepository.getPlayerSkin().name,
         nearbyNpcs = nearby,
         objectiveId = if (replayObjective) null else s.currentObjective?.id,
         objectiveDone = if (replayObjective) false else s.objectiveDone,
@@ -174,7 +174,7 @@ fun WorldMapViewModel.saveGame(context: Context, slot: Int, auto: Boolean = fals
 // NPCs cercanos como entidades remotas para que reaparezcan al instante (la IA los adopta).
 fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     playerHealth = data.health.coerceIn(1f, 100f)
-    val skin = PlayerSkin.entries.firstOrNull { it.name == data.skin } ?: PlayerSkin.LAZARO
+    val skin = settingsRepository.restorePlayerSkin(data.skin)
     val model = data.vehicleModel?.let { name -> CarModel.entries.firstOrNull { it.name == name } }
     val objective = MissionCatalog.byId(data.objectiveId)
     // Recordamos el interior guardado (null = mapa global). MainActivity decide la ruta de
