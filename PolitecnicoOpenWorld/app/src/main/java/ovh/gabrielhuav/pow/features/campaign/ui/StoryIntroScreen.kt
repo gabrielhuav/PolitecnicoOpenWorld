@@ -454,7 +454,8 @@ private val SKIN_VARIANT_PANELS = setOf(
     "STORY/INTRO/IntroPOW9.webp",
     "STORY/INTRO/IntroPOW10.webp",
     "STORY/INTRO/IntroPOW11.webp",
-    "STORY/INTRO/IntroPOW15.webp"
+    "STORY/INTRO/IntroPOW15.webp",
+    "STORY/INTRO/IntroPOW16.webp"
 )
 
 // Carga el bitmap del panel, eligiendo la variante de skin cuando aplica (con fallback al default).
