@@ -512,7 +512,7 @@ Install and sign the iPhone build step by step: [`14_INSTALAR_EN_IPHONE_Y_SIMULA
 
 ### 🔄 Recent Changes
 
-- **Mission 3 no longer restarts itself (2026-12-22)** — during the ENCB assault the back door of lab 2 stays closed instead of sending you back to Mission 1, the lobby has a way out to the map, and loading inside any ENCB room keeps the infected and the evidence. [Mission 3](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/CAMPAIGN/03_MISSION_3.md).
+- **Mission 3 no longer restarts itself (2026-12-22)** — during the ENCB assault the back door of lab 2 stays closed instead of sending you back to Mission 1, the lobby has a way out to the map and works as the checkpoint when you die, and loading inside any ENCB room keeps the infected and the evidence. [Mission 3](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/CAMPAIGN/03_MISSION_3.md).
 - **New games start clean (2026-12-22)** — starting a new game without closing the app no longer carries over the completed missions, weapon, money, health or car of the previous one. [Details](PolitecnicoOpenWorld/README%20for%20IAS/07_OTHER_FEATURES.md).
 - **Loading near the ENCB keeps your mission (2026-12-22)** — loading a saved game close to the ENCB no longer replaces the current objective with the Mission 1 escort. [Details](PolitecnicoOpenWorld/README%20for%20IAS/07_OTHER_FEATURES.md).
 - **Prankedy is visible on the isometric map (2026-12-22)** — he now walks next to you during the escort instead of being invisible, drawn with the clothes he wears in the comics, and random pedestrians no longer look like him. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/04_MAP_EXTERIOR.md).

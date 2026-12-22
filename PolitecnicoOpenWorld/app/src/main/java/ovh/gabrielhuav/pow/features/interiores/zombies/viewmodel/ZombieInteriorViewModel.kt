@@ -729,6 +729,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
 
         viewModelScope.launch {
             delay(4000L)
+            ZombieRoomCatalog.assaultCheckpoint(diedInRoom, mission3Assault)?.let { checkpointId ->
+                _state.update { it.copy(showWastedScreen = false, playerHealth = 100f) }
+                loadRoom(ZombieRoomCatalog.indexOfRoom(checkpointId))
+                return@launch
+            }
             if (diedInRoom.type == ZoneType.LOBBY) {
                 _state.update { it.copy(showWastedScreen = false, playerHealth = 100f) }
                 return@launch
