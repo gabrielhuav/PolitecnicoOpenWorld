@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,20 +49,10 @@ internal fun CollectiblesGallery(
     var selectedId by rememberSaveable(category) { mutableStateOf<String?>(null) }
     val loader = remember { GalleryImageLoader() }
     val items = remember(state.items, category, query) {
-        state.items.filter { it.category == category && it.title.contains(query.trim(), ignoreCase = true) }
+        state.items.filter { it.category == category && matchesGallerySearch(it.title, query) }
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        OutlinedTextField(
-            value = query, onValueChange = { query = it }, singleLine = true,
-            label = { Text(stringResource(Res.string.gallery_search)) },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedBorderColor = GalleryGold, unfocusedBorderColor = GalleryGold,
-                focusedLabelColor = GalleryGold, unfocusedLabelColor = Color.White,
-                cursorColor = GalleryGold,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        GallerySearchField(query = query, onQueryChange = { query = it })
         Text(
             stringResource(Res.string.gallery_count, items.size), color = GalleryGold,
             modifier = Modifier.padding(vertical = 6.dp),
@@ -92,6 +84,36 @@ internal fun CollectiblesGallery(
     state.items.firstOrNull { it.id == selectedId }?.let { item ->
         GalleryDetail(item, loader) { selectedId = null }
     }
+}
+
+@Composable
+private fun GallerySearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        label = { Text(stringResource(Res.string.gallery_search)) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(Res.string.gallery_search_clear),
+                        tint = GalleryGold,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedBorderColor = GalleryGold, unfocusedBorderColor = GalleryGold,
+            focusedLabelColor = GalleryGold, unfocusedLabelColor = Color.White,
+            cursorColor = GalleryGold,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
