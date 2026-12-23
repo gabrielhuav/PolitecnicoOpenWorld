@@ -51,8 +51,8 @@ también si uno de la lista ya cumple y sigue en ella.
 
 ## 5. Qué falta dibujar
 
-De la campaña escrita hasta hoy (Misiones 1 a 4), **nada**. El último encargo está en
-`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_FINAL.md` y sirve de modelo para el siguiente. No hace falta rehacer:
+Siete imágenes: Prankedy convertido (isométrico y 2D), 18 objetos y 11 muebles isométricos. Están pedidas en
+`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_EXTRA.md`. No hace falta rehacer:
 
 - **Granadero y paramédico 2D pequeños** (`Granaderos/`, `Paramedico/`): ya hay versión de 512×512.
 - **Lázaro y los demás personajes del modo desarrollador:** un jugador normal no los puede elegir.
