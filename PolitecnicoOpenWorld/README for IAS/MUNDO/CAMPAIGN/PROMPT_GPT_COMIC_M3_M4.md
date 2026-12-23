@@ -8,7 +8,7 @@
 > **Alcance.** Solo ARTE. El código que lo consume está en §5 y lo pone otra sesión. Continúa a
 > `PROMPT_GPT_ASSETS_CAMPANA_M2.md`: de ahí vienen el estilo, el formato y la franja del diálogo.
 >
-> **Estado (2026-12-22).** La tanda E está generada y puesta en el juego (PR #216). Falta la F. La §1
+> **Estado (2026-12-22).** La tanda E está generada y puesta en el juego (PR #216). Falta la F, que va dentro del encargo único `PROMPT_GPT_ASSETS_FINAL.md` (tanda 4). La §1
 > describe el juego antes de la tanda E.
 
 ## 1. Qué hay hoy y qué cambia
