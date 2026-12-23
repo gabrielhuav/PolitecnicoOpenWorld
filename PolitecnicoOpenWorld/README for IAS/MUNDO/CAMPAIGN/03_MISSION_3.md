@@ -40,7 +40,7 @@ exista esa ruta, cambiarles el visual.
 ## 4. Gancho a la Misión 4 / Hook
 
 **🆕 (2026-07-12) Cierre narrativo cableado:** al completar la M3 (`completeMission3Evidence`) se
-reproduce el cómic **`mission3_outro`** (`IntroPOW23..24`, PLACEHOLDERS — "Esto lo prueba todo." /
+reproduce el cómic **`mission3_outro`** (`IntroPOW23..24`; el 23 cambia según la skin — "Esto lo prueba todo." /
 "¿Y ahora a QUIÉN se lo llevamos?"), vía `pendingMission3OutroComic` → LaunchedEffect (espera a
 salir del interior) → ruta `story_mission3_outro`.
 

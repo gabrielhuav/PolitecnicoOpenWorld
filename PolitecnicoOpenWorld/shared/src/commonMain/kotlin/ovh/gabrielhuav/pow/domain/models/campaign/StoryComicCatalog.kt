@@ -111,7 +111,7 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 3 · "Regreso a la ENCB" (al completar la Misión 2) ─────────────────
     // Se reproduce al recuperar la mochila (M2 completada): la broma escaló a un brote en la ENCB,
-    // ahora acordonada; hay que colarse. 🆕 Paneles PLACEHOLDER IntroPOW19..22.webp — SUSTITÚYELOS.
+    // ahora acordonada; hay que colarse. Como en la M2, el arte deja libre y clara la franja del diálogo.
     const val MISSION3_INTRO_ID = "mission3_intro"
 
     private val mission3Intro = listOf(
@@ -131,7 +131,7 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 3 · CIERRE (al recuperar la evidencia y salir de la ENCB) ──────────
     // La prueba está en la mano… pero ¿a quién se la llevas? Gancho directo a la M4.
-    // 🆕 Paneles PLACEHOLDER IntroPOW23..24.webp — SUSTITÚYELOS por el arte real.
+    // El 23 va en primera persona y cambia según la skin (Girl/Robot): el frasco lo lleva el jugador.
     const val MISSION3_OUTRO_ID = "mission3_outro"
 
     private val mission3Outro = listOf(

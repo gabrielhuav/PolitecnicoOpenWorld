@@ -7,6 +7,9 @@
 >
 > **Alcance.** Solo ARTE. El código que lo consume está en §5 y lo pone otra sesión. Continúa a
 > `PROMPT_GPT_ASSETS_CAMPANA_M2.md`: de ahí vienen el estilo, el formato y la franja del diálogo.
+>
+> **Estado (2026-12-22).** La tanda E está generada y puesta en el juego (PR #216). Falta la F. La §1
+> describe el juego antes de la tanda E.
 
 ## 1. Qué hay hoy y qué cambia
 
@@ -269,10 +272,9 @@ de la imagen 5. Prankedy no sale. La franja inferior es una sábana blanca lisa 
 
 - Comparar cada WebP con su PNG original y copiar los aceptados a `app/src/main/assets/STORY/INTRO/`.
   La carpeta `tools/comic_art_sources/` no se sube al repo.
-- Añadir `"STORY/INTRO/IntroPOW23.webp"` a `SKIN_VARIANT_PANELS` (`StoryIntroScreen.kt`); sin eso no
-  salen las versiones de la chica y el robot.
-- Quitar los avisos «PLACEHOLDER» de `StoryComicCatalog.kt` y de `03_MISSION_3.md`, y actualizar D-13 y
-  P-7. Para convertir y medir sirve el programa de §9 de `PROMPT_GPT_ASSETS_CAMPANA_M2.md`.
+- Toda viñeta con versiones `Girl` y `Robot` va en `SKIN_VARIANT_PANELS` (`StoryIntroScreen.kt`); lo
+  vigila `ComicSkinVariantsTest`. La 23 ya está.
+- Con la tanda F, quitar el aviso «PLACEHOLDER» de `StoryComicCatalog.kt` y actualizar D-13 y P-7. Para convertir y medir sirve el programa de §9 de `PROMPT_GPT_ASSETS_CAMPANA_M2.md`.
 
 ## 6. Lista de aceptación
 
