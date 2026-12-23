@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from generar_celdas_edificios import (  # noqa: E402
-    MARGEN_DEG, celda, celdas_de_edificio, generar, leer_bbox, main, problemas,
+    MARGEN_DEG, celda, celdas_de_edificio, generar, leer_bbox, limites_completos, main, problemas,
 )
 
 # Un edificio de ESCOM, uno junto al borde norte de su celda (lat 19.52) y un way abierto.
@@ -50,6 +50,10 @@ class EdificiosTest(unittest.TestCase):
     def test_edificio_lejano_no_entra(self):
         caja = (19.5100, -99.1470, 19.5101, -99.1469)  # a ~0.01° del borde: fuera del margen de la celda norte
         self.assertEqual([(975, -4958)], celdas_de_edificio(caja, (975, 976, -4958, -4958)))
+
+    def test_solo_celdas_enteras_dentro_de_la_zona(self):
+        self.assertEqual((952, 984, -4970, -4946), limites_completos((-99.40, 19.04, -98.90, 19.70)))
+        self.assertEqual((975, 975, -4957, -4957), limites_completos((-99.15, 19.49, -99.11, 19.53)))
 
     def test_salida_tiene_formato_del_paquete_y_solo_etiquetas_del_juego(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -44,6 +44,7 @@ jobs:
     env:
       PBF_URL: https://download.geofabrik.de/north-america/mexico-latest.osm.pbf
       BBOX: "-99.40,19.04,-98.90,19.70" # oeste,sur,este,norte (la misma zona que las calles)
+      BBOX_EXTRACTO: "-99.41,19.03,-98.89,19.71" # 0.01° más por lado: el margen de las celdas de la orilla
     steps:
       - name: Checkout (solo el generador)
         uses: actions/checkout@v7
@@ -61,7 +62,7 @@ jobs:
         run: curl -sSfL --retry 3 -o mexico.osm.pbf "$PBF_URL"
       - name: Recortar la CDMX y quedarse con los edificios
         run: |
-          osmium extract -s complete_ways -b "$BBOX" mexico.osm.pbf -o cdmx.osm.pbf --overwrite
+          osmium extract -s complete_ways -b "$BBOX_EXTRACTO" mexico.osm.pbf -o cdmx.osm.pbf --overwrite
           osmium tags-filter cdmx.osm.pbf "w/building" -o edificios.osm.pbf --overwrite
       - name: Generar y validar las celdas (falla si el extracto viene roto o casi vacío)
         run: |

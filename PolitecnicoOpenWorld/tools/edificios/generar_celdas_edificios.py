@@ -13,6 +13,8 @@ Contrato con la app (no romper):
   - Cada celda trae sus edificios MÁS un margen de 0.005° (~555 m en latitud, ~524 m en longitud a 19.7°),
     mayor que el radio de 450 m (`OuterBuildingRules.RADIUS_METERS`): con una sola celda basta para
     cualquier jugador dentro de ella.
+  - Solo se publican celdas que caben enteras en --bbox. El .osm.pbf debe traer al menos MARGEN_DEG más por lado
+    (el workflow recorta con 0.01° extra), o a las celdas de la orilla les faltaría el margen.
   - Formato = el del paquete incluido (`CampusFootprintsFile`): {"source": ..., "ways": [FootprintWay]},
     con FootprintWay = {"id", "tags", "pts": [[lat, lon], ...]} y polígono cerrado.
   - Solo las etiquetas building, height, building:levels, amenity y name (las mismas que BUILDING_TAGS).
@@ -64,6 +66,17 @@ class LectorEdificios(osmium.SimpleHandler):
         self.edificios.append((texto, min(lats), min(lons), max(lats), max(lons)))
 
 
+def limites_completos(bbox):
+    """
+    (a0, a1, b0, b1) de las celdas que caben ENTERAS en la zona. Una celda de la orilla saldría a medias y la app la
+    tomaría por buena (casi sin edificios) en vez de pedir la zona a Overpass: mejor no publicarla (404).
+    """
+    oeste, sur, este, norte = bbox
+    eps = 1e-6  # 19.70 / 0.02 no es exacto en coma flotante
+    return (math.ceil(sur / CELDA_DEG - eps), math.floor(norte / CELDA_DEG + eps) - 1,
+            math.ceil(oeste / CELDA_DEG - eps), math.floor(este / CELDA_DEG + eps) - 1)
+
+
 def celdas_de_edificio(caja, limites):
     """Celdas cuya área más el margen toca la caja (sur, oeste, norte, este) del edificio."""
     sur, oeste, norte, este = caja
@@ -79,12 +92,11 @@ def generar(pbf, salida, bbox, fuente="Geofabrik mexico-latest.osm.pbf"):
     lector = LectorEdificios()
     lector.apply_file(pbf, locations=True)
     oeste, sur, este, norte = bbox
-    a0, b0 = celda(sur, oeste)
-    a1, b1 = celda(norte, este)
+    limites = limites_completos(bbox)
     por_celda = {}
     usados = 0
     for i, (_, s, o, n, e) in enumerate(lector.edificios):
-        celdas = celdas_de_edificio((s, o, n, e), (a0, a1, b0, b1))
+        celdas = celdas_de_edificio((s, o, n, e), limites)
         if celdas:
             usados += 1
         for c in celdas:
