@@ -5,7 +5,8 @@ Edificios de OpenStreetMap de la Ciudad de México para **Politécnico Open Worl
 > ⚠️ Rama **generada automáticamente** por `.github/workflows/edificios-cdmx.yml` (rama `main`) y
 > **reemplazada en cada corrida**. No hagas commits aquí: se pierden.
 
-- `v1/indice.json`: fecha de generación, fuente, área cubierta, tamaño de celda, margen, totales y lista de celdas.
+- `v1/indice.json`: fecha de generación, fuente, área cubierta, tamaño de celda, margen, totales, lista de celdas y
+  `porCelda` (edificios y bytes de cada celda, para el mapa de cobertura).
 - `v1/celdas/<a>_<b>.json`: edificios de la celda `a = floor(lat / 0.02)`, `b = floor(lon / 0.02)`, más un margen
   de 0.005° (> 450 m). Formato `{"source", "celda", "ways": [{"id", "tags", "pts": [[lat, lon], ...]}]}` con solo
   las etiquetas `building`, `height`, `building:levels`, `amenity` y `name`.
