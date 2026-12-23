@@ -75,7 +75,7 @@ Rutas relativas a `PolitecnicoOpenWorld/app/src/main/assets/`.
 
 Fuera de este documento (van después de la M2): paneles 19–29 (mismo problema de estilo que
 16–18) y `IntroPOW30.webp`, que es la única tarjeta de texto que queda («sustituir por el arte
-real»). Ver pregunta P-7.
+real»). Su prompt está en `PROMPT_GPT_COMIC_M3_M4.md`.
 
 ## 2. Rutas (dónde vive cada cosa)
 
@@ -475,7 +475,7 @@ No las convierto en prompt porque cada una cuelga de una decisión de diseño qu
 | **P-4** ¿Quién es el hombre del polo azul del prólogo? ¿Vuelve a salir? | Está en los paneles 1–8 y nunca en el juego | Sprites de interior y hoja isométrica |
 | **P-5** ¿La investigadora del laboratorio (panel 8) es la paciente cero y aparece en la M2? | Regla de contagio de la campaña | Sprites de civil y de zombi |
 | **P-6** ¿El Rey Grupero aparece en pantalla antes de la M3? | Hoy solo se le nombra en la plática de la M2 | Sprites o un panel |
-| **P-7** ¿Se rehacen los paneles 19–29 en el estilo canon y se dibuja el 30? | Mismo problema que 16–18; el 30 es una tarjeta de texto | 12 paneles (tanda siguiente, mismo prompt A con otras escenas) |
+| **P-7** ¿Se rehacen los paneles 19–29 en el estilo canon y se dibuja el 30? | Mismo problema que 16–18; el 30 es una tarjeta de texto | 14 imágenes (12 paneles y dos variantes del 23). **Respondida: sí** (2026-12-22). Prompt en `PROMPT_GPT_COMIC_M3_M4.md`; falta generarlas |
 | **P-8** ¿Los paneles 12–15 de la persecución llevan texto? | Hoy el catálogo les pone texto vacío | Nada de arte; solo cadenas |
 | **P-9** ¿Paleta del Salón 2009? | Líneas `[AJUSTABLE]` del prompt B | — |
 | **P-10** ¿Qué enseña el panel 18? | El diálogo del panel va en futuro («A la cuenta de tres la avientas…») y en el juego la lata la lanza el jugador después del cómic (`WorldMapMission2.kt:130-142`). Por eso el prompt A dibuja el instante anterior. La alternativa es enseñar el lanzamiento en primera persona, con la mano del jugador. Además, en el juego Prankedy no va al salón (el jugador entra solo) y la mochila solo aparece cuando el salón queda vacío (`ZombieGameTick.kt:246`); los paneles 17 y 18 lo ponen en la puerta y con la mochila a la vista. ¿Se acepta como licencia del cómic o se cambia la escena? | Con la alternativa: 3 imágenes en vez de 1 (el 18 necesitaría variantes `Girl` y `Robot`) y añadir el 18 a `SKIN_VARIANT_PANELS` |

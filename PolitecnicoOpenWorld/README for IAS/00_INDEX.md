@@ -188,6 +188,7 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
 | `CHECKPOINT_SENIOR_refactor.md` | Receta del patrón manager/Hilt/detekt (referencia). *(raíz)* |
 | `MUNDO/CAMPAIGN/` | Guion Modo Historia (misiones 1–3 + side). |
 | **`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_CAMPANA_M2.md`** | **Prompts para generar con GPT el arte de campaña que falta hasta la Misión 2** (cómic de la M2, fondo del Salón 2009 y hojas isométricas de los protagonistas), con rutas de referencia y de salida dentro del repo. |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_COMIC_M3_M4.md`** | **Prompts para rehacer con GPT las viñetas 19 a 30 del cómic** (Misiones 3 y 4) en el estilo de las primeras, con las elecciones por confirmar (P-12 a P-15) y cómo integrarlas. |
 | `_ARCHIVO/` | **Histórico. NO son tareas.** Solo quedan los planes y traspasos que el código o los docs citan por nombre (`PLAN_DI_hilt.md`, `PLAN_SF_EN_iOS.md`, etc.). La purga del 2026-11-21 retiró 30 docs ejecutados o sin referencias; siguen en el historial de git. |
 
 ---
