@@ -1,0 +1,57 @@
+name: Edificios CDMX (prueba temporal, sin publicar)
+
+# TEMPORAL: prueba el generador completo con el extracto real en la rama de trabajo, porque el botón manual de
+# edificios-cdmx.yml solo existe cuando el workflow está en main. NO publica ninguna rama. Se quita antes del PR.
+
+on:
+  push:
+    branches: [edificios-osm-cdmx]
+    paths:
+      - 'PolitecnicoOpenWorld/tools/edificios/**'
+      - '.github/workflows/edificios-prueba-temporal.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    if: github.repository == 'gabrielhuav/PolitecnicoOpenWorld'
+    runs-on: ubuntu-latest
+    env:
+      PBF_URL: https://download.geofabrik.de/north-america/mexico-latest.osm.pbf
+      BBOX: "-99.40,19.04,-98.90,19.70"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: PolitecnicoOpenWorld/tools/edificios
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool
+          pip install -r PolitecnicoOpenWorld/tools/edificios/requirements.txt
+      - run: python -m unittest discover -s PolitecnicoOpenWorld/tools/edificios/tests
+      - run: curl -sSfL --retry 3 -o mexico.osm.pbf "$PBF_URL"
+      - run: |
+          osmium extract -s complete_ways -b "$BBOX" mexico.osm.pbf -o cdmx.osm.pbf --overwrite
+          osmium tags-filter cdmx.osm.pbf "w/building" -o edificios.osm.pbf --overwrite
+      - name: Generar y validar
+        run: |
+          set -euo pipefail
+          python3 PolitecnicoOpenWorld/tools/edificios/generar_celdas_edificios.py edificios.osm.pbf salida --bbox="$BBOX"
+          python3 - <<'PY'
+          import json, glob, os
+          i = json.load(open("salida/v1/indice.json"))
+          print({k: v for k, v in i.items() if k != "celdas"})
+          for c in ("975_-4958", i["masDensa"]["celda"]):
+              d = json.load(open(f"salida/v1/celdas/{c}.json"))
+              print(c, len(d["ways"]), os.path.getsize(f"salida/v1/celdas/{c}.json"), d["source"])
+              print("muestra", json.dumps(d["ways"][0], ensure_ascii=False)[:400])
+          print("archivos", len(glob.glob("salida/v1/celdas/*.json")))
+          PY
+      - name: Celda de ESCOM como artefacto (para el test de la app)
+        uses: actions/upload-artifact@v7
+        with:
+          name: celda-escom
+          path: salida/v1/celdas/975_-4958.json
