@@ -154,10 +154,10 @@ Arranca sola con el cómic `IntroPOW19..22` al volver al mapa tras la M2
 - **side2 "Contención en Zacatenco"**: ir a una zona al oeste y matar 5 zombis reales de 35 HP.
 - No guardan fase, no tienen "misión fallida" y se reinician si se dejan de seguir.
 
-### 4.5 Cómics y arte de relleno
+### 4.5 Cómics
 
-`IntroPOW25..30` (M4, sin cablear) son **placeholders**, avisados en `StoryComicCatalog.kt`. Los
-`IntroPOW16..24` ya son arte final; el 16 y el 23 cambian según la skin.
+`IntroPOW1..30` son arte final; el 16 y el 23 cambian según la skin. `IntroPOW25..30` (M4) no se ven
+todavía porque la misión no está en código.
 
 ### 4.6 Misión 4
 

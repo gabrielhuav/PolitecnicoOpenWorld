@@ -49,5 +49,5 @@ perdida y la infección se expande por Zacatenco. Misión 4 natural: defensa/eva
 `PARAMEDICO` + primeras hordas en el mundo abierto (instancia apocalipsis). **🆕 Sus cómics ya
 están RESERVADOS en `StoryComicCatalog`:** `MISSION4_INTRO_ID` (`IntroPOW25..28`: nadie les cree →
 radio médica → primera horda → la paramédica recluta) y `MISSION4_OUTRO_ID` (`IntroPOW29..30`:
-evacuación lograda → un evacuado viene MORDIDO, gancho a la M5). Placeholders listos; cablear con
+evacuación lograda → un evacuado viene MORDIDO, gancho a la M5). Arte final listo; cablear con
 el patrón bandera→LaunchedEffect→ruta al crear la misión.

@@ -144,8 +144,8 @@ object StoryComicCatalog {
     )
 
     // ─── MISIÓN 4 · "Código Rojo en Zacatenco" (PLANEADA — aún sin misión jugable) ──
-    // Secuencias LISTAS en el catálogo con paneles PLACEHOLDER (IntroPOW25..30.webp) para que el
-    // arte y el cableo no bloqueen el diseño de la M4. CABLEAR al crear la misión (mismo patrón
+    // Secuencias LISTAS en el catálogo, con su arte final (IntroPOW25..30.webp).
+    // CABLEAR al crear la misión (mismo patrón
     // bandera→LaunchedEffect→ruta que MISSION3_INTRO). Guion: nadie les cree la evidencia → la
     // radio médica confirma mordidas → primera HORDA en Av. IPN → la paramédica jefa recluta al
     // jugador (evacuación). El outro siembra la M5: un evacuado viene mordido.

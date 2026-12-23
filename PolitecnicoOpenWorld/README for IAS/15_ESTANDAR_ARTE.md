@@ -49,12 +49,11 @@ No se rehace solo por la medida: cambiar un fondo obliga a rehacer su colisión.
 en `ArtStandardTest`. **La lista solo puede encoger:** el test falla si un archivo nuevo no cumple y
 también si uno de la lista ya cumple y sigue en ella.
 
-## 5. Lo que falta dibujar
+## 5. Qué falta dibujar
 
-Está en `MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_FINAL.md`: 20 imágenes. No hace falta rehacer:
+De la campaña escrita hasta hoy (Misiones 1 a 4), **nada**. El último encargo está en
+`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_FINAL.md` y sirve de modelo para el siguiente. No hace falta rehacer:
 
-- **Prankedy 2D quieto, caminando y corriendo:** sirven los de `SPRITES/NPC/PrankedyPlayable/`. Solo faltan
-  correr con el tanque y lanzarlo.
 - **Granadero y paramédico 2D pequeños** (`Granaderos/`, `Paramedico/`): ya hay versión de 512×512.
 - **Lázaro y los demás personajes del modo desarrollador:** un jugador normal no los puede elegir.
 - **`PLACES/plaza_lindavista/Locales/`, `PepeRey/` y `ReyBromas/`:** el juego no los usa y llevan marcas reales.
