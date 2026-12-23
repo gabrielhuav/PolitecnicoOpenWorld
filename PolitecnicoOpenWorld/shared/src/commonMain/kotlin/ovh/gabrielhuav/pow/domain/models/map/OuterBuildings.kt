@@ -2,6 +2,8 @@ package ovh.gabrielhuav.pow.domain.models.map
 
 // Edificios fuera del campus para la vista isométrica (t27): se descargan de OSM por zonas y se suman a las huellas
 // empaquetadas del campus. Reglas puras aquí; la descarga vive en OverpassRepository y el ViewModel decide cuándo.
+// Orden de fuentes (2026-12-23): caché en disco → paquete incluido (solo si cubre TODO el radio) → celda estática
+// de `datos-edificios` → Overpass → caché caducada. Ver MUNDO/04_MAP_EXTERIOR.md.
 
 /** Paquete opcional de edificios incluido en la app (t51): si el archivo no existe se ignora y todo sigue como antes. */
 const val RUTA_PAQUETE_EDIFICIOS = "CONFIG/outer_buildings_pack.json"
@@ -64,6 +66,40 @@ object OuterBuildingRules {
             val p = way.pts.firstOrNull() ?: return@filter false
             p.size >= 2 && kotlin.math.abs(p[0] - lat) <= dLat && kotlin.math.abs(p[1] - lon) <= dLon
         }
+    }
+
+    /**
+     * Margen hacia dentro del borde del paquete. La caja sale de los puntos de sus edificios, que puede quedar unos
+     * metros más afuera que la zona que se descargó; con esto el paquete no presume cobertura que no tiene.
+     */
+    const val PACK_EDGE_INSET_METERS = 30
+
+    /** Caja `[sur, oeste, norte, este]` de todos los puntos del [pack]; `null` si está vacío. */
+    fun packBounds(pack: List<FootprintWay>): DoubleArray? {
+        var sur = Double.MAX_VALUE
+        var oeste = Double.MAX_VALUE
+        var norte = -Double.MAX_VALUE
+        var este = -Double.MAX_VALUE
+        for (way in pack) for (p in way.pts) {
+            if (p.size < 2) continue
+            if (p[0] < sur) sur = p[0]
+            if (p[0] > norte) norte = p[0]
+            if (p[1] < oeste) oeste = p[1]
+            if (p[1] > este) este = p[1]
+        }
+        return if (sur > norte) null else doubleArrayOf(sur, oeste, norte, este)
+    }
+
+    /**
+     * ¿El cuadrado de [radiusMeters] alrededor de ([lat], [lon]) cabe entero dentro del paquete? Si no, el paquete
+     * solo tiene una parte de los edificios (antes, cerca de su orilla, se dibujaba esa parte y no se pedía nada más).
+     */
+    fun packCovers(bounds: DoubleArray?, lat: Double, lon: Double, radiusMeters: Int): Boolean {
+        if (bounds == null) return false
+        val metrosLat = radiusMeters + PACK_EDGE_INSET_METERS
+        val dLat = metrosLat / 111_320.0
+        val dLon = metrosLat / (111_320.0 * kotlin.math.cos(lat * kotlin.math.PI / 180.0))
+        return lat - dLat >= bounds[0] && lat + dLat <= bounds[2] && lon - dLon >= bounds[1] && lon + dLon <= bounds[3]
     }
 
     /** ¿Toca pedir otra zona? [lastLat]/[lastLon] nulos = nunca se ha pedido. */

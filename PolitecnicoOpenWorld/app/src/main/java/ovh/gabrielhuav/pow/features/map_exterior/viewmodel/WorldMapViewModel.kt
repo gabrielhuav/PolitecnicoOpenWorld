@@ -1306,6 +1306,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     @Volatile internal var outerNoDataShown = false
     /** t51: paquete de edificios incluido en la app; se lee una vez (vacío si no hay archivo). */
     internal val outerPack: List<ovh.gabrielhuav.pow.domain.models.map.FootprintWay> by lazy { ovh.gabrielhuav.pow.domain.models.map.cargarPaqueteEdificios() }
+    /** Caja del paquete incluido: solo se usa si cubre todo el radio (ver OuterBuildingRules.packCovers). */
+    internal val outerPackBounds: DoubleArray? by lazy { ovh.gabrielhuav.pow.domain.models.map.OuterBuildingRules.packBounds(outerPack) }
     @Volatile internal var outerCollisionPolygons: List<ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon> = emptyList()
 
     // Llama esta función en el init{} de tu ViewModel

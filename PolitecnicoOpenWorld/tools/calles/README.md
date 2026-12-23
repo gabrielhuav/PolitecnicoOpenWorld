@@ -41,4 +41,7 @@ La app limita la petición estática a 8 segundos y rechaza cuerpos HTML, JSON s
 `elements` y errores de servidor antes de pasar al respaldo. Las cancelaciones se propagan.
 La implementación conserva el parser multiplataforma y la caché existentes.
 
+Los edificios usan la misma clave de celda, con su propio generador, workflow y rama
+(`datos-edificios`): ver `tools/edificios/README.md`.
+
 Datos © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).

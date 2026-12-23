@@ -19,6 +19,8 @@ import ovh.gabrielhuav.pow.data.json.has
 import ovh.gabrielhuav.pow.data.json.optJSONObject
 import ovh.gabrielhuav.pow.data.json.optString
 import ovh.gabrielhuav.pow.data.json.powJsonObjeto
+import ovh.gabrielhuav.pow.data.json.PowJson
+import ovh.gabrielhuav.pow.domain.models.map.CampusFootprintsFile
 import ovh.gabrielhuav.pow.domain.models.map.FootprintWay
 import ovh.gabrielhuav.pow.domain.models.map.MapNode
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
@@ -126,9 +128,63 @@ class OverpassRepository {
         }
 
     /**
-     * Edificios de OSM alrededor de (lat, lon) para la vista isométrica fuera del campus (t27). Solo Overpass: las
-     * celdas estáticas no traen edificios. `null` = ningún servidor respondió (el caller reintenta más tarde); lista
-     * vacía = zona sin edificios.
+     * Edificios de la celda estática de (lat, lon) desde la rama `datos-edificios` ([EdificiosEstaticos]). Cada celda
+     * trae ~520 m de margen, más que el radio de 450 m, así que basta una. La última celda leída queda en memoria: el
+     * jugador pide otra zona cada ~220 m y casi siempre sigue en la misma celda de ~2 km.
+     *
+     * `null` = no hay archivo (fuera de la cobertura → 404), GitHub no respondió o el cuerpo no es una celda: el
+     * caller sigue con Overpass, como antes. Descarga y lectura van en [Dispatchers.Default], nunca en el hilo de UI.
+     */
+    suspend fun fetchStaticBuildings(lat: Double, lon: Double): List<FootprintWay>? =
+        withContext(Dispatchers.Default) {
+            val celda = celdaDeCalles(lat, lon)
+            EdificiosEstaticos.enMemoria(celda)?.let { return@withContext it }
+            try {
+                val respuesta = http.get(EdificiosEstaticos.url(lat, lon)) {
+                    header("User-Agent", USER_AGENT)
+                    timeout {
+                        connectTimeoutMillis = 5_000L
+                        // La celda más densa pesa ~8 MB sin comprimir (~1 MB con gzip): más margen que las calles.
+                        requestTimeoutMillis = 20_000L
+                    }
+                }
+                val cuerpo = if (respuesta.status.isSuccess()) respuesta.bodyAsText() else null
+                val ways = cuerpo?.let { parseStaticBuildingsJson(it) }
+                if (ways == null) {
+                    // 404 = celda fuera de la cobertura; no es un error.
+                    powLog(TAG, "Sin edificios estáticos para $celda (HTTP ${respuesta.status.value})")
+                } else {
+                    EdificiosEstaticos.guardar(celda, ways)
+                    powLog(TAG, "Edificios estáticos OK ($celda): ${ways.size}")
+                }
+                ways
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                powLog(TAG, "Edificios estáticos no disponibles: ${e.message}")
+                null
+            }
+        }
+
+    /**
+     * Lee una celda de `datos-edificios` (formato del paquete incluido, [CampusFootprintsFile]). `null` si el cuerpo
+     * no es una celda (HTML de error, JSON sin `ways` o dañado). Descarta polígonos de menos de 4 puntos.
+     */
+    internal fun parseStaticBuildingsJson(jsonString: String): List<FootprintWay>? {
+        if (!jsonString.trimStart().startsWith("{") || !jsonString.contains("\"ways\"")) return null
+        return try {
+            PowJson.decodeFromString<CampusFootprintsFile>(jsonString).ways.filter { it.pts.size >= 4 }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Edificios de OSM alrededor de (lat, lon) para la vista isométrica fuera del campus (t27), desde Overpass. Es el
+     * último respaldo: antes van la caché en disco, el paquete incluido y la celda estática ([fetchStaticBuildings]).
+     * `null` = ningún servidor respondió (el caller reintenta más tarde); lista vacía = zona sin edificios.
      */
     suspend fun fetchBuildings(lat: Double, lon: Double, radiusMeters: Int): List<FootprintWay>? =
         withContext(Dispatchers.Default) {
@@ -384,4 +440,35 @@ internal object CallesEstaticas {
     const val BASE = "https://raw.githubusercontent.com/gabrielhuav/PolitecnicoOpenWorld/$RAMA/v1/celdas"
 
     fun url(lat: Double, lon: Double): String = "$BASE/${celdaDeCalles(lat, lon)}.json"
+}
+
+/**
+ * Edificios de OSM de la CDMX en celdas de ~2 km, con la misma clave que las calles ([celdaDeCalles]), en la rama
+ * huérfana `datos-edificios` de este repo. Los genera cada mes `.github/workflows/edificios-cdmx.yml` con
+ * `tools/edificios/generar_celdas_edificios.py` desde el extracto de Geofabrik (© OpenStreetMap contributors, ODbL).
+ * Cada archivo trae su celda más 0.005° de margen (> 450 m) y solo las etiquetas building, height, building:levels,
+ * amenity y name. ⚠️ Clave, margen y formato son un contrato con el generador (`EdificiosEstaticosTest`).
+ */
+internal object EdificiosEstaticos {
+    const val RAMA = "datos-edificios"
+    const val BASE = "https://raw.githubusercontent.com/gabrielhuav/PolitecnicoOpenWorld/$RAMA/v1/celdas"
+
+    fun url(lat: Double, lon: Double): String = "$BASE/${celdaDeCalles(lat, lon)}.json"
+
+    private class Celda(val clave: String, val ways: List<FootprintWay>)
+
+    /** Solo la última celda: la más densa trae ~31 000 edificios y no conviene guardar varias. */
+    @Volatile
+    private var ultima: Celda? = null
+
+    fun enMemoria(clave: String): List<FootprintWay>? = ultima?.takeIf { it.clave == clave }?.ways
+
+    fun guardar(clave: String, ways: List<FootprintWay>) {
+        ultima = Celda(clave, ways)
+    }
+
+    /** Solo para tests. */
+    internal fun olvidar() {
+        ultima = null
+    }
 }
