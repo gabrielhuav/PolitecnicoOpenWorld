@@ -682,7 +682,9 @@ una tiene UNA puerta de AVANCE (waypoint X → `goToRoom(next)`), ninguna tiene 
 "atrapado"), y el banner de objetivo se mantiene en las 4 (`ZombieRoomCatalog.ENCB_STORY_ROOM_IDS`). Las
 transiciones internas ocurren en el mismo `ZombieGameScreen`/VM. La navegación a la intro usa
 `popUpTo("main_menu") { inclusive = true }`, lo que **destruye `StoryIntroScreen` y libera los bitmaps
-IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no crashea).
+IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no crashea). Las imágenes (1920×1080) se
+descomprimen en segundo plano y solo se guardan la que se ve y la siguiente (`rememberComicImages`): hacerlo en el
+hilo principal congelaba el juego al pasar paneles rápido.
 - **🆕 OUTRO / 2ª parte de la intro (`ENCB_OUTRO`):** el **waypoint final de `encb_lab2`** (X) cierra la
   exploración y reanuda la narrativa: `goToRoom(EXIT_TO_STORY_OUTRO)` → `onPlayStoryOutro` → ruta `story_outro`,
   que **reusa `StoryIntroScreen`** con `sequenceId = StoryComicCatalog.ENCB_OUTRO_ID` (paneles
