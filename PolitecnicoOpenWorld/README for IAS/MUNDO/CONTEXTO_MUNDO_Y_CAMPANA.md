@@ -156,8 +156,8 @@ Arranca sola con el cómic `IntroPOW19..22` al volver al mapa tras la M2
 
 ### 4.5 Cómics y arte de relleno
 
-`IntroPOW16..30` son **placeholders** marcados "SUSTITÚYELAS" en `StoryComicCatalog.kt:96-153`.
-Los assets `IntroPOW16Girl/Robot.webp` existen pero ningún código los usa.
+`IntroPOW25..30` (M4, sin cablear) son **placeholders**, avisados en `StoryComicCatalog.kt`. Los
+`IntroPOW16..24` ya son arte final; el 16 y el 23 cambian según la skin.
 
 ### 4.6 Misión 4
 

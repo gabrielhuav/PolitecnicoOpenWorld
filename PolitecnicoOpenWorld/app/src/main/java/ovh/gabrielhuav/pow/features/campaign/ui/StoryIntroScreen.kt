@@ -464,12 +464,13 @@ private fun PillButton(
 // Paneles del cómic que CAMBIAN según la skin (Cambiar Skin). Para estos, si la skin tiene
 // `comicSuffix` (p. ej. "Girl"/"Robot"), se intenta primero IntroPOW9Girl.webp / IntroPOW9Robot.webp;
 // si no existe, se usa el panel por defecto (IntroPOW9.webp = Lázaro/hombre).
-private val SKIN_VARIANT_PANELS = setOf(
+internal val SKIN_VARIANT_PANELS = setOf(
     "STORY/INTRO/IntroPOW9.webp",
     "STORY/INTRO/IntroPOW10.webp",
     "STORY/INTRO/IntroPOW11.webp",
     "STORY/INTRO/IntroPOW15.webp",
-    "STORY/INTRO/IntroPOW16.webp"
+    "STORY/INTRO/IntroPOW16.webp",
+    "STORY/INTRO/IntroPOW23.webp"
 )
 
 /** Paneles que conviene tener en memoria, por orden de carga: el que se ve y el siguiente. */
