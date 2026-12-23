@@ -1,8 +1,11 @@
-# PROMPT · Todo el arte que falta de la campaña, en un solo encargo (para GPT) — 2026-12-22
+# PROMPT · Todo el arte que faltaba de la campaña, en un solo encargo (para GPT) — 2026-12-22
 
 > **Uso.** Un solo mensaje para GPT/Codex con el repo abierto: las reglas (§1), las tandas 1 a 3 (§2 a §4),
 > la tanda 4 (en `PROMPT_GPT_COMIC_M3_M4.md`: su bloque común §2 y su bloque F §4) y la tanda 5 (§5).
 > Son **20 imágenes**. Las medidas salen de `15_ESTANDAR_ARTE.md`.
+>
+> **Estado (2026-12-23): HECHO.** Las 20 imágenes se aceptaron y están en el proyecto. No hay que volver a
+> pedirlas; el documento queda como modelo para el próximo encargo.
 >
 > **Alcance.** Solo ARTE. El corte y el código los pone otra sesión (§6). La Misión 4 aún no existe en
 > código: sus imágenes (tandas 3 y 4) enseñan sano a Prankedy, así que Q-15 y Q-30 podrían obligar a
@@ -189,16 +192,19 @@ zonas. NO vuelvas a generar la imagen completa. Guarda en PNG, al mismo tamaño 
 Guarda los 2 PNG en PolitecnicoOpenWorld/tools/sprite_art_sources/
 ```
 
-## 6. Integración (otra sesión, no GPT)
+## 6. Integración (hecha)
+
+Las hojas se cortan por siluetas, así que los 12 px de separación no tienen que ser exactos. En la carrera
+con el tanque, la pose 8 casi repetía la 1: el cuadro 8 es una copia del 4 y el ciclo cierra bien.
 
 - **1:** recortar al objeto, encajar en 256×256, WebP con los mismos nombres; sacarlos de las excepciones
   de `ArtStandardTest` y mirar su tamaño en el laboratorio y en el inventario.
-- **2:** cortar a 512×512 (cuerpo de 360 px, pies en y=456). `PrankedySpriteManager` pasa a usar
-  `PrankedyPlayable/` para quieto, caminar y correr; `RUN_TANQUE` pasa de 9 a 8 cuadros. También
-  `PrankedyHireDialog`, que abre `p_idle_1.webp`.
+- **2:** cortado a 512×512 (cuerpo de 360 px, pies en y=456). `PrankedySpriteManager` y `PrankedyHireDialog`
+  usan `PrankedyPlayable/` para quieto, caminar y correr. Lo vigila `PrankedySpritesTest`.
 - **3:** `python tools/slice_iso_actor.py character` a `SPRITES/PLAYER/LaPlanchada/Iso/` (la ruta que busca
   `isoPlayerPath`), `sheet` para la jefa y el evacuado, `vehicle` para la ambulancia. La Planchada se
-  puede elegir sin modo desarrollador y hoy se ve como el estudiante de respaldo.
+  puede elegir sin modo desarrollador y antes se veía como el estudiante de respaldo. La jefa, el evacuado
+  y la ambulancia esperan a la Misión 4: ningún código los carga.
 - **4:** ver §5 de `PROMPT_GPT_COMIC_M3_M4.md`.
 - **5:** comparar con el original: fuera de los emblemas no debe cambiar nada, tampoco el canal alfa.
 

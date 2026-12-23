@@ -8,7 +8,7 @@
 > **Alcance.** Solo ARTE. El código que lo consume está en §5 y lo pone otra sesión. Continúa a
 > `PROMPT_GPT_ASSETS_CAMPANA_M2.md`: de ahí vienen el estilo, el formato y la franja del diálogo.
 >
-> **Estado (2026-12-22).** La tanda E está generada y puesta en el juego (PR #216). Falta la F, que va dentro del encargo único `PROMPT_GPT_ASSETS_FINAL.md` (tanda 4). La §1
+> **Estado (2026-12-22).** Las dos tandas están generadas y en el proyecto (PR #216). La §1
 > describe el juego antes de la tanda E.
 
 ## 1. Qué hay hoy y qué cambia
@@ -274,7 +274,7 @@ de la imagen 5. Prankedy no sale. La franja inferior es una sábana blanca lisa 
   La carpeta `tools/comic_art_sources/` no se sube al repo.
 - Toda viñeta con versiones `Girl` y `Robot` va en `SKIN_VARIANT_PANELS` (`StoryIntroScreen.kt`); lo
   vigila `ComicSkinVariantsTest`. La 23 ya está.
-- Con la tanda F, quitar el aviso «PLACEHOLDER» de `StoryComicCatalog.kt` y actualizar D-13 y P-7. Para convertir y medir sirve el programa de §9 de `PROMPT_GPT_ASSETS_CAMPANA_M2.md`.
+- Para convertir y medir sirve el programa de §9 de `PROMPT_GPT_ASSETS_CAMPANA_M2.md`.
 
 ## 6. Lista de aceptación
 

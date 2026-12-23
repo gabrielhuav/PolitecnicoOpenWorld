@@ -14,9 +14,9 @@
 | Fecha | 2026-12-19 |
 | Base | `main` @ `91db59e4` (Android 1.0.0.28). El mundo abierto y el Modo Historia son solo de Android |
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
-| Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `PROMPT_GPT_COMIC_M3_M4.md`: el del cómic de la M3 y la M4 (paneles 19 a 30). `PROMPT_GPT_ASSETS_FINAL.md`: el encargo único con todo lo que falta. `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
+| Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `PROMPT_GPT_COMIC_M3_M4.md`: el del cómic de la M3 y la M4 (paneles 19 a 30). `PROMPT_GPT_ASSETS_FINAL.md`: el encargo único con lo que faltaba (hecho). `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13 solo en los paneles 16 a 18 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
 
 ---
 
@@ -468,7 +468,7 @@ o deuda. La columna «Arreglo» remite a §8.
 | **D-10** | P1 | **Arreglado (C-12 y C-13).** En el asalto no hay salida visible y morir no cuesta nada. El botón Atrás del sistema saca al mapa y la partida sigue creyendo que el jugador está dentro (§4.5) | [E] + [C] | C-12, C-13 |
 | **D-11** | P1 | **Arreglado (C-13).** Recién empezada la partida, el botón Atrás del sistema en el Lobby de la ENCB cierra la app. La pila de navegación solo tiene esa pantalla (`NAV:436-438`) y el único `BackHandler` del grafo es el del mapa (`NAV:733`). En los interiores a los que se entra desde el mapa, Atrás devuelve al mapa sin pasar por la salida normal (`NAV:1054-1058`) y la sala sigue puesta: el siguiente guardado dice que el jugador está dentro (visto en el asalto, D-10). Mientras siga puesta, en el mapa no corren la M2, la M3, las secundarias, los eventos ambientales ni la vida del campus, y la supervivencia queda en pausa (`VM/WorldMapMission2.kt:82`; `VM/WorldMapMission3.kt:84`; `VM/WorldMapSideMissions.kt:55`; `VM/WorldMapDynamicEvents.kt:69`; `VM/WorldMapCampusLife.kt:87`; `VM/WorldMapSurvival.kt:139`). También espera el cómic que abre la M3, y la M3 arranca al terminar ese cómic (`NAV:580-593, 793-802`). Se destraba al salir de otro interior por la puerta o al cargar partida [T] | [E] la salida, la sala guardada y la pausa de la M2 (receta R12: con Atrás la escena del brote no arranca; saliendo por la puerta, sí); [C] lo demás | C-13 |
 | **D-12** | P2 | Idiomas mezclados con el sistema en inglés: «Elige tu personaje» (`NewGameCharacterDialog.kt:64-66, 93`), el texto de los cómics (`StoryComicCatalog.kt`) y los avisos de misión salen en español. Están escritos en el código: 18 avisos en `VM/WorldMapMission2.kt`, `WorldMapMission3.kt` y `WorldMapSideMissions.kt`, igual que el rumor y la plática (`Mission2.kt:162-194`) | [E] + [C] | C-17 |
-| **D-13** | P2 | Los paneles 25 a 29 (M4, sin cablear) están en otro estilo (pintura cálida) y fuera de modelo respecto a los 15 primeros; el 30 es una tarjeta de texto. Los 16 a 24 ya están arreglados (C-05 y tanda E); para el resto está la tanda F de `PROMPT_GPT_COMIC_M3_M4.md`, incluida en `PROMPT_GPT_ASSETS_FINAL.md` | Medido sobre `AS/STORY/INTRO/` | C-05 y P-7 |
+| **D-13** | P2 | **Resuelto (2026-12-23).** Los paneles 16 a 30 estaban en otro estilo que los 15 primeros y el 30 era una tarjeta de texto. Ya tienen todos arte final; los 25 a 30 siguen sin verse porque la M4 no está en código | Medido sobre `AS/STORY/INTRO/` | C-05 y P-7 |
 | **D-14** | P2 | El Salón 2009 de la ESCOM usa el fondo de un salón de la ENCB (`CAT:206`), con carteles de la ENCB | [C] | C-06 |
 | **D-15** | P2 | `ir_encb` no guía a nadie en la partida nueva (solo al rejugar la M1 o al volver a seguirla desde el registro) y `buscar_pistas_escom` solo aparece al rejugar y no se puede cumplir (§2.3, §3.1) | [T] | C-18 |
 | **D-16** | P2 | La tienda del campus no cobra sin el modo supervivencia: cualquier artículo deja la vida al 100 % gratis (`VM/WorldMapViewModel.kt:1753-1778`). Las recompensas en dinero de las misiones no sirven para nada en ese caso | [C] | C-27 (Q-35) |
@@ -666,8 +666,8 @@ supervivencia respecto a esto (Q-27).
 **Hoy** tiene tres papeles y tres aspectos. Papeles: acompañante en la campaña, enemigo en Mundo Libre
 (`SH/domain/models/ai/PrankedyManager.kt:22-27`; solo se enciende desde el menú de desarrollador,
 `ME/ui/WorldMapScreen.kt:1247-1252`) y peleador en el modo de combate. Aspectos: el del cómic (paneles 1
-a 15), el de los sprites del mapa 2D (`AS/SPRITES/NPC/Prankedy/`, anterior) y el de la hoja isométrica
-(con una cámara al hombro). Al terminar la M3 desaparece del mundo sin explicación [T].
+a 15), el de los sprites del mapa 2D y el de la hoja isométrica, los dos con una cámara al hombro. Desde el
+2026-12-23 es uno solo, el del cómic. Al terminar la M3 desaparece del mundo sin explicación [T].
 
 | Arco | Qué cuenta | Qué reutiliza | Qué cuesta | Final con el que encaja |
 |---|---|---|---|---|
@@ -675,9 +675,9 @@ a 15), el de los sprites del mapa 2D (`AS/SPRITES/NPC/Prankedy/`, anterior) y el
 | **B · El mordido que lo oculta** | En la M3 lo muerden por guion, lo esconde y se convierte al final de la M4 o en la M5. El «este viene MORDIDO» del cierre de la M4 puede ser él | La conversión y el arte `AS/SPRITES/ZOMBIE/PRANKEDY/`, que ya existen; la incubación de R2 | Medio: guardar su estado, un cómic y una escena final | Caída, o cura que llega tarde |
 | **C · El portador que no enferma** | Estuvo en el derrame y no se convierte. Es la pista de una cura, y por eso lo busca todo el mundo | La escolta como mecánica recurrente, ahora con motivo | Medio o alto: cambia la M3 (no se convierte: lo hieren o lo capturan) y da destino a la M6 | Cura |
 
-En cualquiera de los tres se recomienda un solo diseño, el de los paneles 1 a 15 (Q-32). En
-el mapa isométrico ya es así desde el 2026-12-22, y su hoja salió del reparto de peatones al azar
-(D-17). Queda por decidir si el mapa 2D cambia también y qué se hace con el Prankedy hostil del menú de desarrollador.
+En cualquiera de los tres se recomienda un solo diseño, el de los paneles 1 a 15 (Q-32). Ya
+es así en el mapa isométrico y en el 2D, y su hoja salió del reparto de peatones al azar (D-17).
+Queda por decidir qué se hace con el Prankedy hostil del menú de desarrollador.
 Preguntas Q-15, Q-30 y Q-32.
 
 ### 7.5 El Rey Grupero
@@ -734,10 +734,9 @@ Preguntas Q-31 y, para el arte, P-6. Los papeles 2 y 3 se pueden combinar.
 
 Reutiliza la máquina de fases de la M3 (`VM/WorldMapMission3.kt:56-58, 83-113`), los infectados reales de
 side2, `triggerFear`, `forceHorde`, la multitud de la persecución de la M1 y las secuencias de cómic ya
-declaradas. Le falta todo el código y parte del arte: los paneles 25 a 30 existen como imágenes
-provisionales; hay sprites y hoja isométrica de paramédico (`AS/SPRITES/NPC/Paramedico/`,
-`AS/SPRITES/NPC/Iso/paramedico_sheet.webp`), pero no una paramédica jefa reconocible; y no hay
-ambulancia. Sobre todo le falta la regla de contagio: **la M4 es la primera misión que no se puede hacer
+declaradas. Le falta todo el código. El arte ya está (2026-12-23) y nada lo usa todavía: paneles 25 a 30,
+paramédica jefa y evacuado (`AS/SPRITES/NPC/Iso/paramedica_jefa_sheet.webp`, `evacuado_sheet.webp`) y
+ambulancia (`AS/SPRITES/VEHICLES/Iso/ambulance/`), los tres solo en isométrico. Sobre todo le falta la regla de contagio: **la M4 es la primera misión que no se puede hacer
 sin el hito 3.** Escenarios con punto de referencia ya en el juego: Plaza Torres y el CIC
 (`AS/CONFIG/default_landmarks.json`).
 
@@ -1074,7 +1073,7 @@ son identificadores, no un orden: Q-38 se añadió en la revisión y está en el
 |---|---|---|---|
 | **Q-30** | ¿Cuál es el arco de Prankedy? | A, B o C de §7.4 | C-23, C-24, M5 y M6 |
 | **Q-31** | ¿Qué papel tiene el Rey Grupero? | 1, 2, 3 o 4 de §7.5 | C-23, arte |
-| **Q-32** | **Respondida en parte (2026-12-22): sí en el isométrico, y fuera de los peatones.** En el mapa 2D también: faltan los cuadros del tanque, pedidos en `PROMPT_GPT_ASSETS_FINAL.md`. Queda el hostil. ¿Un solo diseño de Prankedy, el de los paneles 1 a 15, para cómic, mapa 2D e isométrico? ¿Qué se hace con el Prankedy hostil del menú de desarrollador? | Unificar; o mantener los tres. Quitar el hostil; o darle un sitio en la historia | Sprites del mapa 2D |
+| **Q-32** | **Respondida en parte (2026-12-22): sí en el isométrico, y fuera de los peatones.** En el mapa 2D también (2026-12-23). Queda el hostil. ¿Un solo diseño de Prankedy, el de los paneles 1 a 15, para cómic, mapa 2D e isométrico? ¿Qué se hace con el Prankedy hostil del menú de desarrollador? | Unificar; o mantener los tres. Quitar el hostil; o darle un sitio en la historia | Sprites del mapa 2D |
 | **Q-33** | ¿Quién es el hombre del polo azul del prólogo, y la investigadora es la paciente cero? | Son P-4 y P-5 del doc de prompts | Arte, Q-11 |
 | **Q-34** | Prankedy y el Rey Grupero llevan nombres de creadores reales. ¿Hay algún límite acordado sobre cómo se les representa? | Condiciona los arcos B y C y los papeles 3 y 4 | Q-30, Q-31 |
 

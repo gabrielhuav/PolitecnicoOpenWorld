@@ -52,7 +52,7 @@ class ArtStandardTest {
         assertEquals(
             setOf(
                 "IntroPOW2.webp", "IntroPOW14.webp", "IntroPOW15.webp", "IntroPOW15Girl.webp",
-                "IntroPOW15Robot.webp", "IntroPOW29.webp",
+                "IntroPOW15Robot.webp",
             ),
             panels.filter { it.bytes > 500_000 }.names(),
         )
@@ -95,10 +95,7 @@ class ArtStandardTest {
     @Test
     fun `los objetos de campana miden 256x256`() {
         assertEquals(
-            setOf(
-                "Llave.webp", "LLave2.webp", "Llave3.webp", "LLave4.webp", "Llave5.webp",
-                "lata_apestosa.webp", "mochila_prankedy.webp", "evidencia_frasco.webp",
-            ),
+            setOf("lata_apestosa.webp", "mochila_prankedy.webp"),
             art("CAMPAIGN").filter { it.size != 256 to 256 }.names(),
         )
     }
