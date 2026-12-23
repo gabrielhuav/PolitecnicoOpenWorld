@@ -449,8 +449,8 @@ fun WorldMapScreen(
         // isMapReady vuelve a false. Volver de Ajustes NO toca isMapReady → no reinicia el gate.
         LaunchedEffect(uiState.isMapReady) { if (!uiState.isMapReady) sceneReady = false }
         // SONDEO: con tiles+calles listos, decodifica los assets de landmarks cercanos y espera a
-        // que (1) exista al menos un landmark cercano y TODOS estén decodificados, y (2) ya haya
-        // NPCs/coches sembrados. Timeout de seguridad de 15 s para no atascar JAMÁS la carga.
+        // que (1) los landmarks cercanos, si hay, estén decodificados (WorldEntryGate), y (2) ya haya
+        // NPCs/coches sembrados. Timeout de seguridad de 30 s para no atascar JAMÁS la carga.
         LaunchedEffect(uiState.isMapReady, uiState.isRoadNetworkReady) {
             if (!uiState.isMapReady || !uiState.isRoadNetworkReady) return@LaunchedEffect
             val start = System.currentTimeMillis()
@@ -458,10 +458,7 @@ fun WorldMapScreen(
             while (isActive) {
                 val loc = uiState.currentLocation
                 if (loc != null) {
-                    val nearby = uiState.landmarks.filter {
-                        kotlin.math.abs(it.location.latitude - loc.latitude) < 0.02 &&
-                            kotlin.math.abs(it.location.longitude - loc.longitude) < 0.02
-                    }
+                    val nearby = ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate.nearby(uiState.landmarks, loc.latitude, loc.longitude)
                     // Decodifica (una vez) los assets de landmarks que falten en la caché.
                     for (lm in nearby) {
                         if (landmarkBitmapCache.containsKey(lm.assetPath)) continue
@@ -475,9 +472,9 @@ fun WorldMapScreen(
                         }
                         landmarkBitmapCache[lm.assetPath] = bmp
                     }
-                    // (1) Hay landmark cercano y TODOS decodificados (intentados). (2) Ya hay NPCs/coches.
-                    val landmarksOk = nearby.isNotEmpty() &&
-                        nearby.all { landmarkBitmapCache.containsKey(it.assetPath) }
+                    // (1) Lista de landmarks cargada y los cercanos decodificados (puede no haber ninguno). (2) Ya hay NPCs/coches.
+                    val landmarksOk = ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate
+                        .landmarksReady(uiState.landmarks, nearby) { landmarkBitmapCache.containsKey(it) }
                     val npcsOk = uiState.npcs.isNotEmpty()
                     // DIAGNÓSTICO (POW_DBG, cada ~1 s): qué está pendiente para soltar la carga.
                     val nowLog = System.currentTimeMillis()
