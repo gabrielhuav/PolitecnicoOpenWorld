@@ -512,6 +512,7 @@ Install and sign the iPhone build step by step: [`14_INSTALAR_EN_IPHONE_Y_SIMULA
 
 ### 🔄 Recent Changes
 
+- **Mexico City buildings no longer depend on Overpass (2026-12-23)** — the isometric map will download them from a monthly backup in this repository, like the streets, and only asks Overpass outside that area or if GitHub fails. It takes effect once the backup is published for the first time. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/04_MAP_EXTERIOR.md).
 - **Campaign art finished (2026-12-23)** — every comic panel, the lab keys and the evidence flask now share one style, Prankedy wears his comic outfit on the 2D map too, and La Planchada has her own figure on the isometric map. [Art standard](PolitecnicoOpenWorld/README%20for%20IAS/15_ESTANDAR_ARTE.md).
 - **The Back button asks before leaving (2026-12-22)** — in comics and interiors it no longer closes the app or leaves the missions on hold: it asks first, then goes back to the map, or saves and returns to the main menu when the mission does not let you out yet. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/05_ZOMBIE_MINIGAME.md).
 - **Mission 3 no longer restarts itself (2026-12-22)** — during the ENCB assault the back door of lab 2 stays closed instead of sending you back to Mission 1, the lobby has a way out to the map and works as the checkpoint when you die, and loading inside any ENCB room keeps the infected and the evidence. [Mission 3](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/CAMPAIGN/03_MISSION_3.md).
