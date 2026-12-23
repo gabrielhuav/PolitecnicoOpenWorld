@@ -95,6 +95,7 @@ def generar(pbf, salida, bbox, fuente="Geofabrik mexico-latest.osm.pbf"):
     total_bytes = 0
     mas_densa = ("", 0, 0)
     conteo = {}
+    pesos = {}
     for (a, b), idx in sorted(por_celda.items()):
         nombre = f"{a}_{b}"
         cuerpo = ('{"source":' + json.dumps(ATRIBUCION, ensure_ascii=False) + ',"celda":"' + nombre
@@ -105,6 +106,7 @@ def generar(pbf, salida, bbox, fuente="Geofabrik mexico-latest.osm.pbf"):
         peso = os.path.getsize(ruta)
         total_bytes += peso
         conteo[nombre] = len(idx)
+        pesos[nombre] = peso
         if peso > mas_densa[2]:
             mas_densa = (nombre, len(idx), peso)
 
@@ -118,6 +120,8 @@ def generar(pbf, salida, bbox, fuente="Geofabrik mexico-latest.osm.pbf"):
         "edificios": usados, "totalBytes": total_bytes,
         "masDensa": {"celda": mas_densa[0], "edificios": mas_densa[1], "bytes": mas_densa[2]},
         "celdas": sorted(conteo),
+        # Para el mapa de cobertura: edificios y bytes de cada celda (incluye los del margen).
+        "porCelda": {c: {"edificios": conteo[c], "bytes": pesos[c]} for c in sorted(conteo)},
     }
     with open(os.path.join(salida, "v1", "indice.json"), "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, indent=1)

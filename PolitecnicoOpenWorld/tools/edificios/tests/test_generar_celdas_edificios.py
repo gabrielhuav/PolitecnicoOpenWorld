@@ -68,6 +68,9 @@ class EdificiosTest(unittest.TestCase):
             indice = json.loads((root / 'out/v1/indice.json').read_text(encoding='utf-8'))
             self.assertEqual(['975_-4958', '976_-4958'], indice['celdas'])
             self.assertIn('ODbL', indice['fuente'])
+            self.assertEqual(2, indice['porCelda']['975_-4958']['edificios'])
+            self.assertEqual(1, indice['porCelda']['976_-4958']['edificios'])
+            self.assertGreater(indice['porCelda']['975_-4958']['bytes'], 0)
             self.assertEqual(2, resumen['edificios'])
             self.assertEqual(2, resumen['escom'])
 
