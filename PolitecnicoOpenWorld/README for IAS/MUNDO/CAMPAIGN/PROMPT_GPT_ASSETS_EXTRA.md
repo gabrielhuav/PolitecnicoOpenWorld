@@ -1,10 +1,10 @@
-# PROMPT · Las 7 imágenes que faltan (para GPT) — 2026-12-23
+# PROMPT · Las 7 imágenes que faltaban (para GPT) — 2026-12-23
 
-> **Estado: por generar.** Sale de comparar todo lo que el código dibuja con `assets/`: solo se pide lo que
+> **Estado: generadas e integradas el 2026-12-23.** Sale de comparar todo lo que el código dibuja con `assets/`: solo se pide lo que
 > un jugador normal ve hoy como un emoji, un círculo de color o el personaje equivocado. Las medidas
 > salen de `15_ESTANDAR_ARTE.md`. Solo ARTE: el corte y el código los pone otra sesión (§2).
 
-| # | Qué | Qué se ve hoy |
+| # | Qué | Qué se veía |
 |---|---|---|
 | 1 | Prankedy convertido, isométrico | En la M3 sale como un infectado cualquiera (D-17) |
 | 2 | Prankedy convertido, 2D | Existe, con otro sombrero y otra cara, y casi no mueve las piernas |
@@ -137,8 +137,9 @@ repetiste. Di con claridad qué no te convence, aunque lo hayas guardado.
 
 - **1:** `python tools/slice_iso_actor.py character` a `SPRITES/ZOMBIE/Iso/zombie_prankedy/`. Se elige por el
   id `M3_PRANKEDY_ZOMBIE`, fuera de `ZOMBIE_SKINS` para que no le toque a otro infectado.
-- **2:** 9 cuadros de 512×512 en `SPRITES/ZOMBIE/PRANKEDY/`, en espejo: los actuales miran a la izquierda.
-- **3 a 5:** 256×256 por objeto. Se usan en `VendorMenuDialog.kt` (que además enseña al jugador una nota para
-  programadores, hay que quitarla) y en `IsoWorldView.kt` (`isoLootColor`). `ARMA_BLANCA` y `ARMA_FUEGO` llevan un
+- **2:** 9 cuadros de 512×512 en `SPRITES/ZOMBIE/PRANKEDY/`, sin girar: el juego espera la hoja mirando a la
+  derecha. Los anteriores miraban a la izquierda y por eso caminaba de espaldas en los mapas 2D.
+- **2 a 7:** `python tools/slice_campaign_extras.py <carpeta con las hojas>`.
+- **3 a 5:** 256×256 por objeto, en `SPRITES/OBJECTS/`. Se usan en `VendorMenuDialog.kt` y en `IsoLootArt.kt`. `ARMA_BLANCA` y `ARMA_FUEGO` llevan un
   solo icono para todas sus variantes.
-- **6 y 7:** `drawFurnitureBlock` (`GeneratedInteriorRenderer.kt`). Una baldosa mide 80×40 px (`InteriorIso`).
+- **6 y 7:** `SPRITES/FURNITURE/`, con `drawFurnitureArt` (`GeneratedInteriorRenderer.kt`). Una baldosa mide 80×40 px (`InteriorIso`).

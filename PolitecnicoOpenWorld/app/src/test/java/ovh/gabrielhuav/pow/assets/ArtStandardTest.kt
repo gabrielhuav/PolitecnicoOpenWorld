@@ -3,6 +3,8 @@ package ovh.gabrielhuav.pow.assets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ovh.gabrielhuav.pow.domain.models.interior.FurnitureKind
+import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 import java.io.File
 
 /**
@@ -98,6 +100,22 @@ class ArtStandardTest {
             setOf("lata_apestosa.webp", "mochila_prankedy.webp"),
             art("CAMPAIGN").filter { it.size != 256 to 256 }.names(),
         )
+    }
+
+    @Test
+    fun `cada objeto del mapa tiene su dibujo de 256x256`() {
+        val objects = art("SPRITES/OBJECTS")
+        val sinDibujo = setOf(LootKind.EDIFICIO, LootKind.COCHE, LootKind.CADAVER)
+        assertEquals(LootKind.entries.minus(sinDibujo).map { "${it.name.lowercase()}.webp" }.toSet() + "botiquin.webp", objects.names())
+        assertEquals(emptyList<Art>(), objects.filter { it.size != 256 to 256 })
+    }
+
+    @Test
+    fun `cada mueble tiene su dibujo con el ancho de su base`() {
+        val dobles = setOf("cama.webp", "mesa.webp", "mostrador.webp", "camilla.webp")
+        val furniture = art("SPRITES/FURNITURE")
+        assertEquals(FurnitureKind.entries.map { "${it.name.lowercase()}.webp" }.toSet(), furniture.names())
+        assertEquals(emptyList<Art>(), furniture.filter { it.width != if (it.path.substringAfterLast('/') in dobles) 240 else 160 })
     }
 
     @Test

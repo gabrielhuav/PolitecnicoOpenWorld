@@ -51,7 +51,7 @@ también si uno de la lista ya cumple y sigue en ella.
 
 ## 5. Qué falta dibujar
 
-Siete imágenes: Prankedy convertido (isométrico y 2D), 18 objetos y 11 muebles isométricos. Están pedidas en
+Nada que un jugador normal vea hoy (2026-12-23); lo que depende de una decisión del dueño está en
 `MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_EXTRA.md`. No hace falta rehacer:
 
 - **Granadero y paramédico 2D pequeños** (`Granaderos/`, `Paramedico/`): ya hay versión de 512×512.

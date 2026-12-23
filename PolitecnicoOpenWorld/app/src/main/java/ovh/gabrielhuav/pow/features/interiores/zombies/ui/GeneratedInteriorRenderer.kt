@@ -15,7 +15,7 @@ import ovh.gabrielhuav.pow.domain.models.interior.WallSide
 import ovh.gabrielhuav.pow.domain.models.interior.WindowState
 
 // Dibuja la planta de un interior procedural con primitivas (sin assets): suelo por tipo de habitación, muros con
-// borde, ventanas, puerta y muebles como cajas con tapa y frente. Se hornea una sola vez por sala a media resolución
+// borde, ventanas, puerta y muebles (con su dibujo, FurnitureArt, o como cajas si falta). Se hornea una sola vez por sala a media resolución
 // (el fondo se estira al tamaño del mundo). Ver README for IAS/MUNDO/04_MAP_EXTERIOR.md.
 
 internal object GeneratedInteriorRenderer {
@@ -172,21 +172,29 @@ internal object GeneratedInteriorRenderer {
     // altos y los de adelante bajos para no tapar el cuarto), ventanas pegadas a la cara visible del muro y muebles como
     // cajas. Se ordena por columna + fila (de atrás hacia adelante).
 
+    /** Píxeles de la imagen horneada por cada píxel de [InteriorIso]: a 1 los muebles se verían borrosos en un teléfono. */
+    const val ISO_DETAIL = 2
+    /** Parte del ancho de su base que ocupa el dibujo de un mueble. */
+    private const val FURNITURE_FILL = 0.96f
     private const val WALL_BACK = 54f
     private const val WALL_PARTITION = 46f
     private const val WALL_FRONT = 9f
 
-    /** Un muro, mueble o la puerta horneado aparte (con transparencia) para volver a dibujarlo ENCIMA de los actores. */
+    /**
+     * Un muro, mueble o la puerta horneado aparte (con transparencia) para volver a dibujarlo ENCIMA de los actores.
+     * [x] e [y] van en píxeles de [InteriorIso]; [image] mide [ISO_DETAIL] veces su tamaño.
+     */
     class IsoBlock(val key: Int, val image: Bitmap, val x: Int, val y: Int, val wall: Boolean = false)
 
     /** Imagen completa del interior más sus bloques por separado (t82: oclusión por profundidad). */
     class IsoScene(val bitmap: Bitmap, val blocks: List<IsoBlock>)
 
-    fun renderIso(layout: InteriorLayout, dark: Boolean = false, survivorVisible: Boolean = true, windowState: (Int) -> WindowState = { WindowState.CERRADA }): IsoScene {
+    fun renderIso(layout: InteriorLayout, dark: Boolean = false, survivorVisible: Boolean = true, furniture: Map<FurnitureKind, Bitmap> = emptyMap(), windowState: (Int) -> WindowState = { WindowState.CERRADA }): IsoScene {
         val w = InteriorIso.bitmapWidth(layout.cols, layout.rows).toInt()
         val h = InteriorIso.bitmapHeight(layout.cols, layout.rows).toInt()
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(w * ISO_DETAIL, h * ISO_DETAIL, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        canvas.scale(ISO_DETAIL.toFloat(), ISO_DETAIL.toFloat())
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; textAlign = Paint.Align.CENTER }
         canvas.drawColor(0xFF121010.toInt())
@@ -212,15 +220,16 @@ internal object GeneratedInteriorRenderer {
             val x1 = (right + 8f).toInt().coerceAtMost(w)
             val y1 = (bottom + 8f).toInt().coerceAtMost(h)
             if (x1 <= x0 || y1 <= y0) return
-            val image = Bitmap.createBitmap(x1 - x0, y1 - y0, Bitmap.Config.ARGB_8888)
+            val image = Bitmap.createBitmap((x1 - x0) * ISO_DETAIL, (y1 - y0) * ISO_DETAIL, Bitmap.Config.ARGB_8888)
             val bc = Canvas(image)
+            bc.scale(ISO_DETAIL.toFloat(), ISO_DETAIL.toFloat())
             bc.translate(-x0.toFloat(), -y0.toFloat())
             draw(bc)
             if (dark) {
                 val dim = Paint().apply { color = 0xA0050A18.toInt(); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) }
                 bc.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), dim)
             }
-            canvas.drawBitmap(image, x0.toFloat(), y0.toFloat(), null)
+            canvas.drawBitmap(image, null, RectF(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat()), null)
             blocks.add(IsoBlock(key, image, x0, y0, wall))
         }
         val rows = layout.rows
@@ -236,8 +245,9 @@ internal object GeneratedInteriorRenderer {
                 }
                 byCell[c to r]?.let { f ->
                     val key = (f.col + f.widthCells - 1) + f.row
-                    block(key, InteriorIso.x(f.col.toFloat(), f.row + 1f, rows), InteriorIso.y(f.col.toFloat(), f.row.toFloat(), 46f), InteriorIso.x((f.col + f.widthCells).toFloat(), f.row.toFloat(), rows), InteriorIso.y((f.col + f.widthCells).toFloat(), f.row + 1f)) {
-                        drawFurnitureBlock(it, paint, text, rows, f)
+                    block(key, InteriorIso.x(f.col.toFloat(), f.row + 1f, rows), InteriorIso.y(f.col.toFloat(), f.row.toFloat(), 64f), InteriorIso.x((f.col + f.widthCells).toFloat(), f.row.toFloat(), rows), InteriorIso.y((f.col + f.widthCells).toFloat(), f.row + 1f)) {
+                        val art = furniture[f.kind]
+                        if (art != null) drawFurnitureArt(it, art, rows, f) else drawFurnitureBlock(it, paint, text, rows, f)
                     }
                 }
                 if (r == layout.rows - 1 && c == layout.doorCol) {
@@ -362,6 +372,18 @@ internal object GeneratedInteriorRenderer {
     private fun drawDoorFrame(canvas: Canvas, paint: Paint, rows: Int, col: Int, row: Int) {
         fillQuad(canvas, paint, rows, 0xFF6B4A2B.toInt(), col, row, 1, 1, 0f)
         fillQuad(canvas, paint, rows, 0xFFB98B4F.toInt(), col, row, 1, 1, 1f)
+    }
+
+    /** Dibujo del mueble apoyado en su base: mismo ancho que el rombo que ocupa y la esquina de adelante en el vértice de abajo. */
+    private fun drawFurnitureArt(canvas: Canvas, art: Bitmap, rows: Int, f: ovh.gabrielhuav.pow.domain.models.interior.InteriorFurniture) {
+        val left = InteriorIso.x(f.col.toFloat(), f.row + 1f, rows)
+        val right = InteriorIso.x((f.col + f.widthCells).toFloat(), f.row.toFloat(), rows)
+        val width = (right - left) * FURNITURE_FILL
+        // La taza del inodoro no llega al vértice de abajo: se sube para que no pise la baldosa de al lado.
+        val lift = if (f.kind == FurnitureKind.INODORO) 6f else 1.5f
+        val bottom = InteriorIso.y((f.col + f.widthCells).toFloat(), f.row + 1f) - lift
+        val x = (left + right - width) / 2f
+        canvas.drawBitmap(art, null, RectF(x, bottom - width * art.height / art.width, x + width, bottom), Paint(Paint.FILTER_BITMAP_FLAG))
     }
 
     private fun drawFurnitureBlock(canvas: Canvas, paint: Paint, text: Paint, rows: Int, f: ovh.gabrielhuav.pow.domain.models.interior.InteriorFurniture) {

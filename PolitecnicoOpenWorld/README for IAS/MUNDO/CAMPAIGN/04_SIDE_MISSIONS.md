@@ -25,7 +25,7 @@ Tras el rumor y el primer brote, un paramédico necesita material. Dos objetivos
 
 | # | id | Qué pasa |
 |---|---|---|
-| 1 | `s1_recoger_botiquin` | Ir al punto de recogida (`S1_PICKUP_*`, NO de la ESCOM). |
+| 1 | `s1_recoger_botiquin` | Ir al punto de recogida (`S1_PICKUP_*`, NO de la ESCOM). El botiquín se dibuja ahí en el mapa isométrico hasta que se recoge. |
 | 2 | `s1_entregar_botiquin` | Llevarlo al paramédico (`S1_DELIVER_*`, ~1 km → invita a conducir). El paramédico espera ahí (NPC `SM_PARAMEDICO`, civil con "bata blanca" — sin asset premade exterior aún, misma limitación que los granaderos M3) con burbuja 💬. |
 
 ## 3. side2 · "Contención en Zacatenco" (requiere Misión 3)
