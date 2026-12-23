@@ -1,0 +1,122 @@
+package ovh.gabrielhuav.pow.assets
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Medidas del estándar de arte (README for IAS/15_ESTANDAR_ARTE.md). Las listas de excepciones son el arte
+ * anterior al estándar: se comparan por igualdad para que no entre nada nuevo ni se quede lo ya corregido.
+ */
+class ArtStandardTest {
+
+    private val assets = listOf(File("src/main/assets"), File("app/src/main/assets"))
+        .firstOrNull(File::isDirectory) ?: error("No se encontró app/src/main/assets")
+
+    private data class Art(val path: String, val width: Int, val height: Int, val bytes: Long) {
+        val folder = path.substringBeforeLast('/')
+        val size = width to height
+    }
+
+    private fun art(root: String): List<Art> = File(assets, root).walkTopDown()
+        .filter { it.extension == "webp" }
+        .map { file ->
+            val (w, h) = webpSize(file)
+            Art(file.relativeTo(assets).invariantSeparatorsPath, w, h, file.length())
+        }
+        .toList()
+        .also { assertTrue("No hay imágenes en $root", it.isNotEmpty()) }
+
+    /** Ancho y alto de la cabecera WebP, en sus tres variantes. */
+    private fun webpSize(file: File): Pair<Int, Int> {
+        val b = file.inputStream().use { input -> ByteArray(HEADER_BYTES).also { input.read(it) } }
+        fun at(i: Int) = b[i].toInt() and 0xFF
+        return when (val chunk = String(b, 12, 4, Charsets.US_ASCII)) {
+            "VP8X" -> (at(24) or (at(25) shl 8) or (at(26) shl 16)) + 1 to (at(27) or (at(28) shl 8) or (at(29) shl 16)) + 1
+            "VP8 " -> ((at(26) or (at(27) shl 8)) and 0x3FFF) to ((at(28) or (at(29) shl 8)) and 0x3FFF)
+            "VP8L" -> {
+                val bits = at(21) or (at(22) shl 8) or (at(23) shl 16) or (at(24) shl 24)
+                (bits and 0x3FFF) + 1 to ((bits ushr 14) and 0x3FFF) + 1
+            }
+            else -> error("${file.path}: no es un WebP conocido ($chunk)")
+        }
+    }
+
+    private fun List<Art>.names() = map { it.path.substringAfterLast('/') }.toSet()
+
+    @Test
+    fun `las vinetas miden 1920x1080 y pesan 500 KB o menos`() {
+        val panels = art("STORY/INTRO")
+        assertEquals(emptySet<String>(), panels.filter { it.size != 1920 to 1080 }.names())
+        assertEquals(
+            setOf(
+                "IntroPOW2.webp", "IntroPOW14.webp", "IntroPOW15.webp", "IntroPOW15Girl.webp",
+                "IntroPOW15Robot.webp", "IntroPOW29.webp",
+            ),
+            panels.filter { it.bytes > 500_000 }.names(),
+        )
+    }
+
+    @Test
+    fun `cada personaje isometrico tiene 40 cuadros de 193x249`() {
+        val frames = art("SPRITES").filter {
+            it.path.contains("Iso/") && !it.path.contains("VEHICLES/") && !it.path.endsWith("_sheet.webp")
+        }
+        assertEquals(emptyList<Art>(), frames.filter { it.size != 193 to 249 })
+        val perCharacter = frames.groupingBy { it.folder.substringBeforeLast('/') }.eachCount()
+        assertEquals(emptyMap<String, Int>(), perCharacter.filterValues { it != 40 })
+    }
+
+    @Test
+    fun `las hojas isometricas unicas miden 1552x1250`() {
+        val sheets = art("SPRITES").filter { it.path.contains("/Iso/") && it.path.endsWith("_sheet.webp") }
+        assertEquals(emptyList<Art>(), sheets.filter { it.size != 1552 to 1250 })
+    }
+
+    @Test
+    fun `cada vehiculo isometrico tiene cinco vistas de 384 de ancho`() {
+        val models = art("SPRITES/VEHICLES/Iso").groupBy { it.folder }
+        val views = setOf("n.webp", "ne.webp", "e.webp", "se.webp", "s.webp")
+        assertEquals(emptySet<String>(), models.filterValues { it.names() != views }.keys)
+        assertEquals(emptyList<Art>(), models.values.flatten().filter { it.width != 384 })
+    }
+
+    @Test
+    fun `los personajes 2D usan cuadros de 512x512`() {
+        val action = Regex("(.*?)/?(Idle|Walk|Run|Special|Talk)")
+        val legacy = art("SPRITES")
+            .filter { !it.path.contains("Iso/") && !it.path.contains("/NPCS/") && it.size != 512 to 512 }
+            .mapNotNull { action.matchEntire(it.folder)?.groupValues?.get(1)?.substringAfterLast('/') }
+            .toSet()
+        assertEquals(setOf("Granaderos", "Paramedico", "PepeRey", "ReyBromas", "lazaro"), legacy)
+    }
+
+    @Test
+    fun `los objetos de campana miden 256x256`() {
+        assertEquals(
+            setOf(
+                "Llave.webp", "LLave2.webp", "Llave3.webp", "LLave4.webp", "Llave5.webp",
+                "lata_apestosa.webp", "mochila_prankedy.webp", "evidencia_frasco.webp",
+            ),
+            art("CAMPAIGN").filter { it.size != 256 to 256 }.names(),
+        )
+    }
+
+    @Test
+    fun `los fondos de interior miden de 1350 a 1536 y pesan 1,5 MB o menos`() {
+        val out = art("INTERIORS").filter { maxOf(it.width, it.height) !in 1350..1536 || it.bytes > 1_500_000 }
+        assertEquals(
+            setOf(
+                "ENCB_lobby.webp", "z_biblioteca.webp", "z_cafeteria.webp", "z_canchas_futbol.webp",
+                "z_edificio.webp", "z_estacionamiento.webp", "z_palapas.webp", "za_cafeteria.webp",
+                "za_canchas_futbol.webp", "za_edificio.webp", "za_estacionamiento.webp", "za_palapas.webp",
+            ),
+            out.names(),
+        )
+    }
+
+    private companion object {
+        const val HEADER_BYTES = 30
+    }
+}
