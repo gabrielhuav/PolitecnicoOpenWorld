@@ -4,7 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
+import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
+import ovh.gabrielhuav.pow.domain.models.survival.LootKind
 
 class IsoPersonSkinTest {
 
@@ -13,6 +16,28 @@ class IsoPersonSkinTest {
     @Test
     fun ningunPeatonSeDibujaComoPrankedy() {
         assertFalse(ids.any { isoSkinFor(NpcType.PERSON, it) == PRANKEDY_SKIN })
+    }
+
+    @Test
+    fun prankedyConvertidoTieneSuHojaYNingunOtroInfectadoLaUsa() {
+        assertEquals(PRANKEDY_ZOMBIE_SKIN, isoSkinFor(NpcType.ZOMBIE, Mission3.PRANKEDY_ZOMBIE_ID))
+        assertFalse(ids.any { isoSkinFor(NpcType.ZOMBIE, it) == PRANKEDY_ZOMBIE_SKIN })
+    }
+
+    @Test
+    fun soloQuedaComoCirculoElBotinQueMarcaAlgoQueYaSeVe() {
+        assertEquals(
+            setOf(LootKind.EDIFICIO, LootKind.COCHE, LootKind.CADAVER),
+            LootKind.entries.filter { isoLootAsset(it) == null }.toSet(),
+        )
+    }
+
+    @Test
+    fun elBotiquinSoloSeVeMientrasSeBusca() {
+        assertTrue(SideMissions.medkitOnMap(SideMissions.S1_RECOGER.id, objectiveDone = false))
+        assertFalse(SideMissions.medkitOnMap(SideMissions.S1_RECOGER.id, objectiveDone = true))
+        assertFalse(SideMissions.medkitOnMap(SideMissions.S1_ENTREGAR.id, objectiveDone = false))
+        assertFalse(SideMissions.medkitOnMap(null, objectiveDone = false))
     }
 
     @Test

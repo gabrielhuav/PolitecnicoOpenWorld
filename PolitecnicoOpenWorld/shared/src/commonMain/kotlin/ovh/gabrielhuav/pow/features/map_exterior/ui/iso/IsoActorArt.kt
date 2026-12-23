@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.WagonVariant
@@ -31,8 +32,8 @@ private const val SKIN_REDUCTION = 2
 private const val VEHICLE_REDUCTION = 2
 private const val MAX_RESIDENT_SKINS = 16
 private const val MAX_RESIDENT_RUN_SKINS = 6
-/** Las 10 skins de zombi caben todas: con el tope de correr (6) la pose de ataque se descargaba y recargaba en bucle. */
-private const val MAX_RESIDENT_ATTACK_SKINS = 10
+/** Las 11 skins de zombi caben todas: con el tope de correr (6) la pose de ataque se descargaba y recargaba en bucle. */
+private const val MAX_RESIDENT_ATTACK_SKINS = 11
 /** Un rastro sin verse más de esto (ms) se poda al llenarse la tabla. */
 private const val TRACK_STALE_MS = 5_000L
 private const val TRACK_CAPACITY = 600
@@ -58,6 +59,8 @@ private val ZOMBIE_SKINS = arrayOf(
     "ZOMBIE/Iso/zombie_07_deportista", "ZOMBIE/Iso/zombie_08_vendedor", "ZOMBIE/Iso/zombie_09_profesora",
     "ZOMBIE/Iso/zombie_10_mantenimiento",
 )
+/** Prankedy ya convertido (Misión 3): fuera de [ZOMBIE_SKINS] para que no le toque a otro infectado. */
+internal const val PRANKEDY_ZOMBIE_SKIN = "ZOMBIE/Iso/zombie_prankedy"
 private const val COP_SKIN = "POLICE/Iso/police_officer"
 // Skins añadidas sin quitar las anteriores (t22, arte provisional generado por código; ver tools/make_iso_derived_sheets.py):
 // paramédico como peatón raro, granaderos como parte de la policía a pie y el gato del campus.
@@ -106,7 +109,7 @@ internal fun isoVehicleFor(type: NpcType?, model: CarModel, id: String): IsoVehi
 /** Carpeta de la skin de un personaje (estable por id) o null si el tipo no usa hojas. */
 internal fun isoSkinFor(type: NpcType?, id: String): String? = when (type) {
     NpcType.PERSON -> personSkin(id)
-    NpcType.ZOMBIE -> ZOMBIE_SKINS[id.hashCode().mod(ZOMBIE_SKINS.size)]
+    NpcType.ZOMBIE -> if (id == Mission3.PRANKEDY_ZOMBIE_ID) PRANKEDY_ZOMBIE_SKIN else ZOMBIE_SKINS[id.hashCode().mod(ZOMBIE_SKINS.size)]
     NpcType.POLICE_COP -> copSkin(id)
     NpcType.CAT -> CAT_SKIN
     else -> null

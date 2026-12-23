@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import ovh.gabrielhuav.pow.platform.imagen.rememberImagenDeAsset
 
 @Composable
 fun VendorMenuDialog(
@@ -98,7 +100,7 @@ fun VendorMenuDialog(
 
                 // Item 1: Pizza
                 VendorItemRow(
-                    iconText = "🍕", 
+                    icon = "pizza",
                     name = "Rebanada de Pizza",
                     description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_pizza_survival_desc)
                     else "Restaura la salud al máximo.",
@@ -110,7 +112,7 @@ fun VendorMenuDialog(
 
                 // Item 2: Refresco
                 VendorItemRow(
-                    iconText = "🥤", 
+                    icon = "refresco",
                     name = "Refresco Frío",
                     description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_drink_survival_desc)
                     else "Te refresca y cura tus heridas.",
@@ -122,7 +124,7 @@ fun VendorMenuDialog(
                 
                 if (survivalMode) {
                     VendorItemRow(
-                        iconText = "💉",
+                        icon = "suero",
                         name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_name),
                         description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_desc),
                         price = "$40",
@@ -130,7 +132,7 @@ fun VendorMenuDialog(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     VendorItemRow(
-                        iconText = "🪵",
+                        icon = "tablones",
                         name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_name),
                         description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_desc),
                         price = "$20",
@@ -138,15 +140,6 @@ fun VendorMenuDialog(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-
-                // Espacio futuro para imágenes (placeholder)
-                Text(
-                    text = "(Si en el futuro agregas assets .webp/.png para los items, puedes cambiar el texto 🍕 por una Image() de Compose aquí)",
-                    color = Color.Gray,
-                    fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp)
-                )
             }
         }
     }
@@ -154,7 +147,8 @@ fun VendorMenuDialog(
 
 @Composable
 private fun VendorItemRow(
-    iconText: String,
+    /** Nombre del objeto en `SPRITES/OBJECTS` (los mismos dibujos que en el mapa). */
+    icon: String,
     name: String,
     description: String,
     price: String,
@@ -168,14 +162,15 @@ private fun VendorItemRow(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icono (Emoji temporal, reemplazable por Image)
         Box(
             modifier = Modifier
                 .size(48.dp)
                 .background(Color.Black, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = iconText, fontSize = 24.sp)
+            rememberImagenDeAsset("SPRITES/OBJECTS/$icon.webp", reduccion = 2)?.let {
+                Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize().padding(4.dp))
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))

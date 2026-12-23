@@ -310,7 +310,7 @@ fun ZombieGameScreen(
         if (generated != null) {
             val buildingId = ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.parse(room.id)?.buildingId ?: 0L
             val scene = withContext(Dispatchers.Default) {
-                GeneratedInteriorRenderer.renderIso(generated, ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.interiorIsDark(buildingId), ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.survivorVisible(buildingId)) { index -> ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.windowStateOf(buildingId, index) }
+                GeneratedInteriorRenderer.renderIso(generated, ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.interiorIsDark(buildingId), ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.survivorVisible(buildingId), FurnitureArt.load(context.assets)) { index -> ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.windowStateOf(buildingId, index) }
             }
             background = scene.bitmap.asImageBitmap()
             isoBlocks = scene.blocks.map { IsoBlockUi(it.key, it.image.asImageBitmap(), it.x, it.y, it.wall) }
@@ -479,7 +479,7 @@ fun ZombieGameScreen(
                         drawImage(
                             image = bg,
                             dstOffset = IntOffset.Zero,
-                            dstSize = if (isoLayout != null) IntSize(bg.width, bg.height) else IntSize(room.worldWidth.toInt(), room.worldHeight.toInt())
+                            dstSize = if (isoLayout != null) IntSize(bg.width / GeneratedInteriorRenderer.ISO_DETAIL, bg.height / GeneratedInteriorRenderer.ISO_DETAIL) else IntSize(room.worldWidth.toInt(), room.worldHeight.toInt())
                         )
                         if (debugHitboxes) {
                             viewModel.activeDoors(room).forEach { d ->
@@ -777,10 +777,9 @@ fun ZombieGameScreen(
                                     val by = ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.y(wx / cellPx, wy / cellPx)
                                     for (blk in isoBlocks) {
                                         if (!InteriorCutaway.isInFront(blk.key, key)) continue
-                                        if (blk.x > bx + 70f || blk.x + blk.image.width < bx - 70f) continue
-                                        if (blk.y > by + 24f || blk.y + blk.image.height < by - 150f) continue
-                                        // El offset va como esquina superior izquierda de DESTINO (Offset): con IntOffset iría como origen de la imagen y no se vería nada.
-                                        drawImage(blk.image, Offset(blk.x.toFloat(), blk.y.toFloat()), alpha = InteriorCutaway.alphaFor(blk.wall))
+                                        if (blk.x > bx + 70f || blk.x + blk.width < bx - 70f) continue
+                                        if (blk.y > by + 24f || blk.y + blk.height < by - 150f) continue
+                                        drawIsoBlock(blk)
                                     }
                                 }
                                 for (z in state.zombies) cutawayAt(z.x, z.y)
@@ -944,9 +943,9 @@ fun ZombieGameScreen(
                             scale(cam.scale, cam.scale, pivot = Offset.Zero) {
                                 for (blk in isoBlocks) {
                                     if (!InteriorCutaway.isInFront(blk.key, playerKey)) continue
-                                    if (blk.x > pbx + 70f || blk.x + blk.image.width < pbx - 70f) continue
-                                    if (blk.y > pby + 24f || blk.y + blk.image.height < pby - 150f) continue
-                                    drawImage(blk.image, Offset(blk.x.toFloat(), blk.y.toFloat()), alpha = InteriorCutaway.alphaFor(blk.wall))
+                                    if (blk.x > pbx + 70f || blk.x + blk.width < pbx - 70f) continue
+                                    if (blk.y > pby + 24f || blk.y + blk.height < pby - 150f) continue
+                                    drawIsoBlock(blk)
                                 }
                             }
                         }

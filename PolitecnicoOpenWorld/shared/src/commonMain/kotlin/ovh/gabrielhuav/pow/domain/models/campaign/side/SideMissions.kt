@@ -83,6 +83,9 @@ object SideMissions {
         arriveRadiusMeters = 0.0
     )
 
+    /** Hay que dibujar el botiquín en su sitio: se está buscando y aún no se recoge. */
+    fun medkitOnMap(objectiveId: String?, objectiveDone: Boolean): Boolean = objectiveId == S1_RECOGER.id && !objectiveDone
+
     // Todos los objetivos secundarios (MissionCatalog.all los necesita para byId/restauración).
     val objectives: List<CampaignObjective> = listOf(S1_RECOGER, S1_ENTREGAR, S2_IR, S2_ELIMINAR)
 }

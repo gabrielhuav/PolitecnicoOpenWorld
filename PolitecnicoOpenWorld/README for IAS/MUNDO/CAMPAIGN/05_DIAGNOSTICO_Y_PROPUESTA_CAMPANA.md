@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `PROMPT_GPT_COMIC_M3_M4.md`: el del cómic de la M3 y la M4 (paneles 19 a 30). `PROMPT_GPT_ASSETS_FINAL.md`: el encargo único con lo que faltaba (hecho). `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13 y D-17 solo en los peatones, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13 y D-17 en los peatones y en Prankedy convertido, D-27, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
 
 ---
 
@@ -482,7 +482,7 @@ o deuda. La columna «Arreglo» remite a §8.
 | **D-24** | P2 | La M2 se puede completar sin estar siguiéndola, y rejugarla vuelve a abrir el cómic de la M3 (`VM/WorldMapMission2.kt:512-525`) | [T] | C-14 |
 | **D-25** | P2 | Los avisos de cómic pendientes no se guardan (`APP/data/repository/SaveGameRepository.kt:22-137`). Cerrar la app entre un objetivo cumplido y su cómic puede saltarse el cómic o dejar la M1 sin persecución | [T] | C-15 |
 | **D-26** | P2 | 60 peatones de prueba sobre la ruta de la escolta (`VM/WorldMapCampaignRouteNpcs.kt:12-33`) | [C] | C-18 (Q-08) |
-| **D-27** | P2 | La tienda muestra al jugador un texto para desarrolladores (`ME/ui/VendorMenuDialog.kt:143-149`) | [C] | C-18 |
+| **D-27** | P2 | La tienda muestra al jugador un texto para desarrolladores (`ME/ui/VendorMenuDialog.kt:143-149`). Quitado el 2026-12-23 | [C] | C-18 |
 | **D-28** | P2 | La vida del interior no es la del mundo: el motor de interiores arranca siempre con 100 (`ZI/viewmodel/ZombieGameState.kt:21`) y `NAV` no pasa la vida en ningún sentido. Con 10 de vida en la calle se tienen 100 dentro de un edificio | [T] | C-21 |
 | **D-29** | P1 | Una partida nueva empezada sin cerrar la app hereda las misiones completadas de la anterior. La lista vive en un gestor del ViewModel del mundo, que dura lo que la actividad (`VM/WorldMapViewModel.kt:164`), y solo se sustituye al cargar (`VM/WorldMapSaveGame.kt:261`): ni «NUEVA PARTIDA» (`NAV:405-429`) ni `setStorySpawn` (`VM/WorldMapCampaign.kt:23-69`) la vacían. Por el mismo motivo se heredan el arma (`VM/WorldMapViewModel.kt:443`) y el dinero, que solo se asignan al cargar (`VM/WorldMapSaveGame.kt:191, 273`) [C]. Efectos: el registro da por hechas misiones sin jugar, sus recompensas no se pagan (`VM/WorldMapMissionLog.kt:52-56`) y, si la anterior había completado la M2, el inventario del mapa y de los interiores a los que se entra desde el mapa tiene 4 espacios desde el principio (`NAV:1105-1108`; `VM/WorldMapInteractions.kt:37-39`); el Lobby inicial de la ENCB sigue con 2 (`ZGS:183`) [T] | [E]: tras cargar una partida con la M1 y la M2 completadas y volver al menú, la partida nueva guardó `completedMissions: ['mission1','mission2']` y `mission2Phase: 6` (el guardado sube la fase a «hecha» si la M2 consta como completada, `VM/WorldMapSaveGame.kt:70-72`). [C] | C-28 |
 
@@ -860,8 +860,9 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
   cuando `prankedyVisible` es verdadero, con destello al recibir un golpe. También se ve así el hostil del
   menú de desarrollador, pero no el tanque que lanza. Visto en el emulador [E]: la escolta de la M1, la
   plática de la M2 y la escolta de la M3 lejos de la ENCB. No se vio el destello, subir al coche, la huida a la puerta
-  ni el brote de la M3. Falta el resto de D-17: Prankedy convertido, los granaderos del cordón y el
-  paramédico de side1.
+  ni el brote de la M3. Desde el 2026-12-23 Prankedy convertido tiene hoja propia (`zombie_prankedy`, por
+  `Mission3.PRANKEDY_ZOMBIE_ID`) y el botiquín de side1 se dibuja. Falta el resto de D-17: los granaderos del
+  cordón y el paramédico de side1.
 - **Quedan, y ya estaban con el fondo anterior.** La matriz deja pasar por encima de la mesa 8 (segunda
   fila, la cuarta) y salir por el paso de la puerta al exterior dibujado.
 - **Visto en el emulador [E].** Las viñetas 16 a 18 y el avatar del mapa, con Lázaro, el chico, la chica

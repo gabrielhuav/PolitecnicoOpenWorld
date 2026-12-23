@@ -341,7 +341,7 @@ private fun WorldMapViewModel.tickM3Brote(playerLoc: GeoPoint, now: Long) {
 
     var zombieTouchingPrankedy = false
     for (npc in mission3Npcs.values.toList()) {
-        val isPrankedyZombie = npc.id == "M3_PRANKEDY_ZOMBIE"
+        val isPrankedyZombie = npc.id == Mission3.PRANKEDY_ZOMBIE_ID
         val isZombie = isPrankedyZombie || npc.id.startsWith("M3_ZOMBIE_")
         if (isZombie) {
             // El Prankedy zombi SIEMPRE te caza a TI; los demás van al objetivo más cercano
@@ -415,8 +415,8 @@ private fun WorldMapViewModel.convertM3Prankedy(atLoc: GeoPoint) {
         prankedyProjectileActive = false,
         interactionPrompt = "🧟 ¡Los infectados alcanzaron a Prankedy! Ahora te persigue… ¡CORRE!"
     ) }
-    mission3Npcs["M3_PRANKEDY_ZOMBIE"] = Npc(
-        id = "M3_PRANKEDY_ZOMBIE",
+    mission3Npcs[Mission3.PRANKEDY_ZOMBIE_ID] = Npc(
+        id = Mission3.PRANKEDY_ZOMBIE_ID,
         type = NpcType.ZOMBIE,
         location = atLoc,
         speed = M3_ZOMBIE_SPEED,

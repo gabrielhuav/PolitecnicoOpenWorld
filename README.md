@@ -512,6 +512,7 @@ Install and sign the iPhone build step by step: [`14_INSTALAR_EN_IPHONE_Y_SIMULA
 
 ### 🔄 Recent Changes
 
+- **Real art for items and furniture (2026-12-23)** — food, materials and camp structures on the isometric map, the campus store and the furniture inside generated buildings are now drawn instead of emojis, colored dots and plain boxes, and Prankedy keeps his own look after he turns in Mission 3. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/04_MAP_EXTERIOR.md).
 - **Faster loading away from campus (2026-12-23)** — entering the open world far from the game's own buildings no longer waits 30 extra seconds at 92 %. [Details](PolitecnicoOpenWorld/README%20for%20IAS/09_CONVENTIONS_GOTCHAS.md).
 - **Mexico City buildings no longer depend on Overpass (2026-12-23)** — the isometric map will download them from a monthly backup in this repository, like the streets, and only asks Overpass outside that area or if GitHub fails. It takes effect once the backup is published for the first time. [Details](PolitecnicoOpenWorld/README%20for%20IAS/MUNDO/04_MAP_EXTERIOR.md).
 - **Campaign art finished (2026-12-23)** — every comic panel, the lab keys and the evidence flask now share one style, Prankedy wears his comic outfit on the 2D map too, and La Planchada has her own figure on the isometric map. [Art standard](PolitecnicoOpenWorld/README%20for%20IAS/15_ESTANDAR_ARTE.md).

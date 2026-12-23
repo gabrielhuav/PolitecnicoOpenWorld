@@ -91,6 +91,7 @@ import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.osmdroid.views.MapView
+import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.TeleportCatalog
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.AssetPickerDialog
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.CoordsWidget
@@ -171,6 +172,7 @@ internal const val NPC_FOG_VISION_METERS = 70.0
 private const val FOG_DRIVING_FACTOR = 1.5
 private const val FOG_DRIVING_MAX_FRACTION = 0.58f
 private const val DAY_FOG_STRENGTH = 0.4f
+private val MEDKIT_POINT = ovh.gabrielhuav.pow.domain.models.geo.GeoPoint(SideMissions.S1_PICKUP_LAT, SideMissions.S1_PICKUP_LON)
 // ══════════════════════════════════════════════════════════════════════════
 
 /** Radio de culling de NPCs: fijo en metros, independiente del zoom. */
@@ -616,6 +618,7 @@ fun WorldMapScreen(
                     corpses = uiState.corpses,
                     prankedy = uiState.prankedyLocation.takeIf { uiState.prankedyVisible },
                     prankedyHealth = uiState.prankedyHealth,
+                    medkit = if (SideMissions.medkitOnMap(uiState.currentObjective?.id, uiState.objectiveDone)) MEDKIT_POINT else null,
                 )
             }
             MapProvider.OSM -> {

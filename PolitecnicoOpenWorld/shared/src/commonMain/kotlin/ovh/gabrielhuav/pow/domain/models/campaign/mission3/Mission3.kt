@@ -33,6 +33,9 @@ object Mission3 {
     // Prefijo común de los ids de objetivo (misión fallida al morir, retry, gates genéricos).
     const val OBJECTIVE_ID_PREFIX = "m3_"
 
+    /** Id del NPC de Prankedy ya convertido: con él se elige su hoja isométrica (nadie más la usa). */
+    const val PRANKEDY_ZOMBIE_ID = "M3_PRANKEDY_ZOMBIE"
+
     // ─── FASES (se persiste en GameSaveData.mission3Phase) ───
     const val PHASE_NONE = 0      // aún no arranca / no seleccionada
     const val PHASE_TRAVEL = 1    // ir a la ENCB

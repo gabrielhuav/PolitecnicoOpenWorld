@@ -269,7 +269,18 @@ internal fun computeOccluders(rows: List<String>, worldW: Float, worldH: Float):
  * deja ver fuera de ella. [cellPx] es el tamaño de una celda del mundo.
  */
 /** Bloque del interior isométrico ya como imagen de Compose (clave de profundidad = columna + fila de su celda de adelante). */
-internal class IsoBlockUi(val key: Int, val image: androidx.compose.ui.graphics.ImageBitmap, val x: Int, val y: Int, val wall: Boolean = false)
+internal class IsoBlockUi(val key: Int, val image: androidx.compose.ui.graphics.ImageBitmap, val x: Int, val y: Int, val wall: Boolean = false) {
+    /** Tamaño en píxeles de `InteriorIso` (la imagen trae más detalle). */
+    val width = image.width / GeneratedInteriorRenderer.ISO_DETAIL
+    val height = image.height / GeneratedInteriorRenderer.ISO_DETAIL
+}
+
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIsoBlock(blk: IsoBlockUi) = drawImage(
+    image = blk.image,
+    dstOffset = androidx.compose.ui.unit.IntOffset(blk.x, blk.y),
+    dstSize = androidx.compose.ui.unit.IntSize(blk.width, blk.height),
+    alpha = ovh.gabrielhuav.pow.domain.models.interior.InteriorCutaway.alphaFor(blk.wall),
+)
 
 internal fun computeIsoCamera(
     playerX: Float, playerY: Float, cellPx: Float, cols: Int, rows: Int, viewW: Float, viewH: Float, zoom: Float,

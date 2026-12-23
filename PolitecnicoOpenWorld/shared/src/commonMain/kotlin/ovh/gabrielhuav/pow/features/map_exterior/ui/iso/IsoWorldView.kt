@@ -289,11 +289,15 @@ fun IsoWorldView(
     /** Posición de Prankedy, o null si no se ve (no está, o ya va en tu coche). No viene en [npcs]: lo lleva su propio manager. */
     prankedy: GeoPoint? = null,
     prankedyHealth: Float = 1f,
+    /** Dónde está el botiquín de la secundaria 1 mientras se busca, o null. */
+    medkit: GeoPoint? = null,
 ) {
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
     val playerFrames by produceState<Array<ImageBitmap?>?>(null, playerSkin) { value = loadIsoPlayerSprites(playerSkin) }
     val textureArt by produceState<IsoTextures?>(null) { value = loadIsoTextures() }
+    val lootArt by produceState<IsoLootArt?>(null) { value = loadIsoLootArt() }
+    val medkitState by rememberUpdatedState(medkit)
     // Ventanas encendidas de noche: solo cuenta si pasa el umbral (no cada cambio de la niebla), para no rehornear a cada instante.
     val windowsLit by rememberUpdatedState(fogStrength >= ISO_LIT_FOG_STRENGTH)
     val artScope = rememberCoroutineScope()
@@ -750,13 +754,26 @@ fun IsoWorldView(
                     val y = projection.projectY(loot.latitude, loot.longitude).toFloat()
                     if (x >= left && x <= right && y >= top && y <= bottom) {
                         val r = (projection.pixelsPerMeter * 0.5).toFloat()
-                        drawCircle(Color(0xCC101010), r * 1.35f, Offset(x, y))
-                        drawCircle(isoLootColor(loot.kind), r, Offset(x, y))
+                        val image = lootArt?.loot?.get(loot.kind.ordinal)
+                        if (image != null) {
+                            drawIsoObject(image, x, y, isoLootMeters(loot.kind) * projection.pixelsPerMeter.toFloat())
+                        } else {
+                            drawCircle(Color(0xCC101010), r * 1.35f, Offset(x, y))
+                            drawCircle(isoLootColor(loot.kind), r, Offset(x, y))
+                        }
                         if (DropRules.isDropId(loot.id)) {
                             if (dropNowMs == 0L) dropNowMs = ahoraMs()
                             val phase = DropRules.ringPhase(dropNowMs)
                             drawCircle(Color.White.copy(alpha = 0.85f * (1f - phase)), r * (1.5f + 1.2f * phase), Offset(x, y), style = Stroke(width = r * 0.22f))
                         }
+                    }
+                }
+                medkitState?.let { at ->
+                    val x = projection.projectX(at.latitude, at.longitude).toFloat()
+                    val y = projection.projectY(at.latitude, at.longitude).toFloat()
+                    val image = lootArt?.medkit
+                    if (image != null && x >= left && x <= right && y >= top && y <= bottom) {
+                        drawIsoObject(image, x, y, isoLootMeters(LootKind.CONTENEDOR) * projection.pixelsPerMeter.toFloat())
                     }
                 }
                 var actorIndex = 0
@@ -1043,7 +1060,7 @@ internal fun isoVehicleView(direction: Int): Int = direction and (ISO_VEHICLE_MI
 /** True si la vista de un [isoVehicleDirection] va espejada. */
 internal fun isoVehicleMirrored(direction: Int): Boolean = direction and ISO_VEHICLE_MIRROR_BIT != 0
 
-/** Color del marcador de botín: pizza naranja, refresco azul, tablones café y suero verde. */
+/** Color del círculo de los tipos sin imagen ([isoLootAsset]) y de los demás mientras su imagen carga. */
 private fun isoLootColor(kind: LootKind): Color = when (kind) {
     LootKind.PIZZA -> Color(0xFFFF9A3C)
     LootKind.REFRESCO -> Color(0xFF4FA8FF)
