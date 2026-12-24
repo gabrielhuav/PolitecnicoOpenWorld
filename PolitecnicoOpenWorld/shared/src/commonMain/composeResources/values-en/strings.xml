@@ -389,6 +389,7 @@
     <string name="obj_m2_recuperar_mochila_desc">The backpack is hidden in an ESCOM classroom. Class is in session: use the STINK CAN.</string>
     <string name="obj_m2_recuperar_mochila_title">Recover Prankedy's backpack</string>
     <string name="obj_m3_evidencia_desc">There are infected inside. Find the 🧪 evidence in the lab and get out alive.</string>
+    <string name="wm_m3_left_without_evidence">🧪 You left without the evidence. To go back in, walk away a little and return to the 🎯.</string>
     <string name="obj_m3_evidencia_title">Recover the lab evidence</string>
     <string name="obj_m3_infiltrarse_desc">Evade the riot-police cordon WITHOUT being seen and reach the entrance.</string>
     <string name="obj_m3_infiltrarse_title">Infiltrate the ENCB</string>
@@ -603,6 +604,7 @@
     <string name="zinterior_stink_thrown">💨 You threw the STINK CAN! The smell is UNBEARABLE…</string>
     <string name="zinterior_backpack_taken">🎒 Prankedy's backpack! Inventory UNLOCKED (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 Evidence recovered! Leaving the ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 This door is blocked. The evidence is in Lab 1 (←).</string>
     <string name="zinterior_key_need">🔒 You need the right key. Go back to Lab 1 (←) and pick one up.</string>
     <string name="zinterior_key_try">🔒 Try the key from your inventory (hold Y). If it is wrong, discard it and look for another.</string>
     <string name="zinterior_no_firearm">🔒 You don't have a firearm yet. Complete it in Mission 3 (ENCB).</string>

@@ -455,6 +455,24 @@ matrices por defecto son **border-only** hasta reemplazarse.
 
 ## 12. Otros / Misc
 
+- **🆕 Puertas de interiores: el JSON SUSTITUYE al catálogo (2026-12-19, D-01):** al arrancar los
+  interiores, la lista de puertas de cada sala presente en el JSON **reemplaza entera** la de
+  `ZombieRoomCatalog` (`ZombieInteriorViewModel`, «Aplicar waypoints»). El JSON es UNO: si existe el
+  `waypoints.json` del usuario (basta haber guardado cualquier sala en el Diseñador), sustituye entero
+  a `assets/waypoints.json` y el de fábrica ni se lee. Una puerta nueva del catálogo en una sala que ya
+  está en el JSON **no existe al ejecutar** si no se añade también al JSON. Así se perdió la puerta
+  «Salón 2009» de la M2. `ZombieWaypointsFabricaTest` (`:app`) vigila el grafo de puertas del JSON de
+  fábrica (que ninguna sala se quede sin entrada); no mira colisión ni puntos de aparición.
+- **🆕 Escolta de la M1: un solo reloj (2026-12-19, D-02):** `CampaignEscortPolice` (`:shared`) no toma
+  la hora: `spawn`, `spawnChase`, `tick` y `startResolution` la reciben en `now`, del mismo reloj de
+  quien llama (`WorldMapCampaignPolice`, hora del sistema). Mezclar un `TimeSource.Monotonic` propio con
+  `System.currentTimeMillis()` de quien llama compila y hace la resta enorme (la rampa de 70 s
+  desaparecía). Al portar a `:shared` algo que mide tiempo, o se pasa `now` en todas las llamadas o se
+  cambia el reloj en todas a la vez; nunca a medias. Test: `CampaignEscortPoliceRelojTest`.
+  Pendiente: `PrankedyManager` sigue teniendo su reloj monótono como valor por defecto de `now`
+  (`spawn`, `spawnCompanion`, `takeDamage`, `onVehicleInteraction`); la escolta ya le pasa `now` a
+  `takeDamage`, pero el golpe del jugador (`WorldMapCombat`) no.
+
 - **🆕🍏 GOTCHA KMP — el SMART CAST muere al cruzar de módulo (2026-07-27, Fase 1):** al mover el
   dominio puro de SF a `:shared`, `:app` dejó de compilar con 7 errores del tipo *"Smart cast to
   'SfAttackStrength' is impossible, because 'special' is a public API property declared in different
@@ -567,6 +585,8 @@ matrices por defecto son **border-only** hasta reemplazarse.
   desde el VM → `remember { mutableStateOf(uiState.isMapReady && uiState.npcsWarmedUp) }`. El `LaunchedEffect(isMapReady)`
   ya lo reinicia a false en teleport/salir de estación (isMapReady=false), así que esos casos siguen mostrando carga.
   **Regla:** todo gate de UI que deba SOBREVIVIR a la navegación se SIEMBRA desde el estado persistido del VM, nunca en false.
+  (2026-12-23) El gate exigía además un landmark a menos de ~2 km: donde no hay (centro de la CDMX, Toluca) siempre
+  agotaba los 30 s en el 92 %. Ahora espera solo a los cercanos que existan (`WorldEntryGate`, con test).
 
 - **⚠️ GOTCHA DEL SANDBOX — truncación de archivos grandes (2026-06-22):** el shell/sandbox puede servir una COPIA
   TRUNCADA de un .kt grande (umbral ~120 KB). `WorldMapViewModel.kt` (~125 KB) se leía a **2110** líneas cuando el real
@@ -872,11 +892,16 @@ matrices por defecto son **border-only** hasta reemplazarse.
   `mapPrepStarted`). No volver a confiar solo en `prepareMapForEntry` para el spawn de campaña.
 - **Guardado de partida (JSON) = `SaveGameRepository`, NO `CampaignRepository`:** `CampaignRepository`
   (prefs) solo guarda ESCUELA + fecha (habilita "CARGAR PARTIDA"). El **estado completo** (posición, vida,
-  nivel de búsqueda, vehículo, skin, NPCs cercanos) va a un **JSON** (`filesDir/pow_campaign_save.json`) vía
+  nivel de búsqueda, vehículo, skin, NPCs cercanos) va a un **JSON** (`filesDir/pow_campaign_save_<n>.json`) vía
   `SaveGameRepository` + las extensiones `WorldMapSaveGame.kt` (`saveGame`/`loadGame`/`buildSaveData`/
   `restoreSaveData`, **sin gemelo miembro**). Guardado **MANUAL** (ítem "Guardar partida" del menú Opciones) y
   **AUTO al salir/cerrar** (solo si `WorldMapViewModel.inCampaign`; MUNDO LIBRE lo pone en false y NO guarda).
   `MainActivity` es el punto de DI (fija `campaignSchoolId`/`inCampaign` y dispara el auto-guardado).
+  ⚠️ **El personaje lo POSEE `SettingsRepository`, no el estado del mapa (2026-12-22):** `refreshSkin` (cada
+  `ON_RESUME` del mapa), los interiores y el cómic leen `getPlayerSkin()`. Por eso la carga lo escribe ahí
+  (`restorePlayerSkin(data.skin)`; si falta o ya no existe, conserva el actual) y `buildSaveData` lo lee de
+  ahí, no de `_uiState.value.selectedSkin`: el selector de los interiores solo escribe el ajuste. Antes la
+  carga tocaba solo el estado y salía el último personaje elegido. Test: `PersonajeDeLaPartidaTest`.
 - **Editor del Debug Interiores (líneas rojas/verdes/naranjas):** con `showInteriorDebugOverlay` activo,
   `InteriorDebugEditorPanel` (barra horizontal abajo; los controles de movimiento se **ocultan** al editar) +
   `WorldMapDebugEditor.kt` (extensiones, sin gemelo miembro) EDITAN la geometría **DIBUJANDO con el dedo**
@@ -902,6 +927,7 @@ matrices por defecto son **border-only** hasta reemplazarse.
   activado; FES tiene horda **online** (el server siembra en BUILDING). La transición open-world↔interior
   **no** toca `Multiplayer/server.js`: el `WorldMapViewModel` (Activity-scoped) + el back stack preservan
   conexión y coordenadas.
+- **Botón Atrás en un cómic o interior nuevo:** usa `ConfirmLeaveOnBack` (`app/.../ui/components/ConfirmLeave.kt`) con la salida normal de la pantalla, nunca un `BackHandler` que salga directo ni la pila de navegación sola: esa vía se salta `currentInteriorRoomId = null` y deja las misiones en pausa. Lo vigila `BotonAtrasTest`.
 - **i18n / internacionalización (strings.xml + cambio de idioma):** los textos de UI se externalizan a
   recursos. **Base = español** en `res/values/strings.xml`; **inglés** en `res/values-en/strings.xml`
   (paridad 1:1 de claves). Para añadir un idioma (p. ej. ruso) basta con crear `res/values-ru/strings.xml`

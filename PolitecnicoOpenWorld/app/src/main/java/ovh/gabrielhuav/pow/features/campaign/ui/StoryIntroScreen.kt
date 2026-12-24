@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -50,11 +52,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.R
 import ovh.gabrielhuav.pow.data.repository.StoryBoxLayout
 import ovh.gabrielhuav.pow.data.repository.StoryLayoutRepository
 import ovh.gabrielhuav.pow.domain.models.campaign.CampaignSchool
+import ovh.gabrielhuav.pow.domain.models.campaign.ComicPanel
 import ovh.gabrielhuav.pow.domain.models.campaign.StoryComicCatalog
 import kotlin.math.roundToInt
 
@@ -137,6 +142,14 @@ fun StoryIntroScreen(
     }
 
     if (panels.isEmpty()) { onBegin(); return }
+
+    // Atrás del sistema: pregunta y hace lo mismo que «< Volver». Sin esto, cerraba la app en el cómic de salida
+    // de la ENCB y, en los que van sobre el mapa, volvía a él sin arrancar la fase siguiente (D-11).
+    ovh.gabrielhuav.pow.ui.components.ConfirmLeaveOnBack(
+        title = stringResource(R.string.leave_comic_title),
+        text = stringResource(if (sequenceId == null) R.string.leave_comic_intro_text else R.string.leave_comic_skip_text),
+        onLeave = onBack
+    )
 
     var index by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf(false) }
@@ -226,9 +239,10 @@ fun StoryIntroScreen(
     val comicSuffix = remember {
         ovh.gabrielhuav.pow.data.repository.SettingsRepository(context).getPlayerSkin().comicSuffix
     }
-    val image = remember(panel.assetPath, comicSuffix) {
-        loadComicPanel(context, panel.assetPath, comicSuffix)
-    }
+    val images = rememberComicImages(context, panels, index, comicSuffix)
+    // Aún no está ni la imagen ni el fallo: se deja el fondo oscuro, sin el texto suelto.
+    val loading = index !in images
+    val image = images[index]
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Color(0xFF0D0D11))) {
         val maxH = maxHeight
@@ -268,7 +282,7 @@ fun StoryIntroScreen(
                     contentScale = ContentScale.Fit
                 )
             }
-        } else {
+        } else if (!loading) {
             Box(modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(listOf(Color(0xFF3B0D1B), Color(0xFF0D0D11)))
             ))
@@ -292,7 +306,7 @@ fun StoryIntroScreen(
         val boxDp = with(density) { (dispH * heightFrac.coerceIn(0.06f, 0.7f)).toDp() }
         val boxWDp = with(density) { (dispW * widthFrac.coerceIn(0.2f, 1f)).toDp() }
         val noImageBg = image == null
-        Box(
+        if (!loading) Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = topDp)
@@ -450,19 +464,52 @@ private fun PillButton(
 // Paneles del cómic que CAMBIAN según la skin (Cambiar Skin). Para estos, si la skin tiene
 // `comicSuffix` (p. ej. "Girl"/"Robot"), se intenta primero IntroPOW9Girl.webp / IntroPOW9Robot.webp;
 // si no existe, se usa el panel por defecto (IntroPOW9.webp = Lázaro/hombre).
-private val SKIN_VARIANT_PANELS = setOf(
+internal val SKIN_VARIANT_PANELS = setOf(
     "STORY/INTRO/IntroPOW9.webp",
     "STORY/INTRO/IntroPOW10.webp",
     "STORY/INTRO/IntroPOW11.webp",
-    "STORY/INTRO/IntroPOW15.webp"
+    "STORY/INTRO/IntroPOW15.webp",
+    "STORY/INTRO/IntroPOW16.webp",
+    "STORY/INTRO/IntroPOW23.webp"
 )
+
+/** Paneles que conviene tener en memoria, por orden de carga: el que se ve y el siguiente. */
+internal fun comicPanelsToLoad(index: Int, count: Int): List<Int> = listOf(index, index + 1).filter { it in 0 until count }
+
+/**
+ * Imágenes del cómic por número de panel. Se descomprimen FUERA del hilo principal: hacerlo al dibujar congelaba
+ * el juego y, pasando paneles rápido en un equipo lento, Android avisaba de que «no responde». El siguiente panel
+ * se adelanta para que al tocar ya esté. Un valor null es una imagen que falta; sin clave, aún está cargando.
+ */
+@Composable
+private fun rememberComicImages(
+    context: Context,
+    panels: List<ComicPanel>,
+    index: Int,
+    comicSuffix: String,
+): Map<Int, ImageBitmap?> {
+    val images = remember(panels, comicSuffix) { mutableStateMapOf<Int, ImageBitmap?>() }
+    // De una en una: al pasar paneles deprisa, las cargas que ya no hacen falta se cancelan antes de empezar.
+    val decoder = remember { Dispatchers.IO.limitedParallelism(1) }
+    LaunchedEffect(images, index) {
+        val wanted = comicPanelsToLoad(index, panels.size)
+        images.keys.filter { it !in wanted }.forEach { images.remove(it) }
+        wanted.forEach { i ->
+            // Se guarda dentro del bloque: si el jugador avanza a media carga, la imagen se aprovecha.
+            withContext(decoder) {
+                if (i !in images) images[i] = loadComicPanel(context, panels[i].assetPath, comicSuffix)
+            }
+        }
+    }
+    return images
+}
 
 // Carga el bitmap del panel, eligiendo la variante de skin cuando aplica (con fallback al default).
 private fun loadComicPanel(
     context: Context,
     assetPath: String,
     comicSuffix: String
-): androidx.compose.ui.graphics.ImageBitmap? {
+): ImageBitmap? {
     val candidates = buildList {
         if (comicSuffix.isNotEmpty() && assetPath in SKIN_VARIANT_PANELS) {
             add(assetPath.removeSuffix(".webp") + comicSuffix + ".webp")   // variante de skin

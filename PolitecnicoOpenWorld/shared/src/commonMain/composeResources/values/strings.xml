@@ -389,6 +389,7 @@
     <string name="obj_m2_recuperar_mochila_desc">La mochila quedó escondida en un salón de la ESCOM. El salón está en clases: usa la LATA APESTOSA.</string>
     <string name="obj_m2_recuperar_mochila_title">Recupera la mochila de Prankedy</string>
     <string name="obj_m3_evidencia_desc">Dentro hay infectados. Encuentra la evidencia 🧪 en el laboratorio y sal con vida.</string>
+    <string name="wm_m3_left_without_evidence">🧪 Saliste sin la evidencia. Para volver a entrar, aléjate un poco y regresa al 🎯.</string>
     <string name="obj_m3_evidencia_title">Recupera la evidencia del laboratorio</string>
     <string name="obj_m3_infiltrarse_desc">Evade el cordón de granaderos SIN que te vean y llega a la entrada.</string>
     <string name="obj_m3_infiltrarse_title">Infíltrate en la ENCB</string>
@@ -603,6 +604,7 @@
     <string name="zinterior_stink_thrown">💨 ¡Lanzaste la LATA APESTOSA! El olor es INSOPORTABLE…</string>
     <string name="zinterior_backpack_taken">🎒 ¡Mochila de Prankedy! Inventario DESBLOQUEADO (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 ¡Evidencia recuperada! Saliendo de la ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 Esta puerta está bloqueada. La evidencia está en el Laboratorio 1 (←).</string>
     <string name="zinterior_key_need">🔒 Necesitas la llave correcta. Vuelve al Laboratorio 1 (←) y recoge una.</string>
     <string name="zinterior_key_try">🔒 Prueba la llave en tu inventario (mantén Y). Si no es, deséchala y busca otra.</string>
     <string name="zinterior_no_firearm">🔒 Aún no tienes un arma de fuego. Complétala en la Misión 3 (ENCB).</string>

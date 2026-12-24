@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
+import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 import ovh.gabrielhuav.pow.platform.tiempo.ahoraMs
@@ -125,9 +126,13 @@ private const val ISO_METERS_PER_DEGREE_LAT = 111_320.0
 private const val ISO_METERS_PER_DEGREE_LON = 104_800.0
 
 private const val ISO_MAX_SPRITE_BOOST = 2.5f
+private const val PRANKEDY_ACTOR_ID = "PRANKEDY"
+/** Al cargar o reintentar aparece justo donde el jugador: con este margen queda detrás y no lo tapa. */
+private const val PRANKEDY_BEHIND_METERS = 0.4
 
-// Hoja del jugador al estándar POW (tools/slice_iso_player.py): 5 direcciones x 8 cuadros.
-private const val ISO_PLAYER_PATH = "SPRITES/PLAYER/EstudianteIso/"
+// Hojas del jugador al estándar POW (tools/slice_iso_actor.py character): 5 direcciones x 8 cuadros.
+/** Figura de las skins que no tienen hoja isométrica propia. */
+private const val ISO_PLAYER_FALLBACK_PATH = "SPRITES/PLAYER/EstudianteIso/"
 private const val ISO_PLAYER_REDUCTION = 2
 private const val ISO_PLAYER_CANVAS_METERS = 2.3f
 private const val ISO_PLAYER_FOOT_FRACTION = 0.036f
@@ -138,12 +143,19 @@ private val ISO_SLOT_NUMBER = intArrayOf(1, 1, 2, 3, 1, 2, 3, 1)
 internal val ISO_SECTOR_ROW = intArrayOf(4, 3, 2, 1, 0, 1, 2, 3)
 private val ISO_STEP_ORDER = intArrayOf(0, 1, 2, 1)
 
-internal suspend fun loadIsoPlayerSprites(): Array<ImageBitmap?> = withContext(Dispatchers.Default) {
+/** Carpeta isométrica de [skin] (`<skinFolder>Iso/`); si no existe, la de respaldo. Android distingue mayúsculas. */
+internal fun isoPlayerPath(skin: PlayerSkin, exists: (String) -> Boolean = PowAssets::existe): String {
+    val own = "SPRITES/PLAYER/${skin.skinFolder}Iso/"
+    return if (exists("${own}Idle/iso_s_i_1.webp")) own else ISO_PLAYER_FALLBACK_PATH
+}
+
+internal suspend fun loadIsoPlayerSprites(skin: PlayerSkin): Array<ImageBitmap?> = withContext(Dispatchers.Default) {
+    val folder = isoPlayerPath(skin)
     val slots = ISO_SLOT_FOLDER.size
     val out = arrayOfNulls<ImageBitmap>(ISO_PLAYER_DIRS.size * slots)
     for (d in ISO_PLAYER_DIRS.indices) {
         for (slot in 0 until slots) {
-            val path = "$ISO_PLAYER_PATH${ISO_SLOT_FOLDER[slot]}/iso_${ISO_PLAYER_DIRS[d]}_${ISO_SLOT_LETTER[slot]}_${ISO_SLOT_NUMBER[slot]}.webp"
+            val path = "$folder${ISO_SLOT_FOLDER[slot]}/iso_${ISO_PLAYER_DIRS[d]}_${ISO_SLOT_LETTER[slot]}_${ISO_SLOT_NUMBER[slot]}.webp"
             out[d * slots + slot] = runCatching { decodificarReducido(PowAssets.bytes(path), ISO_PLAYER_REDUCTION) }.getOrNull()
         }
     }
@@ -263,6 +275,7 @@ fun IsoWorldView(
     modifier: Modifier = Modifier,
     playerMoveAngle: Float? = null,
     playerAction: PlayerAction = PlayerAction.IDLE,
+    playerSkin: PlayerSkin = PlayerSkin.LAZARO,
     vehicleColor: Int? = null,
     lootPoints: List<LootPoint> = emptyList(),
     /** Salud del coche del jugador (0-100): con poca sale humo del motor (t04). */
@@ -273,11 +286,18 @@ fun IsoWorldView(
     vehiclePolice: Boolean = false,
     /** Cuerpos de zombis abatidos (t89 paso 6): se dibujan tumbados y a media opacidad aunque su NPC ya no exista. */
     corpses: List<CorpseView> = emptyList(),
+    /** Posición de Prankedy, o null si no se ve (no está, o ya va en tu coche). No viene en [npcs]: lo lleva su propio manager. */
+    prankedy: GeoPoint? = null,
+    prankedyHealth: Float = 1f,
+    /** Dónde está el botiquín de la secundaria 1 mientras se busca, o null. */
+    medkit: GeoPoint? = null,
 ) {
     if (center == null) return
     val graphicsContext = LocalGraphicsContext.current
-    val playerFrames by produceState<Array<ImageBitmap?>?>(null) { value = loadIsoPlayerSprites() }
+    val playerFrames by produceState<Array<ImageBitmap?>?>(null, playerSkin) { value = loadIsoPlayerSprites(playerSkin) }
     val textureArt by produceState<IsoTextures?>(null) { value = loadIsoTextures() }
+    val lootArt by produceState<IsoLootArt?>(null) { value = loadIsoLootArt() }
+    val medkitState by rememberUpdatedState(medkit)
     // Ventanas encendidas de noche: solo cuenta si pasa el umbral (no cada cambio de la niebla), para no rehornear a cada instante.
     val windowsLit by rememberUpdatedState(fogStrength >= ISO_LIT_FOG_STRENGTH)
     val artScope = rememberCoroutineScope()
@@ -286,6 +306,8 @@ fun IsoWorldView(
     val zoomState by rememberUpdatedState(zoom)
     val npcState by rememberUpdatedState(npcs)
     val corpseState by rememberUpdatedState(corpses)
+    val prankedyState by rememberUpdatedState(prankedy)
+    val prankedyHealthState by rememberUpdatedState(prankedyHealth)
     val collectibleState by rememberUpdatedState(collectibles)
     val lootState by rememberUpdatedState(lootPoints)
     val objectiveState by rememberUpdatedState(objective)
@@ -547,6 +569,17 @@ fun IsoWorldView(
             }
             actors.insert(playerX, playerCarY, playerDepth, null, "", vehicleHeadingState, vehicleColorState ?: -1,
                 playerCar, playerCarMirror, playerVehicle.drawMeters, playerVehicle.tintable)
+            // Prankedy va antes que los NPC: si la lista de actores se llena, quien no puede faltar es él.
+            prankedyState?.let { at ->
+                val x = projection.projectX(at.latitude, at.longitude).toFloat()
+                val y = projection.projectY(at.latitude, at.longitude).toFloat()
+                if (x < left - 20f || x > right + 20f || y < top - 20f || y > bottom + 20f) return@let
+                val track = art.track(PRANKEDY_ACTOR_ID, at.latitude, at.longitude, elapsed)
+                art.observe(track, prankedyHealthState, false, elapsed)
+                actors.insert(x, y, projection.depth(at) + PRANKEDY_BEHIND_METERS, NpcType.PERSON, PRANKEDY_ACTOR_ID, 0f,
+                    sprite = art.frame(PRANKEDY_SKIN, track, elapsed), mirror = IsoActorArt.mirrored(track.sector),
+                    hurtFlash = IsoHitRules.isHurt(elapsed, track.hurtUntilMs))
+            }
             var threatCount = 0
             var wallNowMs = 0L
             val currentNpcs = npcState
@@ -721,13 +754,26 @@ fun IsoWorldView(
                     val y = projection.projectY(loot.latitude, loot.longitude).toFloat()
                     if (x >= left && x <= right && y >= top && y <= bottom) {
                         val r = (projection.pixelsPerMeter * 0.5).toFloat()
-                        drawCircle(Color(0xCC101010), r * 1.35f, Offset(x, y))
-                        drawCircle(isoLootColor(loot.kind), r, Offset(x, y))
+                        val image = lootArt?.loot?.get(loot.kind.ordinal)
+                        if (image != null) {
+                            drawIsoObject(image, x, y, isoLootMeters(loot.kind) * projection.pixelsPerMeter.toFloat())
+                        } else {
+                            drawCircle(Color(0xCC101010), r * 1.35f, Offset(x, y))
+                            drawCircle(isoLootColor(loot.kind), r, Offset(x, y))
+                        }
                         if (DropRules.isDropId(loot.id)) {
                             if (dropNowMs == 0L) dropNowMs = ahoraMs()
                             val phase = DropRules.ringPhase(dropNowMs)
                             drawCircle(Color.White.copy(alpha = 0.85f * (1f - phase)), r * (1.5f + 1.2f * phase), Offset(x, y), style = Stroke(width = r * 0.22f))
                         }
+                    }
+                }
+                medkitState?.let { at ->
+                    val x = projection.projectX(at.latitude, at.longitude).toFloat()
+                    val y = projection.projectY(at.latitude, at.longitude).toFloat()
+                    val image = lootArt?.medkit
+                    if (image != null && x >= left && x <= right && y >= top && y <= bottom) {
+                        drawIsoObject(image, x, y, isoLootMeters(LootKind.CONTENEDOR) * projection.pixelsPerMeter.toFloat())
                     }
                 }
                 var actorIndex = 0
@@ -1014,7 +1060,7 @@ internal fun isoVehicleView(direction: Int): Int = direction and (ISO_VEHICLE_MI
 /** True si la vista de un [isoVehicleDirection] va espejada. */
 internal fun isoVehicleMirrored(direction: Int): Boolean = direction and ISO_VEHICLE_MIRROR_BIT != 0
 
-/** Color del marcador de botín: pizza naranja, refresco azul, tablones café y suero verde. */
+/** Color del círculo de los tipos sin imagen ([isoLootAsset]) y de los demás mientras su imagen carga. */
 private fun isoLootColor(kind: LootKind): Color = when (kind) {
     LootKind.PIZZA -> Color(0xFFFF9A3C)
     LootKind.REFRESCO -> Color(0xFF4FA8FF)

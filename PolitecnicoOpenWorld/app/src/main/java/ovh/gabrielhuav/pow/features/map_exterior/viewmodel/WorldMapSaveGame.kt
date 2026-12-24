@@ -17,7 +17,6 @@ import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
-import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 
 // ─── GUARDADO / CARGA DE LA PARTIDA (MODO HISTORIA, CON SLOTS) ────────────────
 // Extensiones del WorldMapViewModel (sin gemelo miembro). Construyen/aplican el snapshot
@@ -86,7 +85,8 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         vehicleModel = s.currentVehicleModel?.name,
         vehicleColor = s.currentVehicleColor,
         vehicleId = s.currentVehicleId,
-        skin = s.selectedSkin.name,
+        // Del ajuste, no de `s`: el selector de los interiores solo escribe ahí y el mapa puede ir atrasado.
+        skin = settingsRepository.getPlayerSkin().name,
         nearbyNpcs = nearby,
         objectiveId = if (replayObjective) null else s.currentObjective?.id,
         objectiveDone = if (replayObjective) false else s.objectiveDone,
@@ -174,7 +174,7 @@ fun WorldMapViewModel.saveGame(context: Context, slot: Int, auto: Boolean = fals
 // NPCs cercanos como entidades remotas para que reaparezcan al instante (la IA los adopta).
 fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     playerHealth = data.health.coerceIn(1f, 100f)
-    val skin = PlayerSkin.entries.firstOrNull { it.name == data.skin } ?: PlayerSkin.LAZARO
+    val skin = settingsRepository.restorePlayerSkin(data.skin)
     val model = data.vehicleModel?.let { name -> CarModel.entries.firstOrNull { it.name == name } }
     val objective = MissionCatalog.byId(data.objectiveId)
     // Recordamos el interior guardado (null = mapa global). MainActivity decide la ruta de
@@ -286,6 +286,16 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     }
 }
 
+// "NUEVA PARTIDA": progreso en blanco (D-29). Este ViewModel dura lo que la actividad y estos datos solo se
+// asignaban al cargar, así que se heredaban de la partida anterior. Va antes del primer guardado.
+fun WorldMapViewModel.resetProgressForNewGame() {
+    campaignManager.setCompletedMissions(emptyList())
+    hasFirearm = false
+    playerHealth = maxPlayerHealth
+    wantedManager.clearWanted()
+    _uiState.update { it.clearedForNewGame() }
+}
+
 // "CARGAR PARTIDA": lee el slot; si existe, fija el spawn en la posición guardada
 // (re-armando las compuertas como un teletransporte) y restaura el estado. Devuelve true
 // si cargó. El menú hace fallback al spawn de la escuela si el slot está vacío.
@@ -293,6 +303,10 @@ fun WorldMapViewModel.loadGame(context: Context, slot: Int): Boolean {
     val data = SaveGameRepository(context).load(slot) ?: return false
     campaignSlot = slot
     campaignSchoolId = data.schoolId
+    // El bucle del juego corre en otro hilo: sin soltar antes el objetivo y la ruta de la partida anterior,
+    // un tick entre estas llamadas podría armar la escolta de la M1 en la que se está cargando (D-08).
+    clearCampaignRouteNpcs()
+    _uiState.update { it.copy(currentObjective = null, campaignRouteWaypoints = emptyList()) }
     setStorySpawn(data.lat, data.lon)   // re-descarga el mundo en la posición guardada
     restoreSaveData(data)
     return true
@@ -341,7 +355,6 @@ fun WorldMapViewModel.retryCampaignMission(context: Context) {
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LAT,
             ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.RETRY_SPAWN_LON
         )
-        prankedyCompanionActivated = true   // setStorySpawn lo re-arma y, al estar junto a la ENCB, pisaría el objetivo m3_*
         startMission3Story()
         playerHealth = maxPlayerHealth
     } else {

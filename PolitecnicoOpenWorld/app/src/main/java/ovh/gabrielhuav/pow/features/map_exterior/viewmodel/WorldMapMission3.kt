@@ -1,6 +1,12 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.shared.recursos.wm_m3_left_without_evidence
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
@@ -118,7 +124,7 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
     if (mission3Npcs.isEmpty()) {
         for (i in 0 until Mission3.CORDON_COUNT) {
             val ang = 2.0 * Math.PI * i / Mission3.CORDON_COUNT
-            val id = "M3_GRANADERO_$i"
+            val id = "${Mission3.GRANADERO_ID_PREFIX}$i"
             mission3Npcs[id] = Npc(
                 id = id,
                 type = NpcType.POLICE_COP,
@@ -163,8 +169,8 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
     var nearest = Double.MAX_VALUE
     val bucket = now / 5000L
     for (npc in mission3Npcs.values.toList()) {
-        if (npc.id.startsWith("M3_GRANADERO_")) {
-            val i = npc.id.removePrefix("M3_GRANADERO_").toIntOrNull() ?: 0
+        if (npc.id.startsWith(Mission3.GRANADERO_ID_PREFIX)) {
+            val i = npc.id.removePrefix(Mission3.GRANADERO_ID_PREFIX).toIntOrNull() ?: 0
             val baseAng = 2.0 * Math.PI * i / Mission3.CORDON_COUNT
             val rnd = java.util.Random(npc.id.hashCode() * 31L + bucket)
             val ang = baseAng + (rnd.nextDouble() - 0.5) * 0.9   // arco ±~26° alrededor del puesto
@@ -220,6 +226,19 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
 // La View consumió la navegación al interior (evita re-disparar al recomponer).
 internal fun WorldMapViewModel.consumeMission3EnterEncb() {
     _uiState.update { it.copy(mission3EnterEncb = false) }
+}
+
+// Salió del asalto SIN la evidencia (con ella la fase ya es DONE): se le explica cómo volver, porque aparece
+// sobre el 🎯 y ahí no pasa nada hasta alejarse. La reentrada se desarma para que no lo meta otra vez al instante.
+internal fun WorldMapViewModel.onLeftMission3Assault() {
+    if (mission3Phase != Mission3.PHASE_ASSAULT) return
+    mission3ReentryArmed = false
+    viewModelScope.launch {
+        val aviso = getString(Res.string.wm_m3_left_without_evidence)
+        _uiState.update { it.copy(interactionPrompt = aviso) }
+        delay(8000L)
+        _uiState.update { if (it.interactionPrompt == aviso) it.copy(interactionPrompt = null) else it }
+    }
 }
 
 // ── FASE 3 · EVIDENCIA: la completa el INTERIOR (encb_lab1) vía este callback (AppNavGraph) ──
@@ -322,7 +341,7 @@ private fun WorldMapViewModel.tickM3Brote(playerLoc: GeoPoint, now: Long) {
 
     var zombieTouchingPrankedy = false
     for (npc in mission3Npcs.values.toList()) {
-        val isPrankedyZombie = npc.id == "M3_PRANKEDY_ZOMBIE"
+        val isPrankedyZombie = npc.id == Mission3.PRANKEDY_ZOMBIE_ID
         val isZombie = isPrankedyZombie || npc.id.startsWith("M3_ZOMBIE_")
         if (isZombie) {
             // El Prankedy zombi SIEMPRE te caza a TI; los demás van al objetivo más cercano
@@ -396,8 +415,8 @@ private fun WorldMapViewModel.convertM3Prankedy(atLoc: GeoPoint) {
         prankedyProjectileActive = false,
         interactionPrompt = "🧟 ¡Los infectados alcanzaron a Prankedy! Ahora te persigue… ¡CORRE!"
     ) }
-    mission3Npcs["M3_PRANKEDY_ZOMBIE"] = Npc(
-        id = "M3_PRANKEDY_ZOMBIE",
+    mission3Npcs[Mission3.PRANKEDY_ZOMBIE_ID] = Npc(
+        id = Mission3.PRANKEDY_ZOMBIE_ID,
         type = NpcType.ZOMBIE,
         location = atLoc,
         speed = M3_ZOMBIE_SPEED,

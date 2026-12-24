@@ -642,26 +642,27 @@ escuela** y **"CARGAR PARTIDA"** (habilitado solo si hay una partida guardada). 
 
 ### 🆕 Sistema de guardado COMPLETO en JSON con SLOTS — `data/repository/SaveGameRepository.kt`
 **ES:** `CampaignRepository` (prefs) solo dice QUÉ escuela. El **estado completo** se guarda en **JSON con
-hasta `SLOT_COUNT`=5 SLOTS** (`filesDir/pow_campaign_save_<n>.json`):
+`SLOT_COUNT`=7 SLOTS**, 1-2 automáticos y 3-7 manuales (`filesDir/pow_campaign_save_<n>.json`):
 `GameSaveData(schoolId, lat, lon, health, wantedLevel, isDriving, isDrivingPoliceCar, vehicleModel,
 vehicleColor, skin, nearbyNpcs: List<SavedNpc>, objectiveId, objectiveDone, interiorRoomId,
 inventoryKeys: List<String>, lab1KeyFound, saveType, savedAt)` — `inventoryKeys`/`lab1KeyFound`
 persisten el INVENTARIO y el progreso del puzzle de llave de ENCB_lab1 (puente
 `WorldMapViewModel.currentInteriorInventory/…Lab1KeyFound`, restaurado en `ZombieGameViewModel`). API del repo:
-`save(slot,data)`, `load(slot)`, `hasSave(slot)`, `anySave()`, `firstEmptySlot()`, `summaries(): List<SaveSlotSummary>`, `clear(slot)`.
-- **Selector de slots:** `features/main_menu/ui/SaveSlotsDialog.kt` (`SaveSlotsMode.LOAD`/`SAVE`) muestra los 5
+`save(slot,data)`, `load(slot)`, `hasSave(slot)`, `anySave()`, `firstEmptyManualSlot()`, `nextAutoSlot()`, `summaries(): List<SaveSlotSummary>`, `clear(slot)`.
+- **Selector de slots:** `features/main_menu/ui/SaveSlotsDialog.kt` (`SaveSlotsMode.LOAD`/`SAVE`) muestra los 7
   slots con escuela + fecha. Lo hospeda **`MainActivity`** a nivel de Activity (un diálogo de GUARDAR común a
   mapa e interiores; otro de CARGAR en `story_mode`).
 - **Guardado MANUAL** desde el ítem **"Guardar partida"** — disponible en el menú de Opciones del **mapa
   global Y en interiores** (`ZombieGameScreen`); ambos llaman `onRequestSaveGame` → abre el selector y eliges
-  slot. **AUTO-GUARDADO** al salir/cerrar escribe en el **slot activo** (`campaignSlot`), solo si `inCampaign`.
+  slot. **AUTO-GUARDADO** al salir/cerrar rota entre los **slots 1 y 2** (`nextAutoSlot()`), solo si `inCampaign`.
 - **API del VM (extensiones en `viewmodel/WorldMapSaveGame.kt`):** `saveGame(context, slot)`,
   `loadGame(context, slot): Boolean`, `buildSaveData(schoolId)`, `restoreSaveData(data)`,
   `setCampaignObjective(obj)`, `checkObjectiveProgress(loc)`. Campos del VM: `campaignSchoolId`, `inCampaign`,
   `campaignSlot` (los fija `MainActivity`).
-- **"COMENZAR"** ocupa el **primer slot vacío** (no pisa otras partidas), fija el objetivo de la Misión 1 y
-  spawnea en ESCOM. **"CARGAR PARTIDA"** abre el selector de slots y restaura el estado completo del slot
-  elegido (posición/vida/buscado/vehículo/skin/objetivo + NPCs cercanos).
+- **"COMENZAR"** pide personaje y **slot manual** (avisa si sobrescribe), vacía los 2 automáticos, fija el
+  objetivo de la Misión 1 y arranca en el Lobby de la ENCB. **"CARGAR PARTIDA"** abre el selector de slots y
+  restaura el estado completo del elegido (posición/vida/buscado/vehículo/skin/objetivo + NPCs cercanos). La
+  skin vuelve por `SettingsRepository.restorePlayerSkin`: el mapa, los interiores y el cómic la leen de ahí.
 
 ### 🆕 Intro como CÓMIC + Objetivos (Misión 1) 
 **ES:** `StoryIntroScreen` ahora es un **visor de cómic**: muestra los 8 paneles de `StoryComicCatalog`
@@ -681,13 +682,15 @@ una tiene UNA puerta de AVANCE (waypoint X → `goToRoom(next)`), ninguna tiene 
 "atrapado"), y el banner de objetivo se mantiene en las 4 (`ZombieRoomCatalog.ENCB_STORY_ROOM_IDS`). Las
 transiciones internas ocurren en el mismo `ZombieGameScreen`/VM. La navegación a la intro usa
 `popUpTo("main_menu") { inclusive = true }`, lo que **destruye `StoryIntroScreen` y libera los bitmaps
-IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no crashea).
+IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no crashea). Las imágenes (1920×1080) se
+descomprimen en segundo plano y solo se guardan la que se ve y la siguiente (`rememberComicImages`): hacerlo en el
+hilo principal congelaba el juego al pasar paneles rápido.
 - **🆕 OUTRO / 2ª parte de la intro (`ENCB_OUTRO`):** el **waypoint final de `encb_lab2`** (X) cierra la
   exploración y reanuda la narrativa: `goToRoom(EXIT_TO_STORY_OUTRO)` → `onPlayStoryOutro` → ruta `story_outro`,
   que **reusa `StoryIntroScreen`** con `sequenceId = StoryComicCatalog.ENCB_OUTRO_ID` (paneles
   `STORY/INTRO/IntroPOW9..11.webp`, vía la nueva `StoryComicCatalog.sequence(id)`). Al ser otra pantalla, la
   **UI de juego (joysticks/indicadores/objetivo) queda oculta**. Al terminar `IntroPOW11` (o "Saltar"/"Volver")
-  **`MainActivity` llama `setStorySpawn(MissionCatalog.MISSION1_SPAWN_LAT, _LON)` (19.50102, -99.14421 =
+  **`AppNavGraph` llama `startMission1EscortCheckpoint()`: `setStorySpawn(MISSION1_SPAWN_LAT, _LON)` y el objetivo de la M1 que arma la escolta (19.50102, -99.14421 =
   CHECKPOINT de la Misión 1, donde se entra al mapa global; antes eran las coords de la ENCB)** y
   entra al mundo: `navigate("world_map") { popUpTo("story_outro"){inclusive=true} }`. `setStorySpawn` activa
   `inCampaign=true`. El **MUNDO LIBRE** del menú NO se altera: `onNavigateToMap` fuerza `inCampaign=false` y
@@ -701,9 +704,9 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   no depende del gate de vecindario ENCB del game loop). Callback `onRetryMission` (WorldMapScreen→MainActivity).
 - **⚠️ REINTENTAR en la Misión 3 (2026-11-28):** `retryCampaignMission` tiene ramas `m2_` y `m3_`; en ambas NO se llama a
   `respawnPrankedyCompanionHere()` (fija el objetivo `ESCOLTAR_PRANKEDY` y el tick de la M3 solo corre con un objetivo `m3_*`).
-  Además `setStorySpawn` re-arma `prankedyCompanionActivated` y el punto de reintento cae en el vecindario de la ENCB,
-  así que la rama M3 lo deja en `true` antes de `startMission3Story()` para que `maybeSpawnPrankedyCompanion` no vuelva a
-  pisar el objetivo. Síntoma si se rompe: tras REINTENTAR el HUD muestra «Lleva a Prankedy a la puerta de la ESCOM».
+  Además `setStorySpawn` re-arma `prankedyCompanionActivated` y el punto de reintento cae en el vecindario de la ENCB:
+  lo que evita que `maybeSpawnPrankedyCompanion` pise el objetivo, aquí y al cargar partida (D-08), es
+  `CampaignRules.armsMission1Escort` (`:shared`), que solo deja armar la escolta con `ir_encb` o `escoltar_prankedy`. Síntoma si se rompe: tras REINTENTAR el HUD muestra «Lleva a Prankedy a la puerta de la ESCOM».
 - **🆕 MORIR en una misión = MISIÓN FALLIDA (checkpoint):** si te matan estando en una misión de campaña
   (`inCampaign` && objetivo `ESCOLTAR_PRANKEDY`/`INGRESAR_ESCOM`/cualquier `m2_*`), `triggerWastedSequence`
   NO hace el respawn normal cerca del lugar de muerte: tras un WASTED breve pone `showMissionFailed = true`
@@ -748,7 +751,7 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
   `collectibles`), llama `stopInvestigarMusic`/`stopLugarSeguroMusic`/`stopMainMusic`/`stopPrankedyRemixMusic`/
   `stopAllStorySounds`, así ningún MediaPlayer de fondo sigue sonando al salir del juego/cómic.
 - **🆕 Prankedy ACOMPAÑANTE (solo campaña ENCB):** al entrar al mundo en la ENCB,
-  `WorldMapPrankedy.maybeSpawnPrankedyCompanion` (en el game loop, gateado por `inCampaign` && vecindario ENCB,
+  `WorldMapPrankedy.maybeSpawnPrankedyCompanion` (en el game loop, gateado por `inCampaign` && objetivo de la M1 (`CampaignRules`) && vecindario ENCB,
   bandera `prankedyCompanionActivated` re-armada por `setStorySpawn`) enciende a Prankedy en fase **`HIRED`**
   (`spawnCompanion`): te **sigue** con animaciones `p_walk`/`p_run` (sin atacarte) y fija el objetivo
   **`MissionCatalog.ESCOLTAR_PRANKEDY`** → el widget muestra **"Lleva a un lugar seguro a Prankedy"**. En
@@ -784,7 +787,10 @@ IntroPOW1..8**. Si una imagen falta, se muestra un panel oscuro con el texto (no
 - `StoryIntroScreen` ("Listo para Iniciar"): **placeholder** narrativo (futuros banners/sprites del prólogo).
   Al **INICIAR** (`onBegin`) `MainActivity` **guarda** la partida (`campaignRepository.saveCampaign(school.id)`),
   fija el spawn (`setStorySpawn`) + objetivo y navega a **`encb_lobby`** (Lobby ENCB) con `popUpTo("main_menu")
-  { inclusive = true }`; el lobby sale a `world_map`. "CARGAR PARTIDA" entra directo a `world_map` **sin** guardar de nuevo.
+  { inclusive = true }`; el lobby sale a `world_map`. Antes del primer guardado llama a `resetProgressForNewGame()`
+  (misiones completadas, arma, dinero, vida, estrellas y vehículo en blanco): el ViewModel del mundo dura lo que la
+  actividad, y sin eso la partida nueva heredaba lo de la anterior (D-29). ⚠️ Un dato nuevo del guardado que
+  viva en ese ViewModel hay que reiniciarlo ahí. "CARGAR PARTIDA" entra directo a `world_map` **sin** guardar de nuevo.
 - El guardado lo escribe **`MainActivity`** (punto de DI), no las Views. La partida ligera (escuela) va a
   `CampaignRepository`; el **estado completo** (posición/vida/buscado/vehículo/skin/NPCs) va al JSON de
   `SaveGameRepository` (ver "Sistema de guardado COMPLETO" arriba).

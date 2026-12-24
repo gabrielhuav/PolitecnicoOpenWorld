@@ -13,8 +13,9 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PrankedySpriteMan
  * Gestor de sprites para el NPC compañero Prankedy.
  *
  * Patrón: idéntico a [MapZombieSpriteManager].
- * - Carga frames .webp desde assets/SPRITES/NPC/Prankedy/<carpeta>/<prefijo>#.webp
- * - Indexación sin ceros: p_idle_1.webp, p_idle_2.webp, … p_idle_10.webp
+ * - Carga frames .webp desde assets/SPRITES/NPC/<carpeta>/<prefijo>#.webp. Quieto, caminar y correr son
+ *   los del Prankedy jugable; los del tanque son propios.
+ * - Indexación sin ceros: pk_i_1.webp, pk_i_2.webp, …
  * - Caché LRU de BitmapDrawable para evitar recargas innecesarias.
  * - Fallback: si un asset falta → null (el caller usa el indicador de emergencia).
  */
@@ -23,19 +24,19 @@ object PrankedySpriteManager {
     // ── Definición de animaciones ─────────────────────────────────────────────
     // `frameIntervalMs` = ms entre cambios de frame. IDLE va MÁS LENTO (respiración
     // tranquila); el resto mantiene el ritmo ágil de antes (200 ms).
-    private data class AnimDef(
+    internal data class AnimDef(
         val folder: String,
         val prefix: String,
         val frameCount: Int,
         val frameIntervalMs: Long = 200L
     )
 
-    private val ANIM_MAP = mapOf(
-        PrankedyAnimState.IDLE       to AnimDef("p_idle",      "p_idle_",       3, 500L),
-        PrankedyAnimState.WALK       to AnimDef("p_walk",      "p_walk_",       9),
-        PrankedyAnimState.RUN        to AnimDef("p_run",       "p_run_",        8),
-        PrankedyAnimState.RUN_TANQUE to AnimDef("p_run_tanque","p_run_tanque_", 9),
-        PrankedyAnimState.ATTACK     to AnimDef("p_attack",     "p_attack_",      5),
+    internal val ANIM_MAP = mapOf(
+        PrankedyAnimState.IDLE       to AnimDef("PrankedyPlayable/Idle", "pk_i_", 6, 500L),
+        PrankedyAnimState.WALK       to AnimDef("PrankedyPlayable/Walk", "pk_w_", 6),
+        PrankedyAnimState.RUN        to AnimDef("PrankedyPlayable/Run", "pk_r_", 8),
+        PrankedyAnimState.RUN_TANQUE to AnimDef("Prankedy/p_run_tanque", "p_run_tanque_", 8),
+        PrankedyAnimState.ATTACK     to AnimDef("Prankedy/p_attack", "p_attack_", 5),
     )
 
     private fun defOf(animState: PrankedyAnimState): AnimDef =
@@ -64,8 +65,8 @@ object PrankedySpriteManager {
     private val drawableCache = LruCache<String, BitmapDrawable?>(48)
 
     // ── Caché del proyectil ───────────────────────────────────────────────────
-    // Frames en assets/SPRITES/NPC/Prankedy/p_objeto/p_ob_#.webp
-    private const val PROJ_FOLDER = "p_objeto"
+    // Frames en assets/SPRITES/NPC/Prankedy/p_objeto/p_obj_#.webp
+    private const val PROJ_FOLDER = "Prankedy/p_objeto"
     private const val PROJ_PREFIX = "p_obj_"
     private const val PROJ_FRAMES = 3
     private val projDrawableCache = LruCache<String, BitmapDrawable?>(8)
@@ -146,7 +147,7 @@ object PrankedySpriteManager {
         // bitmapCache.get devuelve null tanto si no existe como si el value es null,
         // pero queremos distinguirlos → si ya intentamos y fue null, la clave no estará.
         return try {
-            val path = "SPRITES/NPC/Prankedy/$folder/$prefix$index.webp"
+            val path = "SPRITES/NPC/$folder/$prefix$index.webp"
             val bmp = context.assets.open(path).use { BitmapFactory.decodeStream(it) }
             bitmapCache.put(key, bmp)  // null si decode falló, igual lo guardamos para no reintentar
             bmp

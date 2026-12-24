@@ -60,7 +60,7 @@ encb_lobby → encb_salon1 → encb_lab1 → encb_lab2
 
 ### 2.3 · Outro / 2ª parte de la intro (paneles `IntroPOW9..11`)
 
-El waypoint final de `encb_lab2` cierra la exploración → cómic `ENCB_OUTRO`. Alguien aparece en la
+El waypoint final de `encb_lab2` (cerrado durante el asalto de la M3) cierra la exploración → cómic `ENCB_OUTRO`. Alguien aparece en la
 penumbra; es **Prankedy**, atrapado, pidiendo ayuda:
 
 1. *"¿Quién es?..."*
@@ -69,9 +69,10 @@ penumbra; es **Prankedy**, atrapado, pidiendo ayuda:
 
 ### 2.4 · Entrada al mundo abierto (checkpoint)
 
-Al terminar el outro, `MainActivity` hace `setStorySpawn(MISSION1_SPAWN)` y entra al mapa global. Ese
+Al terminar el outro, `AppNavGraph` llama a `startMission1EscortCheckpoint()` y entra al mapa global. Ese
 punto es el **CHECKPOINT de la Misión 1**: si fallas la escolta, reapareces **aquí** (no en la posición
-guardada). `setStorySpawn` activa `inCampaign=true` y enciende a Prankedy acompañante en el vecindario ENCB.
+guardada). Activa `inCampaign=true` y deja el objetivo `ir_encb`, con el que el bucle enciende a Prankedy
+acompañante en el vecindario ENCB.
 
 ---
 
@@ -90,9 +91,29 @@ marca cumplido al entrar en `arriveRadiusMeters`.
 
 ### Mecánicas clave de la escolta (objetivos 2–3)
 
-- **Prankedy ACOMPAÑANTE (fase `HIRED`):** te **sigue** sin atacarte (`p_walk`/`p_run`). Solo en campaña y
-  en el vecindario ENCB (`maybeSpawnPrankedyCompanion`). Se **sube al coche** contigo y se
+- **Prankedy ACOMPAÑANTE (fase `HIRED`):** te **sigue** sin atacarte (`p_walk`/`p_run`). Solo en campaña,
+  en el vecindario ENCB y con `ir_encb` o `escoltar_prankedy` de objetivo (`maybeSpawnPrankedyCompanion`,
+  `CampaignRules`): cargar otra misión cerca de la ENCB ya no la arma. Se **sube al coche** contigo y se
   **teletransporta** contigo.
+- **Policía de la escolta (`CampaignEscortPolice`, tick en `WorldMapCampaignPolice.runCampaignEscortTick`):**
+  2 policías a pie aparecen ~55 m detrás y persiguen a **Prankedy**. La distancia que guardan encoge de
+  ~45 m (`FOLLOW_DISTANCE`) a contacto (~3 m) en **~70 s** (`CLOSE_IN_MS`); en contacto le pegan 7 cada
+  1,1 s por policía y, si lo matan, **MISIÓN FALLIDA**. 🆕 (2026-12-19) **Un solo reloj:** todos los
+  tiempos llegan en `now` desde quien llama (`spawn(…, now, …)`, `tick`, `startResolution`); antes
+  `spawn` usaba un reloj monótono propio y `tick` la hora del sistema, la rampa de 70 s no existía y,
+  quieto en el punto de aparición, se perdía en ~20 s (D-02 de `05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`).
+  El daño de la escolta a Prankedy (`takeDamage(…, now)`) usa el mismo `now`. La rampa cuenta hora del
+  sistema, no tiempo jugado: sigue corriendo en segundo plano, en interiores y mientras se esperan las
+  calles (pregunta abierta en el PR #216). Test: `shared/…/ai/CampaignEscortPoliceRelojTest.kt`.
+- **La escolta espera al aviso del tutorial (🆕 2026-12-19):** la primera vez que sales al mapa se ofrece
+  el «Tutorial de controles». `WorldMapState.exteriorTutorialPending` vale `true` desde que arranca la app
+  si el aviso no se ha visto, y mientras vale `true` la escolta **no arranca**: no aparecen los policías,
+  no corre la rampa y no se pone la 1★. Lo fija el VM al crearse con el ajuste `TUTORIAL_EXTERIOR_SEEN` y
+  lo apaga `onExteriorTutorialClosed()` (lo llama `ControlsTutorialFirstRun` al cerrarse, o al salir de la
+  pantalla con el tutorial abierto). Antes la escolta corría detrás del aviso (D-18). Solo la escolta
+  espera: la persecución final y las demás misiones no, y el resto del mundo (daño de NPC, supervivencia,
+  eventos) sigue corriendo. ⚠️ El aviso no espera a `sceneReady`: puede salir encima de la pantalla de
+  carga y, si se cierra ahí, la escolta arranca detrás de la carga (pregunta abierta en el PR #216).
 - **Línea GPS de campaña (ENCB → ESCOM):** ruta **verde vivo `#00E676`** calculada con A* sobre la red
   vial; "la ruta a seguir" hasta el "lugar seguro" (ESCOM). Desaparece a ~100 m de la ESCOM.
 - **Coche obligado a pie cerca de la ESCOM:** a ≤50 m de `ESCOM_FORCEWALK` y con objetivo escolta/ingreso,

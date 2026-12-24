@@ -132,7 +132,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             npcFullEmoji  = settingsRepository.getNpcFullEmoji(), // optimizar para gama baja (emoji total)
             showZoomWidget = settingsRepository.getShowZoomWidget(),
             showSpeedometer = settingsRepository.getShowSpeedometer(),
-            showCoordsWidget = settingsRepository.getShowCoordsWidget()
+            showCoordsWidget = settingsRepository.getShowCoordsWidget(),
+            // La escolta de la M1 espera a que se cierre el aviso del tutorial (si aún no se vio).
+            exteriorTutorialPending = !settingsRepository.getTutorialExteriorSeen()
         )
     )
     // Guardaremos el grafo de ESCOM en memoria para no leer el archivo cada vez
@@ -1087,7 +1089,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         when {
                             // MISIÓN 1: escolta (2 a pie, te siguen a distancia).
                             isCampaignEscortActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                // No arranca (ni avanza) con el aviso del tutorial en pantalla (D-18).
+                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen &&
+                                    !_uiState.value.exteriorTutorialPending) {
                                     runCampaignEscortTick(location)
                                 }
                             }
@@ -1302,6 +1306,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     @Volatile internal var outerNoDataShown = false
     /** t51: paquete de edificios incluido en la app; se lee una vez (vacío si no hay archivo). */
     internal val outerPack: List<ovh.gabrielhuav.pow.domain.models.map.FootprintWay> by lazy { ovh.gabrielhuav.pow.domain.models.map.cargarPaqueteEdificios() }
+    /** Caja del paquete incluido: solo se usa si cubre todo el radio (ver OuterBuildingRules.packCovers). */
+    internal val outerPackBounds: DoubleArray? by lazy { ovh.gabrielhuav.pow.domain.models.map.OuterBuildingRules.packBounds(outerPack) }
     @Volatile internal var outerCollisionPolygons: List<ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon> = emptyList()
 
     // Llama esta función en el init{} de tu ViewModel
@@ -1472,7 +1478,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var campaignSchoolId: String = "escom"
     internal var inCampaign: Boolean = false
     // MODO HISTORIA: el acompañante Prankedy (fase HIRED) se enciende una sola vez por entrada
-    // de campaña, solo en el vecindario de la ENCB. setStorySpawn re-arma esta bandera.
+    // de campaña, solo junto a la ENCB y con un objetivo de la M1 (CampaignRules). setStorySpawn re-arma esta bandera.
     internal var prankedyCompanionActivated: Boolean = false
     // Slot de guardado activo (1..SaveGameRepository.SLOT_COUNT). Lo fija MainActivity al
     // COMENZAR/CARGAR; el auto-guardado al salir escribe en este slot.

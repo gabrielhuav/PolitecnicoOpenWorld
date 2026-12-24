@@ -12,7 +12,15 @@ package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 // ───────────────────────────────────────────────────────────────────────────────────
 
 import kotlinx.coroutines.flow.update
+import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+
+// Salida del cómic de la ENCB (terminado o saltado): entra al mapa en el punto de control de la M1 con un
+// objetivo que arma la escolta, aunque el jugador hubiera dejado de seguir la misión dentro de la ENCB.
+fun WorldMapViewModel.startMission1EscortCheckpoint() {
+    setStorySpawn(MissionCatalog.MISSION1_SPAWN_LAT, MissionCatalog.MISSION1_SPAWN_LON)
+    setCampaignObjective(MissionCatalog.first)
+}
 
 // MODO HISTORIA: fija la escuela de inicio elegida en el menú de campaña.
 // A diferencia de [updateInitialLocation] (gateada por isLoadingLocation, ya

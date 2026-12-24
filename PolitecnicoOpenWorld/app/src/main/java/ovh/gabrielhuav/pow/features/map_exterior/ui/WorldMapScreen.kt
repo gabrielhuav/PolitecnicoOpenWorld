@@ -91,6 +91,7 @@ import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.osmdroid.views.MapView
+import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.TeleportCatalog
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.AssetPickerDialog
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.CoordsWidget
@@ -106,6 +107,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.addLandmarkAtPlayer
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.closeDoorMenu
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onExteriorTutorialClosed
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.performDoorAction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.cancelPendingProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.centerOnPlayer
@@ -170,6 +172,7 @@ internal const val NPC_FOG_VISION_METERS = 70.0
 private const val FOG_DRIVING_FACTOR = 1.5
 private const val FOG_DRIVING_MAX_FRACTION = 0.58f
 private const val DAY_FOG_STRENGTH = 0.4f
+private val MEDKIT_POINT = ovh.gabrielhuav.pow.domain.models.geo.GeoPoint(SideMissions.S1_PICKUP_LAT, SideMissions.S1_PICKUP_LON)
 // ══════════════════════════════════════════════════════════════════════════
 
 /** Radio de culling de NPCs: fijo en metros, independiente del zoom. */
@@ -448,8 +451,8 @@ fun WorldMapScreen(
         // isMapReady vuelve a false. Volver de Ajustes NO toca isMapReady → no reinicia el gate.
         LaunchedEffect(uiState.isMapReady) { if (!uiState.isMapReady) sceneReady = false }
         // SONDEO: con tiles+calles listos, decodifica los assets de landmarks cercanos y espera a
-        // que (1) exista al menos un landmark cercano y TODOS estén decodificados, y (2) ya haya
-        // NPCs/coches sembrados. Timeout de seguridad de 15 s para no atascar JAMÁS la carga.
+        // que (1) los landmarks cercanos, si hay, estén decodificados (WorldEntryGate), y (2) ya haya
+        // NPCs/coches sembrados. Timeout de seguridad de 30 s para no atascar JAMÁS la carga.
         LaunchedEffect(uiState.isMapReady, uiState.isRoadNetworkReady) {
             if (!uiState.isMapReady || !uiState.isRoadNetworkReady) return@LaunchedEffect
             val start = System.currentTimeMillis()
@@ -457,10 +460,7 @@ fun WorldMapScreen(
             while (isActive) {
                 val loc = uiState.currentLocation
                 if (loc != null) {
-                    val nearby = uiState.landmarks.filter {
-                        kotlin.math.abs(it.location.latitude - loc.latitude) < 0.02 &&
-                            kotlin.math.abs(it.location.longitude - loc.longitude) < 0.02
-                    }
+                    val nearby = ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate.nearby(uiState.landmarks, loc.latitude, loc.longitude)
                     // Decodifica (una vez) los assets de landmarks que falten en la caché.
                     for (lm in nearby) {
                         if (landmarkBitmapCache.containsKey(lm.assetPath)) continue
@@ -474,9 +474,9 @@ fun WorldMapScreen(
                         }
                         landmarkBitmapCache[lm.assetPath] = bmp
                     }
-                    // (1) Hay landmark cercano y TODOS decodificados (intentados). (2) Ya hay NPCs/coches.
-                    val landmarksOk = nearby.isNotEmpty() &&
-                        nearby.all { landmarkBitmapCache.containsKey(it.assetPath) }
+                    // (1) Lista de landmarks cargada y los cercanos decodificados (puede no haber ninguno). (2) Ya hay NPCs/coches.
+                    val landmarksOk = ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate
+                        .landmarksReady(uiState.landmarks, nearby) { landmarkBitmapCache.containsKey(it) }
                     val npcsOk = uiState.npcs.isNotEmpty()
                     // DIAGNÓSTICO (POW_DBG, cada ~1 s): qué está pendiente para soltar la carga.
                     val nowLog = System.currentTimeMillis()
@@ -608,6 +608,7 @@ fun WorldMapScreen(
                     lowDetail = uiState.lowDetailMode,
                     playerMoveAngle = uiState.playerMoveAngle,
                     playerAction = uiState.playerAction,
+                    playerSkin = uiState.selectedSkin,
                     vehicleColor = uiState.currentVehicleColor,
                     vehicleHealth = uiState.survivalVehicleHealth,
                     vehicleModel = uiState.currentVehicleModel,
@@ -615,6 +616,9 @@ fun WorldMapScreen(
                     vehiclePolice = uiState.isDrivingPoliceCar,
                     lootPoints = uiState.survivalLoot,
                     corpses = uiState.corpses,
+                    prankedy = uiState.prankedyLocation.takeIf { uiState.prankedyVisible },
+                    prankedyHealth = uiState.prankedyHealth,
+                    medkit = if (SideMissions.medkitOnMap(uiState.currentObjective?.id, uiState.objectiveDone)) MEDKIT_POINT else null,
                 )
             }
             MapProvider.OSM -> {
@@ -1656,9 +1660,15 @@ fun WorldMapScreen(
         onNavigateToInterior = onNavigateToInterior
     )
 
-    // 🆕 TUTORIAL de controles (optativo, 2026-07-11): se OFRECE una sola vez, con el mundo ya
-    // cargado (no encima de la pantalla de carga). Se puede re-ver en Ajustes → Controles.
+    // 🆕 TUTORIAL de controles (optativo, 2026-07-11): se OFRECE una sola vez, con el mapa listo y los
+    // NPC calentados. ⚠️ Esta condición NO incluye sceneReady (la de worldReady), así que el aviso, que
+    // es un diálogo en su propia ventana, puede salir ENCIMA de la pantalla de carga. Se puede re-ver
+    // en Ajustes → Controles.
+    // Al cerrarlo se avisa al VM: la escolta de la M1 espera a eso (exteriorTutorialPending, D-18).
     if (uiState.isMapReady && uiState.npcsWarmedUp && !uiState.isLoadingLocation) {
-        ovh.gabrielhuav.pow.features.settings.ui.ControlsTutorialFirstRun(interior = false)
+        ovh.gabrielhuav.pow.features.settings.ui.ControlsTutorialFirstRun(
+            interior = false,
+            onClosed = { viewModel.onExteriorTutorialClosed() }
+        )
     }
 }

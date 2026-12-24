@@ -7,13 +7,12 @@ import ovh.gabrielhuav.pow.domain.models.ai.CampaignEscortPolice.Companion.ROUTE
 import ovh.gabrielhuav.pow.domain.models.ai.CampaignEscortPolice.Companion.TELEPORT_DIST
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
-// ⚠️ `java.lang.Math` y `System.currentTimeMillis()` no existen en Kotlin/Native.
-// `kotlin.math` da los MISMOS valores y `TimeSource.Monotonic` es el reloj que ya usa SF.
+// ⚠️ `java.lang.Math` y `System.currentTimeMillis()` no existen en Kotlin/Native: `kotlin.math` da
+// los MISMOS valores, y la hora la pone SIEMPRE quien llama (`now`), nunca un reloj de esta clase.
 import ovh.gabrielhuav.pow.platform.concurrencia.PowMapaConcurrente
 import kotlin.math.PI
 import kotlin.random.Random
 import kotlin.concurrent.Volatile
-import kotlin.time.TimeSource
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -32,9 +31,12 @@ import kotlin.math.sqrt
  * La distancia que mantienen ([FOLLOW_DISTANCE]) es mayor que el radio de la niebla, así el
  * jugador SIEMPRE los ve como un **waypoint** (como cuando tienes estrellas), no como sprite.
  */
-/** Reloj monótono de la escolta. Mismo patrón que `PoliceManager` y `StreetFighterViewModel`. */
-private val relojEscolta = TimeSource.Monotonic.markNow()
-
+/*
+ * ⚠️ UN SOLO RELOJ: todos los tiempos (`spawn`, `spawnChase`, `tick`, `startResolution`) llegan en el
+ * parámetro `now`, del mismo reloj de quien llama. Aquí se restan. Con un reloj propio en `spawn` y la
+ * hora del sistema en `tick`, la resta salía enorme y la rampa de [CLOSE_IN_MS] no existía: los policías
+ * iban a contacto desde el primer tick (D-02 de CAMPAIGN/05). No volver a tomar la hora aquí dentro.
+ */
 class CampaignEscortPolice {
 
     // ESCORT = Misión 1 (2 policías que te SIGUEN a distancia, despacio).
@@ -156,10 +158,10 @@ class CampaignEscortPolice {
     }
 
     /** MISIÓN 1: crea los 2 policías DETRÁS del jugador (en abanico) que lo SIGUEN a distancia. */
-    fun spawn(playerLat: Double, playerLon: Double, snap: ((GeoPoint) -> GeoPoint)? = null) {
+    fun spawn(playerLat: Double, playerLon: Double, now: Long, snap: ((GeoPoint) -> GeoPoint)? = null) {
         clear()
         mode = Mode.ESCORT
-        spawnTimeMs = relojEscolta.elapsedNow().inWholeMilliseconds
+        spawnTimeMs = now
         for (i in 0 until COP_COUNT) {
             val ang = PI + (if (i == 0) -0.30 else 0.30)   // detrás, abierto en abanico
             val raw = GeoPoint(
@@ -179,13 +181,13 @@ class CampaignEscortPolice {
      * pasa, caen en un anillo completo alrededor (comportamiento anterior).
      */
     fun spawnChase(
-        count: Int, playerLat: Double, playerLon: Double,
+        count: Int, playerLat: Double, playerLon: Double, now: Long,
         snap: ((GeoPoint) -> GeoPoint)? = null,
         awayFromLat: Double? = null, awayFromLon: Double? = null
     ) {
         clear()
         mode = Mode.CHASE
-        spawnTimeMs = relojEscolta.elapsedNow().inWholeMilliseconds
+        spawnTimeMs = now
         // Dirección puerta→jugador (hacia el lado opuesto a la entrada). null = anillo completo.
         val baseAng = if (awayFromLat != null && awayFromLon != null)
             atan2(playerLat - awayFromLat, playerLon - awayFromLon) else null

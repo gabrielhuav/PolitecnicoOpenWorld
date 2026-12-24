@@ -2,9 +2,9 @@ package ovh.gabrielhuav.pow.domain.models.ai
 
 /** Estado de animación visible de Prankedy en el mapa. */
 enum class PrankedyAnimState {
-    IDLE,          // parado (p_idle_#.webp)
-    WALK,          // caminando tranquilo (p_walk_#.webp)
-    RUN,           // corriendo para seguir al jugador (p_run_#.webp)
+    IDLE,          // parado (pk_i_#.webp)
+    WALK,          // caminando tranquilo (pk_w_#.webp)
+    RUN,           // corriendo para seguir al jugador (pk_r_#.webp)
     RUN_TANQUE,    // sprint de ataque hacia enemigo (p_run_tanque_#.webp)
     ATTACK,        // animación de golpe/lanzamiento (p_attack_#.webp)
 }

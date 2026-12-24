@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.interiores.zombies.ui
 // REFACTOR: funciones del Modo Diseñador extraídas a ZombieGameDesigner.kt (parcial del VM)
 // → ahora son extensiones y requieren import explícito desde el paquete ui. Ver 09 §0.
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -149,6 +150,8 @@ private const val ZOMBIE_LIGHT_RADIUS = ZOMBIE_SPRITE_BASE * 2f
 @Composable
 fun ZombieGameScreen(
     onExitToWorld: () -> Unit,
+    // Atrás del sistema en la ENCB de la Misión 1, donde no hay salida al mapa: guarda y vuelve al menú (C-13).
+    onExitToMainMenu: () -> Unit,
     isMultiplayer: Boolean,
     playerName: String,
     onNavigateToSettings: () -> Unit = {},
@@ -237,6 +240,20 @@ fun ZombieGameScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.importWaypointsFromUri(it) } }
 
+    BackHandler { viewModel.onSystemBack() }
+    if (state.showLeaveDialog) {
+        val toMap = viewModel.backLeadsToMap()
+        ovh.gabrielhuav.pow.ui.components.ConfirmLeaveDialog(
+            title = stringResource(if (toMap) R.string.leave_interior_title else R.string.leave_to_menu_title),
+            text = stringResource(if (toMap) R.string.leave_interior_text else R.string.leave_to_menu_text),
+            onConfirm = {
+                viewModel.dismissLeave()
+                if (toMap) viewModel.exitToWorld() else onExitToMainMenu()
+            },
+            onDismiss = viewModel::dismissLeave
+        )
+    }
+
     LaunchedEffect(state.isExitingToWorld) {
         if (state.isExitingToWorld) { viewModel.consumeExit(); onExitToWorld() }
     }
@@ -293,7 +310,7 @@ fun ZombieGameScreen(
         if (generated != null) {
             val buildingId = ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.parse(room.id)?.buildingId ?: 0L
             val scene = withContext(Dispatchers.Default) {
-                GeneratedInteriorRenderer.renderIso(generated, ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.interiorIsDark(buildingId), ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.survivorVisible(buildingId)) { index -> ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.windowStateOf(buildingId, index) }
+                GeneratedInteriorRenderer.renderIso(generated, ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.interiorIsDark(buildingId), ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.survivorVisible(buildingId), FurnitureArt.load(context.assets)) { index -> ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.windowStateOf(buildingId, index) }
             }
             background = scene.bitmap.asImageBitmap()
             isoBlocks = scene.blocks.map { IsoBlockUi(it.key, it.image.asImageBitmap(), it.x, it.y, it.wall) }
@@ -429,7 +446,7 @@ fun ZombieGameScreen(
                 if (isoLayout != null) computeIsoCamera(state.playerX, state.playerY, ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, isoLayout.cols, isoLayout.rows, viewportWpx, viewportHpx, 1f)
                 else computeCamera(state.playerX, state.playerY, room.worldWidth, room.worldHeight, viewportWpx, viewportHpx, room.zoom)
             }
-            val isoArt = if (isoLayout != null) ovh.gabrielhuav.pow.features.map_exterior.ui.iso.rememberIsoInteriorArt() else null
+            val isoArt = if (isoLayout != null) ovh.gabrielhuav.pow.features.map_exterior.ui.iso.rememberIsoInteriorArt(state.selectedSkin) else null
             // t82: en un interior generado el mundo (x, y en píxeles) se proyecta en isométrico; los demás cuartos siguen en 2D.
             fun toScreenX(wx: Float, wy: Float): Float = if (isoLayout != null) cam.offsetX + ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.x(wx / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, wy / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, isoLayout.rows) * cam.scale else cam.offsetX + wx * cam.scale
             fun toScreenY(wx: Float, wy: Float): Float = if (isoLayout != null) cam.offsetY + ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.y(wx / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX, wy / ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.CELL_PX) * cam.scale else cam.offsetY + wy * cam.scale
@@ -462,10 +479,10 @@ fun ZombieGameScreen(
                         drawImage(
                             image = bg,
                             dstOffset = IntOffset.Zero,
-                            dstSize = if (isoLayout != null) IntSize(bg.width, bg.height) else IntSize(room.worldWidth.toInt(), room.worldHeight.toInt())
+                            dstSize = if (isoLayout != null) IntSize(bg.width / GeneratedInteriorRenderer.ISO_DETAIL, bg.height / GeneratedInteriorRenderer.ISO_DETAIL) else IntSize(room.worldWidth.toInt(), room.worldHeight.toInt())
                         )
                         if (debugHitboxes) {
-                            room.doors.forEach { d ->
+                            viewModel.activeDoors(room).forEach { d ->
                                 val r = d.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                                 drawRect(Color(0x5500FF00), Offset(r.left, r.top), Size(r.right - r.left, r.bottom - r.top))
                             }
@@ -561,7 +578,7 @@ fun ZombieGameScreen(
 
             // Indicadores de puertas
             if (!state.designerMode) {
-                room.doors.forEach { door ->
+                viewModel.activeDoors(room).forEach { door ->
                     val r = door.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                     DoorIndicator(
                         label = door.label, kind = door.kind,
@@ -760,10 +777,9 @@ fun ZombieGameScreen(
                                     val by = ovh.gabrielhuav.pow.domain.models.interior.InteriorIso.y(wx / cellPx, wy / cellPx)
                                     for (blk in isoBlocks) {
                                         if (!InteriorCutaway.isInFront(blk.key, key)) continue
-                                        if (blk.x > bx + 70f || blk.x + blk.image.width < bx - 70f) continue
-                                        if (blk.y > by + 24f || blk.y + blk.image.height < by - 150f) continue
-                                        // El offset va como esquina superior izquierda de DESTINO (Offset): con IntOffset iría como origen de la imagen y no se vería nada.
-                                        drawImage(blk.image, Offset(blk.x.toFloat(), blk.y.toFloat()), alpha = InteriorCutaway.alphaFor(blk.wall))
+                                        if (blk.x > bx + 70f || blk.x + blk.width < bx - 70f) continue
+                                        if (blk.y > by + 24f || blk.y + blk.height < by - 150f) continue
+                                        drawIsoBlock(blk)
                                     }
                                 }
                                 for (z in state.zombies) cutawayAt(z.x, z.y)
@@ -927,9 +943,9 @@ fun ZombieGameScreen(
                             scale(cam.scale, cam.scale, pivot = Offset.Zero) {
                                 for (blk in isoBlocks) {
                                     if (!InteriorCutaway.isInFront(blk.key, playerKey)) continue
-                                    if (blk.x > pbx + 70f || blk.x + blk.image.width < pbx - 70f) continue
-                                    if (blk.y > pby + 24f || blk.y + blk.image.height < pby - 150f) continue
-                                    drawImage(blk.image, Offset(blk.x.toFloat(), blk.y.toFloat()), alpha = InteriorCutaway.alphaFor(blk.wall))
+                                    if (blk.x > pbx + 70f || blk.x + blk.width < pbx - 70f) continue
+                                    if (blk.y > pby + 24f || blk.y + blk.height < pby - 150f) continue
+                                    drawIsoBlock(blk)
                                 }
                             }
                         }

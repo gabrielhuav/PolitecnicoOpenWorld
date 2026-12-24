@@ -101,6 +101,10 @@ object WaypointRepository {
         runCatching { file(context).writeText(PowJson.encodeToString(store)) }
     }
 
+    /** Decodifica un JSON de puertas con el formato de arriba. El test de fábrica lee así `assets/waypoints.json`. */
+    internal fun decodeRooms(json: String): Map<String, List<ZoneDoor>> =
+        PowJson.decodeFromString<Store>(json).rooms.mapValues { (_, defs) -> defs.map { it.toZoneDoor() } }
+
     /** Todas las puertas guardadas (roomId -> lista de ZoneDoor). */
     fun loadAll(context: Context): Map<String, List<ZoneDoor>> =
         readStore(context).rooms.mapValues { (_, defs) -> defs.map { it.toZoneDoor() } }

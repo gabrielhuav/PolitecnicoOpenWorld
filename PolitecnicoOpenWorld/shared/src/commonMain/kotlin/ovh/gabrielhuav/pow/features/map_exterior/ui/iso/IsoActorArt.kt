@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
+import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.WagonVariant
@@ -31,8 +33,8 @@ private const val SKIN_REDUCTION = 2
 private const val VEHICLE_REDUCTION = 2
 private const val MAX_RESIDENT_SKINS = 16
 private const val MAX_RESIDENT_RUN_SKINS = 6
-/** Las 10 skins de zombi caben todas: con el tope de correr (6) la pose de ataque se descargaba y recargaba en bucle. */
-private const val MAX_RESIDENT_ATTACK_SKINS = 10
+/** Las 11 skins de zombi caben todas: con el tope de correr (6) la pose de ataque se descargaba y recargaba en bucle. */
+private const val MAX_RESIDENT_ATTACK_SKINS = 11
 /** Un rastro sin verse más de esto (ms) se poda al llenarse la tabla. */
 private const val TRACK_STALE_MS = 5_000L
 private const val TRACK_CAPACITY = 600
@@ -58,11 +60,14 @@ private val ZOMBIE_SKINS = arrayOf(
     "ZOMBIE/Iso/zombie_07_deportista", "ZOMBIE/Iso/zombie_08_vendedor", "ZOMBIE/Iso/zombie_09_profesora",
     "ZOMBIE/Iso/zombie_10_mantenimiento",
 )
+/** Prankedy ya convertido (Misión 3): fuera de [ZOMBIE_SKINS] para que no le toque a otro infectado. */
+internal const val PRANKEDY_ZOMBIE_SKIN = "ZOMBIE/Iso/zombie_prankedy"
 private const val COP_SKIN = "POLICE/Iso/police_officer"
 // Skins añadidas sin quitar las anteriores (t22, arte provisional generado por código; ver tools/make_iso_derived_sheets.py):
-// paramédico y Prankedy como peatones raros, granaderos como parte de la policía a pie y el gato del campus.
+// paramédico como peatón raro, granaderos como parte de la policía a pie y el gato del campus.
 private const val PARAMEDIC_SKIN = "NPC/Iso/paramedico"
-private const val PRANKEDY_SKIN = "NPC/Iso/prankedy"
+/** Exclusiva del personaje: no entra en el reparto de peatones. La dibuja [IsoWorldView] cuando Prankedy está en el mapa. */
+internal const val PRANKEDY_SKIN = "NPC/Iso/prankedy"
 private const val CAT_SKIN = "NPC/Iso/cat"
 private val RIOT_COP_SKINS = arrayOf("POLICE/Iso/granadero_hombre", "POLICE/Iso/granadero_mujer")
 
@@ -105,21 +110,22 @@ internal fun isoVehicleFor(type: NpcType?, model: CarModel, id: String): IsoVehi
 /** Carpeta de la skin de un personaje (estable por id) o null si el tipo no usa hojas. */
 internal fun isoSkinFor(type: NpcType?, id: String): String? = when (type) {
     NpcType.PERSON -> personSkin(id)
-    NpcType.ZOMBIE -> ZOMBIE_SKINS[id.hashCode().mod(ZOMBIE_SKINS.size)]
+    NpcType.ZOMBIE -> if (id == Mission3.PRANKEDY_ZOMBIE_ID) PRANKEDY_ZOMBIE_SKIN else ZOMBIE_SKINS[id.hashCode().mod(ZOMBIE_SKINS.size)]
     NpcType.POLICE_COP -> copSkin(id)
     NpcType.CAT -> CAT_SKIN
     else -> null
 }
 
-/** Peatón: 1 de cada 24 es paramédico o Prankedy; el resto conserva el reparto de siempre por id. */
-internal fun personSkin(id: String): String = when ((id.hashCode() ushr 7).mod(24)) {
-    0 -> PARAMEDIC_SKIN
-    1 -> PRANKEDY_SKIN
-    else -> PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
-}
+/** Peatón: 1 de cada 24 es paramédico, y el de la secundaria 1 siempre; el resto conserva el reparto de siempre por id. */
+internal fun personSkin(id: String): String =
+    if (id == SideMissions.S1_PARAMEDIC_ID || (id.hashCode() ushr 7).mod(24) == 0) PARAMEDIC_SKIN else PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
 
-/** Policía a pie: 1 de cada 3 es granadero (hombre o mujer); el resto, el oficial de siempre. */
+/** Policía a pie: 1 de cada 3 es granadero (hombre o mujer); el resto, el oficial de siempre. En el cordón de la M3, todos granaderos. */
 internal fun copSkin(id: String): String {
+    if (id.startsWith(Mission3.GRANADERO_ID_PREFIX)) {
+        val post = id.removePrefix(Mission3.GRANADERO_ID_PREFIX).toIntOrNull() ?: 0
+        return RIOT_COP_SKINS[post.mod(RIOT_COP_SKINS.size)]
+    }
     val h = (id.hashCode() ushr 5).mod(6)
     return if (h < 2) RIOT_COP_SKINS[h] else COP_SKIN
 }
@@ -161,7 +167,7 @@ internal class IsoActorArt(private val scope: CoroutineScope) {
                 try {
                     val sheet = if (skin in SHEET_SKINS) withContext(Dispatchers.Default) { runCatching { loadSheet(skin) }.getOrNull() } else null
                     val frames = sheet?.walk ?: withContext(Dispatchers.Default) { loadSkin(skin) }
-                    if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first())?.let { sheetRuns.keys.retainAll(skins.keys) }
+                    if (skins.size >= MAX_RESIDENT_SKINS) skins.remove(skins.keys.first { it != PRANKEDY_SKIN })?.let { sheetRuns.keys.retainAll(skins.keys) }
                     skins[skin] = frames
                     if (sheet != null) sheetRuns[skin] = sheet.run
                 } finally {

@@ -164,6 +164,13 @@
     <string name="common_no">No</string>
 
     <!-- ─── Interiors minigame: screens & options ─── -->
+    <string name="leave_interior_title">Leave for the map?</string>
+    <string name="leave_interior_text">You will leave this place and go back to the map.</string>
+    <string name="leave_to_menu_title">Back to the main menu?</string>
+    <string name="leave_to_menu_text">The mission does not let you out to the map yet. Your game will be saved and you can continue from here.</string>
+    <string name="leave_comic_title">Leave the comic?</string>
+    <string name="leave_comic_intro_text">You will go back to Story Mode without starting the game.</string>
+    <string name="leave_comic_skip_text">You will skip the rest of the comic and the game will continue.</string>
     <string name="zgame_exit_lobby_title">Back to Lobby</string>
     <string name="zgame_exit_lobby_text">Are you sure you want to go back to the lobby? You will lose the progress in this building.</string>
     <string name="zgame_victory_title">Congratulations</string>

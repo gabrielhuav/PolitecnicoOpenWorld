@@ -7,6 +7,7 @@ import ovh.gabrielhuav.pow.shared.recursos.zinterior_inventory_full
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_stink_thrown
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_backpack_taken
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_evidence_recovered
+import ovh.gabrielhuav.pow.shared.recursos.zinterior_assault_door_closed
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_need
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_try
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_no_firearm
@@ -18,6 +19,8 @@ import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_locked
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_test_first
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_key_discarded
 import kotlinx.serialization.encodeToString
+import ovh.gabrielhuav.pow.domain.models.campaign.CampaignRules
+import ovh.gabrielhuav.pow.domain.models.campaign.EncbExitDoor
 import ovh.gabrielhuav.pow.data.json.PowJson
 import ovh.gabrielhuav.pow.data.json.jsonOf
 
@@ -40,6 +43,7 @@ import ovh.gabrielhuav.pow.data.repository.SettingsRepository
 import ovh.gabrielhuav.pow.data.repository.WaypointRepository
 import ovh.gabrielhuav.pow.domain.models.zombie.CollisionMatrix
 import ovh.gabrielhuav.pow.domain.models.zombie.CombatMode
+import ovh.gabrielhuav.pow.domain.models.zombie.ZombieDoorSpawn
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieEntity
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoom
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
@@ -642,6 +646,21 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
     /** Salir del minijuego al mapa abierto (equivale a cruzar la puerta TO_WORLD). */
     fun exitToWorld() = goToRoom(ZombieRoomCatalog.EXIT_TO_WORLD)
 
+    /** Botón Atrás del sistema: cierra la pregunta del lobby si está abierta y, si no, pregunta si salir (C-13). */
+    fun onSystemBack() {
+        val s = _state.value
+        when {
+            s.showWastedScreen || s.isExitingToWorld || s.isExitingToStoryOutro -> Unit
+            s.showExitToLobbyDialog -> dismissExitToLobby()
+            else -> _state.update { it.copy(showLeaveDialog = true) }
+        }
+    }
+
+    fun dismissLeave() = _state.update { it.copy(showLeaveDialog = false) }
+
+    /** ¿Atrás lleva al mapa? Si no, al menú principal (ver [ZombieRoomCatalog.backLeadsToMap]). */
+    fun backLeadsToMap(): Boolean = ZombieRoomCatalog.backLeadsToMap(currentRoom(), mission3Assault)
+
     /** Hasta cuándo vale la confirmación de salir del salón de la M2 con la mochila pendiente (t33). */
     private var m2LeaveConfirmUntilMs = 0L
 
@@ -673,7 +692,7 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         }
         val targetRoom = ZombieRoomCatalog.rooms[idx]
 
-        if (targetRoom.type == ZoneType.LOBBY && fromRoom.type == ZoneType.BUILDING) {
+        if (ZombieDoorSpawn.returnsToCampusLobby(fromRoom, targetRoom)) {
             spawnAtLobbyDoorFor(fromRoom.id)?.let { (sx, sy) ->
                 _state.update { it.copy(pendingSpawnX = sx, pendingSpawnY = sy) }
             }
@@ -681,31 +700,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
             // TP puerta↔puerta: aparece JUNTO a la puerta del cuarto DESTINO que regresa al cuarto de
             // ORIGEN (al pulsar "Continuar →" en el cuarto N, spawneas junto a la "← Regresar" del N+1,
             // y viceversa), en vez de en el centro. (Se excluye "lobby → edificio": esa entrada conserva
-            // su spawn central + siembra de zombis.)
-            // ⚠️ CLAVE: el spawn debe quedar JUSTO FUERA del hitbox de esa puerta. `onInteract` dispara la
-            // puerta cuyo hitbox contiene al jugador, así que si spawneas DENTRO, la siguiente X te regresa
-            // al cuarto anterior (rebote = "TP mal"). Antes se desplazaba un 30% fijo hacia el centro, lo
-            // que NO bastaba si la puerta era grande o estaba cerca del centro (caso encb_lobby). Ahora se
-            // empuja por la ORILLA de la puerta que da al interior (el eje donde está más pegada a un muro),
-            // quedando fuera del rectángulo + margen, SEA CUAL SEA su tamaño o posición.
-            targetRoom.doors.firstOrNull { it.targetRoomId == fromRoom.id }?.let { backDoor ->
-                val r = backDoor.hitboxFrac
-                val fx = (r.left + r.right) * 0.5f
-                val fy = (r.top + r.bottom) * 0.5f
-                val halfW = (r.right - r.left) * 0.5f
-                val halfH = (r.bottom - r.top) * 0.5f
-                val margin = 0.04f // ~4% del cuarto: te deja parado pegado a la puerta, pero fuera del hitbox
-                var sxFrac = fx
-                var syFrac = fy
-                // Sale por el eje donde la puerta está MÁS descentrada (su lado contra el muro), hacia el centro.
-                if (kotlin.math.abs(0.5f - fx) >= kotlin.math.abs(0.5f - fy)) {
-                    sxFrac = fx + (if (0.5f - fx >= 0f) 1f else -1f) * (halfW + margin)
-                } else {
-                    syFrac = fy + (if (0.5f - fy >= 0f) 1f else -1f) * (halfH + margin)
-                }
-                sxFrac = sxFrac.coerceIn(0.04f, 0.96f)
-                syFrac = syFrac.coerceIn(0.04f, 0.96f)
-                _state.update { it.copy(pendingSpawnX = sxFrac * targetRoom.worldWidth, pendingSpawnY = syFrac * targetRoom.worldHeight) }
+            // su spawn central + siembra de zombis.) Incluye edificio → Salón 2009: el salón es tipo LOBBY
+            // pero no es un lobby de campus (ver ZombieDoorSpawn.returnsToCampusLobby).
+            // ⚠️ El spawn queda JUSTO FUERA del hitbox de esa puerta (si no, la siguiente X rebota).
+            ZombieDoorSpawn.besideBackDoor(targetRoom, fromRoom.id)?.let { p ->
+                _state.update { it.copy(pendingSpawnX = p.x * targetRoom.worldWidth, pendingSpawnY = p.y * targetRoom.worldHeight) }
             }
         }
 
@@ -745,6 +744,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
 
         viewModelScope.launch {
             delay(4000L)
+            ZombieRoomCatalog.assaultCheckpoint(diedInRoom, mission3Assault)?.let { checkpointId ->
+                _state.update { it.copy(showWastedScreen = false, playerHealth = 100f) }
+                loadRoom(ZombieRoomCatalog.indexOfRoom(checkpointId))
+                return@launch
+            }
             if (diedInRoom.type == ZoneType.LOBBY) {
                 _state.update { it.copy(showWastedScreen = false, playerHealth = 100f) }
                 return@launch
@@ -862,7 +866,7 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
 
         // 2. Puertas
         val room = currentRoom()
-        val door = room.doors.firstOrNull {
+        val door = activeDoors(room).firstOrNull {
             it.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight)
                 .contains(s.playerX, s.playerY)
         } ?: return
@@ -873,13 +877,20 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         //
         // GATING en ENCB_lab2: la puerta del fondo (EXIT_NEXT → EXIT_TO_STORY_OUTRO, dispara la 2ª
         // secuencia de cómic) permanece CERRADA hasta haber PROBADO la llave CORRECTA en el inventario
-        // (lab1KeyFound). Si aún no, avisa y NO avanza.
+        // (lab1KeyFound), y durante el asalto de la M3 siempre (CampaignRules). Si no, avisa y NO avanza.
         if (room.id == ZombieRoomCatalog.ENCB_LAB2_ID &&
             door.kind == ovh.gabrielhuav.pow.domain.models.zombie.DoorKind.EXIT_NEXT &&
-            door.targetRoomId == ZombieRoomCatalog.EXIT_TO_STORY_OUTRO &&
-            !s.lab1KeyFound) {
-            showKeyRes(if (s.inventoryKeys.isEmpty()) Res.string.zinterior_key_need else Res.string.zinterior_key_try)
-            return
+            door.targetRoomId == ZombieRoomCatalog.EXIT_TO_STORY_OUTRO) {
+            val aviso = when (CampaignRules.encbExitDoor(mission3Assault, s.lab1KeyFound)) {
+                EncbExitDoor.OPEN -> null
+                EncbExitDoor.CLOSED_BY_ASSAULT -> Res.string.zinterior_assault_door_closed
+                EncbExitDoor.NEEDS_KEY ->
+                    if (s.inventoryKeys.isEmpty()) Res.string.zinterior_key_need else Res.string.zinterior_key_try
+            }
+            if (aviso != null) {
+                showKeyRes(aviso)
+                return
+            }
         }
 
         // Puerta de un EDIFICIO hacia el lobby de SU campus (ESCOM o FES): pide confirmación.
@@ -984,9 +995,11 @@ class ZombieInteriorViewModel @dagger.assisted.AssistedInject constructor(
         updateDoorPrompt(fx, fy)
     }
 
+    internal fun activeDoors(room: ZombieRoom) = ZombieRoomCatalog.activeDoors(room, mission3Assault)
+
     internal fun updateDoorPrompt(px: Float, py: Float) {
         val room = currentRoom()
-        val door = room.doors.firstOrNull {
+        val door = activeDoors(room).firstOrNull {
             it.hitboxFrac.toWorldRect(room.worldWidth, room.worldHeight).contains(px, py)
         }
         val handLabel = if (currentRoom().id == ZombieRoomCatalog.LOBBY_ID &&
