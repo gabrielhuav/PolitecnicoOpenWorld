@@ -162,7 +162,7 @@ para que **NO sea seleccionable** por el jugador (es NPC, no skin del jugador).
 > permite darle a UN zombi su propia carpeta `SPRITES/ZOMBIE/<SET>/z_walk_1..9.webp` (mismo formato,
 > figura mirando a la DERECHA sobre lienzo cuadrado, pies abajo; el engine espejea para `!facingRight`
 > y OMITE el tinte por rol si hay set propio). Ya hay **`ESTUDIANTE`** (brote M2) y **`PRANKEDY`**
-> (Prankedy convertido). ⚠️ Las de `ESTUDIANTE` miran a la izquierda: en los mapas 2D camina de espaldas. Se recortan de hojas con el mismo criterio de este doc (alfa limpio, altura
+> (Prankedy convertido). Las de `ESTUDIANTE` miraban a la izquierda y caminaban de espaldas; se giraron el 2026-12-24. Se recortan de hojas con el mismo criterio de este doc (alfa limpio, altura
 > normalizada, pies alineados). Lo consumen `MapZombieSpriteManager.getZombieDrawable` + las claves de
 > caché de los 3 renderers (`NativeOsmMap`/`WorldMapScreenWeb`/`WorldMapScreenGoogle`).
 
