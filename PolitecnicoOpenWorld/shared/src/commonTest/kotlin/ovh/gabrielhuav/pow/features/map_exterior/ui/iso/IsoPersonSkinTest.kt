@@ -58,6 +58,13 @@ class IsoPersonSkinTest {
     }
 
     @Test
+    fun elParamedicoEntraEnPantallaAntesDeLaEntrega() {
+        assertEquals(SideMissions.S1_DELIVER_RADIUS_M, SideMissions.S1_ENTREGAR.arriveRadiusMeters)
+        assertTrue(SideMissions.S1_ENTREGAR.arriveRadiusMeters in 5.0..8.0, "menos de 5 m no alcanza desde el andador; más no deja verlo")
+        assertTrue(SideMissions.S1_THANKS_MS >= 2000L)
+    }
+
+    @Test
     fun loQueSeRecogeEsMasChicoQueUnaPersona() {
         listOf(LootKind.AGUA, LootKind.REFRESCO, LootKind.PIZZA, LootKind.VENDA).forEach { kind ->
             assertTrue(isoLootMeters(kind) <= 1.1f, "$kind mide ${isoLootMeters(kind)} m")
