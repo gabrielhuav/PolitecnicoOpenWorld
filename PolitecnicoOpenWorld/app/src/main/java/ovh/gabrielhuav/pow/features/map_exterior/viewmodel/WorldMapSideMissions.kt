@@ -88,11 +88,14 @@ private fun WorldMapViewModel.tickS1Entregar(now: Long) {
     }
     // Burbuja 💬 intermitente para ubicarlo de lejos.
     sideMissionNpcs[SideMissions.S1_PARAMEDIC_ID]?.let {
-        if (it.talkingUntil < now && (now / 4000L) % 2L == 0L) {
+        if (it.talkingUntil < now && (_uiState.value.objectiveDone || (now / 4000L) % 2L == 0L)) {
             sideMissionNpcs[SideMissions.S1_PARAMEDIC_ID] = it.copy(talkingUntil = now + 1200)
         }
     }
     if (!_uiState.value.objectiveDone) { sideMissionTransitionMs = 0L; return }
+    // Se queda unos segundos agradeciendo antes de cerrar: clearSideMissions() lo quita del mapa.
+    if (sideMissionTransitionMs == 0L) sideMissionTransitionMs = now
+    if (now - sideMissionTransitionMs < SideMissions.S1_THANKS_MS) return
     // Entregado → misión completada (dinero vía markMissionCompleted, una sola vez).
     markMissionCompleted(MissionCatalog.SIDE_1_ID)
     _uiState.update { it.copy(
