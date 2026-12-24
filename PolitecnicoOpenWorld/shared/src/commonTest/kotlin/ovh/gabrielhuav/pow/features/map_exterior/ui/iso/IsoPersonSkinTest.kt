@@ -25,6 +25,17 @@ class IsoPersonSkinTest {
     }
 
     @Test
+    fun losDelCordonSonTodosGranaderosHombresYMujeres() {
+        val skins = (0 until Mission3.CORDON_COUNT).map { isoSkinFor(NpcType.POLICE_COP, "${Mission3.GRANADERO_ID_PREFIX}$it") }
+        assertEquals(setOf<String?>("POLICE/Iso/granadero_hombre", "POLICE/Iso/granadero_mujer"), skins.toSet())
+    }
+
+    @Test
+    fun elQueEsperaElBotiquinEsParamedico() {
+        assertEquals("NPC/Iso/paramedico", isoSkinFor(NpcType.PERSON, SideMissions.S1_PARAMEDIC_ID))
+    }
+
+    @Test
     fun soloQuedaComoCirculoElBotinQueMarcaAlgoQueYaSeVe() {
         assertEquals(
             setOf(LootKind.EDIFICIO, LootKind.COCHE, LootKind.CADAVER),

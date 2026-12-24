@@ -31,6 +31,9 @@ object SideMissions {
     const val S1_PREFIX = "s1_"
     const val S2_PREFIX = "s2_"
 
+    /** Paramédico que espera en la entrega de side1. La vista isométrica lo reconoce por este id. */
+    const val S1_PARAMEDIC_ID = "SM_PARAMEDICO"
+
     // ─── COORDS FIJAS (X=lon, Y=lat), calles de Zacatenco alrededor del campus ───
     // side1: botiquín (recoger) al noroeste; paramédico (entregar) al sureste (~1 km, invita a ir en coche).
     // ⚠️ El botiquín va SOBRE la línea de la calle: a pie el jugador no se separa más de ~1,3 m de ella y
