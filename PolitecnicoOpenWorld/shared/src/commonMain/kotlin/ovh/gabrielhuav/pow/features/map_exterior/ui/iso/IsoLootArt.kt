@@ -18,9 +18,9 @@ import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 
 private const val OBJECTS_FOLDER = "SPRITES/OBJECTS"
 internal const val MEDKIT_ASSET = "$OBJECTS_FOLDER/botiquin.webp"
-/** 128 px por objeto: en pantalla ocupan unos 50. */
+/** 128 px por objeto: de sobra para el tamaño al que se ven. */
 private const val OBJECT_REDUCTION = 2
-private const val PICKUP_METERS = 1.7f
+private const val PICKUP_METERS = 1.0f
 private const val STRUCTURE_METERS = 2.3f
 
 /** Imagen de cada tipo de botín, o null para los que marcan algo que ya se ve (edificio, coche, cuerpo): siguen siendo un círculo. */
@@ -29,7 +29,7 @@ internal fun isoLootAsset(kind: LootKind): String? = when (kind) {
     else -> "$OBJECTS_FOLDER/${kind.name.lowercase()}.webp"
 }
 
-/** Lado en metros con el que se dibuja: lo construido es más grande que lo que se recoge. */
+/** Lado en metros con el que se dibuja: lo que se recoge queda bien por debajo de una persona (1,7 m); lo construido es más grande. */
 internal fun isoLootMeters(kind: LootKind): Float = when (kind) {
     LootKind.CONTENEDOR, LootKind.FOGATA, LootKind.TRAMPA, LootKind.HUERTO, LootKind.BARRIL, LootKind.VALLA -> STRUCTURE_METERS
     else -> PICKUP_METERS

@@ -33,8 +33,12 @@ object SideMissions {
 
     // ─── COORDS FIJAS (X=lon, Y=lat), calles de Zacatenco alrededor del campus ───
     // side1: botiquín (recoger) al noroeste; paramédico (entregar) al sureste (~1 km, invita a ir en coche).
-    const val S1_PICKUP_LAT = 19.50840
-    const val S1_PICKUP_LON = -99.14930
+    // ⚠️ El botiquín va SOBRE la línea de la calle: a pie el jugador no se separa más de ~1,3 m de ella y
+    // S1_PICKUP_RADIUS_M es corto. Si se mueve lejos de la calle, la misión no se puede terminar.
+    const val S1_PICKUP_LAT = 19.50838
+    const val S1_PICKUP_LON = -99.149356
+    /** Corto a propósito: con 25 m se recogía antes de que entrara en la pantalla. */
+    const val S1_PICKUP_RADIUS_M = 4.0
     const val S1_DELIVER_LAT = 19.49890
     const val S1_DELIVER_LON = -99.13980
     // side2: zona del reporte de infectados, al oeste del campus.
@@ -55,7 +59,7 @@ object SideMissions {
         descriptionRes = Res.string.obj_s1_recoger_desc,
         targetLat = S1_PICKUP_LAT,
         targetLon = S1_PICKUP_LON,
-        arriveRadiusMeters = 25.0
+        arriveRadiusMeters = S1_PICKUP_RADIUS_M
     )
     val S1_ENTREGAR = CampaignObjective(
         id = "s1_entregar_botiquin",

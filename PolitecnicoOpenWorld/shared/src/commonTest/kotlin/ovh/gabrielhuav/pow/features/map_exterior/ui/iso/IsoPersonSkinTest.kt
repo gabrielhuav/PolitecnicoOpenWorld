@@ -41,6 +41,20 @@ class IsoPersonSkinTest {
     }
 
     @Test
+    fun elBotiquinEntraEnPantallaAntesDeRecogerse() {
+        assertEquals(SideMissions.S1_PICKUP_RADIUS_M, SideMissions.S1_RECOGER.arriveRadiusMeters)
+        assertTrue(SideMissions.S1_RECOGER.arriveRadiusMeters in 3.0..6.0, "la pantalla alcanza unos 13 m y el jugador anda a 1,3 m de la calle")
+    }
+
+    @Test
+    fun loQueSeRecogeEsMasChicoQueUnaPersona() {
+        listOf(LootKind.AGUA, LootKind.REFRESCO, LootKind.PIZZA, LootKind.VENDA).forEach { kind ->
+            assertTrue(isoLootMeters(kind) <= 1.1f, "$kind mide ${isoLootMeters(kind)} m")
+        }
+        assertTrue(isoLootMeters(LootKind.CONTENEDOR) > isoLootMeters(LootKind.AGUA))
+    }
+
+    @Test
     fun elParamedicoSigueSiendoRaroYElRestoSeRepartePorId() {
         val skins = ids.map(::personSkin)
         val paramedicos = skins.count { it == "NPC/Iso/paramedico" }
