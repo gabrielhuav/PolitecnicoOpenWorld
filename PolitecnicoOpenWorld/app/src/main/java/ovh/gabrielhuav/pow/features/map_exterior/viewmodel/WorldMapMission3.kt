@@ -124,7 +124,7 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
     if (mission3Npcs.isEmpty()) {
         for (i in 0 until Mission3.CORDON_COUNT) {
             val ang = 2.0 * Math.PI * i / Mission3.CORDON_COUNT
-            val id = "M3_GRANADERO_$i"
+            val id = "${Mission3.GRANADERO_ID_PREFIX}$i"
             mission3Npcs[id] = Npc(
                 id = id,
                 type = NpcType.POLICE_COP,
@@ -169,8 +169,8 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
     var nearest = Double.MAX_VALUE
     val bucket = now / 5000L
     for (npc in mission3Npcs.values.toList()) {
-        if (npc.id.startsWith("M3_GRANADERO_")) {
-            val i = npc.id.removePrefix("M3_GRANADERO_").toIntOrNull() ?: 0
+        if (npc.id.startsWith(Mission3.GRANADERO_ID_PREFIX)) {
+            val i = npc.id.removePrefix(Mission3.GRANADERO_ID_PREFIX).toIntOrNull() ?: 0
             val baseAng = 2.0 * Math.PI * i / Mission3.CORDON_COUNT
             val rnd = java.util.Random(npc.id.hashCode() * 31L + bucket)
             val ang = baseAng + (rnd.nextDouble() - 0.5) * 0.9   // arco ±~26° alrededor del puesto

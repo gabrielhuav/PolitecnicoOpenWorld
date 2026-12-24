@@ -16,7 +16,7 @@ Grupero isométrico (Q-31, P-6) y viñetas nuevas (Q-02, P-8). **Riesgo aceptado
 Prankedy se convierta; entonces sobrarían las imágenes 1 y 2.
 
 **No hace falta arte, sino código:** los granaderos del cordón y el paramédico de la secundaria 1 ya tienen
-hoja isométrica (falta el resto de C-03), y el superviviente de los interiores (🧍) puede usar una de peatón.
+hoja isométrica (se usa desde el 2026-12-24), y el superviviente de los interiores (🧍) puede usar una de peatón.
 
 ## 1. Mensaje
 

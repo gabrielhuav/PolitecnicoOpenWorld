@@ -77,19 +77,19 @@ private fun WorldMapViewModel.tickS1Recoger(now: Long) {
 // ── side1 · fase ENTREGAR: el paramédico espera en el destino (escenografía + cierre). ──
 private fun WorldMapViewModel.tickS1Entregar(now: Long) {
     // Paramédico esperando (idempotente; re-arma tras CARGAR partida). Sin asset premade
-    // exterior aún (misma limitación que los granaderos de la M3): civil con look "bata blanca".
-    if (!sideMissionNpcs.containsKey("SM_PARAMEDICO")) {
-        sideMissionNpcs["SM_PARAMEDICO"] = Npc(
-            id = "SM_PARAMEDICO", type = NpcType.PERSON,
+    // en los mapas 2D: ahí es un civil con look "bata blanca". En el isométrico usa su hoja (`personSkin`).
+    if (!sideMissionNpcs.containsKey(SideMissions.S1_PARAMEDIC_ID)) {
+        sideMissionNpcs[SideMissions.S1_PARAMEDIC_ID] = Npc(
+            id = SideMissions.S1_PARAMEDIC_ID, type = NpcType.PERSON,
             location = GeoPoint(SideMissions.S1_DELIVER_LAT, SideMissions.S1_DELIVER_LON),
             speed = 0.0, isRemote = false, isMoving = false,
             visualConfig = smParamedicVisual()
         )
     }
     // Burbuja 💬 intermitente para ubicarlo de lejos.
-    sideMissionNpcs["SM_PARAMEDICO"]?.let {
+    sideMissionNpcs[SideMissions.S1_PARAMEDIC_ID]?.let {
         if (it.talkingUntil < now && (now / 4000L) % 2L == 0L) {
-            sideMissionNpcs["SM_PARAMEDICO"] = it.copy(talkingUntil = now + 1200)
+            sideMissionNpcs[SideMissions.S1_PARAMEDIC_ID] = it.copy(talkingUntil = now + 1200)
         }
     }
     if (!_uiState.value.objectiveDone) { sideMissionTransitionMs = 0L; return }

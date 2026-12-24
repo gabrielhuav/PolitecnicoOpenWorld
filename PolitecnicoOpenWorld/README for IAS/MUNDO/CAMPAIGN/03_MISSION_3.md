@@ -33,7 +33,7 @@ Persistencia: `GameSaveData.mission3Phase` + `hasFirearm` (primitivos → compat
 viejos). Muerte en `m3_*` en el mapa = misión fallida (WorldMapMisc); dentro del asalto se vuelve a `encb_lobby`. Strings `obj_m3_*`,
 `zgame_evidence_prompt`, `mission3_title/desc` (ES+EN).
 
-**⚠️ Nota de render:** los granaderos usan el sprite de policía 👮 (`POLICE_COP`) porque el
+**⚠️ Nota de render:** en el mapa isométrico los del cordón salen siempre con hoja de granadero (`copSkin`, por `Mission3.GRANADERO_ID_PREFIX`). En los mapas 2D usan el sprite de policía 👮 (`POLICE_COP`) porque el
 exterior aún no tiene ruta de render "premade" (la skin `GRANADERO` es de interiores). Cuando
 exista esa ruta, cambiarles el visual.
 

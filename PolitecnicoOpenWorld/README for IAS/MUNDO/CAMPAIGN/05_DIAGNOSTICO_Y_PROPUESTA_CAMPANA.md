@@ -16,7 +16,7 @@
 | Fuera de alcance | Titulación por Combate (`features/streetfighter`): no se tocó ni se analiza |
 | Documentos hermanos | `PROMPT_GPT_ASSETS_CAMPANA_M2.md` (misma carpeta): prompts para generar el arte que falta hasta la M2. `PROMPT_GPT_COMIC_M3_M4.md`: el del cómic de la M3 y la M4 (paneles 19 a 30). `PROMPT_GPT_ASSETS_FINAL.md`: el encargo único con lo que faltaba (hecho). `MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md` (entra en el mismo PR, #216): la foto del código de la que parte este análisis |
 | Regla | Si un doc contradice al código, manda el código. Cada afirmación lleva `archivo:línea` y una etiqueta de evidencia (§1) |
-| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13 y D-17 en los peatones y en Prankedy convertido, D-27, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
+| Seguimiento | Este documento entra en el PR #216 junto con los cambios C-01, C-02, C-05, C-06, C-07, C-09, C-10, C-11, C-12, C-28 y parte de C-03 y C-14, que arreglan D-01, D-02, D-03, D-06 a D-10, D-14, D-18 y D-29, D-13, D-17 y D-27, y con el arreglo del personaje al cargar una partida. El análisis describe `main` @ `91db59e4`, antes de esos cambios; qué está hecho y qué salió al revisarlo está al final de los Hitos 0 y 1 (§8) |
 
 ---
 
@@ -861,8 +861,9 @@ nadie pasaba por ese código. Las líneas citadas son de `main` @ `91db59e4`.
   menú de desarrollador, pero no el tanque que lanza. Visto en el emulador [E]: la escolta de la M1, la
   plática de la M2 y la escolta de la M3 lejos de la ENCB. No se vio el destello, subir al coche, la huida a la puerta
   ni el brote de la M3. Desde el 2026-12-23 Prankedy convertido tiene hoja propia (`zombie_prankedy`, por
-  `Mission3.PRANKEDY_ZOMBIE_ID`) y el botiquín de side1 se dibuja. Falta el resto de D-17: los granaderos del
-  cordón y el paramédico de side1.
+  `Mission3.PRANKEDY_ZOMBIE_ID`) y el botiquín de side1 se dibuja. Desde el 2026-12-24
+  también se eligen por quién son los granaderos del cordón (`Mission3.GRANADERO_ID_PREFIX`) y el paramédico de
+  side1 (`SideMissions.S1_PARAMEDIC_ID`), con lo que D-17 queda cerrado en la vista isométrica.
 - **Quedan, y ya estaban con el fondo anterior.** La matriz deja pasar por encima de la mesa 8 (segunda
   fila, la cuarta) y salir por el paso de la puerta al exterior dibujado.
 - **Visto en el emulador [E].** Las viñetas 16 a 18 y el avatar del mapa, con Lázaro, el chico, la chica

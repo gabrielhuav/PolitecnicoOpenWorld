@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3
+import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.WagonVariant
@@ -115,12 +116,16 @@ internal fun isoSkinFor(type: NpcType?, id: String): String? = when (type) {
     else -> null
 }
 
-/** Peatón: 1 de cada 24 es paramédico; el resto conserva el reparto de siempre por id. */
+/** Peatón: 1 de cada 24 es paramédico, y el de la secundaria 1 siempre; el resto conserva el reparto de siempre por id. */
 internal fun personSkin(id: String): String =
-    if ((id.hashCode() ushr 7).mod(24) == 0) PARAMEDIC_SKIN else PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
+    if (id == SideMissions.S1_PARAMEDIC_ID || (id.hashCode() ushr 7).mod(24) == 0) PARAMEDIC_SKIN else PERSON_SKINS[id.hashCode().mod(PERSON_SKINS.size)]
 
-/** Policía a pie: 1 de cada 3 es granadero (hombre o mujer); el resto, el oficial de siempre. */
+/** Policía a pie: 1 de cada 3 es granadero (hombre o mujer); el resto, el oficial de siempre. En el cordón de la M3, todos granaderos. */
 internal fun copSkin(id: String): String {
+    if (id.startsWith(Mission3.GRANADERO_ID_PREFIX)) {
+        val post = id.removePrefix(Mission3.GRANADERO_ID_PREFIX).toIntOrNull() ?: 0
+        return RIOT_COP_SKINS[post.mod(RIOT_COP_SKINS.size)]
+    }
     val h = (id.hashCode() ushr 5).mod(6)
     return if (h < 2) RIOT_COP_SKINS[h] else COP_SKIN
 }
