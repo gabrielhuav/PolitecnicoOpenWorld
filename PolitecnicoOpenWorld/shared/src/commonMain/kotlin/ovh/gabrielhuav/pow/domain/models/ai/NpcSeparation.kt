@@ -80,10 +80,8 @@ private fun NpcAiManager.pushTo(npcs: MutableList<Npc>, index: Int, fromLat: Dou
 
 /** Lo máximo que se mueve un coche por tick al separarlo de otro (evita saltos visibles). */
 internal const val CAR_SEPARATION_MAX_STEP_METERS = 0.5
-/** Dos coches a más de esto (m) en latitud no pueden solaparse: descarta rápido sin construir rectángulos. */
-private const val CAR_COARSE_METERS = 8.0
-/** Lo mismo a lo ancho, en grados: 11.6 m en la Ciudad de México, más que dos autobuses en fila. */
-private const val CAR_COARSE_LON_DEGREES = 1.1e-4
+/** Dos coches a más de esto (m) a lo largo o a lo ancho no pueden solaparse, ni siquiera dos autobuses en fila (11.01 m). */
+private const val CAR_COARSE_METERS = 11.5
 
 private fun Npc.isTrafficCar(): Boolean = type == NpcType.CAR && displayName.isNullOrEmpty() && !isDying
 
@@ -95,6 +93,7 @@ private fun Npc.footprint() = VehicleFootprint(location, (rotationAngle + 90f) %
  * y un empujón que metería al coche en un edificio se descarta. Modifica la lista en su sitio.
  */
 internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
+    val lonScale = METERS_PER_DEGREE_LAT * cos((npcs.firstOrNull() ?: return).location.latitude * kotlin.math.PI / 180.0)
     for (i in npcs.indices) {
         if (!npcs[i].isTrafficCar()) continue
         for (j in i + 1 until npcs.size) {
@@ -103,8 +102,8 @@ internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
             if (!b.isTrafficCar()) continue
             val dy = (b.location.latitude - a.location.latitude) * METERS_PER_DEGREE_LAT
             if (dy > CAR_COARSE_METERS || dy < -CAR_COARSE_METERS) continue
-            val dLon = b.location.longitude - a.location.longitude
-            if (dLon > CAR_COARSE_LON_DEGREES || dLon < -CAR_COARSE_LON_DEGREES) continue
+            val dx = (b.location.longitude - a.location.longitude) * lonScale
+            if (dx > CAR_COARSE_METERS || dx < -CAR_COARSE_METERS) continue
             val aFixed = a.navState == NpcNavState.PARKED
             val bFixed = b.navState == NpcNavState.PARKED
             if (aFixed && bFixed) continue

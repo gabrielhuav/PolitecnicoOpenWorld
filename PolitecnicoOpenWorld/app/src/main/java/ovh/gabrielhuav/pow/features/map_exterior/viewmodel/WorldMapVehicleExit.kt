@@ -17,6 +17,9 @@ import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.wm_vehicle_exit_blocked
 import java.util.UUID
 
+/** Cuántos coches tuyos siguen donde los dejaste aunque te alejes. */
+private const val MAX_COCHES_DEJADOS = 4
+
 /** Mantiene coche y avatar en posiciones separadas al abandonar un vehículo. */
 internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
     val state = _uiState.value
@@ -68,6 +71,7 @@ internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
             ovh.gabrielhuav.pow.domain.models.map.NpcNavState.MACRO_OSM
         },
     )
+    cochesDejados = (cochesDejados - abandonedCar.id + abandonedCar.id).takeLast(MAX_COCHES_DEJADOS)
     remoteEntities[abandonedCar.id] = abandonedCar
     if (survivalManager.state.value.enabled) carStates = CarStateRules.remember(carStates, abandonedCar.id, CarState(fuelTank, vehicleHealth))
     _uiState.update {

@@ -165,6 +165,13 @@ class NpcAiManager {
     internal val nodeToWays = PowRef<Map<Long, List<MapWay>>>(emptyMap())
 
     val pendingDespawns = PowListaConcurrente<String>()
+
+    /**
+     * Los que este ciclo quedaron lejos del jugador. NO es lo mismo que [pendingDespawns]: aquellos dejaron de existir y se
+     * avisa a los demás jugadores; estos solo los olvida este teléfono. Avisarlos vaciaba la calle de quien sí estaba ahí.
+     */
+    @Volatile var lejanos: List<String> = emptyList()
+        private set
     val pendingPoliceShots = PowListaConcurrente<Pair<GeoPoint, GeoPoint>>()
     /** Zombis que la policía caza-zombis acaba de matar (t18): el ViewModel los vacía y los cuenta como bajas de su zona. */
     val pendingPoliceKills = PowListaConcurrente<GeoPoint>()
@@ -204,7 +211,7 @@ class NpcAiManager {
     @Volatile var cajones3d: Cajones3d? = null
     private var cajonesPuestos: Cajones3d? = null
     // Peatones del campus: tope PROPIO (están excluidos de los cupos de arriba; sin él se acumulaban sin límite).
-    private val maxCampusPeds get() = campusPedestrianCap(popFactor)
+    internal val maxCampusPeds get() = campusPedestrianCap(popFactor)
 
     // Cadencia de aparición más lenta (antes 500 ms): los NPCs entran de a pocos, no en masa.
     private val SPAWN_SCAN_MS get() = if (en3d) 280L else 900L
@@ -470,6 +477,7 @@ class NpcAiManager {
     }
 
     suspend fun updateNpcs(playerLocation: GeoPoint, amIHost: Boolean) {
+        lejanos = emptyList()
         if (!networkIsReady || !amIHost) return
 
         aggroPlayerLat = playerLocation.latitude
@@ -491,10 +499,14 @@ class NpcAiManager {
                         calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) > despawnDistance
             }
             serverNpcs.removeAll(toRemove)
-            // Hay que avisarlo: el mapa vuelve a mandar a la IA todo lo que no se le diga que ya no existe, y los
-            // lejanos se acumulaban sin fin (619 tras 2.5 km). Los zombis de la misión secundaria 2 se quedan: si
-            // desaparecieran por alejarse, la misión se daría por cumplida.
-            toRemove.forEach { if (!it.id.startsWith(SIDE_ZOMBIE_PREFIX)) pendingDespawns.add(it.id) }
+            // El mapa vuelve a mandar a la IA todo lo que no olvide, y los lejanos se acumulaban sin fin (619 tras 2.5 km).
+            // No se olvidan: los de otro jugador (los limpia el servidor), los zombis de la misión secundaria 2 (se daría por
+            // cumplida al alejarse) ni los alumnos mientras el campus siga poblado (se siembran una sola vez, desde 1.1 km).
+            val (alumnos, otros) = toRemove.filter { !it.isRemote && !it.id.startsWith(SIDE_ZOMBIE_PREFIX) }.partition { it.id.startsWith(CAMPUS_PED_PREFIX) }
+            val esperan = alumnos
+                .map { it to calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) }
+                .filter { it.second < 0.02 }.sortedBy { it.second }.take(maxCampusPeds).mapTo(HashSet()) { it.first.id }
+            lejanos = otros.map { it.id } + alumnos.map { it.id }.filterNot { it in esperan }
 
             val pLat0 = playerLocation.latitude
             val pLon0 = playerLocation.longitude
@@ -701,8 +713,11 @@ class NpcAiManager {
                         if (cercanos.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
                             val targetLandmark = cercanos.random()
                             val pWay = randomFreeLocalWay(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
-                            if (pWay != null) {
-                                val pNode = pWay.nodes.random()
+                            val pNode = pWay?.nodes?.randomOrNull()
+                            // Un alumno más lejos que eso se quitaría en el siguiente ciclo: mejor gastar el intento en la calle.
+                            val alcanza = pNode != null && targetLandmark.toGlobalGeoPoint(pNode.localX, pNode.localY)
+                                .let { calculateDistance(it.latitude, it.longitude, pLat, pLon) < despawnDistance }
+                            if (pWay != null && pNode != null && alcanza) {
                                 val groupSize = Random.nextInt(1, 4)
                                 for (g in 0 until groupSize) {
                                     if (campusPedAlive() < maxCampusPeds) {

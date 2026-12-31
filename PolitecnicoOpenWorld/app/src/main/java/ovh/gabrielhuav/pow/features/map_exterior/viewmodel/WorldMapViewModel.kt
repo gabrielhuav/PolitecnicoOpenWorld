@@ -448,6 +448,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var fuelEmptyAnnounced = false
     /** t03: gasolina y salud de cada coche que se dejó estacionado (id del coche → estado). */
     internal var carStates: Map<String, ovh.gabrielhuav.pow.domain.models.survival.CarState> = emptyMap()
+    /** Los últimos coches que dejaste, en cualquier modo: no se olvidan aunque te alejes. Acotado para que no se acumulen. */
+    @Volatile internal var cochesDejados: List<String> = emptyList()
     internal var pumpedHere = false
     internal val pumpLatch =ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
     internal val pumpFullLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
@@ -1220,10 +1222,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                 }
 
                                 // Se VACÍA la cola aunque no haya multijugador: si se queda, un id que vuelve a existir (el
-                                // coche que acabas de dejar) se borra en el siguiente ciclo. En supervivencia no se quita
-                                // el coche que dejaste con gasolina: `carStates` lo recuerda.
-                                val quitados = if (isServerDelegatedHost) npcAiManager.pendingDespawns.drenar().filterNot { it in carStates } else emptyList()
+                                // coche que acabas de dejar) se borra en el siguiente ciclo.
+                                val quitados = if (isServerDelegatedHost) npcAiManager.pendingDespawns.drenar() else emptyList()
                                 quitados.forEach { remoteEntities.remove(it) }
+                                // Lo que quedó lejos solo se olvida aquí, sin avisar a nadie, y nunca el coche que dejaste.
+                                npcAiManager.lejanos.forEach { if (it !in cochesDejados && it !in carStates) remoteEntities.remove(it) }
                                 if (isServerDelegatedHost) {
                                     // No re-insertar coches recién abordados (snapshot viejo de la IA).
                                     processedNpcs.forEach { if (!isCarTombstoned(it.id)) remoteEntities[it.id] = it }

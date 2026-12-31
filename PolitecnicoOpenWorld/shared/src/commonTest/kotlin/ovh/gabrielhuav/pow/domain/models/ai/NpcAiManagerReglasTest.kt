@@ -6,6 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import ovh.gabrielhuav.pow.platform.tiempo.ahoraMs
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+import ovh.gabrielhuav.pow.domain.models.map.CarModel
+import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.MapNode
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
 import ovh.gabrielhuav.pow.domain.models.map.Npc
@@ -141,12 +143,30 @@ class NpcAiManagerReglasTest {
     fun `lo que se queda lejos se avisa menos los zombis de la mision secundaria`() = runBlocking<Unit> {
         val m = conCalles()
         val zombi = NpcAiManager.SIDE_ZOMBIE_PREFIX + 1
-        m.setServerNpcs(listOf(peaton("cerca", 19.5, -99.14), peaton("lejos", 19.51, -99.14), peaton(zombi, 19.51, -99.14)))
+        val ajeno = peaton("ajeno", 19.51, -99.14).copy(isRemote = true)
+        m.setServerNpcs(listOf(peaton("cerca", 19.5, -99.14), peaton("lejos", 19.51, -99.14), peaton(zombi, 19.51, -99.14), ajeno))
         m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
-        val avisados = m.pendingDespawns.drenar()
-        assertTrue("lejos" in avisados)
-        assertTrue("cerca" !in avisados)
-        assertTrue(zombi !in avisados, "la misión se daría por cumplida al alejarse")
+        // Ni el zombi (la misión se daría por cumplida al alejarse) ni el que maneja otro jugador.
+        assertEquals(listOf("lejos"), m.lejanos)
+        assertTrue(m.pendingDespawns.isEmpty(), "quedar lejos no es dejar de existir: no se avisa a los demás jugadores")
+        m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = false)
+        assertTrue(m.lejanos.isEmpty(), "la lista es de un solo ciclo")
+    }
+
+    /** El campus se siembra una sola vez, desde 1.1 km: si se olvidaran a sus alumnos por lejanos, se llegaría a un campus vacío. */
+    @Test
+    fun `los alumnos esperan al jugador hasta que sale del campus y sin pasar de su tope`() = runBlocking<Unit> {
+        val m = conCalles()
+        fun grupo(lat: Double, n: Int) = (0 until n).map { peaton("CAMPUS_PED_$it", lat + it * 1e-6, -99.14) }
+        m.setServerNpcs(grupo(19.508, 5))
+        m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
+        assertTrue(m.lejanos.isEmpty())
+        m.setServerNpcs(grupo(19.508, m.maxCampusPeds + 4))
+        m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
+        assertEquals(4, m.lejanos.size)
+        m.setServerNpcs(grupo(19.525, 5))
+        m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
+        assertEquals(5, m.lejanos.size)
     }
 
     /** Antes esto lanzaba una excepción y se perdía el ciclo entero. */
@@ -196,6 +216,18 @@ class NpcAiManagerReglasTest {
         m.separateCars(marcha)
         assertTrue(marcha[1].location.longitude - marcha[0].location.longitude > antes[1].location.longitude - antes[0].location.longitude)
         assertEquals(antes[2], marcha[2])
+        // Dos autobuses en fila se tocan con los centros a 10.6 m; la latitud no debe cambiar eso.
+        val autobus = checkNotNull((0..5000).map { "bus$it" }.firstOrNull { CarVariantRules.dimensionsFor(CarModel.WAGON, it).lengthMeters > 10.0 })
+        for (lat in listOf(19.5, 40.4)) for (alNorte in listOf(true, false)) {
+            val lon = -99.14 + if (alNorte) 0.0 else 10.0 / (111_320.0 * kotlin.math.cos(lat * kotlin.math.PI / 180.0))
+            fun bus(id: String, la: Double, lo: Double) = peaton(id, la, lo).copy(
+                type = NpcType.CAR, carModel = CarModel.WAGON, rotationAngle = if (alNorte) 270f else 0f, navState = ovh.gabrielhuav.pow.domain.models.map.NpcNavState.MACRO_OSM,
+            )
+            val fila = mutableListOf(bus(autobus, lat, -99.14), bus(autobus, lat + if (alNorte) 10.0 / 111_320.0 else 0.0, lon))
+            val previo = fila.toList()
+            m.separateCars(fila)
+            assertTrue(fila.toList() != previo, "lat $lat, al norte $alNorte")
+        }
         val quietos = mutableListOf(coche("a", 0.0, true), coche("b", 3.0, true))
         val copia = quietos.toList()
         m.separateCars(quietos)
