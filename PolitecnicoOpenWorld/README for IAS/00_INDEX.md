@@ -16,7 +16,7 @@
 
 ## Cómo usar / How to use
 
-**🍏 Estado (2026-12-30): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); la rama `ios/1.0.2` trae la 1.0.2 (4), aún sin subir.** En iPhone solo existen
+**🍏 Estado (2026-12-31): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); el código de la 1.0.2 (4) ya está en `main` (PR #214) y su envío a Apple falta por anotar en `_SESION_ACTUAL.md`. En Android, la campaña hasta la M2 y su arte van en el PR #216.** En iPhone solo existen
 TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES; lo decide `PowModos.kt` (`modosDe(IOS)` y
 `MODOS_EN_OBRAS_VISIBLES = false`). El mundo abierto con su multijugador, el Modo Historia y los zombis
 siguen en el código, **exclusivos de Android** (ya publicado en Google Play). El multijugador de

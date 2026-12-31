@@ -1,14 +1,14 @@
 # Memoria compartida — estado vivo
 
-Actualizado el **2026-12-30**. En la App Store está POW **1.0.1 (3)** desde el 2026-12-05. La **1.0.2 (4)** está lista en
-la rama `ios/1.0.2` ([PR #214](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/214)) y **sin subir**.
+Actualizado el **2026-12-31**. En la App Store está POW **1.0.1 (3)** desde el 2026-12-05. La **1.0.2 (4)** ya está en `main`
+([PR #214](https://github.com/gabrielhuav/PolitecnicoOpenWorld/pull/214)); su envío a Apple **no está anotado aquí**: confirmarlo con el dueño.
 Ventana de dos días, máximo 200 líneas. Lo anterior:
 [`_ARCHIVO/SESION_previa_2026-12-17.md`](_ARCHIVO/SESION_previa_2026-12-17.md) (lanzamiento, multijugador en iOS, peleadores v2)
 y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md).
 
 ## Qué toca ahora
 
-1. **ChatGPT / Codex, con el dueño:** archivar y subir el build 4 desde `ios/1.0.2` y enviarlo a revisión. Comando por
+1. **ChatGPT / Codex, con el dueño:** si aún no se ha hecho, archivar y subir el build 4 desde `ios/1.0.2` y enviarlo a revisión. Comando por
    comando en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md); textos en
    [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md). Subir y enviar, solo con el OK del dueño.
 2. El PR #214 **ya está en `main`** (lo unió el dueño el 2026-12-31, `901d9851`). Sigue el PR #216 (campaña de Android),
@@ -59,6 +59,21 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
 - `pr-quality-gate.yml` vigila que no se quite la línea contra el bloqueo de Metal.
 - Medido el 2026-12-30: **578 iOS + 564 JVM + 167 `:app` = 1309**, 0 fallos. En GitHub, el primer CI de iOS salió en verde
   completo (commit `070116c`), con las peleas solas en los dos iPhone simulados.
+
+## Android: campaña y mundo abierto (PR #216, 2026-12-31)
+
+- **Qué trae:** campaña jugable hasta la M2 con su arte, cómics de la M3 y la M4, vista isométrica con arte propio y edificios
+  de la CDMX como datos estáticos. Detalle en [`MUNDO/CAMPAIGN/`](MUNDO/CAMPAIGN/) y [`15_ESTANDAR_ARTE.md`](15_ESTANDAR_ARTE.md).
+- **Pruebas:** 198 `:app` + 612 `:shared` = 810, 0 fallos, con el #214 ya unido.
+- **Al unirlo:** conservar `manual-play-upload`. Después, en Actions, ejecutar «Edificios CDMX (datos estáticos)» sobre
+  `main`; si no, corre solo el día 5 y hasta entonces se usa Overpass.
+- **Sin ver en un teléfono:** los granaderos del cordón de la M3, la entrega al paramédico en su punto nuevo, los zombis
+  estudiante volteados y el menú de la tienda del campus.
+- **Visto y sin arreglar:** en la M3 los granaderos detectan al jugador durante la pantalla de carga y la misión puede fallar
+  al empezar cerca de uno; el texto «100 HP» sale cortado; hay celdas de calles medio vacías en los bordes.
+- **La M4** no está en el código; su arte ya está listo, solo para la vista isométrica.
+- **Decisiones abiertas del dueño:** Q-13, Q-15, Q-23, Q-30, Q-31 y el resto de Q-32
+  ([`05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`](MUNDO/CAMPAIGN/05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md)).
 
 ## Sin comprobar (decirlo, no darlo por hecho)
 
