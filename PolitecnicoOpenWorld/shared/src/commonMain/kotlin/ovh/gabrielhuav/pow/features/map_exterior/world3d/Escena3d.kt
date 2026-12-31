@@ -460,16 +460,22 @@ class Escena3d {
             "estudiante", "alumno_rojo", "alumna_verde", "trenzas", "lentes", "bata", "profesora", "estudiante", "alumna_verde", "darketa",
             "atleta", "profesor", "alumno_rojo", "trenzas", "lentes",
         )
-        private val SEDANES = arrayOf("tsuru", "vocho", "taxi", "tsuru", "taxi", "pickup", "tsuru", "vocho", "vagoneta", "taxi")
+        private val SEDANES = arrayOf(
+            "tsuru", "taxi", "versa", "aveo", "vocho", "jetta", "taxi_aveo", "march", "tsuru", "chevy", "pickup", "vento", "spark", "taxi_vocho", "taxi", "vagoneta",
+        )
+        private val DEPORTIVOS = arrayOf("deportivo", "corvette", "charger")
+        private val SUPERDEPORTIVOS = arrayOf("superdeportivo", "superdeportivo_v12")
+        private val CAMIONETAS = arrayOf("camioneta", "camioneta_grande")
+        private val CAMIONETAS_CERRADAS = arrayOf("urvan", "combi", "urvan")
 
         fun modeloCoche(m: CarModel, id: String): String {
             val h = id.hashCode()
             return when (m) {
                 CarModel.SEDAN -> SEDANES[h.mod(SEDANES.size)]
-                CarModel.SPORT -> "deportivo"
-                CarModel.SUPERCAR -> "superdeportivo"
-                CarModel.SUV -> "camioneta"
-                CarModel.VAN -> "combi"
+                CarModel.SPORT -> DEPORTIVOS[h.mod(DEPORTIVOS.size)]
+                CarModel.SUPERCAR -> SUPERDEPORTIVOS[h.mod(SUPERDEPORTIVOS.size)]
+                CarModel.SUV -> CAMIONETAS[h.mod(CAMIONETAS.size)]
+                CarModel.VAN -> CAMIONETAS_CERRADAS[h.mod(CAMIONETAS_CERRADAS.size)]
                 CarModel.WAGON -> if (id.isEmpty()) "vagoneta" else when (CarVariantRules.wagonVariant(id)) {
                     WagonVariant.BOX_TRUCK -> "camion_caja"
                     WagonVariant.SEMI_TRACTOR -> "trailer"

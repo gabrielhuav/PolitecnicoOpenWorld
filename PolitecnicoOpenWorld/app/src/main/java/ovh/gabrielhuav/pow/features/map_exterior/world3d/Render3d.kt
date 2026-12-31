@@ -21,9 +21,14 @@ internal class ZonaGpu(val ix: Int, val iz: Int, val m: MallaLista, val vb: Int,
     var d2 = 0f
 }
 
+/** Terminación de las mallas de cerca de los coches y hasta qué parte de la distancia de detalle se usan. */
+private const val FINO = "_fino"
+private const val CERCA_FINO = 0.22f
+
 /** Modelo del kit o personaje: dónde está dentro del búfer común y su esqueleto. */
 internal class ModeloGpu(val parte: ParteP3d, val vb: Int, val ib: Int, val textura: Int, huesos: List<HuesoP3d>) {
     val esqueleto = Esqueleto3d(huesos.ifEmpty { listOf(HuesoP3d()) })
+    val fino = parte.n.endsWith(FINO)
     val radio = max(1.2f, max(parte.max[2] - parte.min[2], parte.max[0] - parte.min[0]) * 0.6f + 0.3f)
     val alto = parte.max[1]
 }
@@ -61,6 +66,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private var tAtlas = 0; private var tPersonajes = 0; private var tCielo = 0
     private var hayTexturas = false
     private val modelos = HashMap<String, ModeloGpu>()
+    private val finos = HashMap<String, String>()
     private var hayModelos = false
 
     private val zonas = HashMap<Long, ZonaGpu>()
@@ -436,10 +442,18 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         if (o + 3 < tintes.size) { tintes[o] = r; tintes[o + 1] = g; tintes[o + 2] = b; tintes[o + 3] = brillo }
     }
 
+    /** Los coches tienen dos mallas: la fina (`_fino`) de cerca y la sencilla de lejos. El margen evita que brinquen de una a otra. */
     private fun modeloDe(a: Actor3d): ModeloGpu? {
         val r = a.recurso as? ModeloGpu
-        if (r != null && a.recursoDe == a.modelo && modelos[a.modelo] === r) return r
-        val n = modelos[a.modelo] ?: modelos[if (a.clase == ClaseActor.COCHE) "tsuru" else if (a.clase == ClaseActor.GATO) "gato" else "estudiante"]
+        var clave = a.modelo
+        if (a.clase == ClaseActor.COCHE) {
+            val dx = a.x - camX; val dz = a.z - camZ
+            val tope = motor.calidad.lejosDetalle * CERCA_FINO * if (r?.fino == true) 1.15f else 1f
+            val fino = dx * dx + dz * dz < tope * tope
+            if (r != null && a.recursoDe == clave && r.fino == fino && modelos[r.parte.n] === r) return r
+            if (fino) clave = finos.getOrPut(clave) { clave + FINO }
+        } else if (r != null && a.recursoDe == clave && modelos[clave] === r) return r
+        val n = modelos[clave] ?: modelos[a.modelo] ?: modelos[if (a.clase == ClaseActor.COCHE) "tsuru" else if (a.clase == ClaseActor.GATO) "gato" else "estudiante"]
         a.recurso = n; a.recursoDe = a.modelo
         return n
     }

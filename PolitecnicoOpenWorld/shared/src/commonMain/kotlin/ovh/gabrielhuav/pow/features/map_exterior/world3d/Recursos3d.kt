@@ -21,7 +21,7 @@ class Recursos3d private constructor(
     val personajes: PaqueteP3d?,
     val campus: List<PaqueteP3d>,
 ) {
-    private val modelos: Map<String, Modelo3d> = kit?.let { k -> k.cabecera.modelos.filter { it.nv > 0 }.associate { it.n to k.modelo(it) } }.orEmpty()
+    private val modelos: Map<String, Modelo3d> = kit?.let { k -> k.cabecera.modelos.filter { it.nv > 0 && !it.n.endsWith("_fino") }.associate { it.n to k.modelo(it) } }.orEmpty()
 
     fun modelo(nombre: String): Modelo3d? = modelos[nombre]
 

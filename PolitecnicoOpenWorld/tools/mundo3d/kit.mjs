@@ -5,11 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAPA, Malla, compactar, dibujar, escribirKit, escribirPng, leerP3d, leerPng, objetosDe, objetosDeP3d } from './p3d.mjs';
-import { VEHICULOS } from './kit_vehiculos.mjs';
+import { VEHICULOS as PROPIOS } from './kit_vehiculos.mjs';
+import { COCHES } from './kit_coches.mjs';
 import { OBJETOS, RECOGIBLES } from './kit_objetos.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), SALIDA = path.join(AQUI, 'salida');
 const RUTA = path.join(AQUI, '..', '..', 'app', 'src', 'main', 'assets', 'WORLD3D', 'kit.p3d'), ATLAS_PNG = path.join(SALIDA, 'atlas.png');
+
+/** Los coches vienen de Salones; de aquí quedan la moto, el mototaxi, la bici y el triciclo, y lo que Salones no reemplace. */
+const VEHICULOS = { ...PROPIOS, ...COCHES };
 
 /** Arma todos los modelos: { nombre: { malla, huesos?, datos, tipo } }. */
 export function armar() {
@@ -120,7 +124,7 @@ function callePrueba(poner) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const modelos = armar(), tmp = RUTA + '.tmp', fuera = [];
-  for (const [n, { malla, datos }] of Object.entries(modelos)) { const t = malla.triangulos, tope = datos.tipo === 'vehiculo' ? 420 : datos.tipo === 'recogible' ? 60 : 160; if (t > tope) fuera.push(`${n} (${t} > ${tope})`); }
+  for (const [n, { malla, datos }] of Object.entries(modelos)) { const t = malla.triangulos, tope = datos.tipo === 'vehiculo' ? (n.endsWith('_fino') ? 4200 : 860) : datos.tipo === 'recogible' ? 60 : 160; if (t > tope) fuera.push(`${n} (${t} > ${tope})`); }
   escribirKit(tmp, modelos); leerP3d(tmp); compactar(tmp); fs.renameSync(tmp, RUTA);
   const glb = path.join(SALIDA, 'kit.glb'); escribirGlb(glb + '.tmp', modelos, ATLAS_PNG); fs.renameSync(glb + '.tmp', glb);
   const s = Object.values(modelos).reduce((a, m) => [a[0] + m.malla.triangulos, a[1] + m.malla.nv], [0, 0]);

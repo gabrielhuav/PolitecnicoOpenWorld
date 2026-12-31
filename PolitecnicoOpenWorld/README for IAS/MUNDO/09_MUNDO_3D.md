@@ -60,6 +60,9 @@
   farol de noche. `w`: 0 normal, 1 cristal que se enciende, 2 siempre encendido de noche, 3 se mece; en modelos es el hueso.
 - **Capas:** `SUELO, MARCAS, SOLIDO, RECORTE, LUZ, DETALLE, LEJOS`. `DETALLE` solo se dibuja de cerca y `LEJOS` es su versión
   simple, que se dibuja justo donde el detalle ya no.
+- **Coches:** son los de `carros/` de Salones IPN/UAM; allá se dibujan y aquí solo se importan (`FLOTA` en `importar_coches.mjs` dice
+  cuáles). Cada uno trae malla sencilla (~600 triángulos) y `_fino` (~3000), que `Render3d.modeloDe` usa solo de cerca. La moto, el
+  mototaxi, la bici y el triciclo siguen en `kit_vehiculos.mjs`. `CochesKitTest` revisa que no falte ninguno.
 - **Huesos:** persona 0 cadera, 1 cabeza, 2–5 brazos, 6–9 piernas. Coche 0 fijo, 1 pintura, 2–3 ejes, 4 faros, 5 calaveras,
   6–7 torreta.
 - **Atlas:** 2048 × 1024, celdas de 128 px. Alfa 0 = hueco, 255 = sólido, 191 = cristal que se enciende de noche.
@@ -95,6 +98,7 @@ Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquet
 |---|---|
 | `atlas.webp`, `cielo.webp` | `python -B atlas_ps1.py` (≈1 min; `--ver` deja vistas previas) |
 | `kit.p3d` | `node kit.mjs` |
+| `tools/mundo3d/coches_salones.json.gz` | `node importar_coches.mjs <carpeta de Salones>` y luego `node kit.mjs` |
 | `personajes.p3d`, `personajes.webp` | `python -B personajes.py` y `node personajes.mjs` |
 | `uam_azc.p3d` | `node hornear_campus.mjs uam_azc --fuente <carpeta>` con `campus/uam_azc.json`, desde el modelo de Salones UAM |
 | `escom.p3d` | `node hornear_escom.mjs --fuente <carpeta>`, desde `Salones-IPN/campus-escom` |
