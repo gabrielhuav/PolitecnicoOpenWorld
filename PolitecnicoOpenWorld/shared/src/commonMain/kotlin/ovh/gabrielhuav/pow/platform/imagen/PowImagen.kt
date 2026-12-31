@@ -76,7 +76,7 @@ object PowImagen {
             size = Size(destino.width.toFloat(), destino.height.toFloat()),
             block = dibujo,
         )
-        return destino
+        return fijarImagen(destino)
     }
 
     /** Copia [origen] a un lienzo de [ancho]×[alto] (equivalente a `createScaledBitmap`). */

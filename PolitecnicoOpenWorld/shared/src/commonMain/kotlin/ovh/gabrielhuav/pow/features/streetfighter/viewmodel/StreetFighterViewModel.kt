@@ -351,6 +351,9 @@ open class StreetFighterViewModel(
     /** true si el dispositivo es gama baja (la View reduce previews/fondos). */
     fun isLowEndDevice(): Boolean = lowEndDevice
 
+    /** true si hay poca RAM (la View reduce los atlas de doble resolución y nada más). */
+    fun isLowMemoryDevice(): Boolean = environment.lowMemoryDevice
+
     /** ¿Hay pelea arcade a medias para retomar? (solo lectura; no I/O pesado). */
     fun hasArcadeSession(): Boolean = arcadeRepo.hasSession()
 

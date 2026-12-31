@@ -246,6 +246,7 @@
     <string name="sf_tutorial_skip">SALTAR</string>
     <string name="sf_tutorial_step_ok">¡BIEN!</string>
     <string name="sf_tutorial_wrong">ESO NO ERA</string>
+    <string name="sf_waiting_banner">ESPERANDO</string>
     <string name="sf_waiting_opponent">ESPERANDO AL RIVAL</string>
     <string name="sf_waiting_opponent_sub">Esperando a que el rival termine de cargar…</string>
 

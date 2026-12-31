@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -104,15 +105,13 @@ import ovh.gabrielhuav.pow.ui.components.JoystickController
 import ovh.gabrielhuav.pow.ui.components.PowButton
 import ovh.gabrielhuav.pow.features.streetfighter.data.SF_CLASSIC_THEME
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
-import ovh.gabrielhuav.pow.features.streetfighter.data.SfSharedSheets
 import ovh.gabrielhuav.pow.domain.streetfighter.SfVocesReglas
 import ovh.gabrielhuav.pow.platform.audio.PowAudio
 import ovh.gabrielhuav.pow.platform.audio.PowClip
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
-import ovh.gabrielhuav.pow.platform.imagen.decodificarReducido
 import ovh.gabrielhuav.pow.platform.imagen.minimumAtlasSampleSize
-import ovh.gabrielhuav.pow.platform.imagen.subirAGpu
+import ovh.gabrielhuav.pow.platform.memoria.pedirLimpiezaDeMemoria
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.SfOnlineStatus
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.botonDeEtiqueta
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.gestoDeEtiqueta
@@ -240,7 +239,6 @@ fun StreetFighterScreenCommon(
     // demasiado para gama baja y para GPUs con tope de textura de 2048. A 1/2 quedan en
     // ~18 MB y 1280×3584. Todas las coordenadas del JSON se dividen por este factor.
     val sheetSample = remember { maxOf(minimumAtlasSampleSize(), if (controller.isLowEndDevice()) 2 else 1) }
-    val sheetSampleScale = remember(sheetSample) { 1f / sheetSample }
     // 🆕 Hojas pesadas SOLO en pelea (no en selector → menos RAM/lag al abrir el modo).
     // En selector solo se usan thumbs de region-decoder por card.
     // Tema (HUD/sombra/splash): livianos, se decodifican una vez en composición.
@@ -249,9 +247,8 @@ fun StreetFighterScreenCommon(
             runCatching { PowImagen.deAsset(theme.imagesDir + name) }.getOrNull()
         }.filterValues { it != null }.mapValues { it.value!! }
     }
-    val playerData = remember(playerId) { SfFrameCatalog.load(playerId) }
-    val cpuData = remember(cpuId) { SfFrameCatalog.load(cpuId) }
     val lowEnd = remember { controller.isLowEndDevice() }
+    val lowMemory = remember { controller.isLowMemoryDevice() }
     // 🆕 (2026-07-22, Bloque B) IDs de la pelea INCLUYENDO ambas identidades de una posible
     // metamorfosis. Es un SET (igualdad por contenido): cuando La Presidenta se transforma
     // a media pelea el set NO cambia → NO se re-decodifica nada (antes el remember se
@@ -281,19 +278,16 @@ fun StreetFighterScreenCommon(
     // 🆕 (2026-12-01) Atlas ya decodificados de esta pelea, por peleador. Al cambiar los ids (relevo,
     // KO en 3 golpes, metamorfosis) solo se decodifican los que faltan y SIN la pantalla de
     // CARGANDO: la pelea sigue con lo que ya estaba cargado mientras llega lo nuevo.
-    val loadedSheets = remember { mutableMapOf<SfFighterId, ImageBitmap>() }
-    val loadedHeights = remember { mutableMapOf<SfFighterId, Map<String, Int>>() }
-    LaunchedEffect(state.inCharacterSelect, sheetSample, lowEnd) {
-        loadedSheets.clear()
-        loadedHeights.clear()
-    }
+    val almacen = remember { SfAlmacenDeHojas() }
+    LaunchedEffect(state.inCharacterSelect, sheetSample, lowEnd) { almacen.vaciar() }
     LaunchedEffect(fightIds, state.inCharacterSelect, sheetSample, lowEnd) {
         if (state.inCharacterSelect) {
+            if (fightAssets != null) pedirLimpiezaDeMemoria()
             fightAssets = null
             return@LaunchedEffect
         }
         // Solo la primera carga de la pelea muestra CARGANDO.
-        val incremental = fightAssets != null && fightIds.any { it in loadedSheets }
+        val incremental = fightAssets != null && fightIds.any { it in almacen }
         if (!incremental) fightAssets = null
         val previousAlpha = fightAssets?.alpha
         val perfT0 = kotlin.time.TimeSource.Monotonic.markNow()
@@ -311,83 +305,50 @@ fun StreetFighterScreenCommon(
                 }
             }
         }
-        fightAssets = withContext(kotlinx.coroutines.Dispatchers.Default) {
-            // Libera los que ya no se usan (el eliminado tras un KO) antes de decodificar nuevos.
-            loadedSheets.keys.retainAll(keepIds)
-            loadedHeights.keys.retainAll(keepIds)
-            // BLINDAJE P0: un atlas que no decodifica (OOM/IO) NO tumba el juego — se
-            // omite y drawFighter cae a la primera hoja disponible (feo pero jugable).
-            fightIds.filterNot { it in loadedSheets }.forEach { id ->
-                val t = kotlin.time.TimeSource.Monotonic.markNow()
-                // 🆕 (2026-12-02) TODOS los atlas terminan en la GPU, subidos aquí (hilo de fondo).
-                // Antes solo los de escala fija; el resto (~300 MB entre 4 peleadores) se subía en el
-                // primer cuadro de la pelea → "Skipped 90 frames" / Davey de 1.7 s al empezar.
-                // Los que necesitan medir alturas (readPixels, imposible en HARDWARE) se decodifican
-                // en RAM, se miden y luego se copian a la GPU liberando la copia en RAM.
-                val needsScan = !lowEnd && !id.preserveSpriteScale
-                runCatching {
-                    if (!needsScan) {
-                        SfSharedSheets.sheetFor(id, sheetSample, gpu = true)
-                    } else {
-                        val ram = SfSharedSheets.sheetFor(id, sheetSample, gpu = false)
-                        loadedHeights[id] = measureFrameContentHeights(ram, SfFrameCatalog.load(id).frames)
-                        // Las hojas compartidas viven en la caché de SfSharedSheets: no se liberan.
-                        subirAGpu(ram, liberarOriginal = id.sharedSet == null)
-                    }
-                }
-                    .onFailure { powLog("SfPerf", "atlas $id FALLÓ: $it") }
-                    .getOrNull()
-                    ?.let {
-                        loadedSheets[id] = it
-                        powLog("SfPerf", "atlas $id ${it.width}x${it.height} scan=$needsScan ${t.elapsedNow().inWholeMilliseconds}ms")
-                    }
-            }
-            val sheets = buildMap {
-                fightIds.forEach { id ->
-                    loadedSheets[id]?.let { put(id.spriteAsset.substringAfterLast('/'), it) }
+        // Libera los que ya no se usan (el eliminado tras un KO) antes de decodificar nuevos.
+        almacen.conservarSolo(keepIds)
+        // BLINDAJE P0: un atlas que no decodifica (OOM/IO) NO tumba el juego — se omite y ese
+        // peleador no se pinta (feo pero jugable).
+        fightIds.forEach { id ->
+            almacen.cargar(id) {
+                withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val t = kotlin.time.TimeSource.Monotonic.markNow()
+                    // 🆕 (2026-12-02) TODOS los atlas terminan en la GPU, subidos aquí (hilo de fondo).
+                    // Antes solo los de escala fija; el resto (~300 MB entre 4 peleadores) se subía en el
+                    // primer cuadro de la pelea → "Skipped 90 frames" / Davey de 1.7 s al empezar.
+                    val needsScan = !lowEnd && !id.preserveSpriteScale
+                    runCatching { cargarHojaDePelea(id, muestraDelAtlas(id, sheetSample, lowMemory), needsScan) }
+                        .onSuccess {
+                            powLog("SfPerf", "atlas $id recortes=${it.recortes.size} escala=${it.escala} scan=$needsScan ${t.elapsedNow().inWholeMilliseconds}ms")
+                        }
+                        .onFailure { powLog("SfPerf", "atlas $id FALLÓ: $it") }
+                        .getOrNull()
                 }
             }
-            // PLACEHOLDER ALPHA (2026-07-22: La Llorona YA trae PATADA LARGA/OVERHEAD propios, así
-            // que hoy NINGÚN peleador dispara este 3er atlas; la red se queda por si acaso). Se pinta
-            // como SILUETA NEGRA → media resolución NO se nota y evitaba el pico de RAM del 3er atlas
-            // (~63 → ~16 MB en gama alta, ~4 MB en baja), que era el sospechoso del crash por OOM.
-            // Lleva SU escala en sheetScale.
-            val needyId = fightIds.firstOrNull { id ->
-                val d = SfFrameCatalog.load(id)
-                !id.preserveSpriteScale && SF_NEW_MOVE_STATES.any { d.animations[it.jsKey].isNullOrEmpty() }
-            }
-            val alpha = if (incremental && previousAlpha != null) previousAlpha else needyId?.let { needy ->
-                val fallbackId = controller.alphaFallbackId(needy)
-                val alphaSample = if (sheetSample > 1) sheetSample * 2 else 2
-                runCatching {
-                    AlphaFallback(
-                        data = SfFrameCatalog.load(fallbackId),
-                        sheetKey = fallbackId.spriteAsset.substringAfterLast('/'),
-                        bitmap = decodificarReducido(
-                            PowAssets.bytes(fallbackId.spriteAsset),
-                            alphaSample,
-                        ),
-                        sheetScale = 1f / alphaSample,
-                    )
-                }.getOrNull()?.takeIf { it.bitmap != null }
-            }
-            // Alturas de CONTENIDO opaco POR IDENTIDAD: en GAMA BAJA se OMITEN (scan caro); en
-            // media/alta ya se midieron arriba, al decodificar en RAM y ANTES de pasar a la GPU.
-            // ⚠️ No medir aquí: los atlas de `sheets` ya son HARDWARE y no admiten readPixels.
-            val contentH = if (lowEnd) {
-                emptyMap()
-            } else {
-                fightIds.filterNot { it.preserveSpriteScale }.associateWith { id ->
-                    loadedHeights[id] ?: emptyMap()
-                }
-            }
-            powLog("SfPerf", "alpha=${alpha != null}")
-            SfFightAssets(sheets, alpha, contentH)
         }
+        // PLACEHOLDER ALPHA (2026-07-22: La Llorona YA trae PATADA LARGA/OVERHEAD propios, así
+        // que hoy NINGÚN peleador dispara este 3er atlas; la red se queda por si acaso). Se pinta
+        // como SILUETA NEGRA → media resolución NO se nota y evitaba el pico de RAM del 3er atlas
+        // (~63 → ~16 MB en gama alta, ~4 MB en baja), que era el sospechoso del crash por OOM.
+        // Lleva SU escala.
+        val alpha = if (incremental && previousAlpha != null) previousAlpha else {
+            withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val needyId = fightIds.firstOrNull { id ->
+                    val d = SfFrameCatalog.load(id)
+                    !id.preserveSpriteScale && SF_NEW_MOVE_STATES.any { d.animations[it.jsKey].isNullOrEmpty() }
+                }
+                needyId?.let { needy ->
+                    val fallbackId = controller.alphaFallbackId(needy)
+                    val alphaSample = if (sheetSample > 1) sheetSample * 2 else 2
+                    runCatching { cargarHojaDePelea(fallbackId, alphaSample, medirAlturas = false) }.getOrNull()
+                }
+            }
+        }
+        powLog("SfPerf", "alpha=${alpha != null}")
+        // Las de [keepIds] y no solo las de [fightIds]: quien ya se transformó y vuelve con «Relevo»
+        // trae su otra identidad, y sin su hoja no se veía hasta que este efecto corriera otra vez.
+        fightAssets = SfFightAssets(almacen.de(keepIds), alpha)
         powLog("SfPerf", "fightAssets END total=${perfT0.elapsedNow().inWholeMilliseconds}ms")
-    }
-    val images = remember(themeImages, fightAssets) {
-        themeImages + (fightAssets?.sheets ?: emptyMap())
     }
     val alphaFallback = fightAssets?.alpha
     // 🆕 BONUS STAGES: arte real del blanco; mientras carga (o si falla) se dibuja el placeholder.
@@ -398,8 +359,6 @@ fun StreetFighterScreenCommon(
             withContext(kotlinx.coroutines.Dispatchers.Default) { loadBonusArt(kind) }
         }
     }
-    val playerContentH = fightAssets?.contentH?.get(playerId) ?: emptyMap()
-    val cpuContentH = fightAssets?.contentH?.get(cpuId) ?: emptyMap()
 
     // ---- Selección offline en 4 pasos: PELEADOR → RIVAL → DIFICULTAD → MAPA ----
     var pendingFighter by remember { mutableStateOf<SfFighterId?>(null) }
@@ -526,6 +485,7 @@ fun StreetFighterScreenCommon(
             releaseSfSpecials(activeSpecialPlayers)
             // La música la libera su propio efecto (arriba). Aquí van los efectos cortos.
             soundClips.values.forEach { runCatching { it.liberar() } }
+            pedirLimpiezaDeMemoria()
         }
     }
 
@@ -568,19 +528,24 @@ fun StreetFighterScreenCommon(
         // En selector no hace falta el Canvas de pelea (ahorra GPU en gama baja).
         // 🆕 (2026-07-22) Y tampoco se dibuja hasta tener los atlas de peleador (fightAssets):
         // sin ellos drawFighter caería a la hoja del HUD (basura visual bajo el overlay).
-        if (!state.inCharacterSelect && fightAssets != null) {
+        val hojas = fightAssets?.hojas
+        if (!state.inCharacterSelect && hojas != null) {
             val playerSilhouette = remember(state.teamBattle == null, state.player.id) {
                 state.teamBattle == null && !controller.isFighterActuallyUnlocked(state.player.id)
             }
             Canvas(modifier = Modifier.fillMaxSize()) {
+                // liveState.value se lee en la fase de DIBUJO: cada tick solo redibuja el Canvas.
+                val live = liveState.value.paraMostrarEn(plataformaActual)
                 drawScene(
-                    // liveState.value se lee en la fase de DIBUJO: cada tick solo redibuja el Canvas.
-                    theme, liveState.value.paraMostrarEn(plataformaActual), images, playerData, cpuData, stageBg,
+                    theme, live, themeImages,
+                    // La hoja del peleador que se pinta AHORA, no la del de la última composición:
+                    // en un relevo hay un cuadro en que no son el mismo.
+                    hojas[live.player.id], hojas[live.cpu.id],
+                    stageBg,
                     roundBannerText, fightBannerText, comboHitsLabel, showHitboxes,
-                    playerContentH, cpuContentH, effectiveBgFile,
+                    effectiveBgFile,
                     playerSilhouette = playerSilhouette,
                     alphaFallback = alphaFallback,
-                    sheetScale = sheetSampleScale,
                     bonusArt = bonusArt,
                 )
             }
@@ -590,9 +555,11 @@ fun StreetFighterScreenCommon(
         // Aquí se dibuja un píxel casi invisible de cada atlas (peleadores, transformaciones, el
         // siguiente del equipo y el fondo) DEBAJO de la pantalla CARGANDO, y CARGANDO se quita
         // hasta que pasaron unos cuadros: la subida ocurre mientras aún no corre el reloj.
-        val warmImages = remember(images, stageBg) {
+        // En iOS los atlas van partidos en recortes: cada uno pesa tan poco que no hay que adelantarlo.
+        val warmImages = remember(themeImages, fightAssets, stageBg) {
             buildList {
-                addAll(images.values)
+                addAll(themeImages.values)
+                hojas?.values?.forEach { hoja -> hoja.atlas?.let(::add) }
                 when (val bg = stageBg) {
                     is SfStageBackground.Animated -> add(bg.atlas)
                     is SfStageBackground.Static -> add(bg.image)
@@ -639,7 +606,7 @@ fun StreetFighterScreenCommon(
             // termine de cargar (PLAYER_READY) para arrancar la ronda sincronizada (punto 2).
             SfLoadingOverlay(
                 theme = theme,
-                arcadeText = "ESPERANDO",
+                arcadeText = stringResource(Res.string.sf_waiting_banner),
                 fallbackText = stringResource(Res.string.sf_waiting_opponent),
                 subtitle = stringResource(Res.string.sf_waiting_opponent_sub),
             )
@@ -1383,18 +1350,22 @@ fun StreetFighterScreenCommon(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // weight en cada botón: PowButton ocupa todo el ancho que le den y, sin él, solo se veía el 1.º.
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 620.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     // Online: la revancha se PIDE (arranca cuando la pidan los dos); el rival
                     // que abandonó (OPPONENT_LEFT) ya no puede aceptar → sin botón de revancha.
                     if (state.onlineStatus != SfOnlineStatus.OPPONENT_LEFT) {
-                        PowButton(text = stringResource(Res.string.sf_rematch), onClick = controller::restartBattle)
+                        PowButton(text = stringResource(Res.string.sf_rematch), onClick = controller::restartBattle, modifier = Modifier.weight(1f))
                     }
                     if (state.onlineStatus == SfOnlineStatus.OFF) {
-                        PowButton(text = stringResource(if (state.teamBattle != null) Res.string.sf_team_change else Res.string.sf_change_character), onClick = controller::backToCharacterSelect)
+                        PowButton(text = stringResource(if (state.teamBattle != null) Res.string.sf_team_change else Res.string.sf_change_character), onClick = controller::backToCharacterSelect, modifier = Modifier.weight(1f))
                     } else {
-                        PowButton(text = stringResource(Res.string.sf_mp_leave_room), onClick = { controller.cancelOnline() })
+                        PowButton(text = stringResource(Res.string.sf_mp_leave_room), onClick = { controller.cancelOnline() }, modifier = Modifier.weight(1f))
                     }
-                    PowButton(text = stringResource(Res.string.sf_back_to_menu), onClick = onExitToMap)
+                    PowButton(text = stringResource(Res.string.sf_back_to_menu), onClick = onExitToMap, modifier = Modifier.weight(1f))
                 }
             }
         }

@@ -310,9 +310,9 @@ fun OnlineMenuOverlay(
                         letterSpacing = 2.sp,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PowButton(text = stringResource(Res.string.sf_bt_host), onClick = onBtHost)
-                        PowButton(text = stringResource(Res.string.sf_bt_scan), onClick = onBtScan)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PowButton(text = stringResource(Res.string.sf_bt_host), onClick = onBtHost, modifier = Modifier.weight(1f))
+                        PowButton(text = stringResource(Res.string.sf_bt_scan), onClick = onBtScan, modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -558,11 +558,12 @@ private fun JoinRequestOverlay(onAccept: () -> Unit, onReject: () -> Unit) {
                 modifier = Modifier.width(280.dp),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PowButton(text = stringResource(Res.string.sf_mp_accept), onClick = onAccept)
+            Row(modifier = Modifier.width(300.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PowButton(text = stringResource(Res.string.sf_mp_accept), onClick = onAccept, modifier = Modifier.weight(1f))
                 PowButton(
                     text = stringResource(Res.string.sf_mp_reject),
                     onClick = onReject,
+                    modifier = Modifier.weight(1f),
                     color = Color(0xFF2A1C21),
                 )
             }

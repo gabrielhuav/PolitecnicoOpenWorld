@@ -52,6 +52,7 @@ class StreetFighterGameController(
     override val state get() = viewModel.state
     override val soundEvents get() = viewModel.soundEvents
     override fun isLowEndDevice() = viewModel.isLowEndDevice()
+    override fun isLowMemoryDevice() = viewModel.isLowMemoryDevice()
     override fun alphaFallbackId(id: SfFighterId) = viewModel.alphaFallbackId(id)
     override fun forcePause() = viewModel.forcePause()
     override fun hasArcadeSession() = viewModel.hasArcadeSession()

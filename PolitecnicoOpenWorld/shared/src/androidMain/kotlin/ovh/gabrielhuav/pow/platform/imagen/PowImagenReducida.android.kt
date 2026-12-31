@@ -52,3 +52,9 @@ actual fun subirAGpu(imagen: ImageBitmap, liberarOriginal: Boolean): ImageBitmap
 
 actual fun minimumAtlasSampleSize(): Int =
     if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.M) 2 else 1
+
+actual val recortarAtlas: Boolean = false
+
+actual fun fijarImagen(imagen: ImageBitmap): ImageBitmap = imagen
+
+actual fun liberarImagen(imagen: ImageBitmap) = Unit
