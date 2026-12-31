@@ -13,7 +13,8 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
    [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md). Subir y enviar, solo con el OK del dueño.
 2. **El dueño** une el PR #214 **cuando la versión ya esté en revisión**, no antes, y conservando la etiqueta
    `manual-play-upload`. Después, el PR #216 (campaña de Android), que al 2026-12-30 **no tiene** esa etiqueta.
-3. Al terminar: anotar el envío aquí y en [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
+3. La descripción del PR #214 en GitHub está atrasada; la buena es [`PR_214_DESCRIPCION.md`](PR_214_DESCRIPCION.md).
+4. Al terminar: anotar el envío aquí y en [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
 ## Decisiones del dueño que siguen vigentes
 
@@ -56,7 +57,8 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
 - [`ios-quality-gate.yml`](../../.github/workflows/ios-quality-gate.yml): en cada PR que toca iOS corre los tests, arma la app
   y la deja pelear sola en un iPhone 8 con iOS 16.4 y en un iPhone XR con iOS 18.5 (`tools/ios_humo.sh`).
 - `pr-quality-gate.yml` vigila que no se quite la línea contra el bloqueo de Metal.
-- Medido el 2026-12-30: **578 iOS + 564 JVM + 167 `:app` = 1309**, 0 fallos.
+- Medido el 2026-12-30: **578 iOS + 564 JVM + 167 `:app` = 1309**, 0 fallos. En GitHub, el primer CI de iOS salió en verde
+  completo (commit `070116c`), con las peleas solas en los dos iPhone simulados.
 
 ## Sin comprobar (decirlo, no darlo por hecho)
 
