@@ -116,7 +116,7 @@ private fun plana(l: List<GeoPoint>): DoubleArray = DoubleArray(l.size * 2) { if
 /** Desde aquí se señalan las estaciones de Metro (naranja) y Metrobús (rojo). */
 private const val METROS_ESTACION = 400.0
 
-/** Desde aquí se señalan (en verde) las puertas de los edificios. */
+/** Desde aquí se señalan las puertas de los edificios. */
 private const val METROS_PUERTA = 180.0
 
 private fun metrosEntre(a: GeoPoint, b: GeoPoint): Double {

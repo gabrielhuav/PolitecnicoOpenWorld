@@ -28,6 +28,9 @@ internal class ModeloGpu(val parte: ParteP3d, val vb: Int, val ib: Int, val text
     val alto = parte.max[1]
 }
 
+/** Metros a los que una flecha deja de dibujarse frente al jugador. */
+private const val FLECHA_ENCIMA = 3.5f
+
 /** Lo que el juego quiere señalar en el mundo: objetivos, coleccionables, botín. Lo publica la interfaz, lo lee el dibujo. */
 class Marcador3d(val modelo: String, val lat: Double, val lon: Double, val r: Float, val g: Float, val b: Float, val columna: Boolean)
 
@@ -394,6 +397,9 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             val mu = motor.mundo ?: break
             val x = mu.proy.x(m.lon) - camX; val z = mu.proy.z(m.lat) - camZ
             if (x * x + z * z > dLejos * dLejos) continue
+            // Con el jugador encima, la flecha taparía la pantalla (y ya salió el aviso de X).
+            val jx = x + camX - esc.jugador.x; val jz = z + camZ - esc.jugador.z
+            if (m.modelo == "flecha_objetivo" && jx * jx + jz * jz < FLECHA_ENCIMA * FLECHA_ENCIMA) continue
             val g = modelos[m.modelo] ?: continue
             val y = mu.suelo(x + camX, z + camZ) + 0.35f + sin(tiempo * 2.4f) * 0.12f - camY
             if (frustum.esfera(x, y + 0.5f, z, g.radio)) objeto(p, g, x, y, z, tiempo * 1.7f, amb)

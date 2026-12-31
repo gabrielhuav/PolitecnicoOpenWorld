@@ -92,13 +92,13 @@ Campus ESCOM en las tres vistas, coche en su estacionamiento y noche con ventana
 y con la palanca. Al llegar de un salto desde la UAM la ciudad tarda unos 6 s en armarse.
 
 ## Entrar a los edificios (2026-12-31)
-La UAM no tenía ninguna puerta y la ESCOM solo la de la campaña, sin señal. Ahora hay 33 (25 UAM, 8 ESCOM): flecha verde junto a la
+La UAM no tenía ninguna puerta y la ESCOM solo la de la campaña, sin señal. Ahora hay 33 (25 UAM, 8 ESCOM): flecha junto a la
 pared y X para entrar. Las calcula `tools/mundo3d/puertas.mjs` (también al hornear) solo donde se llega a pie, y van en `puertas` de la
 cabecera del `.p3d`. El interior es el generado de siempre (planta por tamaño del edificio), **no** los salones reales; los muebles solo
 dan cosas en supervivencia. Sin puerta: Edificio A (en obra) y cafetería de la ESCOM (sin paso a pie). Las casas de la ciudad, no.
 
 ## Sin probar en teléfono
-Las puertas de los edificios (falta instalar esa versión). Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente, letreros de Metro, cambiar de
+Entrar y salir de un edificio sí se probó en los dos campus (13:22). Falta: Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente, letreros de Metro, cambiar de
 estilo desde Ajustes, la compilación de tienda y las apps de Salones.
 
 ## Decisiones del dueño pendientes
