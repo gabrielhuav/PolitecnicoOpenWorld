@@ -1,11 +1,11 @@
 # 🍏 Ficha de la App Store — Titulación por Combate (borrador listo para pegar)
 
-> ✅ **Publicada en la App Store el 2026-11-30** (versión 1.0, build 2):
+> ✅ **En la App Store:** 1.0.1 (3) desde el 2026-12-05; la 1.0 (2) salió el 2026-11-30:
 > https://apps.apple.com/mx/app/pow-titulaci%C3%B3n-por-combate/id6840441613
-> Preparado el 2026-11-22 para la primera versión de iOS (**1.0 (1)**, bundle `ovh.gabrielhuav.POW`);
-> todo lo de aquí ya está en App Store Connect.
+> **Para la 1.0.2 (4) solo hay que pegar la sección siguiente.** La de la 1.0.1 y la ficha histórica de la 1.0
+> (bundle `ovh.gabrielhuav.POW`) quedan como referencia.
 > Las longitudes están medidas contra los límites de Apple. Lo marcado **🟡 decide el dueño** no se
-> resolvió por él. Pasos de cuenta, firma y subida: [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
+> resolvió por él. Pasos para archivar y subir una versión: [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md).
 
 ## Actualización 1.0.2 (4) · Preparación de la ficha
 
@@ -14,28 +14,36 @@ promocional, las palabras clave, las capturas y la privacidad ("Actividad en jue
 
 ### Novedades · Español (México)
 
-Titulación por Combate ahora empieza en "3 golpes y a dormir": arma tu equipo de tres y pelea de inmediato. Arcade, Práctica y Multijugador siguen en "Otros modos". Además, el menú de pausa se puede desplazar en cualquier pelea, el menú multijugador respeta los bordes de la pantalla en horizontal y los avisos de conexión aparecen en el idioma del juego.
+Titulación por Combate ahora empieza en "3 golpes y a dormir": arma tu equipo de tres y pelea de inmediato. Arcade, Práctica y Multijugador siguen en "Otros modos".
+
+Las peleas usan mucha menos memoria y corregimos un cierre que podía ocurrir durante los remates. Además, los menús de pausa, de fin de pelea y de multijugador se ven completos en pantallas pequeñas, y los avisos de conexión aparecen en el idioma del juego.
 
 ### What’s New · English (U.S.)
 
-Titulación por Combate now opens on "3 golpes y a dormir": build a team of three and jump straight into the fight. Arcade, Practice and Multiplayer are still under "Other modes". Also, the pause menu now scrolls in every fight, the multiplayer menu stays clear of the screen edges in landscape, and connection messages appear in the game’s language.
+Titulación por Combate now opens on "3 golpes y a dormir": build a team of three and jump straight into the fight. Arcade, Practice and Multiplayer are still under "Other modes".
+
+Fights now use far less memory, and we fixed a crash that could happen during finishing moves. The pause, end-of-fight and multiplayer menus now fit on small screens, and connection messages appear in the game’s language.
 
 ### App Review · English
 
 ```text
-Thank you for reviewing POW – Titulación por Combate 1.0.2. Tapping "TITULACIÓN POR COMBATE" now opens the "3 golpes y a dormir" team mode (3 vs 3 against the CPU; tap "FIGHT!" to start). This update also fixes layout issues in the pause and multiplayer menus and shows multiplayer connection messages in the selected language. No new data types or services.
+Thank you for reviewing POW – Titulación por Combate 1.0.2. Tapping "TITULACIÓN POR COMBATE" now opens the "3 golpes y a dormir" team mode (3 vs 3 against the CPU; tap "RANDOMIZE ALL 6", or pick three fighters for each side, and then tap "FIGHT!"). This update also reduces memory use during fights, fixes a crash that could happen during finishing moves, fixes layout issues in the pause, end-of-fight and multiplayer menus, and shows multiplayer connection messages in the selected language. No new data types or services.
 
-How to test multiplayer (two devices are required; a screen recording of the full flow is attached):
+How to test multiplayer (two devices are required):
 1. On the home screen tap "TITULACIÓN POR COMBATE", tap "Other modes" at the bottom left of the team screen, then scroll down and tap "MULTIPLAYER".
 2. Online: tap "CREATE ROOM" on one device; it shows "ROOM" and a four-character code. On the other device, type the code in "Code" and tap the "JOIN" button next to it. Alternatively, tap "PUBLIC ROOM" on both devices to be paired automatically. The first connection can take up to a minute while our server starts.
 3. Same Wi-Fi: tap "CREATE SERVER" on one device; it shows its IP address. On the other device, type that address in "Host IP" and tap the "JOIN" button next to it. If iOS asks for local network access, tap Allow, then tap "RETRY" if the first attempt failed.
-4. Each player taps a fighter and "Confirm"; when both have confirmed, the host picks a stage.
+4. Each player taps a fighter and "Confirm"; when both have confirmed, the host picks an unlocked stage (or keeps "Random") and taps "Choose this stage".
 Players on Android can join the same rooms (cross-play with our Google Play version).
 
 External services: internet rooms use our own game server hosted on Render, which pairs the two players and relays the match data (fighters, stage, movements, damage, result) in real time. There is no chat, free text, user names, profiles or other user-generated content, and no ads, purchases, analytics, tracking or third-party SDKs. Local Wi-Fi games connect the two devices directly. Arcade and Practice work offline without an account.
 
-Content: characters are original designs, figures from Mexican legends and parody caricatures. Internet creators who appear as fighters (Prankedy, Rey Grupero) gave their permission, and music and voices are used with permission. We can provide the written permissions on request.
+Content: characters are original designs, figures from Mexican legends and parody caricatures. Internet creators who appear as fighters (Prankedy, Rey Grupero) gave their permission, and music and voices are used with permission.
 ```
+
+🟡 **Decide el dueño:** la nota ya no ofrece mandar los permisos por escrito, porque sigue pendiente reunirlos (Prankedy,
+Rey Grupero y, si es persona real, Alexis Syntaxis). Cuando los tenga, puede añadir al final: `We can provide the written
+permissions on request.`
 
 ## Actualización 1.0.1 (3) · Publicada el 2026-12-05
 
@@ -75,9 +83,9 @@ No account is required. On the home screen tap “TITULACIÓN POR COMBATE,” th
 ### Privacidad de la actualización
 
 - Declarar contenido de juego para la función de la app, sin vinculación a la identidad del usuario ni seguimiento. El servidor de POW en Render empareja a los jugadores y retransmite la pelea. La conexión local intercambia el estado entre los dos dispositivos. [Guía de privacidad de Apple](https://developer.apple.com/app-store/app-privacy-details/)
-- El servidor registra aperturas y cierres con un identificador de sesión y registra códigos al limpiar salas. Antes de enviar la ficha, comprobar si la configuración activa de Render retiene direcciones IP y con qué propósito. Apple indica que la categoría de una IP conservada depende del uso. [Registros de Render](https://render.com/docs/logging) · [Criterios de Apple](https://developer.apple.com/app-store/app-privacy-details/)
+- 🟡 *Sin constancia de que se haya comprobado antes de publicar la 1.0.1.* El servidor registra aperturas y cierres con un identificador de sesión y registra códigos al limpiar salas. Antes de enviar la ficha, comprobar si la configuración activa de Render retiene direcciones IP y con qué propósito. Apple indica que la categoría de una IP conservada depende del uso. [Registros de Render](https://render.com/docs/logging) · [Criterios de Apple](https://developer.apple.com/app-store/app-privacy-details/)
 
-## Ficha histórica · 1.0
+## Ficha histórica · 1.0 (todo lo que sigue, hasta el final; no volver a pegar el texto promocional, las descripciones ni la nota)
 
 ## ✅ Llenado en App Store Connect (2026-11-28, con permiso del dueño)
 
@@ -167,8 +175,8 @@ POW is an independent parody project. Characters inspired by public figures are 
 
 ## Privacidad, exportación y edad
 
-- **Privacidad de la app:** "No se recopilan datos" (coincide con `PrivacyInfo.xcprivacy`: sin rastreo,
-  sin datos recopilados; solo razones de API: UserDefaults, FileTimestamp, DiskSpace).
+- **Privacidad de la app:** "Actividad en juegos" desde la 1.0.1 (coincide con `PrivacyInfo.xcprivacy`: para el
+  funcionamiento de la app, sin vincular a la identidad y sin rastreo; razones de API: UserDefaults, FileTimestamp, DiskSpace).
 - **Cifrado / exportación:** ya respondido por `ITSAppUsesNonExemptEncryption = NO` en el `Info.plist`.
 - **Cuestionario de edad** (respuestas propuestas; la clasificación la calcula Apple, probablemente 9+ o 13+):
   - Violencia de caricatura o fantasía: **frecuente/intensa** (es un juego de peleas).
@@ -180,19 +188,17 @@ POW is an independent parody project. Characters inspired by public figures are 
   - Alcohol, tabaco o drogas: **ninguno** (dueño, 2026-11-28). Si una versión futura los agrega, se
     actualiza el cuestionario en esa versión.
   - Contenido sexual, desnudos, apuestas, concursos: ninguno. Acceso libre a la web, chat o contenido de
-    otros usuarios: no (en iOS no hay multijugador).
+    otros usuarios: no (el multijugador de iOS, desde la 1.0.1, no tiene chat, nombres ni contenido de usuarios).
 - **Contenido de terceros** (App Store Connect lo pregunta): según el dueño (2026-11-28) no hay personas
   reales, y los creadores de internet que aparecen (p. ej., Prankedy) dieron su permiso → responder **Sí,
   con los derechos necesarios**, y guardar esos permisos por escrito por si App Review los pide (Guideline
   5.2). Los escenarios también muestran edificios y letreros de universidades reales.
-- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 13 capturas de la tienda los muestra. La escalera del Arcade en iOS es de **15 peleas** (sin el paramédico de la pelea 1); la descripción ya lo dice así.
+- ⚠️ **Cruz Roja:** el paramédico se llama "Paramédico Cruz Roja" y su arte lleva el emblema (cruz roja sobre blanco) y el texto "CRUZ ROJA MEXICANA" en el chaleco. Ni el emblema ni el nombre son de uso libre: los protegen los Convenios de Ginebra y, en México, la Ley para el Uso y Protección de la Denominación y del Emblema de la Cruz Roja. ✅ Decidido (2026-11-28): **ocultos en iOS** los dos paramédicos (también el ALPHA, que lleva el mismo chaleco); Android no cambia y el arte se rehará más adelante. Ninguna de las 13 capturas de la tienda los muestra. La escalera del Arcade en iOS es de **20 peleas** (las 21 de Android sin el paramédico); la descripción vigente no da la cifra.
 
 ## Disponibilidad
 
-- 🟡 **Mac con Apple silicon y Apple Vision Pro:** el proyecto deja la app como "Designed for iPad" en
-  esas plataformas y App Store Connect la ofrecerá ahí si no se desmarca. No se ha probado en ninguna de
-  las dos (los controles son táctiles): recomendación, **desmarcarlas** en *Precios y disponibilidad*.
-- Países: todos, o México y los de habla hispana primero; decide el dueño.
+- ✅ **Mac con Apple silicon y Apple Vision Pro:** desmarcados el 2026-11-28; no se ha probado en ninguna de las dos.
+- ✅ **Países:** 174, todos menos China continental (decisión del dueño, 2026-11-28).
 - 🟡 **Estatus de comerciante (DSA, Unión Europea):** la Ley de Servicios Digitales de la UE obliga a Apple
   a preguntarlo a **todo** desarrollador que publique en la UE, viva donde viva (también en México). Tres
   caminos: declararse **no comerciante** (no se publica nada); declararse **comerciante** (Apple muestra en
@@ -216,7 +222,7 @@ POW is an independent parody project. Characters inspired by public figures are 
   dejarlas así. Las de iPad dicen "GOLPES".
 - **Video de vista previa:** opcional; esta versión puede salir sin él.
 
-## Nota para App Review (EN, para pegar)
+## Nota para App Review de la 1.0 (EN, histórica: no pegar; la vigente está en "Actualización 1.0.2 (4)")
 
 ```text
 No account or sign-in is needed, and the app works fully offline. On launch, tap "TITULACIÓN POR COMBATE" to play. "Otros modos" opens Practice, Combos & Tutorial, Examen Extraordinario, AI vs AI and Records. All fighters and modes are available from the start; winning Arcade fights unlocks more stages and collectibles.

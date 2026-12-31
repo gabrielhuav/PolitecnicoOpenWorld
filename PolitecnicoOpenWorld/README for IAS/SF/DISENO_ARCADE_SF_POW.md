@@ -712,7 +712,7 @@ Modo arcade estilo Street Fighter, 100% POW: quitar copyright, **todos los perso
 mapas bloqueados**, se desbloquean **al derrotar rivales** en una escalera de dificultad
 creciente, terminando en un **penúltimo jefe** y un **jefe final** (análogos a Urien/Gill).
 
-## Roster — estado REAL (fuente: enum `SfFighterId` + flag `isAlpha`)
+## Roster — estado al 2026-07-16 (SUPERADO: hoy 24 elegibles, 23 en iOS, más 4 transformaciones; RYU/KEN ya no existen; ver `SfArcadeLadder.SELECTOR_ROSTER`)
 
 **① Copyright — QUITAR del enum:** `RYU`, `KEN`. Eliminar de `SfFighterId`,
 `selectableFighters`, `sanitizeNetFighter`, `classicFightersUnlocked` y sus assets debug.
@@ -736,6 +736,8 @@ historia (Rey Grupero compite por él), no el personaje.
 
 ## DECISIONES CERRADAS (2026-07-16, con el dueño)
 
+> ⚠️ **SUPERADAS:** la 2 (iOS: todos desde el inicio; Android: los 3 estudiantes y Alexis), la 4 (21 peleas, 20 en iOS; final Yoalli), la 6 (retrocede solo tras 3 derrotas seguidas) y la 7 (18 mapas, el inicial es ESCOM y el de cada pelea sale al azar).
+
 1. **Persistencia: LOCAL (SharedPreferences)**, mínima. El proyecto solo tiene **Firebase
    Auth (Google Sign-In)** — NO hay Firestore/Realtime DB y no se guardan contraseñas. El
    progreso del arcade se guarda en el dispositivo como la campaña. (Nube = futuro opcional.)
@@ -758,7 +760,7 @@ historia (Rey Grupero compite por él), no el personaje.
 8. **Mapa "Ciudad Universitaria UNAM" = renombrar "Biblioteca UNAM"** (asset runtime
    `fondo_unam_biblioteca_cu_anim.webp`; el PNG fijo histórico quedó archivado). Está en CU.
 
-## ESCALERA — 11 peleas (CERRADA con el dueño 2026-07-16)
+## ESCALERA — 11 peleas (2026-07-16, SUPERADA: hoy 21 en Android y 20 en iOS, final Yoalli Ehécatl; ver `SF_STAGES_MAPS_UNLOCK.md` §4)
 
 Implementada en `domain/models/streetfighter/SfArcadeLadder.kt` (`build(player, rng)`).
 El jugador elige uno de {ESCOMBOY, ESCOMGIRL, ROBOT}. Luego:
@@ -777,7 +779,7 @@ plantilla) pero jugables. Cuando lleguen los assets, se sustituyen SIN tocar la 
 Bien hechos ya: Prankedy, Señor Tienda, Paparazzi 1, Paparazzi 5, Rey Grupero, Policía CDMX,
 Policía CDMX (Hombre), Paramédico Cruz Roja. (Paparazzi 5 NO está en la escalera.)
 
-## Mapas — estado actual (`SfTheme.kt` → `fullBackgrounds`, 6)
+## Mapas — estado al 2026-07-16 (`SfTheme.kt` → `fullBackgrounds`, 6; hoy 20 escenarios × 3 luces, ver `SF_STAGES_MAPS_UNLOCK.md`)
 
 ESCOM · Queso IPN · ESIME Azcapotzalco · CECyT 9 · CECyT 2 · Biblioteca UNAM→**CU UNAM**.
 Los locked salen con candado; el fondo del muelle SF queda de fallback.
@@ -807,7 +809,7 @@ Los locked salen con candado; el fondo del muelle SF queda de fallback.
 
 ## PENDIENTE de que lo dé el dueño
 
-- **Assets:** SOLO falta **ROBOT** (sigue ALPHA `sf_template`+`RUNTIME/Robot.png`). ✅ Ya con arte
+- **Assets:** nada pendiente: ROBOT ya tiene `Robot.webp` + `robot.json` propios. ✅ Ya con arte
   dedicado y VERIFICADOS (2026-07-17, pull "Refactor SF 4-5/9"): ESCOMBOY, ESCOMGIRL,
   `POLICIA_GRANADERO_HOMBRE` y `POLICIA_GRANADERO_MUJER` (JSON+PNG propios, sin `isAlpha`). La
   escalera ya los usa (escalones 8-9 = los Granadero reales; el placeholder `GRANADERO` salió).
@@ -938,12 +940,11 @@ agachado/aéreos, patada larga, agarres, super arts → cada uno necesitará est
 
 ## ⚠️ Implicaciones / límites del build actual (para la próxima sesión)
 
-- **Roster libre (VS y online) ahora = SOLO desbloqueados.** Al inicio son los 3 estudiantes;
-  el resto se gana en el arcade. Los NO participantes del arcade (Paparazzi 5, Lázaro,
-  Paramédico ALPHA) hoy quedan sin vía de desbloqueo → invisibles en VS hasta sumarlos al
-  esquema. Modo Desarrollador sigue añadiendo RYU/KEN.
-- **Desbloqueo de MAPAS mínimo:** como la asociación mapa↔rival intermedia sigue pendiente,
-  hoy solo se desbloquea Queso (default) y CU UNAM (al ganar la final). Definir el resto.
+- **Roster libre (VS y online) = SOLO desbloqueados en Android:** al inicio los 3 estudiantes y Alexis;
+  el resto se gana en el arcade. En iOS se puede elegir a los 23 desde el inicio. Lázaro, Granadero
+  y Paramédico ALPHA no se pueden elegir. RYU/KEN ya no existen.
+- **Desbloqueo de MAPAS:** ESCOM desde el inicio (en Android también los mapas hogar de los iniciales); cada
+  victoria en el arcade desbloquea al rival, su mapa hogar y el mapa de la pelea, con sus 3 luces (`SF_STAGES_MAPS_UNLOCK.md`).
 - **Verificado:** CRLF, llaves balanceadas en los 4 .kt, strings ES+EN con paridad, refs OK.
   Falta SOLO Rebuild + prueba en dispositivo.
 

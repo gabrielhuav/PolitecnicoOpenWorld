@@ -88,7 +88,7 @@ Es la inversión de dependencia para UI. La pantalla declara **qué necesita**, 
 ```
 StreetFighterScreenCommon(controller)          ← commonMain, no sabe de Hilt ni de Context
    ├── AndroidStreetFighterController          ← :app, envuelve el VM de Hilt
-   └── OfflineStreetFighterController          ← commonMain/iOS, sin red
+   └── StreetFighterGameController             ← commonMain; iOS lo usa directo, con red (Render y Wi-Fi)
 ```
 
 **Por qué así y no `expect/actual` de la pantalla:** habría dos copias de la UI que se desincronizan
@@ -101,7 +101,7 @@ en silencio. Con el controller **hay UNA pantalla** y dos formas de alimentarla.
 ### Lo que NO se hace nunca
 - ❌ **Copiar una pantalla a `iosMain`.** Si hay dos copias, en un mes divergen.
 - ❌ **Un `if (esIOS)` dentro de `commonMain`.** Las diferencias de plataforma van en el `actual` o
-  en el controller. La ÚNICA excepción viva es `PowModo.disponible()`, que es *catálogo de negocio*
+  en el controller. La ÚNICA excepción viva es el catálogo de `PowModos.kt` (`disponible()`, `sfMultijugadorDisponible()`, `todosLosPeleadoresDesbloqueados()`, `peleadoresOcultosEn()`…), que es *catálogo de negocio*
   (qué modos ofrece cada tienda), no una rama técnica — y está testeada.
 - ❌ **Meter `android.*` en `commonMain` "temporalmente".** No compila para iOS y bloquea a todos.
 
@@ -177,7 +177,7 @@ Kotlin no admite eso fuera de la clase. **Se queda como miembro.** Está avisado
 | Cuánto pega la CPU según la dificultad, plazos de súper, defensa contra la súper rival | `viewmodel/StreetFighterCpuAiPolitica.kt` |
 | Cómo EJECUTA la CPU un combo del catálogo (acción→input, validación, cola) | `viewmodel/StreetFighterCpuAiCombos.kt` |
 | El punto de entrada de la IA (lo llama el motor) | `viewmodel/StreetFighterCpuAi.kt` |
-| Multijugador (online, Bluetooth, LAN, P2P) | `viewmodel/StreetFighterNet.kt` |
+| Multijugador | `viewmodel/StreetFighterNet.kt` (online, las dos plataformas); Bluetooth, P2P y descubrimiento LAN en `StreetFighterNet.android.kt`; Wi-Fi por IP de iOS en `StreetFighterNet.ios.kt` |
 | La escalera arcade, dificultad por escalón, partida a medias | `viewmodel/StreetFighterArcade.kt` |
 | Cuándo suena una voz y su subtítulo | `viewmodel/StreetFighterVoces.kt` |
 | El tutorial de controles | `viewmodel/StreetFighterTutorial.kt` |
@@ -185,8 +185,12 @@ Kotlin no admite eso fuera de la clase. **Se queda como miembro.** Está avisado
 | El reloj de juego, el tick, el estado observable | `viewmodel/StreetFighterViewModel.kt` |
 | Avance, animación y limpieza de proyectiles | `:shared/domain/models/streetfighter/SfFireballs.kt`; el VM conserva colisiones/daño. No mantener iteradores a través de callbacks de impacto: el remate puede vaciar la lista. |
 | **Lo que se DIBUJA en la pelea** (fondo, sprites, hitboxes, FPS) | `ui/SfSceneRenderer.kt`; cobertura/paneo puros en `ui/SfBackgroundGeometry.kt`. |
-| Menú de modos, selección de peleador, dificultad, resultado | `ui/SfMenuOverlays.kt` |
+| Menú de modos, selección de peleador, dificultad, resultado | `ui/SfMenuOverlays.kt` (Arcade: `ui/SfArcadeFighterSelect.kt`; equipos, lo que abre al entrar: `ui/SfTeamSelectOverlay.kt`) |
 | Pantallas de conexión (online / BT / LAN) | `ui/SfOnlineOverlays.kt` |
+| Avisos de red en español e inglés; validar la IP | `viewmodel/SfAvisoDeRed.kt`; `domain/streetfighter/SfLanIp.kt` |
+| Qué se abre al entrar, pausa, diálogo de salida, final de la pelea | `ui/StreetFighterScreen.kt` (`teamSetup`, `lastLaunchedMode`) |
+| Pelea de equipos | `viewmodel/StreetFighterTeamBattle.kt` |
+| **Cargar y soltar los dibujos de los peleadores** | `ui/SfHojasDePelea.kt`, `data/SfRecortes.kt` (iOS; ver `09` §14) |
 | La raíz de la pantalla y su orquestación | `ui/StreetFighterScreen.kt` |
 
 ### 🧭 Navegación: cada plataforma la suya
@@ -227,7 +231,7 @@ El `WorldMapViewModel` ya estaba partido en parciales (`WorldMapCombat.kt`, `Wor
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:testAndroidHostTest
 ```
 
-**Debe salir: `BUILD SUCCESSFUL` y 319 tests (125 en `:app` + 194 en `:shared`), 0 fallos.**
+**Debe salir: `BUILD SUCCESSFUL` y 731 tests (167 en `:app` + 564 en `:shared`), 0 fallos.**
 En Windows es `.\gradlew.bat`. ⚠️ La tarea de `:shared` se llama **`testAndroidHostTest`**, no
 `testDebugUnitTest`.
 

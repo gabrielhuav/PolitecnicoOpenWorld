@@ -10,7 +10,7 @@
 > Los borradores sin commitear que había en `pr/184` quedaron en `git stash` ("borradores docs
 > 2026-11-15…"); todos estaban ya en #188/#189.
 
-## ✅ Publicada: **POW 1.0 (2) está en la App Store desde el 2026-11-30**
+## ✅ Publicada: **POW 1.0 (2) salió en la App Store el 2026-11-30** (desde el 2026-12-05 la versión vigente es la 1.0.1 (3))
 
 - ✅ **En la App Store:** https://apps.apple.com/mx/app/pow-titulaci%C3%B3n-por-combate/id6840441613
   (gratis, iPhone y iPad, iOS 16 o más, 174 países). Aprobada tras el reenvío del 2026-11-29 (abajo).
@@ -41,6 +41,19 @@
 - ⚠️ **Un cierre visto UNA sola vez** (abajo). No se reprodujo en 5 intentos más; la app ya registra la
   excepción de Kotlin (`POW-CRASH`) para poder arreglarlo si reaparece, también en TestFlight.
 
+## Continuación 2026-12-30 — 1.0.2 (4), lista para subir
+
+- Rama `ios/1.0.2`, PR #214. Trae la optimización de memoria, dos cierres corregidos y los arreglos de pantalla:
+  `09_CONVENTIONS_GOTCHAS.md` §14 y `_SESION_ACTUAL.md`.
+- Sin subir. El envío lo hace ChatGPT con el dueño siguiendo [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md);
+  al terminar, anotar aquí fecha, hora y commit.
+
+## Continuación 2026-12-04 — 1.0.1 (3)
+
+- Commit `c21731b3`. Subida el 2026-12-04 a las 19:48 (`Upload succeeded`, sin avisos de Apple) y publicada el
+  2026-12-05. Gradle 8 min 11 s, archivar 13 s, subir 5 min 36 s. IPA de 278 MB.
+- Registros y archivo en `~/Library/Developer/Xcode/Archives/2026-12-04/` de la Mac del dueño.
+
 ## Continuación 2026-11-29 — App Review pide información (Guideline 2.1) y build 2
 
 - **Envío del 2026-11-28 rechazado como "Information Needed"** (Guideline 2.1, `b6da07ae-…`): no es por
@@ -70,10 +83,8 @@
   Listo para revisión", pero el envío siguió en "Problemas sin resolver" hasta pulsar **"Volver a enviar a
   revisión de apps"**.
 - **Aprobada y publicada el 2026-11-30** (la API pública de Apple da las 21:00 UTC, 15:00 en CDMX).
-- ⚠️ **La ficha de la App Store dice solo "Inglés" como idioma:** el bundle no declara el español
-  (`CFBundleDevelopmentRegion = $(DEVELOPMENT_LANGUAGE)` con `developmentRegion = en`, sin
-  `CFBundleLocalizations` ni carpetas `.lproj`; los textos van en Compose Resources). Para la próxima
-  versión: declarar `es` y `en` en `iosApp/Info.plist` (probablemente basta con `CFBundleLocalizations`).
+- ✅ **Idioma en la App Store, resuelto en la 1.0.1:** la ficha de la 1.0 decía solo "Inglés" porque el bundle no
+  declaraba el español. Ahora `iosApp/Info.plist` declara `es` y `en` (`CFBundleLocalizations`, más las carpetas `.lproj`).
 
 ## Continuación 2026-11-28 — cuenta de pago, página de soporte, paramédicos y build subido
 
@@ -296,7 +307,7 @@ toca esta rama, ningún `e:`. `ld: warning … built for newer iOS-simulator` so
    lo probable es crear y reproducir los `AVAudioPlayer` en el hilo principal. El dueño no notó tirones;
    no bloquea la tienda. Si un día se notan al pegar, empezar por ahí.
 
-## Borrador de nota para App Review (EN)
+## Borrador de nota para App Review de la 1.0 (EN, histórico: no pegar)
 
 > POW – Titulación por Combate is a parody fighting game set in Mexico City universities. Some
 > characters are satirical caricatures of public figures (e.g., "La Presidenta"); they are fictional
@@ -328,7 +339,7 @@ también el especial de las galaxias, el de La Planchada y el selector. Quedan *
 `appstore-final-2026-11/` no sirven para la tienda: casi todas están en inglés, cuatro enseñan al
 paramédico (oculto en iOS) y la del selector trae la leyenda ALPHA.
 
-## App Store Connect (la §7 del prompt retirado; lo hace el dueño)
+## App Store Connect: pasos de la 1.0 (histórico; para una versión nueva, ver "Cómo sacar una versión nueva de iOS" en `TRASPASO_CHATGPT_APPSTORE.md`)
 
 1. Inscribirse en el **Apple Developer Program** (99 USD/año) como **persona física** (decisión del dueño,
    2026-11-28; el vendedor en la tienda será su nombre legal). Requisitos de Apple: cuenta con verificación
@@ -350,7 +361,8 @@ paramédico (oculto en iOS) y la del selector trae la leyenda ALPHA.
 6. Ficha: descripción ES/EN y palabras clave; URL de soporte; **URL de política de privacidad**
    (`https://gabrielhuav.github.io/PolitecnicoOpenWorld/policy_ios_en_es.html`, la página de iOS, ya publicada);
    las 12 capturas de arriba; cuestionario de edad (peleas de caricatura y personajes de terror).
-7. **Privacidad de la app:** "No se recopilan datos" (coincide con el manifiesto). Cumplimiento de
+7. **Privacidad de la app:** en la 1.0, "No se recopilan datos"; desde la 1.0.1, "Actividad en juegos" (es lo que
+   declara el manifiesto). Cumplimiento de
    exportación: ya lo responde `ITSAppUsesNonExemptEncryption` del `Info.plist`.
 8. Enviar a revisión **solo cuando el dueño lo diga**, con la nota al revisor.
 

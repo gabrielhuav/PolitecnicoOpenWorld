@@ -14,6 +14,7 @@
 | `PENDIENTE_calidad.md` | Deuda detekt + camino al gate bloqueante (Etapa 5) | ✅ Gate bloqueante activo y `config/detekt/baseline.xml` COMMITEADO. Deuda perdonada por el baseline: quemarla en PRs chicos (params sin uso en firmas, UseRequire…) |
 | `ANALISIS_codigo.md` | Informe 2026-06-21: clases grandes, duplicación, perf, prioridades | Insumo del programa senior; casi todo ejecutado |
 | `PENDIENTES_SF_2026-07-16.md` | Pendientes SF de media sesión (IA ✅, stun-lock, revancha, LAN UDP) | Superado / parcialmente hecho; estado vivo en **07** |
+| `SESION_previa_2026-12-17.md` | Estado vivo del 2026-11-21 al 2026-12-19: lanzamiento de iOS (1.0 y 1.0.1), multijugador en iOS, peleadores v2 | ✅ Cerrado; lo vigente pasó a `../_SESION_ACTUAL.md` y a los docs estables |
 
 *(La purga del 2026-11-21 retiró de aquí los checkpoints, historiales de sesiones, sesiones previas
 del 4 y 5 de noviembre, el changelog viejo del 00 y los prompts de traspaso ya ejecutados: siguen en el historial de git.
