@@ -34,16 +34,13 @@
      (Salones IPN tuvo 119 commits en 7 días). Los repositorios de Salones son de **solo lectura**: se leen de `origin/main`.
    - Hay un estudio y un diseño completos, sin crítica final, en `tools/mundo3d/salida/estudio_mapa/estudio.md` (solo en la PC del dueño).
    - Comparación de la que se parte: `tools/mundo3d/salida/respaldo_guiones/fotos/antes.jpg` (solo en la PC del dueño).
-0b. **Fallas de antes que hacen lento el mundo** (revisión del 31 dic, comprobadas en código y en PC; faltan de corregir y de medir en el teléfono):
-   - `NpcAiManager.kt:493`: lo que la IA quita por distancia no entra en `pendingDespawns` y se queda en `remoteEntities` (619 tras 2.5 km).
-     No aplicarlo a los `SMZ_` de la misión secundaria 2.
-   - `WorldMapViewModel.kt:1223`: sin multijugador, `pendingDespawns` nunca se vacía; subir a un coche y bajar antes de 10 s lo borra. Va primero.
-   - `NpcAiManager.kt:649`: `removeAll { }` sobre `PowListaConcurrente` lanza excepción y se pierde ese ciclo. Quitar solo los que sigan `PARKED`.
-   - `NpcAiManager.kt:689`: crea alumnos de ESCOM estando en la UAM; usar solo planteles a menos de 0.01 grados.
-   - `VehicleCollisionGeometry.kt:337` y `347`: buscar a `radio + NEAREST_EXTRA_RADIUS_METERS`, no a 60 m (mismo resultado, 160 veces menos basura).
-   - `NpcAiManagerTraffic.kt:61`, `NpcSeparation.kt:103` y `WorldMapMovement.kt:81`: descartar por cercanía antes de calcular choques.
+0b. **Fallas que hacían lento el mundo**: corregidas el 31 dic (`NpcAiManager.kt`, `NpcSeparation.kt`, `VehicleCollisionGeometry.kt`,
+   `WorldMapMovement.kt`, `WorldMapViewModel.kt`) y con pruebas en `NpcAiManagerReglasTest`. **Falta medirlas en el teléfono**, caminando y
+   manejando lejos. Si aún hay tirones, lo siguiente es partir `BarrierIndex` en bloques de ~32.
 0c. **El arte de GPT debe pesar poco sin que se note** (petición del dueño): comparar niveles de WebP en el teléfono, quedarse con el más ligero
    que se vea igual y poner un tope de peso por lote. Los originales no van en el paquete.
+   Medido el 31 dic con `atlas.webp` + `fachadas.webp` (una por celda, contra el original): q90 6.0 MB, **q85 4.5 MB**, q80 3.6 MB, q75 3.0 MB.
+   Se queda q85: a ojo no se distingue; bajar a q75 ahorra 1.5 MB y ya ensucia las letras finas.
 0d. **Interiores en 3D** (petición del dueño, 31 dic). Los de ahora no le gustaron porque siguen siendo tipo 2D: se deben poder recorrer en 3D
    como la calle, partiendo del arte que ya hay (`assets/INTERIORS/` y las 80 piezas `T09` del pedido 02) y generando lo que falte de dentro.
    **No empezar hasta que el dueño avise que Salones IPN está listo**: de ahí salen los edificios, y siguen cambiando.
@@ -58,7 +55,7 @@
    - Alfa 191 = vidrio: refleja de día y se prende de noche. Lo pone `atlas_gpt.py` con `<pieza>_luz.png` o con el vidrio de la celda vieja.
    - `T02` (locales) y `T03` (casas, pisos altos y muros) **ya tienen lugar**: 128 de ellas van en una segunda textura, `WORLD3D/fachadas.webp`
      (lista `fachadas` de `celdas.json`), y la ciudad ya las usa (`CiudadMallas.kt`: `NEGOCIOS`, `PINTADAS`, `PISOS_EDIFICIO`, `BARDAS`…). El mismo
-     `--importar` las mete conforme lleguen; la que falta se ve como una fachada vieja, no como un hueco.
+     `--importar` las mete conforme lleguen; la que falta se ve como una fachada vieja, no como un hueco. Las 128 ya están.
    - `T04` a `T07` y `T09` a `T11` todavía no tienen lugar: haría falta otra textura igual (`Celda.esFachada` y `Capa.FACHADA` son el ejemplo).
      Los `.p3d` horneados solo apuntan a la primera, así que no hay que rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada
      hoja en `MARCAS`.
