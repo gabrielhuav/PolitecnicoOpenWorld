@@ -554,8 +554,8 @@ también a Android sin que nadie lo hubiera notado.
    la 1.0.2: `SfOnlineOverlays.kt`, menú de pausa de `StreetFighterScreen.kt`).
 8. **`PowButton` ocupa todo el ancho.** Dos o más en una `Row` necesitan `Modifier.weight(1f)` o un ancho fijo: sin eso
    solo se ve el primero, que es lo que pasaba con Revancha / Cambiar equipos / Volver al menú hasta la 1.0.2.
-9. **Mira cada pantalla horizontal en un iPhone SE** (667 × 375 pt). Es la más baja que admite la app: ahí "¡A PELEAR!"
-   salía cortado.
+9. **Mira cada pantalla horizontal en un iPhone SE** (667 × 375 pt) **y en Android**, donde la letra ocupa más alto: en los
+   dos salía cortado "¡A PELEAR!".
 
 ---
 

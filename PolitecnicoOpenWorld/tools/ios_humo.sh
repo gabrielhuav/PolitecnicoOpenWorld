@@ -17,7 +17,9 @@ set -euo pipefail
 
 SIM=$1; APP=$2; OUT=$3
 MINUTOS=${MINUTOS:-8}
-COMBATES=${COMBATES:-3}              # combates que tienen que terminar en ese tiempo
+# Combates que tienen que terminar en ese tiempo. En una Mac rápida, el 3 contra 3 acaba a los 2 min, el de
+# IA contra IA (con remates) a los 3,5 y el tercero a los 6,5: dos deja margen para las Mac lentas de GitHub.
+COMBATES=${COMBATES:-2}
 MEMORIA_MAX_MB=${MEMORIA_MAX_MB:-700}
 FONDO=${FONDO:-12}                   # segundos en segundo plano: el cierre de la 1.0 (2) tardaba 10
 ID=ovh.gabrielhuav.POW

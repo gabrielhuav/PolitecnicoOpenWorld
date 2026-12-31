@@ -69,10 +69,11 @@ internal fun SfTeamSelectOverlay(
         arena?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
         val wide = maxWidth > maxHeight
         val columns = if (wide) 12 else 6
-        // Lo que sobra tras el título, los botones y los márgenes (unos 224 dp) se reparte entre las cartas
-        // y la parrilla: con un porcentaje fijo, en un iPhone SE (375 pt) "¡A PELEAR!" quedaba cortado.
+        // Lo que sobra tras el título, los botones y los márgenes se reparte entre las cartas y la parrilla:
+        // con un porcentaje fijo, "¡A PELEAR!" quedaba cortado en un iPhone SE (375 pt) y en Android.
+        // Esa parte fija mide unos 224 dp en iOS y 238 en Android, donde la letra ocupa más alto.
         val filas = (roster.size + columns - 1) / columns
-        val libre = (maxHeight - 224.dp).coerceAtLeast(0.dp)
+        val libre = (maxHeight - 240.dp).coerceAtLeast(0.dp)
         val cardHeight = if (wide) (libre * 0.53f).coerceIn(60.dp, 200.dp) else 120.dp
         val tileHeight = if (wide) (libre * 0.47f / filas).coerceIn(34.dp, 96.dp) else 62.dp
         Column(
