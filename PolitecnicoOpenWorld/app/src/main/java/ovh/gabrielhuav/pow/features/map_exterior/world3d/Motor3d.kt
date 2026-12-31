@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CampusFootprint
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
@@ -31,10 +32,15 @@ class Motor3d(contexto: Context) {
     /** Empieza según la memoria y los núcleos; si el teléfono no llega al ritmo, baja sola (ver [medido]). De fuera solo la cambia el escenario de depuración. */
     @Volatile var calidad: Calidad3d = calidadInicial(contexto)
         internal set
+
+    /** Solo para comparar en pruebas: si no es 0, manda sobre las líneas de la calidad. */
+    @Volatile var lineasPrueba = 0
+    val lineas: Int get() = if (lineasPrueba > 0) lineasPrueba else calidad.lineas
     /** La vista elegida se recuerda entre partidas. */
     val camara = Camara3d().apply { vista = Vista3d.entries.firstOrNull { it.name == ajustes.getString(VISTA, null) } ?: Vista3d.TERCERA }
     val escena = Escena3d()
     val ambiente = Ambiente3d()
+    internal val sonido = Sonido3d(contexto)
 
     @Volatile var recursos: Recursos3d? = null
         private set
@@ -98,11 +104,11 @@ class Motor3d(contexto: Context) {
     @Synchronized fun cargarRecursos(): Recursos3d {
         recursos?.let { return it }
         val t = System.currentTimeMillis()
-        val mitad = !calidad.texturaEntera
+        val entre = calidad.reduccion
         val r = runBlocking(Dispatchers.Default) {
-            val a = async { Texturas3d.leer(AtlasPs1.RUTA, mitad) }
-            val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, mitad) }
-            val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, false) }
+            val a = async { Texturas3d.leer(AtlasPs1.RUTA, entre) }
+            val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, if (entre > 2) 2 else 1) }
+            val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
             Recursos3d.cargar().also {
                 avance = 0.25f
                 atlas = a.await(); texPersonajes = p.await(); texCielo = c.await()
@@ -111,8 +117,12 @@ class Motor3d(contexto: Context) {
         avance = 0.4f
         recursos = r
         Log.i(ETIQUETA, "Recursos en ${System.currentTimeMillis() - t} ms; calidad $calidad; campus ${r.campus.size}; kit ${r.kit?.cabecera?.modelos?.size ?: 0}")
+        sonido.cargar()
         return r
     }
+
+    /** Pone al día lo que se oye. Lo llama la superficie unas diez veces por segundo, en el hilo de dibujo. */
+    internal fun sonar(e: WorldMapState) { if (mundo != null) sonido.tick(e, escena, camara.yaw) }
 
     /**
      * Vuelve a armar el plano de la ciudad si cambió la red de calles o el jugador se alejó del centro. No bloquea.
@@ -260,7 +270,7 @@ class Motor3d(contexto: Context) {
         listas.forEach { pedidas.add(RejillaCalles.clave(it.ix, it.iz)) }
     }
 
-    fun cerrar() { alcance.cancel(); hilos.shutdown() }
+    fun cerrar() { alcance.cancel(); hilos.shutdown(); sonido.cerrar() }
 
     companion object {
         private const val ETIQUETA = "Mundo3d"

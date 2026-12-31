@@ -65,13 +65,14 @@ enum class Calidad3d(
     val maxPersonas: Int,
     val maxCoches: Int,
     val fps: Int,
-    val texturaEntera: Boolean,
+    /** Entre cuánto se divide el atlas (4096×2048) al leerlo: solo la gama alta gasta los 32 MB del tamaño completo. */
+    val reduccion: Int,
     /** Si el teléfono da menos fotogramas que estos de forma sostenida, se baja un nivel. */
     val fpsMinimo: Int,
 ) {
-    BAJA(240, 150f, 45f, 18, 14, 30, false, 0),
-    MEDIA(300, 220f, 75f, 30, 24, 30, true, 24),
-    ALTA(400, 320f, 110f, 48, 36, 60, true, 34);
+    BAJA(240, 150f, 45f, 18, 14, 30, 4, 0),
+    MEDIA(300, 220f, 75f, 30, 24, 30, 2, 24),
+    ALTA(400, 320f, 110f, 48, 36, 60, 1, 34);
 
     fun menor(): Calidad3d = entries[(ordinal - 1).coerceAtLeast(0)]
 

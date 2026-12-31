@@ -118,6 +118,8 @@ internal fun WorldMapViewModel.mundo3dTick(location: GeoPoint) {
     policeManager.directoCerca = en3d
     campaignEscortPolice.escalaPaso = pasoNpc
     prankedyManager.escalaPaso = pasoNpc
+    // En 3D el coche suena con su propio motor (Sonido3d); en los mapas planos sigue el de siempre.
+    soundManager.setExternalCarEngine(en3d && s.abierto && motor3d.sonido.disponible)
     if (!en3d) { quitarChoques3d(); poblar3d(null); return }
     if (!_uiState.value.isRoadNetworkReady) return
     // El juego corre desde el menú: quien solo entra a las peleas no debe pagar la memoria de la ciudad.

@@ -164,7 +164,7 @@ private fun WorldMapViewModel.debugFootprints(extras: Map<String, String>): Stri
 
 /**
  * Mundo 3D: vista=tercera|primera|chinatown, mirar=<grados, 0 norte>, pitch=<grados>, hora=<0..24|-1 para soltarla>,
- * x/z=<metros desde el centro del campus> o lat/lon, coche=<CarModel>|no, estrellas=<0..5>, calidad=baja|media|alta.
+ * x/z=<metros desde el centro del campus> o lat/lon, coche=<CarModel>|no, estrellas=<0..5>, calidad=baja|media|alta, lineas=<alto de la imagen interna; 0 = la de la calidad>.
  */
 private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String {
     val motor = motor3d
@@ -182,6 +182,7 @@ private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String 
     }
     extras["pitch"]?.toDoubleOrNull()?.let { motor.camara.girar(0f, Math.toRadians(it).toFloat()) }
     extras["hora"]?.toFloatOrNull()?.let { motor.horaFija = it }
+    extras["lineas"]?.toIntOrNull()?.let { motor.lineasPrueba = it }
     extras["calidad"]?.let { c ->
         ovh.gabrielhuav.pow.features.map_exterior.world3d.Calidad3d.entries.firstOrNull { it.name.equals(c, true) }?.let { motor.calidad = it }
     }

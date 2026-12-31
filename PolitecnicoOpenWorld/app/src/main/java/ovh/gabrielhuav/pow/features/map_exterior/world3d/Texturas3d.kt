@@ -12,11 +12,11 @@ import java.nio.ByteOrder
 internal class Imagen3d(val ancho: Int, val alto: Int, val pixeles: ByteBuffer)
 
 internal object Texturas3d {
-    /** Bloqueante: llamar en segundo plano. [mitad] = a la mitad de tamaño (gama baja). */
-    fun leer(ruta: String, mitad: Boolean): Imagen3d? = try {
+    /** Bloqueante: llamar en segundo plano. [entre] = cuántas veces más chica se lee (1, 2 o 4). */
+    fun leer(ruta: String, entre: Int): Imagen3d? = try {
         val b = PowAssets.bytes(ruta)
         val o = BitmapFactory.Options().apply {
-            inPremultiplied = false; inScaled = false; inPreferredConfig = Bitmap.Config.ARGB_8888; inSampleSize = if (mitad) 2 else 1
+            inPremultiplied = false; inScaled = false; inPreferredConfig = Bitmap.Config.ARGB_8888; inSampleSize = entre
         }
         BitmapFactory.decodeByteArray(b, 0, b.size, o)?.let { m ->
             val buf = ByteBuffer.allocateDirect(m.width * m.height * 4).order(ByteOrder.nativeOrder())

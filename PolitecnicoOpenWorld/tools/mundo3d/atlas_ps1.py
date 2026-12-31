@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Pinta el atlas PS1 del mundo 3D (WORLD3D/atlas.webp) y la franja del horizonte (WORLD3D/cielo.webp).
+# Pinta las celdas PS1 del mundo 3D (salida/atlas.png, base de atlas_gpt.py) y la franja del horizonte (WORLD3D/cielo.webp).
 # Uso: python atlas_ps1.py [--solo hoja|celda,...] [--arte carpeta [--arte-celdas hoja|celda,...]] [--sin-cielo] [--solo-cielo] [--ver carpeta]
 #   --solo   repinta solo esas celdas u hojas sobre el último salida/atlas.png
 #   --arte   carpeta con hojas hechas a mano (superficies.png ... vegetacion.png, cuadrícula 4x4) que sustituyen a las pintadas
@@ -169,7 +169,7 @@ def main():
         if o.arte:
             print('arte a mano:', aplica_arte(atlas, o.arte, o.arte_celdas))
         guarda(Image.fromarray(atlas), previo)
-        guarda_webp(atlas, os.path.join(JUEGO, 'atlas.webp'), TOPE_ATLAS)
+        print('Celdas en salida/atlas.png. El atlas del juego lo arma atlas_gpt.py encima de estas.')
         vals = np.unique(atlas[..., 3])
         print('alfas distintas:', len(vals), '| pixeles de vidrio (191):', int((atlas[..., 3] == VIDRIO).sum()))
         if o.ver:

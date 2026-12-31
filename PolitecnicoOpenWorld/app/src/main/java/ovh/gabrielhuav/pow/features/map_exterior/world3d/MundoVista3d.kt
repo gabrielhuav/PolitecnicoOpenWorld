@@ -24,11 +24,17 @@ import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import kotlin.math.min
 
-/** Superficie OpenGL que pide un cuadro nuevo al ritmo de la calidad elegida, no al de la pantalla. */
-internal class Superficie3d(contexto: Context, private val motor: Motor3d, render: Render3d) :
+/**
+ * Superficie OpenGL que pide un cuadro nuevo al ritmo de la calidad elegida, no al de la pantalla. También lleva el paso del
+ * sonido: mientras está a la vista se oye el mundo y en cuanto deja de estarlo se calla.
+ */
+internal class Superficie3d(contexto: Context, private val motor: Motor3d, render: Render3d, estado: () -> WorldMapState) :
     GLSurfaceView(contexto), Choreographer.FrameCallback {
     private var activa = false
     private var ultimo = 0L
+    private var ultimoSonido = 0L
+    /** Se crea una vez: encolar en el hilo de dibujo no debe dejar basura en cada vuelta. */
+    private val sonar = Runnable { motor.sonar(estado()) }
 
     init {
         setEGLContextClientVersion(2)
@@ -41,7 +47,7 @@ internal class Superficie3d(contexto: Context, private val motor: Motor3d, rende
     fun animar(si: Boolean) {
         if (si == activa) return
         activa = si
-        if (si) { onResume(); Choreographer.getInstance().postFrameCallback(this) } else onPause()
+        if (si) { motor.sonido.encender(this); onResume(); Choreographer.getInstance().postFrameCallback(this) } else { motor.sonido.apagar(this); onPause() }
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -50,10 +56,15 @@ internal class Superficie3d(contexto: Context, private val motor: Motor3d, rende
         if (frameTimeNanos - ultimo < NANOS / motor.calidad.fps - HOLGURA) return
         ultimo = frameTimeNanos
         requestRender()
+        if (frameTimeNanos - ultimoSonido < NANOS_SONIDO - HOLGURA) return
+        ultimoSonido = frameTimeNanos
+        queueEvent(sonar)
     }
 
     private companion object {
         const val NANOS = 1_000_000_000L
+        /** El sonido se pone al día diez veces por segundo: más no se nota. */
+        const val NANOS_SONIDO = NANOS / 10
         /** Margen para no saltarse un cuadro por unas décimas de milisegundo. */
         const val HOLGURA = 4_000_000L
     }
@@ -83,7 +94,7 @@ internal fun MundoVista3d(motor: Motor3d, estado: () -> WorldMapState, uiState: 
     }
     AndroidView(
         factory = { c ->
-            Superficie3d(c, motor, render).also {
+            Superficie3d(c, motor, render, estado).also {
                 superficie[0] = it
                 if (duenio.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) it.animar(true)
             }

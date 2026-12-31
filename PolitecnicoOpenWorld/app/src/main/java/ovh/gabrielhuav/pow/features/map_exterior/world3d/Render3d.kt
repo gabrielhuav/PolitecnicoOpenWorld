@@ -105,7 +105,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     }
 
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
-        anchoP = max(1, w); altoP = max(1, h); lineas = motor.calidad.lineas
+        anchoP = max(1, w); altoP = max(1, h); lineas = motor.lineas
         // Ampliación por un número entero: todos los pixeles miden lo mismo.
         val k = max(1, (min(anchoP, altoP) / lineas.toFloat()).roundToInt())
         ancho = (anchoP + k - 1) / k; alto = (altoP + k - 1) / k
@@ -142,7 +142,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         val dt = if (antes == 0L) 0.016f else ((ahora - antes) / 1e9f).coerceIn(0.001f, 0.1f)
         antes = ahora; cuadro++; tiempo += dt
         medir(dt)
-        if (lineas != motor.calidad.lineas) onSurfaceChanged(gl, anchoP, altoP)
+        if (lineas != motor.lineas) onSurfaceChanged(gl, anchoP, altoP)
         val mundo = motor.mundo
         val e = estado()
         if (mundo == null || e.currentLocation == null) { GLES20.glClearColor(0.06f, 0.05f, 0.09f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); return }

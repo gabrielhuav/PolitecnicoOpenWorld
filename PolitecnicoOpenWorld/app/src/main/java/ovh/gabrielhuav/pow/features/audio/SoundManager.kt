@@ -181,6 +181,9 @@ class SoundManager private constructor(context: Context) {
     }
 
     // ─── Volumen: API para Ajustes → Audio ────────────────────────────────────
+    /** Volumen de efectos vigente, para los reproductores que llevan su propio SoundPool (mundo 3D). */
+    val sfxVolumeNow: Float get() = sfxVolume
+
     private fun applyMusicVolume() {
         listOfNotNull(investigarMediaPlayer, lugarSeguroMediaPlayer, mainSoundMediaPlayer, prankedyRemixMediaPlayer).forEach { mp ->
             try { mp.setVolume(musicVolume, musicVolume) } catch (e: Exception) { /* ignora */ }
@@ -242,8 +245,21 @@ class SoundManager private constructor(context: Context) {
         }
     }
 
+    @Volatile private var externalCarEngine = false
+
+    /**
+     * El mundo 3D trae su propio motor, que sigue la velocidad: mientras mande, el bucle genérico calla. Se resuelve aquí y
+     * no en quien pide el sonido para que los mapas 2D sigan llamando a [playCar] igual que siempre.
+     */
+    fun setExternalCarEngine(active: Boolean) {
+        if (active == externalCarEngine) return
+        externalCarEngine = active
+        if (active) stopCar()
+    }
+
     @Synchronized
     fun playCar() {
+        if (externalCarEngine) return
         if (carSoundId <= 0 || carSoundId !in loadedSounds) return
         if (carStreamId <= 0) {
             val sid = soundPool?.play(carSoundId, 0.5f * sfxVolume, 0.5f * sfxVolume, 1, -1, 1f) ?: 0
