@@ -108,6 +108,7 @@ Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquet
 | Archivo | Cómo |
 |---|---|
 | `atlas.webp` | `python -B atlas_ps1.py --sin-cielo` (celdas pintadas de 128 px, ≈1 min) y luego `python atlas_gpt.py`, que les pone encima el arte de `celdas_gpt/` a 256 px. Con `--importar` toma piezas nuevas de `fuentes_gpt/` |
+| `fachadas.webp` | La escribe el mismo `atlas_gpt.py`: segunda textura, con las 128 fachadas de la lista `fachadas` de `celdas.json`. Solo la usa la ciudad que arma el juego (`Capa.FACHADA`); los `.p3d` nunca apuntan aquí |
 | `cielo.webp` | `python -B atlas_ps1.py --solo-cielo` |
 | `kit.p3d` | `node kit.mjs` |
 | `tools/mundo3d/coches_salones.json.gz` | `node importar_coches.mjs <carpeta de Salones>` y luego `node kit.mjs` |

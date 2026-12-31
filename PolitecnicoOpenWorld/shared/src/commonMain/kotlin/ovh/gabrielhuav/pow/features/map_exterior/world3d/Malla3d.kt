@@ -147,7 +147,8 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         val i1 = vertice(bx, by, bz, w, pu + u1 * ku, pv + v1 * kv, rb, gb, bb, farol)
         val i2 = vertice(cx, cy, cz, w, pu + u1 * ku, pv + v0 * kv, ra, ga, ba, farol)
         val i3 = vertice(dx, dy, dz, w, pu + u0 * ku, pv + v0 * kv, ra, ga, ba, farol)
-        triangulo(capa, i0, i1, i2); triangulo(capa, i0, i2, i3)
+        val destino = if (celda.esFachada) Capa.FACHADA else capa
+        triangulo(destino, i0, i1, i2); triangulo(destino, i0, i2, i3)
     }
 
     /** Pared vertical de (ax, az) a (bx, bz), mirando a la derecha del recorrido visto desde arriba con el norte al frente… es decir, visible desde el lado donde a queda a la izquierda. */

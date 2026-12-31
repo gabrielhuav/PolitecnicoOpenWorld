@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# Arma el atlas del juego (WORLD3D/atlas.webp, 4096×2048, celdas de 256 px): el arte de GPT encima de las celdas pintadas de siempre.
+# Arma las dos texturas del juego (4096×2048, celdas de 256 px): WORLD3D/atlas.webp, con el arte de GPT encima de las celdas pintadas
+# de siempre, y WORLD3D/fachadas.webp, con las fachadas nuevas de la ciudad.
 # Uso:  python atlas_gpt.py                       arma el atlas con lo que hay en celdas_gpt/
 #       python atlas_gpt.py --importar            antes pasa a celdas_gpt/ los originales de fuentes_gpt/ (la entrega 02 no está en git)
 #       … --hoja salida/ad.jpg                    antes y después de cada celda, para mirarlas todas juntas
@@ -162,6 +163,42 @@ def pieza(n, hoja, vieja):
     return out
 
 
+# ── Segunda textura: fachadas de la ciudad ──
+FACHADAS = [c for h in CELDAS['fachadas'] for c in h['celdas']]
+JUEGO_FACHADAS = os.path.join(os.path.dirname(JUEGO), 'fachadas.webp')
+TANDA = {'local': 'T02', 'casa': 'T03', 'alto': 'T03', 'muro': 'T03'}
+# Mientras GPT no entrega una pieza, su lugar lo ocupa una celda parecida de la primera textura.
+SUPLENTES = {'local': 'abarrotes tortilleria taqueria farmacia papeleria conveniencia estetica vulcanizadora fonda panaderia'.split(), 'casa': ['zaguan', 'casa_ventana'],
+             'alto': 'piso_mamey piso_azul piso_menta piso_amarillo piso_blanco piso_rosa piso_oficina piso_unidad'.split(), 'muro': ['barda_sonidero', 'mural_maguey', 'cortina_grafiti']}
+
+
+def original(n):
+    return os.path.join(FUENTES, '02', TANDA[n.split('_')[0]], n + '.png')
+
+
+def fachada(n):
+    """Una fachada nueva: opaca, con su claridad y con el vidrio de su máscara."""
+    im = Image.open(original(n)).convert('RGB')
+    luz = original(n)[:-4] + '_luz.png'
+    m = np.asarray(Image.open(luz).convert('L').resize((T, T), Image.BOX)) > 127 if os.path.exists(luz) else None
+    # Una máscara casi vacía o casi llena está mal hecha: mejor sin ventanas encendidas que con el muro entero brillando.
+    return opaca(rgb(chica(im)), m if m is not None and .004 < m.mean() < .75 else None)
+
+
+def pagina2(at):
+    out = np.zeros((8 * T, 16 * T, 4), np.uint8)
+    listas = 0
+    for i, n in enumerate(FACHADAS):
+        x, y = (i // 16 % 4) * 4 * T + (i % 4) * T, (i // 64) * 4 * T + (i % 16 // 4) * T
+        r = os.path.join(LISTAS, n + '.webp')
+        if os.path.exists(r):
+            out[y:y + T, x:x + T] = np.asarray(Image.open(r).convert('RGBA')); listas += 1
+        else:
+            s = SUPLENTES[n.split('_')[0]]; a, b = POS[s[i % len(s)]]
+            out[y:y + T, x:x + T] = at[b:b + T, a:a + T]
+    return out, listas
+
+
 def importar(base, aceptar):
     """De los originales de 1024 px a celdas_gpt/<celda>.webp."""
     hojas = {c: h['hoja'] for h in CELDAS['hojas'] for c in h['celdas']}
@@ -183,6 +220,14 @@ def importar(base, aceptar):
             continue
         Image.fromarray(nueva).save(os.path.join(LISTAS, n + '.webp'), 'WEBP', quality=94, method=4, exact=True)
         entran += 1
+    for n in FACHADAS:
+        if os.path.exists(original(n)):
+            try:
+                nueva = fachada(n)
+            except OSError as e:
+                fuera.append(f'{n} ({e})'); continue
+            Image.fromarray(nueva).save(os.path.join(LISTAS, n + '.webp'), 'WEBP', quality=94, method=4, exact=True)
+            entran += 1
     print(entran, 'celdas importadas; fuera:', ', '.join(fuera) or 'ninguna')
 
 
@@ -215,6 +260,10 @@ def main():
     im = Image.fromarray(at)
     im.save(o.salida, 'WEBP', **({'quality': o.calidad, 'method': 4, 'exact': True} if o.calidad else {'lossless': True, 'exact': True, 'quality': 100, 'method': 4}))
     print(len(nuevas), 'celdas nuevas en', os.path.normpath(o.salida), im.size, os.path.getsize(o.salida) // 1024, 'KB')
+    out, listas = pagina2(at)
+    s2 = JUEGO_FACHADAS if o.salida == JUEGO else o.salida[:-5] + '_fachadas.webp'
+    Image.fromarray(out).save(s2, 'WEBP', quality=o.calidad or 90, method=4, exact=True)
+    print(listas, 'de', len(FACHADAS), 'fachadas en', os.path.normpath(s2), os.path.getsize(s2) // 1024, 'KB')
     return im
 
 

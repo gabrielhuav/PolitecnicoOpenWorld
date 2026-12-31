@@ -22,21 +22,61 @@ enum class Celda {
     uam_ventana_corrida, uam_parteluz, uam_cancel, uam_plaza, uam_azotea, cancha, tartan, gradas,
     uam_reja, uam_mural, puerta_doble, ventana_sola, tablero_avisos, escalones, jardinera, agua,
     letrero_uam, alto, no_estacionar, flecha, placa_calle, semaforo, parabus, letrero_metro,
-    anuncio_sonidero, lona_menu, letrero_hielo, letrero_grua, letrero_tienda, bandera, pantalla, letrero_taxi;
+    anuncio_sonidero, lona_menu, letrero_hielo, letrero_grua, letrero_tienda, bandera, pantalla, letrero_taxi,
+
+    // Desde aquí, la segunda textura (fachadas.webp).
+    local_tienda_abarrotes_cortina_medio_subir, local_miscelanea_azul_reja_ventanilla, local_tortilleria_fila_mesas, local_molino_nixtamal,
+    local_panaderia_tradicional_charolas, local_pasteleria_rosa, local_carniceria_azulejo_blanco, local_polleria_amarilla,
+    local_pescaderia_azul, local_fruteria_toldo_verde, local_jugueria_licuados, local_taqueria_pastor_trompo,
+    local_taqueria_suadero, local_torta_jugos, local_fonda_comida_corrida_mesas, local_cocina_economica,
+    local_mariscos_mural, local_pozoleria, local_birria, local_cafeteria_barrio,
+    local_paleteria_neveria, local_dulceria, local_cantina_puertas_batientes, local_pulqueria_mural,
+    local_farmacia_genericos, local_optica, local_veterinaria, local_estetica_unisex,
+    local_barberia, local_papeleria_escolar, local_copias_e_impresiones_cerca_universidad, local_libreria_viejo,
+    local_ciber_cafe, local_local_videojuegos, local_reparacion_celulares, local_ferreteria,
+    local_tlapaleria, local_herreria, local_carpinteria, local_taller_mecanico,
+    local_vulcanizadora_llantas, local_refaccionaria, local_estacionamiento_publico, local_lavanderia,
+    local_sastreria, local_zapateria, local_ropa_paca, local_novias_quinceaneras,
+    local_joyeria, local_floreria, local_artesanias, local_pinateria,
+    local_jugueteria, local_bicicletas, local_gimnasio_barrio, local_purificadora_agua,
+    casa_casa_planta_baja_amarillo_mango, casa_casa_planta_baja_azul_anil, casa_casa_planta_baja_rosa_mexicano, casa_casa_planta_baja_verde_menta,
+    casa_casa_planta_baja_terracota_zaguan, casa_casa_planta_baja_blanco_guardapolvo, casa_casa_planta_baja_lila_ventana, casa_casa_planta_baja_naranja_cochera,
+    casa_casa_planta_baja_verde_bandera, casa_casa_planta_baja_crema_cantera, casa_casa_planta_baja_tabique_aparente, casa_casa_planta_baja_block_gris,
+    casa_casa_planta_baja_rojo_oxido, casa_casa_planta_baja_turquesa_nicho, casa_casa_planta_baja_gris_moderno, casa_casa_planta_baja_durazno_dos,
+    casa_casa_planta_baja_azul_cielo, casa_casa_planta_baja_mostaza_reja, casa_casa_planta_baja_beige_herreria, casa_casa_planta_baja_cafe_cortina,
+    casa_casa_planta_baja_blanco_percudido, casa_casa_planta_baja_verde_olivo, casa_casa_planta_baja_coral_azulejo, casa_casa_planta_baja_vino_puerta,
+    alto_piso_alto_amarillo_mango_balcon, alto_piso_alto_azul_anil_dos, alto_piso_alto_rosa_mexicano_balcon, alto_piso_alto_verde_menta_ropa,
+    alto_piso_alto_terracota_ventana_arco, alto_piso_alto_blanco_aire_acondicionado, alto_piso_alto_lila_persiana_cerrada, alto_piso_alto_naranja_antena_cables,
+    alto_piso_alto_tabique_aparente_ventana, alto_piso_alto_block_gris_varillas, alto_piso_alto_crema_cornisa_cantera, alto_piso_alto_turquesa_celosia,
+    alto_piso_alto_gris_moderno_ventanal, alto_piso_alto_durazno_terraza_barandal, alto_piso_alto_mostaza_toldo_lona, alto_piso_alto_beige_ventana_bano,
+    alto_piso_alto_concreto_setenta_ventana, alto_piso_alto_mosaico_veneciano_azul, alto_piso_alto_mosaico_veneciano_verde, alto_piso_alto_ladrillo_rojo_barnizado,
+    alto_piso_alto_edificio_vivienda_blanco, alto_piso_alto_edificio_vivienda_ocre, alto_piso_alto_oficina_vidrio_marcos, alto_piso_alto_oficina_vieja_persianas,
+    muro_nave_industrial_lamina_porton, muro_bodega_tabique_ventanas_altas_rotas, muro_fabrica_antigua_letrero_borrado, muro_barda_block_bugambilia_pintada,
+    muro_barda_anuncio_baile_sonidero_inventado, muro_barda_blanca_grafiti, muro_mural_ajolotes, muro_mural_luchadores_inventados,
+    muro_mural_maiz_volcanes, muro_mural_catrina, muro_mural_estudiantes, muro_mural_metro_naranja,
+    muro_escuela_primaria_publica, muro_clinica_barrio, muro_mercado_publico_arcos, muro_unidad_habitacional_planta_baja,
+    muro_unidad_habitacional_piso_tipo, muro_entrada_vecindad, muro_edificio_aulas_escaleras, muro_biblioteca_vidrio_concreto,
+    muro_parque_juegos_barda, muro_plaza_comercial_chica, muro_cine_viejo_barrio, muro_hotel_paso;
 
     /** Esquina de la celda en el atlas, 0..1, metida medio texel para que nunca sangre la vecina. */
     val u0: Float get() = (px + 0.5f) / AtlasPs1.ANCHO
     val v0: Float get() = (py + 0.5f) / AtlasPs1.ALTO
     val lado: Float get() = AtlasPs1.CELDA - 1f
+    /** Vive en la segunda textura: su malla va siempre en [Capa.FACHADA]. */
+    val esFachada: Boolean get() = ordinal >= AtlasPs1.CELDAS
     private val px: Int get() = ((ordinal shr 4) % 4) * 4 * AtlasPs1.CELDA + (ordinal and 3) * AtlasPs1.CELDA
-    private val py: Int get() = ((ordinal shr 4) shr 2) * 4 * AtlasPs1.CELDA + ((ordinal and 15) shr 2) * AtlasPs1.CELDA
+    private val py: Int get() = (((ordinal shr 4) shr 2) % 2) * 4 * AtlasPs1.CELDA + ((ordinal and 15) shr 2) * AtlasPs1.CELDA
 }
 
 object AtlasPs1 {
     const val ANCHO = 2048
     const val ALTO = 1024
     const val CELDA = 128
+    /** Celdas que caben en cada textura. */
+    const val CELDAS = 128
     const val RUTA = "WORLD3D/atlas.webp"
+    /** Fachadas de la ciudad. Va aparte para no tocar las coordenadas de los paquetes ya horneados. */
+    const val RUTA_FACHADAS = "WORLD3D/fachadas.webp"
     const val RUTA_CIELO = "WORLD3D/cielo.webp"
     const val RUTA_PERSONAJES = "WORLD3D/personajes.webp"
 }
@@ -53,7 +93,9 @@ object Capa {
     const val LUZ = 4
     const val DETALLE = 5
     const val LEJOS = 6
-    const val TOTAL = 7
+    /** Muros sólidos con la segunda textura. */
+    const val FACHADA = 7
+    const val TOTAL = 8
 }
 
 /** Significado de `w` en las mallas estáticas. */

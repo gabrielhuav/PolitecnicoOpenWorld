@@ -53,6 +53,7 @@ class Motor3d(contexto: Context) {
     @Volatile var avance = 0f
         private set
     @Volatile internal var atlas: Imagen3d? = null
+    @Volatile internal var texFachadas: Imagen3d? = null
     @Volatile internal var texPersonajes: Imagen3d? = null
     @Volatile internal var texCielo: Imagen3d? = null
 
@@ -107,11 +108,12 @@ class Motor3d(contexto: Context) {
         val entre = calidad.reduccion
         val r = runBlocking(Dispatchers.Default) {
             val a = async { Texturas3d.leer(AtlasPs1.RUTA, entre) }
+            val f = async { Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) }
             val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, if (entre > 2) 2 else 1) }
             val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
             Recursos3d.cargar().also {
                 avance = 0.25f
-                atlas = a.await(); texPersonajes = p.await(); texCielo = c.await()
+                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texCielo = c.await()
             }
         }
         avance = 0.4f

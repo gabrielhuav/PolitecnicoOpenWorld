@@ -63,7 +63,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private var pActor: Programa3d? = null; private var pActorHueco: Programa3d? = null
     private var pHalo: Programa3d? = null
     private var pSuelto: Programa3d? = null; private var pCielo: Programa3d? = null; private var pAstros: Programa3d? = null; private var pFranja: Programa3d? = null; private var pCopia: Programa3d? = null
-    private var tAtlas = 0; private var tPersonajes = 0; private var tCielo = 0
+    private var tAtlas = 0; private var tFachadas = 0; private var tPersonajes = 0; private var tCielo = 0
     private var hayTexturas = false
     private val modelos = HashMap<String, ModeloGpu>()
     private val finos = HashMap<String, String>()
@@ -98,7 +98,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         pHalo = Sombreadores3d.halo()
         pActor = Sombreadores3d.actor(false); pActorHueco = Sombreadores3d.actor(true)
         pSuelto = Sombreadores3d.suelto(); pCielo = Sombreadores3d.cielo(); pAstros = Sombreadores3d.astros(); pFranja = Sombreadores3d.franja(); pCopia = Sombreadores3d.copia()
-        tAtlas = Texturas3d.lisa(); tPersonajes = tAtlas; tCielo = 0
+        tAtlas = Texturas3d.lisa(); tFachadas = tAtlas; tPersonajes = tAtlas; tCielo = 0
         prof24 = GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty().contains("GL_OES_depth24")
         for (i in 0..2) GLES20.glEnableVertexAttribArray(i)
         Log.i(ETIQUETA, "GPU ${GLES20.glGetString(GLES20.GL_RENDERER)}, profundidad ${if (prof24) 24 else 16} bits")
@@ -199,6 +199,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private fun subirRecursos() {
         if (!hayTexturas) {
             motor.atlas?.let { tAtlas = Texturas3d.subir(it) }
+            motor.texFachadas?.let { tFachadas = Texturas3d.subir(it) }
             motor.texPersonajes?.let { tPersonajes = Texturas3d.subir(it) } ?: run { tPersonajes = tAtlas }
             motor.texCielo?.let { tCielo = Texturas3d.subir(it, repetirX = true, nitida = true) }
             hayTexturas = motor.atlas != null
@@ -350,6 +351,9 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         mundoListo(liso, corte, esc, amb)
         val cerca = motor.calidad.lejosDetalle
         capa(liso, Capa.SOLIDO, Float.MAX_VALUE); capa(liso, Capa.DETALLE, cerca); capa(liso, Capa.LEJOS, Float.MAX_VALUE, cerca); capa(liso, Capa.SUELO, Float.MAX_VALUE)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tFachadas)
+        capa(liso, Capa.FACHADA, Float.MAX_VALUE)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tAtlas)
         mundoListo(hueco, corte, esc, amb)
         GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL); GLES20.glPolygonOffset(-1.5f, -3f)
         capa(hueco, Capa.MARCAS, motor.calidad.lejos * 0.7f)

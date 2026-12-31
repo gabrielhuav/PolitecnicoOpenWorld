@@ -170,10 +170,11 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
     private fun casa(m: Malla3d, l: Lote, az: Azar) {
         val e = l.esquinas
         val y0 = -0.04f; val h = l.alto + CiudadPlan.ALTO_ACERA
-        val color = az.de(COLORES)
-        val modulos = max(1, (l.ancho / 4f + 0.4f).toInt())
         val edificio = l.uso == UsoLote.EDIFICIO
-        val arriba = if (edificio) az.de(PISOS_EDIFICIO) else az.de(PISOS_CASA)
+        val pintada = if (!edificio && az.prob(0.6f)) az.de(PINTADAS) else null
+        val color = pintada?.color ?: az.de(COLORES)
+        val modulos = max(1, (l.ancho / 4f + 0.4f).toInt())
+        val arriba = pintada?.arriba ?: if (edificio) az.de(PISOS_EDIFICIO) else az.de(PISOS_CASA)
         val negocioEn = if (l.uso == UsoLote.NEGOCIO) az.n(modulos) else if (edificio) modulos / 2 else -1
         for (i in 0 until modulos) {
             val f0 = i / modulos.toFloat(); val f1 = (i + 1) / modulos.toFloat()
@@ -183,7 +184,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
                 i == negocioEn && edificio -> Celda.entrada_deptos
                 l.uso == UsoLote.NEGOCIO && (i == negocioEn || az.prob(0.35f)) -> az.de(NEGOCIOS)
                 edificio -> if (az.prob(0.4f)) az.de(NEGOCIOS) else Celda.cortina_grafiti
-                else -> az.de(BAJOS_CASA)
+                else -> pintada?.abajo ?: az.de(BAJOS_CASA)
             }
             m.pared(Capa.SOLIDO, abajo, ax, azz, bx, bz, CiudadPlan.ALTO_ACERA - 0.02f, CiudadPlan.ALTO_ACERA + Lote.ALTO_PISO, 0xFFFFFF, Marca3d.VENTANA, luzAbajo = 0.86f)
             for (p in 1 until l.pisos) {
@@ -194,7 +195,8 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             sacan(m, abajo, l, ax, azz, bx, bz, az)
         }
         // Costados y fondo: aplanado pintado, tabique o block. Lo que ya tapa la casa de junto no se dibuja.
-        val muro = az.de(MUROS); val tinte = if (muro == Celda.muro_blanco) color else 0xF0E8DC
+        val muro = if (pintada != null && az.prob(0.6f)) Celda.muro_blanco else az.de(MUROS)
+        val tinte = if (muro == Celda.muro_blanco) color else 0xF0E8DC
         val mu = if (l.interior) 8f else 4f; val mv = if (l.interior) 6f else 3f
         m.paredRepetida(Capa.SOLIDO, muro, e[2], e[3], e[4], e[5], desde(l.tapaDer, y0), h, tinte, mu, mv, 0.82f)
         m.paredRepetida(Capa.SOLIDO, muro, e[6], e[7], e[0], e[1], desde(l.tapaIzq, y0), h, tinte, mu, mv, 0.82f)
@@ -291,12 +293,13 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         val e = l.esquinas
         val h = CiudadPlan.ALTO_ACERA + l.alto
         val color = az.de(COLORES_BODEGA)
+        val nave = if (az.prob(0.5f)) az.de(NAVES) else null
         val modulos = max(1, (l.ancho / 4f + 0.4f).toInt())
         for (i in 0 until modulos) {
             val f0 = i / modulos.toFloat(); val f1 = (i + 1) / modulos.toFloat()
             val ax = e[0] + (e[2] - e[0]) * f0; val z0 = e[1] + (e[3] - e[1]) * f0
             val bx = e[0] + (e[2] - e[0]) * f1; val z1 = e[1] + (e[3] - e[1]) * f1
-            m.pared(Capa.SOLIDO, if (i == modulos / 2) Celda.persiana else Celda.block, ax, z0, bx, z1, -0.04f, 3.4f, 0xFFFFFF, luzAbajo = 0.85f)
+            m.pared(Capa.SOLIDO, nave ?: if (i == modulos / 2) Celda.persiana else Celda.block, ax, z0, bx, z1, -0.04f, 3.4f, 0xFFFFFF, luzAbajo = 0.85f)
             m.pared(Capa.SOLIDO, Celda.lamina, ax, z0, bx, z1, 3.4f, h, color)
         }
         for (k in 0..2) {
@@ -333,6 +336,11 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         val pisos = max(1, (h.alto / 3f + 0.4f).toInt())
         val alto = h.alto; val hp = alto / pisos
         val arriba = if (escuela) Celda.piso_aula else if (pisos >= 4) az.de(PISOS_EDIFICIO) else az.de(PISOS_CASA)
+        val entrada = when {
+            escuela -> if (az.prob(0.5f)) Celda.muro_escuela_primaria_publica else Celda.puerta_doble
+            pisos <= 2 && az.prob(0.3f) -> az.de(PLANTA_BAJA_PUBLICA)
+            else -> null
+        }
         val color = az.de(COLORES)
         val n = h.p.size / 2
         val inverso = areaPoligono(h.p) < 0
@@ -346,7 +354,13 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val mods = max(1, (largo / 4f + 0.5f).toInt())
             for (k in 0 until mods) for (p in 0 until pisos) {
                 val f0 = k / mods.toFloat(); val f1 = (k + 1) / mods.toFloat()
-                val cel = if (p > 0) arriba else if (escuela) (if (k == mods / 2) Celda.puerta_doble else Celda.piso_aula) else if (k % 3 == 1) Celda.zaguan else arriba
+                val cel = when {
+                    p > 0 -> arriba
+                    entrada != null && k == mods / 2 -> entrada
+                    escuela -> Celda.piso_aula
+                    k % 3 == 1 -> Celda.zaguan
+                    else -> arriba
+                }
                 m.pared(
                     Capa.SOLIDO, cel, ax + (bx - ax) * f0, z0 + (z1 - z0) * f0, ax + (bx - ax) * f1, z0 + (z1 - z0) * f1,
                     if (p == 0) -0.02f else p * hp, (p + 1) * hp, 0xFFFFFF, if (az.prob(0.55f)) Marca3d.VENTANA else 0, luzAbajo = if (p == 0) 0.86f else 1f,
@@ -376,6 +390,25 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         private val NEGOCIOS = listOf(
             Celda.abarrotes, Celda.tortilleria, Celda.taqueria, Celda.farmacia, Celda.papeleria, Celda.conveniencia,
             Celda.estetica, Celda.vulcanizadora, Celda.fonda, Celda.panaderia, Celda.abarrotes, Celda.taqueria,
+            Celda.local_tienda_abarrotes_cortina_medio_subir, Celda.local_miscelanea_azul_reja_ventanilla, Celda.local_tortilleria_fila_mesas,
+            Celda.local_molino_nixtamal, Celda.local_panaderia_tradicional_charolas, Celda.local_pasteleria_rosa,
+            Celda.local_carniceria_azulejo_blanco, Celda.local_polleria_amarilla, Celda.local_pescaderia_azul,
+            Celda.local_fruteria_toldo_verde, Celda.local_jugueria_licuados, Celda.local_taqueria_pastor_trompo,
+            Celda.local_taqueria_suadero, Celda.local_torta_jugos, Celda.local_fonda_comida_corrida_mesas,
+            Celda.local_cocina_economica, Celda.local_mariscos_mural, Celda.local_pozoleria,
+            Celda.local_birria, Celda.local_cafeteria_barrio, Celda.local_paleteria_neveria,
+            Celda.local_dulceria, Celda.local_cantina_puertas_batientes, Celda.local_pulqueria_mural,
+            Celda.local_farmacia_genericos, Celda.local_optica, Celda.local_veterinaria,
+            Celda.local_estetica_unisex, Celda.local_barberia, Celda.local_papeleria_escolar,
+            Celda.local_copias_e_impresiones_cerca_universidad, Celda.local_libreria_viejo, Celda.local_ciber_cafe,
+            Celda.local_local_videojuegos, Celda.local_reparacion_celulares, Celda.local_ferreteria,
+            Celda.local_tlapaleria, Celda.local_herreria, Celda.local_carpinteria,
+            Celda.local_taller_mecanico, Celda.local_vulcanizadora_llantas, Celda.local_refaccionaria,
+            Celda.local_estacionamiento_publico, Celda.local_lavanderia, Celda.local_sastreria,
+            Celda.local_zapateria, Celda.local_ropa_paca, Celda.local_novias_quinceaneras,
+            Celda.local_joyeria, Celda.local_floreria, Celda.local_artesanias,
+            Celda.local_pinateria, Celda.local_jugueteria, Celda.local_bicicletas,
+            Celda.local_gimnasio_barrio, Celda.local_purificadora_agua,
         )
         private val CON_TOLDO = setOf(Celda.tortilleria, Celda.taqueria, Celda.papeleria, Celda.estetica, Celda.fonda, Celda.panaderia)
         private val SACAN = mapOf(
@@ -383,12 +416,47 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             Celda.fonda to listOf("mesa_plastico", "rockola"), Celda.taqueria to listOf("mesa_plastico", "tanque_gas"),
             Celda.vulcanizadora to listOf("llantas", "tambo"), Celda.tortilleria to listOf("huacales"), Celda.panaderia to listOf("huacales"),
         )
-        private val ROTULOS = listOf(Celda.barda_sonidero, Celda.mural_maguey, Celda.ciego_anuncio, Celda.barda_sonidero, Celda.cortina_grafiti)
-        private val BAJOS_CASA = listOf(Celda.zaguan, Celda.casa_ventana, Celda.zaguan, Celda.casa_ventana, Celda.cortina_grafiti, Celda.zaguan)
+        private val ROTULOS = listOf(Celda.barda_sonidero, Celda.mural_maguey, Celda.ciego_anuncio, Celda.barda_sonidero, Celda.cortina_grafiti,
+            Celda.muro_barda_anuncio_baile_sonidero_inventado, Celda.muro_barda_blanca_grafiti, Celda.muro_mural_ajolotes,
+            Celda.muro_mural_luchadores_inventados, Celda.muro_mural_maiz_volcanes, Celda.muro_mural_catrina,
+            Celda.muro_mural_estudiantes, Celda.muro_mural_metro_naranja)
+        /** Casa pintada pareja: planta baja, pisos de arriba y color de sus costados. */
+        private class Pintada(val abajo: Celda, val arriba: Celda, val color: Int)
+        private val PINTADAS = listOf(
+            Pintada(Celda.casa_casa_planta_baja_amarillo_mango, Celda.alto_piso_alto_amarillo_mango_balcon, 0xE9A64A),
+            Pintada(Celda.casa_casa_planta_baja_azul_anil, Celda.alto_piso_alto_azul_anil_dos, 0x2F5FB0),
+            Pintada(Celda.casa_casa_planta_baja_rosa_mexicano, Celda.alto_piso_alto_rosa_mexicano_balcon, 0xD8397F),
+            Pintada(Celda.casa_casa_planta_baja_verde_menta, Celda.alto_piso_alto_verde_menta_ropa, 0x9ED8BF),
+            Pintada(Celda.casa_casa_planta_baja_terracota_zaguan, Celda.alto_piso_alto_terracota_ventana_arco, 0xB9643F),
+            Pintada(Celda.casa_casa_planta_baja_blanco_guardapolvo, Celda.alto_piso_alto_blanco_aire_acondicionado, 0xEDE8DC),
+            Pintada(Celda.casa_casa_planta_baja_lila_ventana, Celda.alto_piso_alto_lila_persiana_cerrada, 0xB9A0D0),
+            Pintada(Celda.casa_casa_planta_baja_naranja_cochera, Celda.alto_piso_alto_naranja_antena_cables, 0xE07B39),
+            Pintada(Celda.casa_casa_planta_baja_tabique_aparente, Celda.alto_piso_alto_tabique_aparente_ventana, 0xB0705A),
+            Pintada(Celda.casa_casa_planta_baja_block_gris, Celda.alto_piso_alto_block_gris_varillas, 0xA9A79F),
+            Pintada(Celda.casa_casa_planta_baja_crema_cantera, Celda.alto_piso_alto_crema_cornisa_cantera, 0xE8DAB4),
+            Pintada(Celda.casa_casa_planta_baja_turquesa_nicho, Celda.alto_piso_alto_turquesa_celosia, 0x35A79C),
+            Pintada(Celda.casa_casa_planta_baja_gris_moderno, Celda.alto_piso_alto_gris_moderno_ventanal, 0x8E9196),
+            Pintada(Celda.casa_casa_planta_baja_durazno_dos, Celda.alto_piso_alto_durazno_terraza_barandal, 0xF0B48C),
+            Pintada(Celda.casa_casa_planta_baja_mostaza_reja, Celda.alto_piso_alto_mostaza_toldo_lona, 0xD6A02E),
+            Pintada(Celda.casa_casa_planta_baja_beige_herreria, Celda.alto_piso_alto_beige_ventana_bano, 0xD9C6A0),
+        )
+        private val BAJOS_CASA = listOf(Celda.zaguan, Celda.casa_ventana, Celda.zaguan, Celda.casa_ventana, Celda.cortina_grafiti, Celda.zaguan,
+            Celda.casa_casa_planta_baja_verde_bandera, Celda.casa_casa_planta_baja_rojo_oxido, Celda.casa_casa_planta_baja_azul_cielo,
+            Celda.casa_casa_planta_baja_cafe_cortina, Celda.casa_casa_planta_baja_blanco_percudido, Celda.casa_casa_planta_baja_verde_olivo,
+            Celda.casa_casa_planta_baja_coral_azulejo, Celda.casa_casa_planta_baja_vino_puerta)
         private val PISOS_CASA = listOf(Celda.piso_mamey, Celda.piso_azul, Celda.piso_tabique, Celda.piso_block, Celda.piso_menta, Celda.piso_amarillo, Celda.piso_blanco, Celda.piso_rosa)
-        private val PISOS_EDIFICIO = listOf(Celda.piso_unidad, Celda.piso_setentas, Celda.piso_unidad, Celda.piso_oficina, Celda.piso_blanco)
+        private val PISOS_EDIFICIO = listOf(Celda.piso_unidad, Celda.piso_setentas, Celda.piso_unidad, Celda.piso_oficina, Celda.piso_blanco,
+            Celda.alto_piso_alto_concreto_setenta_ventana, Celda.alto_piso_alto_mosaico_veneciano_azul, Celda.alto_piso_alto_mosaico_veneciano_verde,
+            Celda.alto_piso_alto_ladrillo_rojo_barnizado, Celda.alto_piso_alto_edificio_vivienda_blanco, Celda.alto_piso_alto_edificio_vivienda_ocre,
+            Celda.alto_piso_alto_oficina_vidrio_marcos, Celda.alto_piso_alto_oficina_vieja_persianas, Celda.muro_unidad_habitacional_piso_tipo)
         private val MUROS = listOf(Celda.muro_blanco, Celda.muro_blanco, Celda.tabique, Celda.block, Celda.ciego_gris)
-        private val BARDAS = listOf(Celda.barda_sonidero, Celda.mural_maguey, Celda.cortina_grafiti, Celda.tabique, Celda.block, Celda.barda_sonidero)
+        private val BARDAS = listOf(Celda.barda_sonidero, Celda.mural_maguey, Celda.cortina_grafiti, Celda.tabique, Celda.block, Celda.barda_sonidero,
+            Celda.muro_barda_block_bugambilia_pintada, Celda.muro_barda_anuncio_baile_sonidero_inventado, Celda.muro_barda_blanca_grafiti,
+            Celda.muro_mural_ajolotes, Celda.muro_mural_luchadores_inventados, Celda.muro_mural_maiz_volcanes,
+            Celda.muro_mural_catrina, Celda.muro_mural_estudiantes, Celda.muro_mural_metro_naranja,
+            Celda.muro_parque_juegos_barda)
+        private val NAVES = listOf(Celda.muro_nave_industrial_lamina_porton, Celda.muro_bodega_tabique_ventanas_altas_rotas, Celda.muro_fabrica_antigua_letrero_borrado)
+        private val PLANTA_BAJA_PUBLICA = listOf(Celda.muro_clinica_barrio, Celda.muro_mercado_publico_arcos, Celda.muro_plaza_comercial_chica, Celda.muro_cine_viejo_barrio, Celda.muro_hotel_paso, Celda.muro_entrada_vecindad)
         private val AZOTEA = listOf("tendedero", "antena", "varillas", "cuarto_azotea", "tanque_gas", "jaula_azotea", "tinaco", "tendedero")
         private val TRAS_BARDA = listOf("arbol_fresno", "arbol_jacaranda", "arbol_eucalipto", "arbol_colorin", "nopal")
         /** Colores de fachada: rosa mexicano, azul rey, mamey, amarillo, verde agua, morado, blanco, terracota. */

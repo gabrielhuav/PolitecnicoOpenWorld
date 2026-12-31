@@ -20,7 +20,8 @@ class AtlasPs1Test {
     fun las_celdas_caben_en_el_atlas_y_no_se_enciman() {
         fun numero(n: String) = Regex("\"$n\"\\s*:\\s*(\\d+)").find(json)!!.groupValues[1].toInt()
         assertEquals(AtlasPs1.ANCHO, numero("ancho")); assertEquals(AtlasPs1.ALTO, numero("alto")); assertEquals(AtlasPs1.CELDA, numero("celda"))
-        val esquinas = Celda.entries.map { Pair(it.u0, it.v0) }
+        assertEquals(AtlasPs1.CELDAS * 2, Celda.entries.size)
+        val esquinas = Celda.entries.map { Triple(it.esFachada, it.u0, it.v0) }
         assertEquals(Celda.entries.size, esquinas.toSet().size)
         for (c in Celda.entries) {
             assertTrue(c.name, c.u0 > 0f && c.u0 + c.lado / AtlasPs1.ANCHO < 1f)

@@ -107,6 +107,9 @@ El mundo abierto está fijo en horizontal a propósito (`AppNavGraph.kt`): no ha
   42–45 fps, también con la imagen interna a 540 líneas. **El dueño elige** si se queda la imagen de siempre (tipo PS1) o la más nítida.
 - Sonido del mundo 3D: en el Xiaomi se ven sonar el ambiente y hasta 3 coches por lado, el motor propio al subirse y todo calla en segundo
   plano (medido con `dumpsys media.audio_flinger`). **Falta que alguien lo escuche**: volúmenes, y si choque y derrape suenan cuando deben.
+- Segunda textura para la ciudad (`fachadas.webp`, 128 lugares): 56 locales, 48 casas y pisos altos y 24 muros del pedido 02. Las casas ya salen
+  con planta baja, pisos y costados del mismo color. Mientras GPT entrega, cada lugar muestra una fachada vieja.
+- Peso: ≈45 MB menos sin perder calidad (ver «Espacio» en el 11).
 - `tools/mundo3d/telefono/pow.sh` compila, instala la copia `.prueba` y toma fotos. Para seguir: [`11_RELEVO.md`](11_RELEVO.md).
 
 ## Sin probar en teléfono

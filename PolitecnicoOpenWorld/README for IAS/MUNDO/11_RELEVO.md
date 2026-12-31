@@ -32,11 +32,27 @@
    - El atlas mide 4096×2048 (celdas de 256 px) pero las coordenadas son proporcionales: **no hay que hornear los mapas otra vez**.
      ALTA lo lee entero, MEDIA a la mitad y BAJA a la cuarta parte (`Calidad3d.reduccion`), así la gama baja no gasta más memoria.
    - Alfa 191 = vidrio: refleja de día y se prende de noche. Lo pone `atlas_gpt.py` con `<pieza>_luz.png` o con el vidrio de la celda vieja.
-   - Las tandas T02 a T11 son piezas **nuevas**: no caben en el atlas actual. Hace falta una segunda hoja (o cambiar celdas poco usadas) y
-     que `CiudadMallas.kt`, `kit_objetos.mjs` y `personajes.py` las usen. T08 (gente) va a `personajes.py`: hay que marcar cada hoja en `MARCAS`.
-2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y casi no sobra nada. Antes de agregar arte, revisa «Espacio» abajo.
+   - `T02` (locales) y `T03` (casas, pisos altos y muros) **ya tienen lugar**: 128 de ellas van en una segunda textura, `WORLD3D/fachadas.webp`
+     (lista `fachadas` de `celdas.json`), y la ciudad ya las usa (`CiudadMallas.kt`: `NEGOCIOS`, `PINTADAS`, `PISOS_EDIFICIO`, `BARDAS`…). El mismo
+     `--importar` las mete conforme lleguen; la que falta se ve como una fachada vieja, no como un hueco.
+   - `T04` a `T07` y `T09` a `T11` todavía no tienen lugar: haría falta otra textura igual (`Celda.esFachada` y `Capa.FACHADA` son el ejemplo).
+     Los `.p3d` horneados solo apuntan a la primera, así que no hay que rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada
+     hoja en `MARCAS`.
+2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.
 3. **Sonido** (`T12`): los archivos nuevos entran como OGG mono en `assets/AUDIO/MUNDO3D/`; ver «Sonido» en el 09.
 4. Lo que dice «Sin probar en teléfono» en el 10.
+
+## Espacio
+GitHub mide el paquete firmado completo y falla si pasa de 500 000 000 bytes. El 31 de diciembre de 2026 ya se pasaba por poco (500.15 MB).
+- **Hecho, sin perder calidad (≈45 MB):** 116 imágenes que ningún código abre pasaron a `app/src/main/_ORPHAN_ASSETS/` con la misma ruta (hojas
+  fuente de NPC y jugador, cuadros `Talk` sin conectar, dos fotos de Plaza Lindavista y una copia de FES Aragón). Para usar una, regrésala a
+  `assets/`. Siete voces de pelea (`special_paparazzi_5*`, `special_prankedy_attack_1`, `special_prankedy_hurt_*`) llevaban dentro un video de la
+  pantalla de la computadora: se quitó y el sonido es idéntico. Al agregar audios: `ffmpeg -i X -vn -map_metadata -1 -c:a copy Y`.
+- **Se puede hacer sin perder calidad (≈25 MB más):** música `AUDIO/BGM/*.wav` a FLAC (14.9 MB; cambia los nombres en `SoundManager.kt` y **exige**
+  `androidResources { noCompress += "flac" }`, si no queda muda), los 3 íconos de 1254 px a WebP de su tamaño (5.2 MB) y recomprimir WebP sin
+  pérdida (5 MB, menos `LaPlanchada`, que CI compara byte a byte).
+- **Decide el dueño:** quitar x86 y x86_64 del paquete de tienda (13.5 MB; deja fuera emuladores y algunas Chromebook) y bajar la calidad de los
+  dos videos o de los fondos grandes. Las hojas de peleador no se tocan: `sf-fighter-assets.yml` exige pixeles iguales.
 
 ## Lecciones
 - Un material con una mancha o grieta reconocible delata la repetición en una calle larga.
