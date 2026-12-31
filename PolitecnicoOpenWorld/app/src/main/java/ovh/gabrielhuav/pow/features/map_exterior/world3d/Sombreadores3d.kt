@@ -25,7 +25,7 @@ internal object Sombreadores3d {
     private const val VERTICE_MUNDO = """
 attribute vec4 a_pos; attribute vec2 a_uv; attribute vec4 a_col;
 uniform mat4 u_vp; uniform vec4 u_org; uniform vec3 u_luz; uniform vec3 u_farol; uniform vec2 u_niebla;
-uniform vec2 u_rejilla; uniform vec2 u_tiempo; uniform vec4 u_corte; uniform vec3 u_hacia;
+uniform vec2 u_rejilla; uniform vec2 u_tiempo; uniform vec4 u_corte; uniform vec2 u_hacia;
 varying UVP vec2 v_uv; varying mediump vec4 v_col; varying mediump float v_b;
 #ifdef CORTE
 varying mediump vec3 v_c;
@@ -33,13 +33,9 @@ varying mediump vec3 v_c;
 void main() {
   vec3 p = a_pos.xyz * u_org.w + u_org.xyz;
 #ifdef CORTE
-  // Vista Chinatown: lo que queda entre la cámara y el jugador se baja (muros) o se recorta (copas, rejas).
-  float s = dot(p.xz - u_corte.xy, u_hacia.xy);
-  float lado = dot(p.xz - u_corte.xy, vec2(-u_hacia.y, u_hacia.x));
-#ifndef RECORTE
-  if (s > 0.3 && abs(lado) < 26.0) p.y = min(p.y, u_corte.z + max(0.35, (s - 1.5) * u_hacia.z));
-#endif
-  v_c = vec3(s, lado, p.y - u_corte.z);
+  // Vista Chinatown: de lo que queda entre la cámara y el jugador, qué tan adelante, qué tan al lado y qué tan alto está.
+  vec2 d = p.xz - u_corte.xy;
+  v_c = vec3(dot(d, u_hacia.xy), dot(d, vec2(-u_hacia.y, u_hacia.x)), p.y - u_corte.z);
 #endif
 #ifdef RECORTE
   p.xz += step(2.5, a_pos.w) * vec2(sin(u_tiempo.x + p.x * 0.5), cos(u_tiempo.x * 0.8 + p.z * 0.5)) * 0.07;
@@ -99,11 +95,11 @@ void main() {
   if (v_b > 1.5 && 1.0 / gl_FragCoord.w < 2.2 + 2.6 * b2(gl_FragCoord.xy)) discard;
 #endif
 #ifdef CORTE
-  // También en lo sólido: un muro con una punta de cada lado del jugador se baja a medias y lo seguiría tapando.
+  // Se corta por punto y no por vértice: un techo grande tiene esquinas a los dos lados del jugador y se doblaría.
 #ifdef RECORTE
   if (v_c.x > -3.0 && abs(v_c.y) < 5.0 + v_c.x * 0.45 && v_c.z > 1.3 + max(v_c.x, 0.0) * 0.4) discard;
 #else
-  if (v_c.x > 0.3 && abs(v_c.y) < 5.0 + v_c.x * 0.45 && v_c.z > 0.5 + v_c.x * 0.95) discard;
+  if (v_c.x > 0.3 && abs(v_c.y) < 26.0 && v_c.z > max(0.35, (v_c.x - 1.5) * 0.95)) discard;
 #endif
 #endif
   vec3 c = t.rgb * v_col.rgb;

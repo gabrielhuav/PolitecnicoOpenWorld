@@ -52,6 +52,9 @@ class Camara3d {
         private set
     private var pitchLibre = 0f
     private var distancia = 4f
+
+    /** Una pared empujó la cámara contra el cuerpo: dibujarlo solo taparía la pantalla. */
+    val encima: Boolean get() = vista == Vista3d.TERCERA && distancia < ENCIMA
     private var desdeToque = 10f
     private var iniciada = false
     @Volatile private var golpe = 0f
@@ -166,6 +169,7 @@ class Camara3d {
     companion object {
         const val PITCH_TERCERA = -0.13f
         private const val HOMBRO = 0.32f
+        private const val ENCIMA = 1f
         const val PITCH_CHINATOWN = -0.96f
         private const val FOV_HORIZONTAL_MINIMO = (56 * PI / 180).toFloat()
     }

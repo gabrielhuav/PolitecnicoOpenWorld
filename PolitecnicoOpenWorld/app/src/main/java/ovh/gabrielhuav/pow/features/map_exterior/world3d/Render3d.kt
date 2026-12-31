@@ -380,7 +380,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         if (!corte) return
         val s = esc.seguido
         GLES20.glUniform4f(p.u("u_corte"), s.x - camX, s.z - camZ, s.y - camY, 0f)
-        GLES20.glUniform3f(p.u("u_hacia"), -sin(motor.camara.yaw), cos(motor.camara.yaw), 0.95f)
+        GLES20.glUniform2f(p.u("u_hacia"), -sin(motor.camara.yaw), cos(motor.camara.yaw))
     }
 
     private fun capa(p: Programa3d, c: Int, hasta: Float, desde: Float = 0f) {
@@ -409,7 +409,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         val esc = motor.escena
         for (i in esc.actores.indices) actor(p, esc.actores[i], amb)
         if (e.isDriving) actor(p, esc.coche, amb)
-        else actor(p, esc.jugador, amb, sinCabeza = motor.camara.vista == Vista3d.PRIMERA)
+        else if (!motor.camara.encima) actor(p, esc.jugador, amb, sinCabeza = motor.camara.vista == Vista3d.PRIMERA)
         for (i in esc.restos.indices) if (esc.restos[i].visible) resto(p, esc.restos[i], amb)
         val dLejos = motor.calidad.lejosDetalle * 2f
         for (m in marcadores) {

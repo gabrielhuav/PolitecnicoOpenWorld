@@ -177,4 +177,15 @@ class Matematica3dTest {
         assertFalse(c.veria(0f, -140f, 95f), "de frente pero lejos")
         assertTrue(c.veria(0f, 5f, 95f), "pegado al jugador nunca")
     }
+
+    @Test
+    fun con_una_pared_a_la_espalda_no_se_dibuja_al_jugador() {
+        val c = Camara3d(); val o = Seguido3d()
+        c.actualizar(0.03f, o, 2f) { _, _, _, _, _, _ -> 1f }
+        assertFalse(c.encima, "al aire libre se ve entero")
+        c.actualizar(0.03f, o, 2f) { _, _, _, _, _, _ -> 0.1f }
+        assertTrue(c.encima, "contra la pared taparía la pantalla")
+        c.vista = Vista3d.CHINATOWN
+        assertFalse(c.encima, "desde arriba siempre se ve")
+    }
 }
