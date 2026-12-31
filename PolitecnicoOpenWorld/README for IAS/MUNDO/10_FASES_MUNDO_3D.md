@@ -6,8 +6,8 @@
 | Fase | Qué | Estado |
 |---|---|---|
 | 1 | Guardar lo hecho y arreglar las fallas más graves | ✅ |
-| 2 | Probar en el Xiaomi del dueño | ⬜ |
-| 3 | Rearmado de la ciudad sin parpadeos | ⬜ |
+| 2 | Probar en el Xiaomi del dueño | ✅ con una falla: la campaña se atora al cargar |
+| 3 | **Primero la carga de la campaña (fase 2)**; luego, rearmado de la ciudad sin parpadeos | ⬜ |
 | 4 | Cámara y controles | ⬜ |
 | 5 | Pantalla: letreros, estaciones y destino | ⬜ |
 | 6 | Medir gama baja y peso del paquete | ⬜ |
@@ -19,17 +19,38 @@
 Las fallas de las fases 3, 4 y 5 salieron de leer el código; **no están confirmadas en teléfono**. Revisa cada una antes de tocarla.
 
 ## Fase 1 · Guardar y fallas graves
-Arreglado en código, sin ver en teléfono: cierre al volver a la UAM (mundo y versión desfasados), reaparecer en un llano al morir
+Arreglado en código (qué se vio en teléfono, en la fase 2): cierre al volver a la UAM (mundo y versión desfasados), reaparecer en un llano al morir
 (en 3D ahora se reaparece en la UAM), calles que tardaban 5 min en pedirse, patrullas invisibles cuando el cupo estaba lleno, brinco al
 centro de la calle al llegar calles nuevas, cámara que giraba en círculo al caminar de lado, palanca del coche que se quedaba apretada.
 Pruebas: 208 `:app` (1 omitida: falta la ESCOM) + 633 `:shared`, 0 fallos; detekt limpio.
 
 ## Fase 2 · Probar en el Xiaomi
 - Instalar solo la copia `ovh.gabrielhuav.pow.prueba`; **nunca** tocar `ovh.gabrielhuav.pow` (partidas guardadas). El dueño toca «Instalar».
-- Lo único visto en teléfono es una versión vieja (10:00 del 2026-12-31): 41–46 fps en ALTA, 384 MB. **Nada posterior se ha probado.**
-- Ver: carga, pantalla completa, 3 cámaras, interior del coche, noche, puestos y plazas, chocar y tumbar cosas, atropellar (sube la
-  búsqueda), **persecución**, morir y reaparecer, manejar más de 2 km y volver a la UAM, vertical, campaña.
 - Atajo: escenario `mundo3d` de `WorldMapDebugScenarios.kt`.
+
+**Resultado (2026-12-31, compilación de depuración del commit `7af3dc19`, Mali-G52, sin cierres de la app):**
+
+| Prueba | Resultado |
+|---|---|
+| Carga de mundo libre | Menos de 18 s desde el menú; el motor 3D tarda unos 7 s |
+| Fluidez | ALTA 41–45 fps (tope 45); BAJA y MEDIA en su tope de 30 |
+| Memoria | 400 MB (PSS) en ALTA |
+| Tres cámaras, interior del coche, noche, plaza con kiosco | Bien |
+| Palanca a pie | Camina; no se probó de lado ni manejar con el dedo |
+| Tumbar un puesto con el coche | Bien |
+| Persecución | Bien: llegan patrullas, te bajan del coche y quitan vida. A pie tardaron más de 35 s en llegar |
+| Morir | Bien: reaparece en la UAM con la vida llena |
+| Irse 2,2 km de un salto y volver a la UAM | No se cierra. Al llegar lejos hubo un llano vacío unos 10 s |
+| Alejarse por tramos de 300 m hasta 1,6 km | Siempre hubo ciudad |
+| **Campaña (M3, slot 3)** | **Falla: se atora cargando en 92 %** |
+
+**Por arreglar primero: la campaña se atora al cargar.** Mientras se ve la pantalla de carga, los pasos de la misión ya corren: en
+la M3 un granadero te detecta a los 2,5 s (`WorldMapMission3.kt`, «SIGILO») y pone `showMissionFailed`. Con eso el ciclo de
+`WorldMapViewModel` sale antes de marcar `npcsWarmedUp`, así que la carga nunca termina y el aviso de misión fallida queda tapado.
+Arreglo propuesto: no correr los pasos de misión ni la detección hasta que la carga termine, y reiniciar `mission3DetectSinceMs`
+al soltar al jugador. Falta saber si también pasa en las otras vistas del mapa.
+
+Sin probar: vertical, manejar con el dedo, campaña jugando, atropellar gente, brincos al llegar calles nuevas, compilación de tienda.
 
 ## Fase 3 · Rearmado de la ciudad
 - `Render3d.zonas`: conservar las zonas del campus si el paquete y su posición no cambian (hoy el campus parpadea cada 520 m).
