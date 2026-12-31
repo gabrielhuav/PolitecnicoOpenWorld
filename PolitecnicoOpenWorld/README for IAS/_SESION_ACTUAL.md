@@ -12,7 +12,7 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
    comando en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md); textos en
    [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md). Subir y enviar, solo con el OK del dueño.
 2. El PR #214 **ya está en `main`** (lo unió el dueño el 2026-12-31, `901d9851`). Sigue el PR #216 (campaña de Android),
-   que ya lo incluye y al 2026-12-31 **no tiene** la etiqueta `manual-play-upload`.
+   que ya lo incluye y desde el 2026-12-31 **lleva** la etiqueta `manual-play-upload`.
 3. La descripción del PR #214 en GitHub está atrasada; la buena es [`PR_214_DESCRIPCION.md`](PR_214_DESCRIPCION.md).
 4. Al terminar: anotar el envío aquí y en [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
