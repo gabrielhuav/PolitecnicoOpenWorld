@@ -150,7 +150,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         amb.actualizar(if (motor.horaFija >= 0f) motor.horaFija else e.gameHour.toFloat(), dt)
         camX = cam.x; camY = cam.y; camZ = cam.z
         val lejos = motor.calidad.lejos
-        Mat4.perspectiva(proy, cam.fov, ancho / alto.toFloat(), if (prof24) 0.25f else 0.45f, lejos * 1.15f)
+        Mat4.perspectiva(proy, cam.fov, ancho / alto.toFloat(), planoCercano(cam.vista, e.isDriving), lejos * 1.15f)
         Mat4.vista(vista, cam.yaw, cam.pitch); Mat4.multiplicar(vp, proy, vista); frustum.desde(vp)
         der[0] = vista[0]; der[1] = vista[4]; der[2] = vista[8]; arr[0] = vista[1]; arr[1] = vista[5]; arr[2] = vista[9]
         zonas(mundo)
@@ -167,6 +167,9 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         if (cam.vista == Vista3d.PRIMERA && e.isDriving) cabina.dibujar(pSuelto, tAtlas, proy, motor)
         copiar()
     }
+
+    /** En primera persona se puede quedar pegado a un muro: con el plano más lejos se vería a través por la orilla. */
+    private fun planoCercano(v: Vista3d, enCoche: Boolean): Float = if (v == Vista3d.PRIMERA && !enCoche) 0.11f else if (prof24) 0.25f else 0.45f
 
     private fun medir(dt: Float) {
         cuentaFps++; sumaFps += dt

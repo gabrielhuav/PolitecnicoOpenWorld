@@ -36,10 +36,10 @@ void main() {
   // Vista Chinatown: lo que queda entre la cámara y el jugador se baja (muros) o se recorta (copas, rejas).
   float s = dot(p.xz - u_corte.xy, u_hacia.xy);
   float lado = dot(p.xz - u_corte.xy, vec2(-u_hacia.y, u_hacia.x));
-  v_c = vec3(s, lado, p.y - u_corte.z);
 #ifndef RECORTE
-  if (s > 1.0 && abs(lado) < 26.0) p.y = min(p.y, u_corte.z + max(0.35, (s - 1.5) * u_hacia.z));
+  if (s > 0.3 && abs(lado) < 26.0) p.y = min(p.y, u_corte.z + max(0.35, (s - 1.5) * u_hacia.z));
 #endif
+  v_c = vec3(s, lado, p.y - u_corte.z);
 #endif
 #ifdef RECORTE
   p.xz += step(2.5, a_pos.w) * vec2(sin(u_tiempo.x + p.x * 0.5), cos(u_tiempo.x * 0.8 + p.z * 0.5)) * 0.07;
@@ -97,8 +97,13 @@ void main() {
 #ifdef RECORTE
   if (t.a < 0.5) discard;
   if (v_b > 1.5 && 1.0 / gl_FragCoord.w < 2.2 + 2.6 * b2(gl_FragCoord.xy)) discard;
+#endif
 #ifdef CORTE
+  // También en lo sólido: un muro con una punta de cada lado del jugador se baja a medias y lo seguiría tapando.
+#ifdef RECORTE
   if (v_c.x > -3.0 && abs(v_c.y) < 5.0 + v_c.x * 0.45 && v_c.z > 1.3 + max(v_c.x, 0.0) * 0.4) discard;
+#else
+  if (v_c.x > 0.3 && abs(v_c.y) < 5.0 + v_c.x * 0.45 && v_c.z > 0.5 + v_c.x * 0.95) discard;
 #endif
 #endif
   vec3 c = t.rgb * v_col.rgb;

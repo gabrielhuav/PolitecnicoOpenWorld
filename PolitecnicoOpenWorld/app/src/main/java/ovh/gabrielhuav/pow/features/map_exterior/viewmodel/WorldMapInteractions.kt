@@ -74,7 +74,8 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 }
                 // Si el coche traía skin de patrulla (una patrulla que abandonaste), al
                 // re-subirte vuelves a conducirla con el skin de policía.
-                _uiState.update { it.copy(isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, currentVehicleId = carId, vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (carNpc.rotationAngle + 90f) % 360f, carNpc.bodyDimensions), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
+                val asiento = if (en3d) carNpc.location else loc // en 3D te subes al coche; no viene el coche a ti
+                _uiState.update { it.copy(currentLocation = if (en3d) asiento else it.currentLocation, isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, currentVehicleId = carId, vehicleRotation = exteriorCollisions.safeBoardingHeading(asiento, (carNpc.rotationAngle + 90f) % 360f, carNpc.bodyDimensions), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
                 logVehicleVisualTransition("board-civil")
                 onCarDoor(boarding = true, firstTime = carNpc.isFirstTimeBoarded, carId = carId, method = boardingMethod)
                 announceSeats(carNpc.carModel, carId)
@@ -110,11 +111,12 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                     // el decaimiento). El nivel lo POSEE WantedManager (fachada combine).
                     wantedManager.setMaxWanted(nowMs)
                     _uiState.update { it.copy(
+                        currentLocation = if (en3d) boarded.location else it.currentLocation,
                         isDriving = true,
                         currentVehicleModel = boarded.carModel,
                         currentVehicleColor = boarded.carColor,
                         currentVehicleId = boarded.id,
-                        vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (boarded.rotationAngle + 90f) % 360f, boarded.bodyDimensions),
+                        vehicleRotation = exteriorCollisions.safeBoardingHeading(if (en3d) boarded.location else loc, (boarded.rotationAngle + 90f) % 360f, boarded.bodyDimensions),
                         vehicleSpeed = 0.0,
                         vehicleIsFirstTimeBoarded = false,
                         isDrivingPoliceCar = true

@@ -113,13 +113,33 @@ private const val GIRO_POR_LADO = 2.9f
 
 private fun plana(l: List<GeoPoint>): DoubleArray = DoubleArray(l.size * 2) { if (it % 2 == 0) l[it / 2].latitude else l[it / 2].longitude }
 
+/** Desde aquí se señalan las estaciones de Metro (naranja) y Metrobús (rojo). */
+private const val METROS_ESTACION = 400.0
+
+private fun metrosEntre(a: GeoPoint, b: GeoPoint): Double {
+    val dz = (a.latitude - b.latitude) * 111_320.0
+    val dx = (a.longitude - b.longitude) * 111_320.0 * kotlin.math.cos(Math.toRadians(a.latitude))
+    return kotlin.math.sqrt(dx * dx + dz * dz)
+}
+
 /** Objetivos, destino, coleccionables y botín que se señalan en el mundo y en el minimapa. */
 @Composable
 internal fun recordarMarcadores3d(uiState: WorldMapState, coleccionables: List<ActiveCollectible>, botiquin: GeoPoint): List<Marcador3d> {
     val objetivo = uiState.currentObjective; val destino = uiState.destinationMarker
     val conBotiquin = SideMissions.medkitOnMap(objetivo?.id, uiState.objectiveDone)
-    return remember(objetivo, destino, coleccionables, conBotiquin) {
+    // Cada ~100 m se vuelve a ver qué estaciones quedan cerca.
+    val aqui = uiState.currentLocation
+    val celda = aqui?.let { Pair((it.latitude * 1000).toInt(), (it.longitude * 1000).toInt()) }
+    val estaciones = remember(celda, uiState.metroStations, uiState.metrobusStations) {
+        if (aqui == null) emptyList() else buildList {
+            fun cerca(p: GeoPoint) = metrosEntre(aqui, p) < METROS_ESTACION
+            for (m in uiState.metroStations) if (cerca(m.location)) add(Marcador3d("flecha_objetivo", m.location.latitude, m.location.longitude, 1f, 0.45f, 0.05f, columna = true))
+            for (m in uiState.metrobusStations) if (cerca(m.location)) add(Marcador3d("flecha_objetivo", m.location.latitude, m.location.longitude, 0.9f, 0.12f, 0.12f, columna = true))
+        }
+    }
+    return remember(objetivo, destino, coleccionables, conBotiquin, estaciones) {
         buildList {
+            addAll(estaciones)
             objetivo?.let { add(Marcador3d("flecha_objetivo", it.targetLat, it.targetLon, 1f, 0.78f, 0.15f, columna = true)) }
             destino?.let { add(Marcador3d("flecha_objetivo", it.latitude, it.longitude, 0.75f, 0.35f, 1f, columna = true)) }
             if (conBotiquin) add(Marcador3d("botiquin", botiquin.latitude, botiquin.longitude, 0.95f, 0.25f, 0.25f, columna = false))

@@ -136,7 +136,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showAssetPicker
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.lugar3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showInitialHealthBar
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.ALTO_BLOQUE_MAPA
-import ovh.gabrielhuav.pow.features.map_exterior.world3d.ALTO_OBJETIVO_VERTICAL
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.altoObjetivo3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Hud3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.spawnDynamicCarInEscom
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportTo
@@ -929,7 +929,7 @@ fun WorldMapScreen(
                 done = uiState.objectiveDone,
                 playerLocation = uiState.currentLocation,
                 modifier = Modifier.align(Alignment.TopCenter).padding(
-                    top = if (es3d && LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) ALTO_OBJETIVO_VERTICAL else 8.dp,
+                    top = if (es3d) altoObjetivo3d() else 8.dp,
                 )
             )
         }
@@ -1290,7 +1290,8 @@ fun WorldMapScreen(
                                 // para volver al jugador en cualquier momento. Si el usuario ha
                                 // cambiado el zoom respecto al de juego, esta opción EVOLUCIONA a
                                 // un submenú con androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_center_player) y androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_zoom_player).
-                                run {
+                                // En 3D la cámara ya va siempre con el jugador: no hay nada que centrar ni acercar.
+                                if (!es3d) run {
                                     // Default actual por estado: 22 a pie, 21 conduciendo (20 rápido).
                                     val defaultZoom = if (uiState.isDriving)
                                         ovh.gabrielhuav.pow.features.map_exterior.viewmodel.ZOOM_DRIVING
@@ -1331,6 +1332,8 @@ fun WorldMapScreen(
                                     if (uiState.destinationMarker != null) {
                                         add(OptionMenuItem(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_remove_destination), Icons.Default.Close, Color(0xFFE53935)) { viewModel.clearDestinationMarker() })
                                     }
+                                } else if (es3d && uiState.destinationMarker != null) {
+                                    add(OptionMenuItem(androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_opt_remove_destination), Icons.Default.Close, Color(0xFFE53935)) { viewModel.clearDestinationMarker() })
                                 }
                             }
                         )

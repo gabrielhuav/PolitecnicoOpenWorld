@@ -119,7 +119,10 @@ internal fun WorldMapViewModel.mundo3dTick(location: GeoPoint) {
     poblar3d(mundo)
     if (s.ticks % 60 == 0) motor.levantar(mundo, mundo.proy.x(location.longitude), mundo.proy.z(location.latitude))
     if (s.ticks++ % 9 == 0) {
-        mundo.lugar(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude))?.let { if (it != s.lugar.value) s.lugar.value = it }
+        // Entre calle y calle se conserva el último nombre; fuera de la zona incluida las calles no traen nombre y se quita.
+        val lugar = mundo.lugar(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude))
+            ?: if (PaqueteCalles.en(location.latitude, location.longitude) == null) "" else s.lugar.value
+        if (lugar != s.lugar.value) s.lugar.value = lugar
     }
 }
 

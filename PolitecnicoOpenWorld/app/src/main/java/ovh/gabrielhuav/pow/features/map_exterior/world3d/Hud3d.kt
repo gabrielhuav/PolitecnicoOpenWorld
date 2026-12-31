@@ -88,7 +88,12 @@ private val ORILLA = 10.dp
 /** Alto que ocupa el minimapa arriba a la izquierda: los demás widgets se ponen debajo. */
 internal val ALTO_BLOQUE_MAPA = MINIMAPA + ORILLA + 8.dp
 /** En vertical, el objetivo de la campaña baja para no taparse con el minimapa ni con los botones de cámara. */
-internal val ALTO_OBJETIVO_VERTICAL = ALTO_BLOQUE_MAPA + 6.dp
+private val ALTO_OBJETIVO_VERTICAL = ALTO_BLOQUE_MAPA + 6.dp
+
+/** Entre el letrero y los botones de cámara solo cabe el objetivo en pantallas anchas: en las demás también baja. */
+@Composable
+internal fun altoObjetivo3d() = if (LocalConfiguration.current.screenWidthDp < ANCHO_HOLGADO) ALTO_OBJETIVO_VERTICAL else 8.dp
+private const val ANCHO_HOLGADO = 800
 
 @Composable
 internal fun BoxScope.Hud3d(motor: Motor3d, uiState: WorldMapState, vida: Float, lugar: String, marcadores: List<Marcador3d>) {
@@ -98,7 +103,7 @@ internal fun BoxScope.Hud3d(motor: Motor3d, uiState: WorldMapState, vida: Float,
         Minimapa3d(motor, uiState, vida, marcadores)
         // En vertical arriba están los botones de cámara: el letrero empieza más abajo.
         Column(Modifier.padding(top = if (vertical) 48.dp else 2.dp).widthIn(max = if (vertical) 200.dp else 185.dp)) {
-            Text(lugar, color = Color.White, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Black, style = SOMBRA_TEXTO, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (lugar.isNotBlank()) Text(lugar, color = Color.White, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Black, style = SOMBRA_TEXTO, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(String.format(Locale.US, "%02d:00", uiState.gameHour), color = DORADO, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = SOMBRA_TEXTO)
             if (uiState.wantedLevel > 0) Estrellas3d(uiState.wantedLevel)
             // Las calles y las huellas de los edificios son suyas (ODbL): el crédito va junto al minimapa.

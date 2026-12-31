@@ -34,6 +34,12 @@ fun WorldMapViewModel.setMapProvider(requested: MapProvider) {
             isUserPanningMap = if (provider.isLocalWorld) false else it.isUserPanningMap)
     }
     if (provider.isLocalWorld) ensureCampusFootprintsLoaded()
+    // La ciudad 3D tarda unos segundos en armarse: con la pantalla de carga no se ve un llano vacío.
+    val aqui = _uiState.value.currentLocation
+    if (provider == MapProvider.WORLD_3D && aqui != null && _uiState.value.isMapReady && !motor3d.listoEn(aqui)) {
+        _uiState.update { it.copy(isMapReady = false) }
+        gateMapDownloadAfterTeleport()
+    }
 }
 
 /**

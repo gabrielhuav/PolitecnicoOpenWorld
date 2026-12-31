@@ -127,13 +127,14 @@ class Camara3d {
         val quiere = if (o.conduciendo) 6.4f + o.alto * 0.8f + rapidez * 1.8f else 3.7f + min(1f, o.velocidad / 7f) * 0.7f
         fov = acercar(fov, if (o.conduciendo) 0.90f + rapidez * 0.16f else 0.90f, dt, 0.35f)
         val sy = sin(yaw); val cy = cos(yaw); val sp = sin(pitch); val cp = cos(pitch)
-        val hombro = if (o.conduciendo) 0f else 0.32f
-        val px = o.x + cy * hombro; val pz = o.z + sy * hombro
         val py = o.y + if (o.conduciendo) max(1.35f, o.alto * 0.85f) else 1.52f
+        // Con una pared pegada al hombro la cámara se recorre hacia el cuerpo: si no, miraría desde dentro del muro.
+        val hombro = if (o.conduciendo) 0f else HOMBRO * max(0f, libre(o.x, py, o.z, o.x + cy * HOMBRO * 1.8f, py, o.z + sy * HOMBRO * 1.8f) * 1.8f - 0.8f).coerceAtMost(1f)
+        val px = o.x + cy * hombro; val pz = o.z + sy * hombro
         // La cámara se acerca de golpe si una pared estorba y se aleja despacio al quedar libre.
         val fx = px - sy * cp * quiere; val fy = py - sp * quiere; val fz = pz + cy * cp * quiere
         val f = libre(px, py, pz, fx, fy, fz)
-        val tope = max(0.55f, quiere * f - 0.25f)
+        val tope = max(min(0.55f, quiere * f * 0.8f), quiere * f - 0.25f)
         distancia = if (tope < distancia) tope else acercar(distancia, tope, dt, 0.28f)
         x = px - sy * cp * distancia
         z = pz + cy * cp * distancia
@@ -164,6 +165,7 @@ class Camara3d {
 
     companion object {
         const val PITCH_TERCERA = -0.13f
+        private const val HOMBRO = 0.32f
         const val PITCH_CHINATOWN = -0.96f
         private const val FOV_HORIZONTAL_MINIMO = (56 * PI / 180).toFloat()
     }
