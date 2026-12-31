@@ -6,12 +6,23 @@ export const CAPA = { SUELO: 0, MARCAS: 1, SOLIDO: 2, RECORTE: 3, LUZ: 4, DETALL
 const PASO = 16;
 const mezclar = (a, b, f) => a + (b - a) * f;
 
-/** Lee un paquete P3D1: cabecera JSON + bloque binario. */
+/** P3D2 guarda cada malla por diferencias (ver `cifrar` en ../p3d.mjs); aquí se deshace en su lugar. */
+function descifrar(b, q) {
+  const { nv, ni } = q, vb = b.slice(q.v, q.v + nv * PASO), ib = b.slice(q.i, q.i + ni * 2); let o = 0, tope = 0;
+  for (let c = 0; c < 6; c++) { let a = 0; for (let i = 0; i < nv; i++) { const z = vb[o + i] | (vb[o + nv + i] << 8), s = q.v + i * PASO + c * 2; a = (a + ((z >> 1) ^ -(z & 1))) & 65535; b[s] = a & 255; b[s + 1] = a >> 8; } o += nv * 2; }
+  for (let c = 12; c < PASO; c++) { let a = 0; for (let i = 0; i < nv; i++) { a = (a + vb[o + i]) & 255; b[q.v + i * PASO + c] = a; } o += nv; }
+  for (let i = 0; i < ni; i++) { const v = (tope - (ib[i] | (ib[ni + i] << 8))) & 65535; if (v >= tope) tope = v + 1; b[q.i + i * 2] = v & 255; b[q.i + i * 2 + 1] = v >> 8; }
+}
+
+/** Lee un paquete P3D1 o P3D2: cabecera JSON + bloque binario. */
 export function leerP3d(buf) {
   const d = new DataView(buf);
-  if (buf.byteLength < 8 || d.getUint32(0, true) !== 0x31443350) throw new Error('No es un paquete P3D1');
+  const marca = buf.byteLength < 8 ? 0 : d.getUint32(0, true);
+  if (marca !== 0x31443350 && marca !== 0x32443350) throw new Error('No es un paquete P3D1');
   const n = d.getUint32(4, true);
-  return { cabecera: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), buf, base: 8 + n };
+  const cabecera = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
+  if (marca === 0x32443350) { const b = new Uint8Array(buf, 8 + n); for (const q of cabecera.zonas ?? cabecera.modelos) descifrar(b, q); d.setUint32(0, 0x31443350, true); }
+  return { cabecera, buf, base: 8 + n };
 }
 
 /** Altura del suelo que se pisa dentro del paquete; `null` fuera de la rejilla. */

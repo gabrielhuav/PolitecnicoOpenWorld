@@ -74,7 +74,7 @@
 | Fotogramas por segundo | 30 | 30 | 60 |
 
 `Calidad3d.paraEquipo` elige por memoria y núcleos; si el teléfono no llega al ritmo, `Motor3d.medido` baja un nivel solo.
-Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquete de la tienda el 3D ocupa unos 3 MB.
+Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquete de la tienda el 3D ocupa unos 2,8 MB.
 
 ## 5. Lo que no hay que romper
 
@@ -97,7 +97,11 @@ Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquet
 | `kit.p3d` | `node kit.mjs` |
 | `personajes.p3d`, `personajes.webp` | `python -B personajes.py` y `node personajes.mjs` |
 | `uam_azc.p3d` | `node hornear_campus.mjs uam_azc --fuente <carpeta>` con `campus/uam_azc.json`, desde el modelo de Salones UAM |
+| `escom.p3d` | `node hornear_escom.mjs --fuente <carpeta>`, desde `Salones-IPN/campus-escom` |
 | `calles_uam_azc.json`, `calles_escom.json` | `node empaquetar_calles.mjs` con datos de Overpass y la red de caminos del campus |
+
+Todos los `.p3d` se guardan como **P3D2**: cada malla por diferencias, para que el APK comprimido pese la mitad. `compactar.mjs`
+convierte uno viejo y a los campus les pone la luz de las ventanas en el piso. Lo leen `PaqueteP3d.kt`, `p3d.mjs` y `visor/ligero.js`.
 
 Los textos, marcas y letreros son **parodias propias**; nada de logotipos reales (doc 15).
 

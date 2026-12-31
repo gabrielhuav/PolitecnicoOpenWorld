@@ -62,6 +62,8 @@ object Mission2 {
     // Punto del RUMOR (fase 2): 2 estudiantes platicando en la explanada sur.
     const val RUMOR_LAT = 19.50412
     const val RUMOR_LON = -99.14700
+    // En el mapa 3D ese punto cae dentro del Edificio 5: ahí los estudiantes se paran 8 m al oriente, en el andador.
+    const val RUMOR_LON_3D = -99.14692
     // Punto del BROTE (fase 3): primer zombie público, lado sureste del campus.
     const val BROTE_LAT = 19.50396
     const val BROTE_LON = -99.14614

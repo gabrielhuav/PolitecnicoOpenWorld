@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CAPA, Malla, dibujar, escribirKit, escribirPng, leerP3d, leerPng, objetosDe, objetosDeP3d } from './p3d.mjs';
+import { CAPA, Malla, compactar, dibujar, escribirKit, escribirPng, leerP3d, leerPng, objetosDe, objetosDeP3d } from './p3d.mjs';
 import { VEHICULOS } from './kit_vehiculos.mjs';
 import { OBJETOS, RECOGIBLES } from './kit_objetos.mjs';
 
@@ -121,7 +121,7 @@ function callePrueba(poner) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const modelos = armar(), tmp = RUTA + '.tmp', fuera = [];
   for (const [n, { malla, datos }] of Object.entries(modelos)) { const t = malla.triangulos, tope = datos.tipo === 'vehiculo' ? 420 : datos.tipo === 'recogible' ? 60 : 160; if (t > tope) fuera.push(`${n} (${t} > ${tope})`); }
-  escribirKit(tmp, modelos); leerP3d(tmp); fs.renameSync(tmp, RUTA);
+  escribirKit(tmp, modelos); leerP3d(tmp); compactar(tmp); fs.renameSync(tmp, RUTA);
   const glb = path.join(SALIDA, 'kit.glb'); escribirGlb(glb + '.tmp', modelos, ATLAS_PNG); fs.renameSync(glb + '.tmp', glb);
   const s = Object.values(modelos).reduce((a, m) => [a[0] + m.malla.triangulos, a[1] + m.malla.nv], [0, 0]);
   console.log(`kit.p3d ${(fs.statSync(RUTA).size / 1024).toFixed(1)} KB, kit.glb ${(fs.statSync(glb).size / 1024).toFixed(0)} KB, ${Object.keys(modelos).length} modelos, ${s[0]} triángulos, ${s[1]} vértices`);

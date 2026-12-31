@@ -1,0 +1,3 @@
+// Pasa paquetes P3D1 a P3D2 (mismo contenido, la mitad de peso en el APK).  node compactar.mjs archivo.p3d…
+import { compactar } from './p3d.mjs';
+for (const f of process.argv.slice(2)) compactar(f);

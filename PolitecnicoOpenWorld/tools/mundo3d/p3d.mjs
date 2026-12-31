@@ -222,9 +222,60 @@ export function escribirMundo(ruta, zonas, extra = {}) {
 }
 export function leerP3d(ruta) {
   const b = fs.readFileSync(ruta);
-  if (b.toString('latin1', 0, 4) !== 'P3D1') throw new Error('No es P3D1');
-  const n = b.readUInt32LE(4);
-  return { json: JSON.parse(b.toString('utf8', 8, 8 + n)), bin: b.subarray(8 + n) };
+  const marca = b.toString('latin1', 0, 4), n = b.readUInt32LE(4);
+  if (marca !== 'P3D1' && marca !== 'P3D2') throw new Error('No es P3D1');
+  const json = JSON.parse(b.toString('utf8', 8, 8 + n)), bin = b.subarray(8 + n);
+  if (marca === 'P3D2') for (const q of json.zonas ?? json.modelos) descifrar(bin, q);
+  return { json, bin };
+}
+
+// ── P3D2: el mismo archivo con cada malla guardada por DIFERENCIAS ──────────
+// Mide lo mismo en disco, pero el APK (que va comprimido) pesa la mitad. Lo deshacen PaqueteP3d.kt y visor/ligero.js.
+// Vértices: 6 columnas de u16 (x, y, z, w, u, v) en zigzag, primero los bytes bajos y luego los altos; después 4 de u8 (r, g, b, a).
+// Índices: cuánto le falta al índice para llegar al mayor visto + 1, también en dos columnas de bytes.
+function cifrar(bin, q) {
+  const nv = q.nv, ni = q.ni, vb = Buffer.from(bin.subarray(q.v, q.v + nv * 16)), ib = Buffer.from(bin.subarray(q.i, q.i + ni * 2)); let o = q.v, tope = 0;
+  for (let c = 0; c < 6; c++) { let a = 0; for (let i = 0; i < nv; i++) { const v = vb.readUInt16LE(i * 16 + c * 2), s = ((v - a) << 16) >> 16, z = ((s << 1) ^ (s >> 15)) & 65535; a = v; bin[o + i] = z & 255; bin[o + nv + i] = z >> 8; } o += nv * 2; }
+  for (let c = 12; c < 16; c++) { let a = 0; for (let i = 0; i < nv; i++) { const v = vb[i * 16 + c]; bin[o + i] = (v - a) & 255; a = v; } o += nv; }
+  for (let i = 0; i < ni; i++) { const v = ib.readUInt16LE(i * 2), d = (tope - v) & 65535; if (v >= tope) tope = v + 1; bin[q.i + i] = d & 255; bin[q.i + ni + i] = d >> 8; }
+}
+function descifrar(bin, q) {
+  const nv = q.nv, ni = q.ni, vb = Buffer.from(bin.subarray(q.v, q.v + nv * 16)), ib = Buffer.from(bin.subarray(q.i, q.i + ni * 2)); let o = 0, tope = 0;
+  for (let c = 0; c < 6; c++) { let a = 0; for (let i = 0; i < nv; i++) { const z = vb[o + i] | (vb[o + nv + i] << 8); a = (a + ((z >> 1) ^ -(z & 1))) & 65535; bin.writeUInt16LE(a, q.v + i * 16 + c * 2); } o += nv * 2; }
+  for (let c = 12; c < 16; c++) { let a = 0; for (let i = 0; i < nv; i++) { a = (a + vb[o + i]) & 255; bin[q.v + i * 16 + c] = a; } o += nv; }
+  for (let i = 0; i < ni; i++) { const v = (tope - (ib[i] | (ib[ni + i] << 8))) & 65535; if (v >= tope) tope = v + 1; bin.writeUInt16LE(v, q.i + i * 2); }
+}
+/**
+ * De noche las ventanas alumbran el piso junto a los edificios: sube la luz de farol (alfa) de los vértices del suelo a menos de
+ * [alcance] metros de una construcción grande. Usa el máximo, así que repetirlo no cambia nada.
+ */
+function resplandor(json, bin, fuerza = 0.42, alcance = 8) {
+  const L = []; let n = 0;
+  for (const c of json.colisiones ?? []) {
+    const p = []; for (let i = 0; i < c.p.length; i += 2) p.push([c.p[i], c.p[i + 1]]);
+    const area = Math.abs(p.reduce((s, a, i) => s + a[0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * a[1], 0)) / 2; if (c.h < 3.5 || area < 5) continue;
+    p.forEach((a, i) => { const b = p[(i + 1) % p.length]; L.push([a, b, Math.min(a[0], b[0]) - alcance, Math.max(a[0], b[0]) + alcance, Math.min(a[1], b[1]) - alcance, Math.max(a[1], b[1]) + alcance]); });
+  }
+  for (const q of json.zonas) {
+    const [ini, largo] = q.capas[0], hecho = new Set(), cerca = L.filter((l) => l[2] < q.max[0] && l[3] > q.min[0] && l[4] < q.max[2] && l[5] > q.min[2]);
+    for (let i = ini; i < ini + largo; i++) {
+      const v = bin.readUInt16LE(q.i + i * 2); if (hecho.has(v)) continue; hecho.add(v);
+      const o = q.v + v * 16, x = q.x + bin.readInt16LE(o) * q.escala, z = q.z + bin.readInt16LE(o + 4) * q.escala; let d = alcance;
+      for (const [a, b, x0, x1, z0, z1] of cerca) { if (x < x0 || x > x1 || z < z0 || z > z1) continue; const ux = b[0] - a[0], uz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t)); }
+      const luz = Math.round(255 * fuerza * (1 - d / alcance)); if (luz > bin[o + 15]) { bin[o + 15] = luz; n++; }
+    }
+  }
+  return n;
+}
+/** Pasa un P3D1 a P3D2 y comprueba que al leerlo salga idéntico. A los campus les pone el resplandor de las ventanas. Se puede repetir. */
+export function compactar(ruta) {
+  const b = fs.readFileSync(ruta), n = b.readUInt32LE(4), { json, bin } = leerP3d(ruta); bin.copy(b, 8 + n);
+  if (json.zonas) console.log(`resplandor de ventanas en ${resplandor(json, b.subarray(8 + n))} vértices del suelo`);
+  const nuevo = Buffer.from(b); nuevo.write('P3D2', 0, 'latin1');
+  for (const q of json.zonas ?? json.modelos) cifrar(nuevo.subarray(8 + n), q);
+  fs.writeFileSync(ruta + '.tmp', nuevo);
+  if (!leerP3d(ruta + '.tmp').bin.equals(b.subarray(8 + n))) throw new Error(`${ruta}: no vuelve igual`);
+  fs.renameSync(ruta + '.tmp', ruta);
 }
 
 // ── PNG mínimo ───────────────────────────────────────────────────────────────

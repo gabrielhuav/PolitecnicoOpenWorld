@@ -1685,7 +1685,7 @@ def principal():
     rgba = np.dstack([hoja, np.full(hoja.shape[:2], 255.0)]).round().astype(np.uint8)
     im = Image.fromarray(rgba, 'RGBA')
     guardar(os.path.join(SALIDA, 'personajes.png'), im)
-    guardar(DESTINO, im, lossless=True, quality=100, method=6, exact=False)
+    guardar(DESTINO, im, quality=92, method=6)  # con pérdida: 283 KB menos en la tienda y no se nota
     uv = {n: dict(p={k: lugar[clave[(n, k)]] for k in p}, cabeza=geometria(marcas[n]) if n in marcas else None) for n, p in todo.items()}
     with open(os.path.join(SALIDA, 'personajes_uv.json'), 'w', encoding='utf8') as f:
         json.dump(dict(lado=LADO, personajes=uv, vt=VT, alza=[ALZA[q[2]] for q in SEC_CUERPO], uTorso=[[[float(x) for x in p] for p in f] for f in trapecios(COL_TORSO, RHO_TORSO)], cols=dict(cabeza=COL_CABEZA, torso=COL_TORSO, pierna=COL_PIERNA, brazo=COL_BRAZO, base=COL_BASE)), f)

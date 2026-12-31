@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Malla, CAPA, SOL, norma, cruz, resta, escribirKit, leerPng, escribirPng, dibujar, leerP3d, objetosDeP3d } from './p3d.mjs';
+import { Malla, CAPA, SOL, norma, cruz, resta, escribirKit, leerPng, escribirPng, dibujar, leerP3d, objetosDeP3d, compactar } from './p3d.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const SALIDA = path.join(AQUI, 'salida');
@@ -604,7 +604,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const modelos = {};
   for (const [n, c] of Object.entries(PERSONAJES)) modelos[n] = typeof c === 'function' ? c() : humano(n, c);
   escribirKit(DESTINO + '.tmp', modelos, { textura: 'WORLD3D/personajes.webp', huesos: ['cadera', 'cabeza', 'brazo_izq', 'antebrazo_izq', 'brazo_der', 'antebrazo_der', 'muslo_izq', 'espinilla_izq', 'muslo_der', 'espinilla_der'] });
-  fs.renameSync(DESTINO + '.tmp', DESTINO);
+  compactar(DESTINO + '.tmp'); fs.renameSync(DESTINO + '.tmp', DESTINO);
   const p3d = leerP3d(DESTINO), tex = leerPng(path.join(SALIDA, 'personajes.png')), todos = p3d.json.modelos.map((m) => m.n), solo = arg('--solo')?.split(',') ?? todos, hay = (f) => process.argv.includes(f);
   for (const m of p3d.json.modelos) if (solo.includes(m.n)) console.log(m.n.padEnd(14), 'tri', String(m.ni / 3).padStart(4), m.ni / 3 > 300 ? 'EXCEDE' : '', 'vert', String(m.nv).padStart(4), 'alto', m.alto, 'caja', JSON.stringify(m.min), JSON.stringify(m.max));
   console.log('personajes.p3d', (fs.statSync(DESTINO).size / 1024).toFixed(0), 'KB');

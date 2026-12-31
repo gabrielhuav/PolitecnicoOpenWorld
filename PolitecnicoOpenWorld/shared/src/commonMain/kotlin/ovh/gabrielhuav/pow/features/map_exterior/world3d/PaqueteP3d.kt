@@ -6,6 +6,7 @@ import ovh.gabrielhuav.pow.data.json.PowJson
 
 // Lector del formato P3D1 que escriben las herramientas de `tools/mundo3d` (p3d.mjs):
 // 'P3D1' + u32 largo del JSON + JSON + bloque binario (vértices de 16 bytes e índices u16, little endian).
+// 'P3D2' es lo mismo con cada malla guardada por diferencias: comprimido pesa la mitad y se deshace aquí, una vez al leer.
 
 @Serializable
 data class HuesoP3d(val p: List<Float> = listOf(0f, 0f, 0f), val padre: Int = -1)
@@ -110,13 +111,52 @@ class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int)
     }
 
     companion object {
-        /** `null` si los bytes no son un P3D1 completo. */
+        /** Deshace las diferencias de una malla en su lugar (ver `cifrar` en tools/mundo3d/p3d.mjs). */
+        private fun descifrar(b: ByteArray, v: Int, nv: Int, i: Int, ni: Int) {
+            val vb = b.copyOfRange(v, v + nv * BYTES_VERTICE)
+            var o = 0
+            for (c in 0 until COLUMNAS_CORTAS) {
+                var a = 0
+                for (k in 0 until nv) {
+                    val z = (vb[o + k].toInt() and 255) or ((vb[o + nv + k].toInt() and 255) shl 8)
+                    a += (z shr 1) xor -(z and 1)
+                    b[v + k * BYTES_VERTICE + c * 2] = a.toByte(); b[v + k * BYTES_VERTICE + c * 2 + 1] = (a shr 8).toByte()
+                }
+                o += nv * 2
+            }
+            for (c in COLUMNAS_CORTAS * 2 until BYTES_VERTICE) {
+                var a = 0
+                for (k in 0 until nv) { a += vb[o + k]; b[v + k * BYTES_VERTICE + c] = a.toByte() }
+                o += nv
+            }
+            val ib = b.copyOfRange(i, i + ni * 2)
+            var tope = 0
+            for (k in 0 until ni) {
+                val n = (tope - ((ib[k].toInt() and 255) or ((ib[ni + k].toInt() and 255) shl 8))) and 65535
+                if (n >= tope) tope = n + 1
+                b[i + k * 2] = n.toByte(); b[i + k * 2 + 1] = (n shr 8).toByte()
+            }
+        }
+
+        private fun cabe(desde: Int, largo: Int, total: Int) = desde >= 0 && largo >= 0 && desde + largo <= total
+
+        private const val COLUMNAS_CORTAS = 6
+
+        /** `null` si los bytes no son un P3D1 o P3D2 completo. Un P3D2 se descifra sobre [b] y queda marcado como P3D1. */
         fun leer(b: ByteArray): PaqueteP3d? {
-            if (b.size < 8 || b[0] != 'P'.code.toByte() || b[1] != '3'.code.toByte() || b[2] != 'D'.code.toByte() || b[3] != '1'.code.toByte()) return null
+            val marca = if (b.size < 8) "" else b.decodeToString(0, 4)
+            if (marca != "P3D1" && marca != "P3D2") return null
             val n = (b[4].toInt() and 255) or ((b[5].toInt() and 255) shl 8) or ((b[6].toInt() and 255) shl 16) or ((b[7].toInt() and 255) shl 24)
             if (n <= 0 || 8 + n > b.size) return null
             return try {
-                PaqueteP3d(PowJson.decodeFromString(CabeceraP3d.serializer(), b.decodeToString(8, 8 + n)), b, 8 + n)
+                val cabecera = PowJson.decodeFromString(CabeceraP3d.serializer(), b.decodeToString(8, 8 + n))
+                if (marca == "P3D2") {
+                    val base = 8 + n; val partes = cabecera.zonas + cabecera.modelos
+                    if (partes.any { !cabe(it.v, it.nv * BYTES_VERTICE, b.size - base) || !cabe(it.i, it.ni * 2, b.size - base) }) return null
+                    partes.forEach { descifrar(b, base + it.v, it.nv, base + it.i, it.ni) }
+                    b[3] = '1'.code.toByte()
+                }
+                PaqueteP3d(cabecera, b, 8 + n)
             } catch (e: IllegalArgumentException) {
                 null // SerializationException hereda de esta: cabecera dañada = sin paquete
             }

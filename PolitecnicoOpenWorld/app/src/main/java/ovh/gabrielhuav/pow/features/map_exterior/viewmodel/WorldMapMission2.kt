@@ -204,15 +204,16 @@ private fun WorldMapViewModel.tickM2Rumor(playerLoc: GeoPoint, now: Long) {
 
     if (mission2Npcs.isEmpty()) {
         // Frente a frente, separados ~4 m. isMoving=false → animación idle.
+        val lon = if (en3d) Mission2.RUMOR_LON_3D else Mission2.RUMOR_LON
         mission2Npcs["M2_RUMOR_A"] = Npc(
             id = "M2_RUMOR_A", type = NpcType.PERSON,
-            location = GeoPoint(Mission2.RUMOR_LAT, Mission2.RUMOR_LON - 0.00002),
+            location = GeoPoint(Mission2.RUMOR_LAT, lon - 0.00002),
             speed = 0.0, isRemote = false, isMoving = false,
             facingRight = true, visualConfig = m2RandomCivilVisual()
         )
         mission2Npcs["M2_RUMOR_B"] = Npc(
             id = "M2_RUMOR_B", type = NpcType.PERSON,
-            location = GeoPoint(Mission2.RUMOR_LAT, Mission2.RUMOR_LON + 0.00002),
+            location = GeoPoint(Mission2.RUMOR_LAT, lon + 0.00002),
             speed = 0.0, isRemote = false, isMoving = false,
             facingRight = false, visualConfig = m2RandomCivilVisual()
         )
