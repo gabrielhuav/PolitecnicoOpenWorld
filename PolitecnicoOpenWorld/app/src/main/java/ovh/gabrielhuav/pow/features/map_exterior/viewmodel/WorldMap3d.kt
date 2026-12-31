@@ -239,7 +239,8 @@ internal fun WorldMapViewModel.caminar3d(location: GeoPoint, angulo: Double) {
     if (antes == null || abs(antes - angulo.toFloat()) > 0.02f) _uiState.update { it.copy(playerMoveAngle = angulo.toFloat()) }
     val metros = (if (_uiState.value.isRunning) Movimiento3d.CORRER else Movimiento3d.CAMINAR) * Movimiento3d.TICK
     val mundo = motor3d.mundo
-    val destino = Movimiento3d.paso(location, angulo, metros) { isFootMoveBlocked(location, it) || mundo?.topaPie(location, it) == true } ?: return
+    val coches = worldVehicleColliders(location)
+    val destino = Movimiento3d.paso(location, angulo, metros) { isFootMoveBlocked(location, it, coches) || mundo?.topaPie(location, it) == true } ?: return
     _uiState.update { it.copy(currentLocation = destino) }
 }
 

@@ -58,7 +58,6 @@ internal fun NpcAiManager.moveLocalNpc(npc: Npc): Npc? {
 
         val connectedWays = navGraph.ways.filter { w ->
             w.id != way.id && w.nodes.size >= 2 && !w.nodes.any { it.isParkingSlot } &&
-                    exteriorCollisions?.localWayBlocked(landmark, w) != true &&
                     ((npc.type == NpcType.CAR && w.id < 200) || ((npc.type == NpcType.PERSON || npc.type == NpcType.CAT) && w.id >= 200)) &&
                     run {
                         var isNear = false
@@ -77,8 +76,8 @@ internal fun NpcAiManager.moveLocalNpc(npc: Npc): Npc? {
                     }
         }
 
-        if (connectedWays.isNotEmpty()) {
-            val nextWay = connectedWays.random()
+        val nextWay = randomFreeLocalWay(landmark, connectedWays)
+        if (nextWay != null) {
 
             // 👇 FIX 1b: Apuntar al nodo más cercano para seguir la línea y no pisar pasto
             var closestIdx = 0

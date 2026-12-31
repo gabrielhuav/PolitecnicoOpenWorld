@@ -45,6 +45,12 @@ internal fun NpcAiManager.walkableLocalWays(landmark: Landmark, ways: List<Local
     return ways.filter { !collisions.localWayBlocked(landmark, it) }
 }
 
+/** Una vía libre al azar, o nula. Las prueba en desorden hasta dar con una: comprobarlas todas para usar una era lo caro. */
+internal fun NpcAiManager.randomFreeLocalWay(landmark: Landmark, ways: List<LocalWay>): LocalWay? {
+    val collisions = exteriorCollisions
+    return ways.shuffled().firstOrNull { collisions?.localWayBlocked(landmark, it) != true }
+}
+
 /** ¿El nodo es un buen sitio para aparecer (fuera de edificios)? */
 internal fun NpcAiManager.localNodeFree(landmark: Landmark, node: LocalNode): Boolean =
     exteriorCollisions?.localNodeBlocked(landmark, node) != true

@@ -82,6 +82,8 @@ private fun NpcAiManager.pushTo(npcs: MutableList<Npc>, index: Int, fromLat: Dou
 internal const val CAR_SEPARATION_MAX_STEP_METERS = 0.5
 /** Dos coches a más de esto (m) en latitud no pueden solaparse: descarta rápido sin construir rectángulos. */
 private const val CAR_COARSE_METERS = 8.0
+/** Lo mismo a lo ancho, en grados: 11.6 m en la Ciudad de México, más que dos autobuses en fila. */
+private const val CAR_COARSE_LON_DEGREES = 1.1e-4
 
 private fun Npc.isTrafficCar(): Boolean = type == NpcType.CAR && displayName.isNullOrEmpty() && !isDying
 
@@ -101,12 +103,14 @@ internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
             if (!b.isTrafficCar()) continue
             val dy = (b.location.latitude - a.location.latitude) * METERS_PER_DEGREE_LAT
             if (dy > CAR_COARSE_METERS || dy < -CAR_COARSE_METERS) continue
-            val fa = a.footprint()
-            val fb = b.footprint()
-            if (!fa.intersects(fb)) continue
+            val dLon = b.location.longitude - a.location.longitude
+            if (dLon > CAR_COARSE_LON_DEGREES || dLon < -CAR_COARSE_LON_DEGREES) continue
             val aFixed = a.navState == NpcNavState.PARKED
             val bFixed = b.navState == NpcNavState.PARKED
             if (aFixed && bFixed) continue
+            val fa = a.footprint()
+            val fb = b.footprint()
+            if (!fa.intersects(fb)) continue
             val exitA = fa.separatingOffsetFrom(fb)
             val share = if (aFixed || bFixed) 1.0 else 0.5
             if (!aFixed) moveCar(npcs, i, exitA.northMeters * share, exitA.eastMeters * share)

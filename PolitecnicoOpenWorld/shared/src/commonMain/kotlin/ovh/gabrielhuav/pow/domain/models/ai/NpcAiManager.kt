@@ -491,6 +491,10 @@ class NpcAiManager {
                         calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) > despawnDistance
             }
             serverNpcs.removeAll(toRemove)
+            // Hay que avisarlo: el mapa vuelve a mandar a la IA todo lo que no se le diga que ya no existe, y los
+            // lejanos se acumulaban sin fin (619 tras 2.5 km). Los zombis de la misión secundaria 2 se quedan: si
+            // desaparecieran por alejarse, la misión se daría por cumplida.
+            toRemove.forEach { if (!it.id.startsWith(SIDE_ZOMBIE_PREFIX)) pendingDespawns.add(it.id) }
 
             val pLat0 = playerLocation.latitude
             val pLon0 = playerLocation.longitude
@@ -646,7 +650,12 @@ class NpcAiManager {
             }
             if (cajones != null) {
                 val (nuevos, fuera) = cajones.actualizar(playerLocation, serverNpcs.toList(), densidad3d, aLaVista)
-                if (fuera.isNotEmpty()) { serverNpcs.removeAll { it.id in fuera }; pendingDespawns.addAll(fuera) }
+                if (fuera.isNotEmpty()) {
+                    // Con lista y no con condición: `removeAll { }` borra con el iterador y esta lista no lo permite.
+                    // Solo los que siguen en su cajón: el que te llevaste conserva su id.
+                    val quitar = serverNpcs.filter { it.id in fuera && it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED }
+                    serverNpcs.removeAll(quitar); quitar.forEach { pendingDespawns.add(it.id) }
+                }
                 serverNpcs.addAll(nuevos)
             }
 
@@ -683,14 +692,16 @@ class NpcAiManager {
                         (maxActiveNpcs * carPopulationRatio).toInt().coerceAtLeast(2)
                     // Máx 2 por escaneo (antes 4): aparición gradual, no en bloque.
                     val numToSpawn = minOf(if (en3d) 3 else 2, maxActiveNpcs - activeCount)
+                    // Solo planteles donde estás (mismo umbral con el que se pueblan): el de ESCOM siempre está en la
+                    // lista, y desde la UAM la mitad de las apariciones se gastaba en alumnos a 4 km.
+                    val cercanos = activeLandmarks.filter { calculateDistance(pLat, pLon, it.location.latitude, it.location.longitude) < 0.01 }
                     for (i in 0 until numToSpawn) {
                         var spawnedStudent = false
 
-                        if (activeLandmarks.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
-                            val targetLandmark = activeLandmarks.random()
-                            val pedestrianWays = walkableLocalWays(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
-                            if (pedestrianWays.isNotEmpty()) {
-                                val pWay = pedestrianWays.random()
+                        if (cercanos.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
+                            val targetLandmark = cercanos.random()
+                            val pWay = randomFreeLocalWay(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
+                            if (pWay != null) {
                                 val pNode = pWay.nodes.random()
                                 val groupSize = Random.nextInt(1, 4)
                                 for (g in 0 until groupSize) {
@@ -704,8 +715,8 @@ class NpcAiManager {
 
                         if (!spawnedStudent && closeWays.isNotEmpty()) {
                             var targetWays = closeWays
-                            if (activeLandmarks.isNotEmpty() && Random.nextFloat() < 0.25f) {
-                                val targetLandmark = activeLandmarks.random()
+                            if (cercanos.isNotEmpty() && Random.nextFloat() < 0.25f) {
+                                val targetLandmark = cercanos.random()
                                 val waysNearLandmark = closeWays.filter { way ->
                                     way.nodes.any { node ->
                                         calculateDistance(node.lat, node.lon, targetLandmark.location.latitude, targetLandmark.location.longitude) < 0.002

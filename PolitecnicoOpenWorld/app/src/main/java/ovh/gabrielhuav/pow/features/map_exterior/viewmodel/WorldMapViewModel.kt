@@ -1219,8 +1219,12 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     remoteEntities[it.id] = it
                                 }
 
+                                // Se VACÍA la cola aunque no haya multijugador: si se queda, un id que vuelve a existir (el
+                                // coche que acabas de dejar) se borra en el siguiente ciclo. En supervivencia no se quita
+                                // el coche que dejaste con gasolina: `carStates` lo recuerda.
+                                val quitados = if (isServerDelegatedHost) npcAiManager.pendingDespawns.drenar().filterNot { it in carStates } else emptyList()
+                                quitados.forEach { remoteEntities.remove(it) }
                                 if (isServerDelegatedHost) {
-                                    npcAiManager.pendingDespawns.copia().forEach { remoteEntities.remove(it) }
                                     // No re-insertar coches recién abordados (snapshot viejo de la IA).
                                     processedNpcs.forEach { if (!isCarTombstoned(it.id)) remoteEntities[it.id] = it }
                                 }
@@ -1256,9 +1260,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                             ws.sendMessage(PowJson.encodeToString(myData))
 
                                             if (isServerDelegatedHost) {
-                                                val despawnsToSend = npcAiManager.pendingDespawns.drenar()
-
-                                                despawnsToSend.forEach { idToRemove ->
+                                                quitados.forEach { idToRemove ->
                                                     ws.sendMessage(jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to idToRemove)))
                                                 }
 

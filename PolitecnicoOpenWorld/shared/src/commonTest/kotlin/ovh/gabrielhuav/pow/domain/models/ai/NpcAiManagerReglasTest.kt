@@ -136,6 +136,72 @@ class NpcAiManagerReglasTest {
         assertTrue(!m.isNativeWayOverlappingCustom(casiToda, emptyList()), "sin landmarks no hay solape posible")
     }
 
+    /** Lo que se quita por lejanía se avisa; si no, el mapa lo vuelve a mandar cada ciclo y la lista crece sin fin. */
+    @Test
+    fun `lo que se queda lejos se avisa menos los zombis de la mision secundaria`() = runBlocking<Unit> {
+        val m = conCalles()
+        val zombi = NpcAiManager.SIDE_ZOMBIE_PREFIX + 1
+        m.setServerNpcs(listOf(peaton("cerca", 19.5, -99.14), peaton("lejos", 19.51, -99.14), peaton(zombi, 19.51, -99.14)))
+        m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
+        val avisados = m.pendingDespawns.drenar()
+        assertTrue("lejos" in avisados)
+        assertTrue("cerca" !in avisados)
+        assertTrue(zombi !in avisados, "la misión se daría por cumplida al alejarse")
+    }
+
+    /** Antes esto lanzaba una excepción y se perdía el ciclo entero. */
+    @Test
+    fun `al alejarse se quitan los estacionados y se respeta el coche que dejaste`() = runBlocking<Unit> {
+        val m = conCalles()
+        val aqui = GeoPoint(19.5, -99.14)
+        fun alNorte(metros: Double) = GeoPoint(19.5 + metros / 111_320.0, -99.14)
+        m.densidad3d = 1f
+        m.cajones3d = Cajones3d(listOf(Cajon3d(alNorte(-20.0), 0f), Cajon3d(alNorte(-40.0), 0f)))
+        m.updateNpcs(aqui, amIHost = true)
+        val puestos = m.getServerNpcs().filter { it.id.startsWith(PREFIJO_CAJON) }
+        assertEquals(2, puestos.size)
+        val mio = puestos.first().copy(navState = ovh.gabrielhuav.pow.domain.models.map.NpcNavState.MACRO_OSM, location = alNorte(150.0))
+        m.setServerNpcs(listOf(mio, puestos.last()))
+        m.pendingDespawns.clear()
+        m.updateNpcs(alNorte(200.0), amIHost = true)
+        assertEquals(listOf(puestos.last().id), m.pendingDespawns.drenar().filter { it.startsWith(PREFIJO_CAJON) })
+        assertTrue(m.getServerNpcs().any { it.id == mio.id })
+    }
+
+    /** Sin esto, desde la UAM se creaban alumnos en ESCOM: la mitad de las apariciones se perdía a 4 km. */
+    @Test
+    fun `un plantel lejano no gasta apariciones`() = runBlocking<Unit> {
+        fun nodo(x: Float, y: Float) = LocalNode(localX = x, localY = y)
+        val lejos = landmarkCuadrado(19.54, -99.14, 0.001).copy(
+            navGraph = LandmarkNavGraph(ways = listOf(LocalWay(id = 200, nodes = listOf(nodo(0.2f, 0.2f), nodo(0.8f, 0.8f))))),
+        )
+        repeat(30) {
+            val m = conCalles()
+            m.setLandmarks(listOf(lejos))
+            m.updateNpcs(GeoPoint(19.5, -99.14), amIHost = true)
+            assertTrue(m.getServerNpcs().none { n -> n.id.startsWith("CAMPUS_PED_") })
+        }
+    }
+
+    /** El descarte por cercanía no debe dejar encimados a dos vehículos largos en fila, ni mover a los estacionados. */
+    @Test
+    fun `los coches encimados se separan y los estacionados no se mueven`() {
+        val m = NpcAiManager()
+        fun coche(id: String, metrosAlEste: Double, estacionado: Boolean = false) = peaton(id, 19.5, -99.14 + metrosAlEste / (111_320.0 * 0.9426)).copy(
+            type = NpcType.CAR, rotationAngle = 0f,
+            navState = if (estacionado) ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED else ovh.gabrielhuav.pow.domain.models.map.NpcNavState.MACRO_OSM,
+        )
+        val marcha = mutableListOf(coche("a", 0.0), coche("b", 3.0), coche("c", 40.0))
+        val antes = marcha.toList()
+        m.separateCars(marcha)
+        assertTrue(marcha[1].location.longitude - marcha[0].location.longitude > antes[1].location.longitude - antes[0].location.longitude)
+        assertEquals(antes[2], marcha[2])
+        val quietos = mutableListOf(coche("a", 0.0, true), coche("b", 3.0, true))
+        val copia = quietos.toList()
+        m.separateCars(quietos)
+        assertEquals(copia, quietos.toList())
+    }
+
     private fun via(puntos: List<Pair<Double, Double>>) = MapWay(
         id = 1L,
         nodes = puntos.mapIndexed { i, (la, lo) -> MapNode(i.toLong(), la, lo) },
