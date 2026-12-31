@@ -48,7 +48,7 @@ La falla de la campaña se arregló en la fase 3.
 - La misión y la policía no corren hasta que el mundo está listo (`mundoListo`), y al soltar al jugador hay 6 s de gracia en el sigilo.
   **Visto en teléfono:** la M3 carga, avisa y se puede reintentar.
 - Las casas a la vista son idénticas al volver a planear (`CiudadPlan` siembra por tramos de 64 m; lo cuida una prueba). El campus y la
-  ciudad cargada se conservan. La calidad que baja sola se recuerda 7 días.
+  ciudad cargada se conservan. La calidad que baja sola vale para esa partida; si en otra partida vuelve a bajar, se recuerda 7 días.
 
 ## Fase 4 · Cámara y controles
 - Vista de arriba con corte alrededor del jugador, cámara al hombro junto a paredes, plano cercano de 11 cm en primera persona, y al
@@ -110,11 +110,11 @@ El mundo abierto está fijo en horizontal a propósito (`AppNavGraph.kt`): no ha
 - Segunda textura para la ciudad (`fachadas.webp`, 128 lugares): 56 locales, 48 casas y pisos altos y 24 muros del pedido 02. Las casas ya salen
   con planta baja, pisos y costados del mismo color. Mientras GPT entrega, cada lugar muestra una fachada vieja.
 - Peso: ≈45 MB menos sin perder calidad (ver «Espacio» en el 11). Paquete firmado ≈458.2 MB.
-- ⚠️ **Rendimiento por comprobar.** Recién instalada, la copia dio 21–30 fps (antes 42–45) y el juego bajó solo a BAJA. El hilo de dibujo iba
-  al 21 % y el principal al 89 %: rehacía toda la pantalla en cada cuadro, y ese hilo es el que pide los cuadros del 3D. Ahora la pantalla se
-  actualiza 10 veces por segundo en 3D (`ui/EstadoDePantalla.kt`). El teléfono se desconectó antes de medirlo: repetir con
-  `esc --es calidad ALTA --es x 404 --es z 40 --es mirar 0`, esperar 1 min y leer `fps=` en `log`. Si sigue bajo, comparar con `0ea92b38`.
-  La calidad rebajada se recuerda 7 días: para medir hay que forzar ALTA como arriba.
+- **Rendimiento medido en el Xiaomi (31 dic).** ALTA: 44–45 fps parado y 43–45 caminando; MEDIA: 29–30 (su tope es 30), también de noche.
+  Rehacer la pantalla de botones pasó de unos 194 a unos 44 ms de cada segundo del hilo principal, porque en 3D se actualiza 10 veces por
+  segundo (`ui/EstadoDePantalla.kt`); lo que cambia qué hay en pantalla (morir, subir a un coche, cruzar una puerta) no espera.
+  La caída que se vio recién instalada la copia (21–30 fps y bajada sola a BAJA) no se volvió a ver y su causa **no está demostrada**.
+  Para medir: `esc --es calidad ALTA --es x 404 --es z 40 --es mirar 0`, esperar 1 min y leer `fps=` en `log`.
 - `tools/mundo3d/telefono/pow.sh` compila, instala la copia `.prueba` y toma fotos. Para seguir: [`11_RELEVO.md`](11_RELEVO.md).
 
 ## Sin probar en teléfono

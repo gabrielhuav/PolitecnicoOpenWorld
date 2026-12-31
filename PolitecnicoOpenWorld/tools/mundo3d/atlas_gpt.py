@@ -171,6 +171,21 @@ TANDA = {'local': 'T02', 'casa': 'T03', 'alto': 'T03', 'muro': 'T03'}
 SUPLENTES = {'local': 'abarrotes tortilleria taqueria farmacia papeleria conveniencia estetica vulcanizadora fonda panaderia'.split(), 'casa': ['zaguan', 'casa_ventana'],
              'alto': 'piso_mamey piso_azul piso_menta piso_amarillo piso_blanco piso_rosa piso_oficina piso_unidad'.split(), 'muro': ['barda_sonidero', 'mural_maguey', 'cortina_grafiti']}
 
+# Donde el parecido importa (una escuela con cortina de taller no es una escuela) se dice cuál.
+SUPLENTE_DE = {n: c for c, ns in {
+    'puerta_doble': 'muro_escuela_primaria_publica', 'piso_unidad': 'muro_unidad_habitacional_piso_tipo', 'zaguan': 'muro_entrada_vecindad',
+    'entrada_deptos': 'muro_clinica muro_hotel muro_unidad_habitacional_planta_baja', 'persiana': 'muro_mercado muro_plaza_comercial muro_cine muro_nave', 'block': 'muro_bodega muro_fabrica',
+    'piso_setentas': 'muro_edificio_aulas concreto_setenta', 'piso_oficina': 'muro_biblioteca oficina_vidrio', 'piso_blanco': 'blanco crema lila beige edificio_vivienda_blanco',
+    'piso_amarillo': 'amarillo mostaza edificio_vivienda_ocre', 'piso_azul': 'azul mosaico_veneciano_azul', 'piso_menta': 'verde_menta turquesa mosaico_veneciano_verde',
+    'piso_rosa': 'rosa_mexicano', 'piso_mamey': 'terracota naranja durazno', 'piso_tabique': 'tabique ladrillo', 'piso_block': 'block gris_moderno'}.items() for n in ns.split()}
+
+
+def suplente(n, i):
+    q = n.removeprefix('alto_piso_alto_')
+    p = next((s for k, s in SUPLENTE_DE.items() if (q + '_').startswith(k + '_')), None)
+    s = SUPLENTES[n.split('_')[0]]
+    return p or s[i % len(s)]
+
 
 def original(n):
     return os.path.join(FUENTES, '02', TANDA[n.split('_')[0]], n + '.png')
@@ -194,7 +209,7 @@ def pagina2(at):
         if os.path.exists(r):
             out[y:y + T, x:x + T] = np.asarray(Image.open(r).convert('RGBA')); listas += 1
         else:
-            s = SUPLENTES[n.split('_')[0]]; a, b = POS[s[i % len(s)]]
+            a, b = POS[suplente(n, i)]
             out[y:y + T, x:x + T] = at[b:b + T, a:a + T]
     return out, listas
 

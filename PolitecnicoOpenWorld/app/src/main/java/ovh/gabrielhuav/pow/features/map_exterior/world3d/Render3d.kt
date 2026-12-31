@@ -80,6 +80,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private var anchoP = 1; private var altoP = 1; private var ancho = 1; private var alto = 1
     /** Líneas con las que se creó la imagen: si la calidad cambia, se vuelve a crear. */
     private var lineas = 0
+    private var versionTexturas = 0
     private var fbo = 0; private var texFbo = 0; private var prof = 0; private var prof24 = false
     private var antes = 0L; private var cuentaFps = 0; private var sumaFps = 0f
     private val copiaBuf = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)) }
@@ -197,12 +198,20 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
 
     // ── Carga ───────────────────────────────────────────────────────────────
     private fun subirRecursos() {
+        if (hayTexturas && versionTexturas != motor.versionTexturas) {
+            // Cambió la calidad: otra medida de imagen en las mismas texturas.
+            versionTexturas = motor.versionTexturas
+            motor.atlas?.let { Texturas3d.subir(it, en = tAtlas) }
+            motor.texFachadas?.let { if (tFachadas != tAtlas) Texturas3d.subir(it, en = tFachadas) }
+        }
         if (!hayTexturas) {
+            versionTexturas = motor.versionTexturas
             motor.atlas?.let { tAtlas = Texturas3d.subir(it) }
             motor.texFachadas?.let { tFachadas = Texturas3d.subir(it) }
             motor.texPersonajes?.let { tPersonajes = Texturas3d.subir(it) } ?: run { tPersonajes = tAtlas }
             motor.texCielo?.let { tCielo = Texturas3d.subir(it, repetirX = true, nitida = true) }
-            hayTexturas = motor.atlas != null
+            // Con el mundo armado ya se intentó leer todo: lo que falte se queda gris, no se vuelve a subir en cada cuadro.
+            hayTexturas = true
         }
         if (!hayModelos) {
             val r = motor.recursos ?: return

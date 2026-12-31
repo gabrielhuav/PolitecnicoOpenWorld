@@ -31,7 +31,15 @@ class Motor3d(contexto: Context) {
     private val ajustes = contexto.applicationContext.getSharedPreferences("mundo3d", Context.MODE_PRIVATE)
     /** Empieza según la memoria y los núcleos; si el teléfono no llega al ritmo, baja sola (ver [medido]). De fuera solo la cambia el escenario de depuración. */
     @Volatile var calidad: Calidad3d = calidadInicial(contexto)
-        internal set
+        internal set(v) {
+            field = v
+            if (recursos != null && v.reduccion != reduccionLeida) alcance.launch { releerTexturas() }
+        }
+    /** Cuántas veces más chicas se leyeron las texturas que hay en memoria. */
+    @Volatile private var reduccionLeida = 0
+    /** Sube cada vez que las texturas del mundo cambian de medida. */
+    @Volatile internal var versionTexturas = 0
+        private set
 
     /** Solo para comparar en pruebas: si no es 0, manda sobre las líneas de la calidad. */
     @Volatile var lineasPrueba = 0
@@ -60,6 +68,8 @@ class Motor3d(contexto: Context) {
     /** Fotogramas por segundo medidos en el hilo de dibujo. */
     @Volatile var fps = 0
         private set
+    /** ¿La calidad ya había bajado sola en otra partida de esta semana? */
+    private val cayoAntes = System.currentTimeMillis() < ajustes.getLong(CAIDA_HASTA, 0L)
     private var segundosLentos = 0
     private var segundosDeGracia = GRACIA
 
@@ -90,8 +100,10 @@ class Motor3d(contexto: Context) {
         if (segundosLentos < LENTO) return
         Log.i(ETIQUETA, "Solo $cuadros fps en $calidad: baja a ${calidad.menor()}")
         calidad = calidad.menor(); segundosLentos = 0; segundosDeGracia = GRACIA
-        // Se recuerda unos días para no repetir los tirones en cada arranque; luego se le da otra oportunidad.
-        ajustes.edit().putString(CALIDAD, calidad.name).putLong(CALIDAD_HASTA, System.currentTimeMillis() + SEMANA_MS).apply()
+        // Una caída suelta (recién instalado, el teléfono ocupado) vale solo para esta partida. Si ya había pasado en otra, se recuerda
+        // unos días para no repetir los tirones en cada arranque; luego se le da otra oportunidad.
+        val hasta = System.currentTimeMillis() + SEMANA_MS
+        ajustes.edit().putLong(CAIDA_HASTA, hasta).apply { if (cayoAntes) putString(CALIDAD, calidad.name).putLong(CALIDAD_HASTA, hasta) }.apply()
     }
 
     private fun calidadInicial(c: Context): Calidad3d {
@@ -117,10 +129,21 @@ class Motor3d(contexto: Context) {
             }
         }
         avance = 0.4f
+        reduccionLeida = entre
         recursos = r
-        Log.i(ETIQUETA, "Recursos en ${System.currentTimeMillis() - t} ms; calidad $calidad; campus ${r.campus.size}; kit ${r.kit?.cabecera?.modelos?.size ?: 0}")
+        Log.i(ETIQUETA, "Recursos en ${System.currentTimeMillis() - t} ms; calidad $calidad, textura de ${atlas?.mapa?.width ?: 0}; campus ${r.campus.size}; kit ${r.kit?.cabecera?.modelos?.size ?: 0}")
         sonido.cargar()
         return r
+    }
+
+    /** Al cambiar de calidad: el mundo se lee a su nueva medida y el renderer la sube en su siguiente cuadro. */
+    @Synchronized private fun releerTexturas() {
+        val entre = calidad.reduccion
+        if (entre == reduccionLeida) return
+        val a = Texturas3d.leer(AtlasPs1.RUTA, entre) ?: return
+        val f = Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) ?: return
+        atlas = a; texFachadas = f; reduccionLeida = entre; versionTexturas++
+        Log.i(ETIQUETA, "Texturas de ${a.mapa.width} para calidad $calidad")
     }
 
     /** Pone al día lo que se oye. Lo llama la superficie unas diez veces por segundo, en el hilo de dibujo. */
@@ -279,6 +302,7 @@ class Motor3d(contexto: Context) {
         private const val VISTA = "vista"
         private const val CALIDAD = "calidad"
         private const val CALIDAD_HASTA = "calidad_hasta"
+        private const val CAIDA_HASTA = "caida_hasta"
         private const val SEMANA_MS = 7 * 24 * 3600 * 1000L
         /** Metros que se puede alejar el jugador antes de volver a planear la ciudad. */
         private const val REARMAR = 520f

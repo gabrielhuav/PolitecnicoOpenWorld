@@ -123,9 +123,12 @@ class TransitTeleportManager {
     }
 
     // ─── Transición de la puerta de la ESCOM ─────────────────────────────────
-    /** Arranca el fundido de la puerta de la ESCOM hacia `destination` (ruta del interior). */
+    /**
+     * Arranca el fundido de la puerta de la ESCOM hacia `destination` (ruta del interior). Con una puerta ya en curso no hace nada:
+     * otro toque mientras se oscurece la dejaba armada y al salir del edificio mandaba a otro sin tocar nada.
+     */
     fun beginEscomDoorFade(destination: String) {
-        _state.update { it.copy(showEscomDoorFade = true, pendingDoorDestination = destination) }
+        _state.update { if (it.showEscomDoorFade || it.escomDoorFadeComplete) it else it.copy(showEscomDoorFade = true, pendingDoorDestination = destination) }
     }
 
     /** Fin del fundido de la puerta: apaga el fade y marca "completo" (la UI navega). */
@@ -136,7 +139,7 @@ class TransitTeleportManager {
     /** Consume la navegación de la puerta: limpia el flag/destino y devuelve la ruta pendiente. */
     fun consumeEscomDoorNavigation(): String? {
         val dest = _state.value.pendingDoorDestination
-        _state.update { it.copy(escomDoorFadeComplete = false, pendingDoorDestination = null) }
+        _state.update { it.copy(showEscomDoorFade = false, escomDoorFadeComplete = false, pendingDoorDestination = null) }
         return dest
     }
 

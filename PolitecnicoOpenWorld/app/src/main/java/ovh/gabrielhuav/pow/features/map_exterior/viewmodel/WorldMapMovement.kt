@@ -125,6 +125,7 @@ internal fun ExteriorCollisionsConfig?.resolveVehicleDrivingStep(
 }
 
 internal fun WorldMapViewModel.moveCharacter(direction: Direction) {
+        if (_uiState.value.isDriving) return
         if (_uiState.value.showWastedScreen || _uiState.value.showMissionFailed) return // muerto/misión fallida: sin movimiento
         // Si el mapa está descentrado (exploración), el primer toque de los controles
         // de movimiento (izquierda) recentra en el jugador (SIN cambiar el zoom) en vez
@@ -211,6 +212,7 @@ internal fun WorldMapViewModel.rescueIfStuckOffNetwork(loc: GeoPoint, step: Doub
     }
 
 internal fun WorldMapViewModel.moveCharacterByAngle(angleRad: Double) {
+        if (_uiState.value.isDriving) return // el mando de a pie puede dar un último aviso al subirse a un coche
         if (_uiState.value.showWastedScreen || _uiState.value.showMissionFailed) return // muerto/misión fallida
         // Igual que moveCharacter: con el mapa descentrado, recentrar en el jugador (sin zoom).
         if (_uiState.value.isUserPanningMap) { centerOnPlayer(); return }

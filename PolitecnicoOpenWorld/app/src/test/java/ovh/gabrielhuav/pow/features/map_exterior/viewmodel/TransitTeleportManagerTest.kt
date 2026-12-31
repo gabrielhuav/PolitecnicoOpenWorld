@@ -109,6 +109,20 @@ class TransitTeleportManagerTest {
     }
 
     @Test
+    fun escom_door_ignores_another_tap_until_it_is_consumed() {
+        val m = TransitTeleportManager()
+        m.beginEscomDoorFade("interior?id=1")
+        m.onEscomDoorFadeComplete()
+        m.beginEscomDoorFade("interior?id=1") // el dedo sigue tocando mientras se oscurece
+        assertFalse(m.state.value.showEscomDoorFade)
+        assertEquals("interior?id=1", m.consumeEscomDoorNavigation())
+        assertFalse(m.state.value.showEscomDoorFade)
+        assertNull(m.state.value.pendingDoorDestination)
+        m.beginEscomDoorFade("interior?id=2")
+        assertEquals("interior?id=2", m.state.value.pendingDoorDestination)
+    }
+
+    @Test
     fun clear_on_teleport_wipes_menu_and_fades_but_keeps_catalogs_and_door() {
         val m = TransitTeleportManager()
         m.setMetroStations(listOf(metro("Zapata")))
