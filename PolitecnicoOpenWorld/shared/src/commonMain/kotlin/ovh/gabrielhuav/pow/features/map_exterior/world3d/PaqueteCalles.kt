@@ -50,6 +50,9 @@ class PaqueteCalles(private val a: ArchivoCalles) {
         Huella3d(h[0], p, h[2] / 10f, ClaseHuella.entries.getOrElse(h[1].toInt()) { ClaseHuella.PARQUE }, a.nombres.getOrElse(h[3].toInt()) { "" })
     }
 
+    /** ¿La zona empaquetada queda a menos de [radio] metros del punto? */
+    fun toca(lat: Double, lon: Double, radio: Double): Boolean = cubre(lat, lon, -radio)
+
     /** ¿El punto está dentro de la zona empaquetada, a más de [margen] metros de la orilla? */
     fun cubre(lat: Double, lon: Double, margen: Double): Boolean {
         if (a.caja.size < 4) return false
@@ -77,6 +80,9 @@ class PaqueteCalles(private val a: ArchivoCalles) {
 
         /** El paquete que cubre este punto, si lo hay. La primera vez lee del disco: segundo plano. */
         fun en(lat: Double, lon: Double): PaqueteCalles? = incluidos.firstOrNull { it.cubre(lat, lon, MARGEN) }
+
+        /** Nombre y ancho de todas las calles incluidas, por id de OSM: sirven también para las que llegan de internet. */
+        val datosIncluidos: Map<Long, DatosCalle> by lazy { incluidos.fold(HashMap()) { m, p -> m.putAll(p.datos); m } }
 
         private fun idNodo(x: Float, z: Float): Long = 9_000_000_000L + ((x * 2f).toLong() + 40_000L) * 100_000L + ((z * 2f).toLong() + 40_000L)
 

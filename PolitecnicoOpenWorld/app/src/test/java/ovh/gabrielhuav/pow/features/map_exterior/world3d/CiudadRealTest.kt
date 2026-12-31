@@ -18,10 +18,10 @@ class CiudadRealTest {
     private val modelos by lazy { kit.cabecera.modelos.filter { it.nv > 0 }.associate { it.n to kit.modelo(it) } }
     private val mundo by lazy { armar(campus, calles) }
 
-    private fun armar(campus: PaqueteP3d, calles: PaqueteCalles): Mundo3d {
+    private fun armar(campus: PaqueteP3d, calles: PaqueteCalles, cx: Float = 0f, cz: Float = 0f): Mundo3d {
         val proy = Proyeccion3d(campus.cabecera.lat0, campus.cabecera.lon0)
         val puesto = CampusPuesto(campus, 0f, 0f)
-        val c = Mundo3d.calles(calles.red, proy, Recursos3d.RADIO_CIUDAD, 0f, 0f, calles.datos)
+        val c = Mundo3d.calles(calles.red, proy, Recursos3d.RADIO_CIUDAD, cx, cz, calles.datos)
         val plan = CiudadPlan(c, calles.huellas(proy), listOf(puesto.perimetro), puesto.puertas).also(puesto::registrarEn)
         return Mundo3d(proy, listOf(puesto), plan) { modelos[it] }
     }
@@ -100,6 +100,16 @@ class CiudadRealTest {
             assertTrue("${v.modelo} dentro del campus en ${v.x}, ${v.z}", !p.excluido(v.x, v.z))
             assertTrue("${v.modelo} dentro de una casa en ${v.x}, ${v.z}", p.lotesCerca(v.x, v.z, 30f).none { dentroPoligono(it.esquinas, v.x, v.z) })
         }
+    }
+
+    /** Cada 520 m la ciudad se vuelve a planear con otro centro: lo que se está viendo no puede convertirse en otra cosa. */
+    @Test
+    fun al_volver_a_planear_las_casas_a_la_vista_son_las_mismas() {
+        fun casas(m: Mundo3d) = m.plan.lotesCerca(520f, 0f, 320f).map { listOf(it.cx, it.cz, it.ancho, it.fondo, it.uso, it.pisos) }.toSet()
+        val antes = casas(mundo); val despues = casas(armar(campus, calles, 520f, 0f))
+        val iguales = antes.count { it in despues } / antes.size.toFloat()
+        println("al replanear: ${antes.size} casas a la vista, ${(iguales * 100).toInt()} % iguales")
+        assertTrue("solo $iguales de las casas siguen igual", iguales > 0.97f)
     }
 
     @Test

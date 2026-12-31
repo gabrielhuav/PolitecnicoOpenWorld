@@ -81,7 +81,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         // Contexto nuevo: nada de lo anterior existe ya en la tarjeta.
-        zonas.clear(); zonasCampus = arrayOfNulls(0); modelos.clear(); hayModelos = false; hayTexturas = false; versionVista = -1
+        zonas.clear(); zonasCampus = arrayOfNulls(0); modelos.clear(); hayModelos = false; hayTexturas = false; versionVista = -1; mundoVisto = null
         fbo = 0; texFbo = 0; prof = 0
         motor.soltarTodas()
         pMundo = Sombreadores3d.mundo(recorte = false, corte = false); pMundoHueco = Sombreadores3d.mundo(recorte = true, corte = false)
@@ -138,6 +138,11 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         val e = estado()
         if (mundo == null || e.currentLocation == null) { GLES20.glClearColor(0.06f, 0.05f, 0.09f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); return }
         subirRecursos()
+        if (mundoVisto != null && mundoVisto?.proy !== mundo.proy) {
+            // Otro origen: los metros de antes ya no significan lo mismo.
+            motor.escena.reiniciar()
+            zonas.values.forEach(::borrar); zonas.clear()
+        }
         val esc = motor.escena; val cam = motor.camara; val amb = motor.ambiente
         esc.actualizar(e, mundo, dt, System.currentTimeMillis(), motor.calidad)
         asiento(esc)
@@ -220,9 +225,13 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private fun zonas(mundo: Mundo3d) {
         val v = motor.version
         if (v != versionVista || mundo !== mundoVisto) {
+            val antes = mundoVisto
             versionVista = v; mundoVisto = mundo
-            zonasCampus.forEach { it?.let(::borrar) }
-            zonasCampus = arrayOfNulls(mundo.campus.sumOf { it.paquete.cabecera.zonas.size })
+            // El campus no depende de las calles: si sigue en el mismo lugar se queda como está, sin parpadear.
+            if (antes == null || !mismosCampus(antes, mundo)) {
+                zonasCampus.forEach { it?.let(::borrar) }
+                zonasCampus = arrayOfNulls(mundo.campus.sumOf { it.paquete.cabecera.zonas.size })
+            }
         }
         var subidas = 0
         while (subidas < 2) {
@@ -233,16 +242,20 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             zonas[k] = subirMalla(l.ix, l.iz, l.malla, v)
             subidas++
         }
-        subirCampus(mundo, subidas)
-        if (cuadro % 8 == 1) pedirZonas()
+        // Primero lo que rodea a la cámara y luego lo lejano.
+        subirCampus(mundo, subidas, 50f); subirCampus(mundo, subidas, motor.calidad.lejos + 40f)
+        if (cuadro % 8 == 1) pedirZonas(mundo)
         visibles.clear()
         for (z in zonas.values) mirar(z)
         for (z in zonasCampus) z?.let(::mirar)
         visibles.sortWith(porDistancia)
     }
 
-    private fun subirCampus(mundo: Mundo3d, ya: Int) {
-        var i = 0; var n = ya; val lejos = motor.calidad.lejos + 40f
+    private fun mismosCampus(a: Mundo3d, b: Mundo3d): Boolean = a.campus.size == b.campus.size &&
+        a.campus.indices.all { a.campus[it].paquete === b.campus[it].paquete && a.campus[it].dx == b.campus[it].dx && a.campus[it].dz == b.campus[it].dz }
+
+    private fun subirCampus(mundo: Mundo3d, ya: Int, lejos: Float) {
+        var i = 0; var n = ya
         for (c in mundo.campus) for (p in c.paquete.cabecera.zonas) {
             val k = i++
             if (zonasCampus[k] != null || p.ni == 0) continue
@@ -262,19 +275,38 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         if (frustum.caja(m.min[0] - camX, m.min[1] - camY, m.min[2] - camZ, m.max[0] - camX, m.max[1] - camY + 0.5f, m.max[2] - camZ)) visibles.add(z)
     }
 
-    private fun pedirZonas() {
+    /** ¿Entra en [r] metros algún edificio que sale de la zona (ix, iz)? */
+    private fun asoma(mundo: Mundo3d, ix: Int, iz: Int, r: Float): Boolean {
+        val l = mundo.plan.grandes
+        for (k in l.indices) { val g = l[k]; if (g.ix == ix && g.iz == iz && toca(g.caja, r)) return true }
+        return false
+    }
+
+    private fun toca(c: FloatArray, r: Float): Boolean {
+        val dx = max(0f, max(c[0] - camX, camX - c[2])); val dz = max(0f, max(c[1] - camZ, camZ - c[3]))
+        return dx * dx + dz * dz <= r * r
+    }
+
+    private fun pedirZonas(mundo: Mundo3d) {
         val r = motor.calidad.lejos + 12f; val t = CiudadPlan.ZONA
         val cx = CiudadPlan.indice(camX); val cz = CiudadPlan.indice(camZ)
         val n = (r / t).toInt() + 1
         var pendientes = 0
-        for (anillo in 0..n) for (i in -anillo..anillo) for (j in -anillo..anillo) {
+        // Primero las que faltan; las del plano anterior siguen a la vista mientras llega su reemplazo.
+        for (falta in 0..1) for (anillo in 0..n) for (i in -anillo..anillo) for (j in -anillo..anillo) {
             if (max(abs(i), abs(j)) != anillo || pendientes >= 5) continue
             val ix = cx + i; val iz = cz + j
             val dx = max(0f, max(ix * t - camX, camX - (ix + 1) * t)); val dz = max(0f, max(iz * t - camZ, camZ - (iz + 1) * t))
             if (dx * dx + dz * dz > r * r) continue
             val z = zonas[RejillaCalles.clave(ix, iz)]
-            if (z != null && z.version == motor.version) continue
+            if (z != null && z.version == motor.version || (z == null) != (falta == 0)) continue
             motor.pedir(ix, iz); pendientes++
+        }
+        val l = mundo.plan.grandes
+        for (k in l.indices) {
+            val g = l[k]
+            if (pendientes >= 5) break
+            if (toca(g.caja, r) && zonas[RejillaCalles.clave(g.ix, g.iz)]?.version != motor.version) { motor.pedir(g.ix, g.iz); pendientes++ }
         }
         if (cuadro % 64 == 1) {
             val f = r + t * 1.5f
@@ -282,7 +314,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             while (it.hasNext()) {
                 val z = it.next()
                 val dx = max(0f, max(z.ix * t - camX, camX - (z.ix + 1) * t)); val dz = max(0f, max(z.iz * t - camZ, camZ - (z.iz + 1) * t))
-                if (dx * dx + dz * dz > f * f) { borrar(z); motor.soltar(z.ix, z.iz); it.remove() }
+                if (dx * dx + dz * dz > f * f && !asoma(mundo, z.ix, z.iz, f)) { borrar(z); motor.soltar(z.ix, z.iz); it.remove() }
             }
         }
     }

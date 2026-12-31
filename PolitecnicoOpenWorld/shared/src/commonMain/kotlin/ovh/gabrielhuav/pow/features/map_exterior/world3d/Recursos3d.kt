@@ -45,11 +45,19 @@ class Recursos3d private constructor(
         }
         val paquete = PaqueteCalles.en(centro.latitude, centro.longitude)
         val cx = proy.x(centro.longitude); val cz = proy.z(centro.latitude)
-        val calles = Mundo3d.calles(red, proy, RADIO_CIUDAD, cx, cz, paquete?.datos.orEmpty())
-        val reales = paquete?.huellas(proy) ?: Mundo3d.huellas(huellas, proy)
+        val calles = Mundo3d.calles(red, proy, RADIO_CIUDAD, cx, cz, PaqueteCalles.datosIncluidos)
+        val reales = paquete?.huellas(proy) ?: conIncluidas(centro, Mundo3d.huellas(huellas, proy), proy)
         val plan = CiudadPlan(calles, reales, puestos.map { it.perimetro }, puestos.flatMap { it.puertas })
         for (c in puestos) c.registrarEn(plan)
         return Mundo3d(proy, puestos, plan, ::modelo)
+    }
+
+    /** Junto a la orilla de una zona incluida, sus edificios siguen siendo los mismos que se veían desde adentro. */
+    private fun conIncluidas(centro: GeoPoint, bajadas: List<Huella3d>, proy: Proyeccion3d): List<Huella3d> {
+        val cerca = PaqueteCalles.incluidos.filter { it.toca(centro.latitude, centro.longitude, RADIO_CIUDAD.toDouble()) }.flatMap { it.huellas(proy) }
+        if (cerca.isEmpty()) return bajadas
+        val ya = cerca.mapTo(HashSet()) { it.id }
+        return cerca + bajadas.filter { it.id !in ya }
     }
 
     /** Cerca de un campus horneado el origen es el del paquete: así sus zonas y las de la ciudad comparten cuadrícula. */
@@ -65,8 +73,8 @@ class Recursos3d private constructor(
         /** Metros de ciudad que se planean alrededor del jugador. */
         const val RADIO_CIUDAD = 900f
         private const val RADIO_CAMPUS = 1500f
-        /** Más lejos que esto se cambia de origen (la precisión de los floats baja). */
-        private const val RADIO_ORIGEN = 6000f
+        /** Más lejos que esto se cambia de origen y todo se rearma: un float todavía distingue 1 mm a esta distancia. */
+        private const val RADIO_ORIGEN = 16_000f
         private const val ETIQUETA = "Mundo3d"
         /** El primero es donde empieza el mundo abierto; en la ESCOM ocurre la campaña. */
         private val CAMPUS = listOf("WORLD3D/uam_azc.p3d", "WORLD3D/escom.p3d")

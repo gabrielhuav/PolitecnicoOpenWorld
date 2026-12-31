@@ -94,6 +94,10 @@ private fun metros(a: GeoPoint, lat: Double, lon: Double): Double {
     return kotlin.math.sqrt(dx * dx + dy * dy)
 }
 
+/** ¿Ya terminó de cargar el mundo (calles, mapa y gente)? Hasta entonces nada persigue ni descubre al jugador. */
+internal val WorldMapViewModel.mundoListo: Boolean
+    get() = _uiState.value.run { isRoadNetworkReady && isMapReady && npcsWarmedUp }
+
 /** Mantiene el mundo 3D al día: ciudad alrededor del jugador, choques y letrero. Corre en cada tick del juego. */
 internal fun WorldMapViewModel.mundo3dTick(location: GeoPoint) {
     val s = estado3d

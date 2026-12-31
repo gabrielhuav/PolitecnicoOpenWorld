@@ -244,6 +244,9 @@ class Huella3d(val id: Long, val p: FloatArray, val alto: Float, val clase: Clas
 /** El orden es el de `empaquetar_calles.mjs`: los valores nuevos van AL FINAL. */
 enum class ClaseHuella { EDIFICIO, ESCUELA, TECHO, CANCHA, ESTACIONAMIENTO, PARQUE, AGUA, PLAZA }
 
+/** Huella que sale de su zona ([ix], [iz]); [caja] = x mínima, z mínima, x máxima, z máxima. */
+class HuellaGrande(val ix: Int, val iz: Int, val caja: FloatArray)
+
 /** Lo que cae en una zona de [CiudadPlan.ZONA] metros. */
 class ZonaPlan(val ix: Int, val iz: Int) {
     val tramos = ListaEnteros(32)
@@ -273,6 +276,8 @@ class CiudadPlan(
     private val limitesExcluidos = excluidos.map(::limites)
     /** Postes, árboles, puestos: lo que no se atraviesa. */
     val bultos = Bultos3d()
+    /** Edificios y parques más grandes que su zona. */
+    val grandes = ArrayList<HuellaGrande>()
     /** Centro de cada plaza inventada. */
     val plazas = ArrayList<FloatArray>()
     var nLotes = 0
@@ -374,6 +379,9 @@ class CiudadPlan(
         val cx = (l[0] + l[2]) / 2f; val cz = (l[1] + l[3]) / 2f
         if (excluido(cx, cz)) return
         zonaDe(cx, cz).huellas.add(h)
+        // Sobresale de su zona más de lo que se nota: hay que pedir esa zona aunque su cuadro quede lejos.
+        val ix = indice(cx); val iz = indice(cz)
+        if (l[0] < ix * ZONA - 8f || l[1] < iz * ZONA - 8f || l[2] > (ix + 1) * ZONA + 8f || l[3] > (iz + 1) * ZONA + 8f) grandes.add(HuellaGrande(ix, iz, l))
         for (i in indice(l[0])..indice(l[2])) for (j in indice(l[1])..indice(l[3])) {
             huellasPorCelda.obtener(RejillaCalles.clave(i, j)) { ArrayList() }.add(h)
         }
@@ -458,17 +466,24 @@ class CiudadPlan(
         val c = calles[ci]
         if (c.tipo == TipoCalle.SERVICIO || c.total < 10f) return
         for (lado in intArrayOf(1, -1)) {
-            val az = Azar(c.id * 31 + lado)
-            val barrio = az.n(10)
+            val barrio = Azar(c.id * 31 + lado).n(10)
             var anterior: Lote? = null
-            var s = 0.5f
-            while (s < c.total - 4f) {
-                val ancho = if (barrio == 0) 16f else if (c.tipo == TipoCalle.AVENIDA) az.de(ANCHOS_AVENIDA) else az.de(ANCHOS_CALLE)
-                val lote = colocar(c, lado, s, ancho, az, barrio) ?: if (ancho > 4.5f) colocar(c, lado, s, 4f, az, barrio) else null
-                if (lote == null) { s += 2f; continue }
-                guardar(lote)
-                anterior?.juntoA(lote); anterior = lote
-                s += lote.ancho + if (az.prob(0.05f)) 1.2f else 0f
+            // Por tramos con su propio azar: si al volver a planear cambia una punta de la calle (una vecina que antes no
+            // entraba en el plano), el resto conserva las mismas casas.
+            for (t in 0..(c.total / TRAMO_LOTES).toInt()) {
+                val az = Azar(c.id * 31 + lado + 7919L * (t + 1))
+                var s = max(0.5f, t * TRAMO_LOTES)
+                val fin = min(c.total, (t + 1) * TRAMO_LOTES)
+                while (s < fin - 4f) {
+                    var ancho = if (barrio == 0) 16f else if (c.tipo == TipoCalle.AVENIDA) az.de(ANCHOS_AVENIDA) else az.de(ANCHOS_CALLE)
+                    // El último lote llega justo a donde empieza el tramo siguiente.
+                    if (fin < c.total && fin - s - ancho < 4f && fin - s <= ANCHO_MAXIMO) ancho = fin - s
+                    val lote = colocar(c, lado, s, ancho, az, barrio) ?: if (ancho > 4.5f) colocar(c, lado, s, 4f, az, barrio) else null
+                    if (lote == null) { s += 2f; continue }
+                    guardar(lote)
+                    anterior?.juntoA(lote); anterior = lote
+                    s += lote.ancho + if (az.prob(0.05f)) 1.2f else 0f
+                }
             }
         }
     }
@@ -994,6 +1009,9 @@ class CiudadPlan(
         /** Altura de banquetas y del nivel de los campus; las calles van en 0. */
         const val ALTO_ACERA = 0.12f
         private const val PIEZA = 4f
+        /** Metros de cada tramo de acera que se reparte en lotes por su cuenta. */
+        private const val TRAMO_LOTES = 64f
+        private const val ANCHO_MAXIMO = 20f
         private val ANCHOS_CALLE = listOf(4f, 8f, 8f, 8f, 12f)
         private val ANCHOS_AVENIDA = listOf(8f, 8f, 12f, 12f, 16f)
         private val FONDOS = floatArrayOf(13f, 10f, 7.5f, 5f)

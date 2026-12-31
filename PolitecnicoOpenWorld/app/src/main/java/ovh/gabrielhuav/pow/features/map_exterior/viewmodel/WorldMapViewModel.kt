@@ -768,6 +768,13 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // sigue y los policías aparecen sin apariencia" (R3/R10). Se reanuda al REINTENTAR.
                         if (_uiState.value.showMissionFailed) {
                             if (worldMapForeground) { soundManager.stopWalk(); soundManager.stopRun(); soundManager.stopCar() }
+                            // Si se falló con la pantalla de carga puesta, la carga termina igual: si no, taparía el aviso para siempre.
+                            val e = _uiState.value
+                            if (!mundoListo) {
+                                mundo3dTick(location)
+                                maybeRefetchRoadNetwork(location)
+                                if (e.isRoadNetworkReady && e.isMapReady) _uiState.update { it.copy(npcsWarmedUp = true) }
+                            }
                             return@let
                         }
                         val inside = isInsideEscom(location.latitude, location.longitude)
@@ -1094,32 +1101,35 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // campaña) se limpia la policía de campaña.
                         // El objetivo de la ESCOM apunta a la PUERTA real (landmark) más cercana.
                         if (isCampaignEscortActive() || isMission1ChaseActive()) syncObjectiveToEscomDoor(location)
+                        // Las misiones y la policía esperan a que se quite la pantalla de carga: antes un granadero de la
+                        // M3 te descubría mientras cargaba.
+                        if (!mundoListo) mission3DetectSinceMs = 0L
                         when {
                             // MISIÓN 1: escolta (2 a pie, te siguen a distancia).
                             isCampaignEscortActive() -> {
                                 // No arranca (ni avanza) con el aviso del tutorial en pantalla (D-18).
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen &&
+                                if (mundoListo && !_uiState.value.showWastedScreen &&
                                     !_uiState.value.exteriorTutorialPending) {
                                     runCampaignEscortTick(location)
                                 }
                             }
                             // MISIÓN 1 · CHASE: persecución (6 policías) + multitud saliendo de la ESCOM.
                             isMission1ChaseActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission1ChaseTick(location)
                                 }
                             }
                             // MISIÓN 2 · "El rumor": máquina de fases (esconderse/rumor/brote/
                             // plática/mochila) sobre el campus de la ESCOM. Ver WorldMapMission2.kt.
                             isMission2StoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission2StoryTick(location)
                                 }
                             }
                             // MISIÓN 3 · "Regreso a la ENCB": viaje + cordón de granaderos
                             // (sigilo) + entrada al asalto interior. Ver WorldMapMission3.kt.
                             isMission3StoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission3StoryTick(location)
                                 }
                             }
@@ -1127,7 +1137,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // la policía normal SIGUE corriendo (son misiones de mundo abierto).
                             // Ver WorldMapSideMissions.kt.
                             isSideMissionStoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runSideMissionTick(location)
                                     runPoliceTick(location)
                                 }
@@ -1142,7 +1152,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                 if ((sideMissionNpcs.isNotEmpty() || side2Spawned) && !isSideMissionStoryActive()) {
                                     clearSideMissions()
                                 }
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runPoliceTick(location)
                                 }
                             }

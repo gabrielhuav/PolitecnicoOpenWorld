@@ -27,10 +27,10 @@ internal class ZonaLista(val version: Int, val ix: Int, val iz: Int, val malla: 
  * giros de pantalla y a entrar y salir de interiores); el renderer solo lo lee.
  */
 class Motor3d(contexto: Context) {
-    /** Empieza según la memoria y los núcleos; si el teléfono no llega al ritmo, baja sola (ver [medido]). De fuera solo la cambia el escenario de depuración. */
-    @Volatile var calidad: Calidad3d = calidadDe(contexto)
-        internal set
     private val ajustes = contexto.applicationContext.getSharedPreferences("mundo3d", Context.MODE_PRIVATE)
+    /** Empieza según la memoria y los núcleos; si el teléfono no llega al ritmo, baja sola (ver [medido]). De fuera solo la cambia el escenario de depuración. */
+    @Volatile var calidad: Calidad3d = calidadInicial(contexto)
+        internal set
     /** La vista elegida se recuerda entre partidas. */
     val camara = Camara3d().apply { vista = Vista3d.entries.firstOrNull { it.name == ajustes.getString(VISTA, null) } ?: Vista3d.TERCERA }
     val escena = Escena3d()
@@ -83,6 +83,15 @@ class Motor3d(contexto: Context) {
         if (segundosLentos < LENTO) return
         Log.i(ETIQUETA, "Solo $cuadros fps en $calidad: baja a ${calidad.menor()}")
         calidad = calidad.menor(); segundosLentos = 0; segundosDeGracia = GRACIA
+        // Se recuerda unos días para no repetir los tirones en cada arranque; luego se le da otra oportunidad.
+        ajustes.edit().putString(CALIDAD, calidad.name).putLong(CALIDAD_HASTA, System.currentTimeMillis() + SEMANA_MS).apply()
+    }
+
+    private fun calidadInicial(c: Context): Calidad3d {
+        val porEquipo = calidadDe(c)
+        if (System.currentTimeMillis() > ajustes.getLong(CALIDAD_HASTA, 0L)) return porEquipo
+        val medida = Calidad3d.entries.firstOrNull { it.name == ajustes.getString(CALIDAD, null) } ?: return porEquipo
+        return minOf(porEquipo, medida)
     }
 
     /** Lee los archivos (una sola vez). Bloqueante. */
@@ -111,9 +120,10 @@ class Motor3d(contexto: Context) {
     fun asegurar(donde: GeoPoint, red: List<MapWay>, huellas: List<CampusFootprint>) {
         if (red.isEmpty()) return
         val m = mundo
-        if (m != null && red === redArmada && huellas === huellasArmadas) {
+        if (m != null && red === redArmada) {
             val dx = m.proy.x(donde.longitude) - centroX; val dz = m.proy.z(donde.latitude) - centroZ
-            if (dx * dx + dz * dz < REARMAR * REARMAR) return
+            val d2 = dx * dx + dz * dz
+            if (d2 < REARMAR * REARMAR && (huellas === huellasArmadas || !valenLaPena(donde, huellas, d2))) return
         }
         if (!armando.compareAndSet(false, true)) return
         alcance.launch {
@@ -134,6 +144,15 @@ class Motor3d(contexto: Context) {
                 armando.set(false)
             }
         }
+    }
+
+    /**
+     * Llegaron otros edificios de internet (pasa cada 220 m): dentro de una zona incluida no se usan, y afuera solo se
+     * vuelve a planear por ellos la primera vez o ya con cierta distancia.
+     */
+    private fun valenLaPena(donde: GeoPoint, huellas: List<CampusFootprint>, d2: Float): Boolean {
+        if (PaqueteCalles.en(donde.latitude, donde.longitude) != null) return false
+        return d2 > REARMAR * REARMAR / 4f || huellas.size > 2 * (huellasArmadas?.size ?: 0)
     }
 
     /** ¿Ya hay ciudad lista alrededor de este punto? */
@@ -233,13 +252,22 @@ class Motor3d(contexto: Context) {
     /** El renderer soltó la zona (quedó lejos o se perdió el contexto): se puede volver a pedir. */
     internal fun soltar(ix: Int, iz: Int) { pedidas.remove(RejillaCalles.clave(ix, iz)) }
 
-    internal fun soltarTodas() { pedidas.clear(); listas.clear() }
+    /** Contexto nuevo: se repite todo menos lo que ya está calculado para este mundo y espera a subirse. */
+    internal fun soltarTodas() {
+        val v = version
+        listas.removeAll { it.version != v }
+        pedidas.clear()
+        listas.forEach { pedidas.add(RejillaCalles.clave(it.ix, it.iz)) }
+    }
 
     fun cerrar() { alcance.cancel(); hilos.shutdown() }
 
     companion object {
         private const val ETIQUETA = "Mundo3d"
         private const val VISTA = "vista"
+        private const val CALIDAD = "calidad"
+        private const val CALIDAD_HASTA = "calidad_hasta"
+        private const val SEMANA_MS = 7 * 24 * 3600 * 1000L
         /** Metros que se puede alejar el jugador antes de volver a planear la ciudad. */
         private const val REARMAR = 520f
         private const val LEVANTAR_MS = 40_000L
