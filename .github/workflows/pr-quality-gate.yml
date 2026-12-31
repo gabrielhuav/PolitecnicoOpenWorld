@@ -3,6 +3,7 @@ name: PR Quality Gate
 # Gate de CALIDAD que corre en cada PR ABIERTO/actualizado hacia main (ANTES del merge):
 #   1) tests unitarios (testDebugUnitTest)  -> GATE DURO (bloquea)
 #   2) analisis estatico con detekt          -> GATE DURO (bloquea; deuda vieja va al baseline)
+# iOS va aparte, en `ios-quality-gate.yml` (necesita macOS).
 # NO toca ni depende del workflow de deploy (`android-release.yml`), que corre al CERRAR/MERGEAR el PR.
 # Por eso este usa types: [opened, synchronize, reopened] (PR vivo) y aquel usa types: [closed].
 
@@ -65,6 +66,11 @@ jobs:
       - name: Nombres de test compatibles con Kotlin/Native
         working-directory: ./PolitecnicoOpenWorld
         run: bash tools/check_kmp_test_names.sh
+      # 🍏 Sin esta linea iOS CIERRA la app al pasar a segundo plano (0x8BADF00D, README for IAS/09 §14).
+      # Parece una rareza que se puede limpiar, y ningun test lo nota: solo falla en un iPhone.
+      - name: Guarda contra el bloqueo de Metal en iOS
+        working-directory: ./PolitecnicoOpenWorld
+        run: grep -E '^kotlin\.native\.binary\.forceNativeThreadStateForFunctions=.*nFlushAndSubmit;.*nDrawPicture$' gradle.properties
       - name: Respaldo de proveedores Leaflet
         working-directory: ./PolitecnicoOpenWorld
         run: node --test tools/tests/test_world_map_tiles.cjs
