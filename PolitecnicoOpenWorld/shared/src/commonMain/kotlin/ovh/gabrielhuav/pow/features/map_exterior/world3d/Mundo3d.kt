@@ -30,6 +30,9 @@ class CampusPuesto(val paquete: PaqueteP3d, val dx: Float, val dz: Float) {
     private fun puntos(l: List<List<Float>>): List<FloatArray> = l.filter { it.size >= 2 }.map { floatArrayOf(it[0] + dx, it[1] + dz) }
 }
 
+/** Entrada de un edificio de un campus. [edificio] no cambia entre partidas: de él sale siempre el mismo interior. */
+class PuertaEdificio3d(val edificio: Long, val nombre: String, val lugar: GeoPoint, val ancho: Float, val fondo: Float)
+
 /** Sólido para choques de cámara: base poligonal y altura. */
 private class Prisma(val p: FloatArray, val h: Float)
 
@@ -111,6 +114,14 @@ class Mundo3d(
         return if (plan.rejilla.borde(x, z) < 0f) 0.02f else CiudadPlan.ALTO_ACERA
     }
 
+    /** Edificios de los campus a los que se puede entrar. */
+    val puertas: List<PuertaEdificio3d> = campus.flatMap { c ->
+        val cab = c.paquete.cabecera
+        cab.puertas.map { p ->
+            PuertaEdificio3d(semilla(cab.id + p.n), p.n, GeoPoint(proy.lat(p.z + c.dz), proy.lon(p.x + c.dx)), p.ancho, p.fondo)
+        }
+    }
+
     fun enCampus(x: Float, z: Float): CampusPuesto? = campus.firstOrNull { dentroPoligono(it.perimetro, x, z) }
 
     /** Nombre del lugar o la calle donde está el jugador, para el letrero de la pantalla. */
@@ -167,6 +178,9 @@ class Mundo3d(
         private const val RADIO_JUGADOR = 0.26f
         /** Prefijo de las colisiones que agrega el mundo 3D (se quitan juntas al cambiar de vista). */
         const val PREFIJO = "M3D_"
+
+        /** Número fijo y positivo para un nombre, lejos de los de OpenStreetMap. */
+        private fun semilla(nombre: String): Long = nombre.fold(7L) { s, ch -> (s * 31 + ch.code) and 0x3FFFFFFFFFFL } or (1L shl 44)
 
         /** Convierte la red de calles del juego a metros locales. [datos] aporta nombre y clase donde se conocen. */
         fun calles(red: List<MapWay>, proy: Proyeccion3d, radio: Float, cx: Float, cz: Float, datos: Map<Long, DatosCalle>): List<Calle3d> {

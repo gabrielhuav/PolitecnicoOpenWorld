@@ -78,6 +78,22 @@ class CiudadRealTest {
     }
 
     @Test
+    fun a_los_edificios_de_los_campus_se_entra_por_puertas_libres() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            assertTrue("faltan puertas: ${m.puertas.size}", m.puertas.size >= 8)
+            assertEquals("dos edificios comparten número", m.puertas.size, m.puertas.map { it.edificio }.toSet().size)
+            val (poligonos, _) = m.colisionesCampus()
+            for (p in m.puertas) {
+                assertTrue("${p.nombre} cae en una pared", poligonos.none { it.contains(p.lugar.latitude, p.lugar.longitude) })
+                val sala = ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.idFor(
+                    p.edificio, ovh.gabrielhuav.pow.domain.models.survival.SearchProfile.ESCUELA, p.ancho.toDouble(), p.fondo.toDouble(),
+                )
+                assertNotNull("${p.nombre} no tiene interior", ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors.build(sala))
+            }
+        }
+    }
+
+    @Test
     fun todos_los_modelos_que_pide_la_ciudad_existen_en_el_kit() {
         val nombres = kit.cabecera.modelos.map { it.n }.toSet()
         val pedidos = HashSet<String>()

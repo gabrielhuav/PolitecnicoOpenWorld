@@ -33,6 +33,10 @@ data class ColisionP3d(val h: Float = 3f, val p: List<Float> = emptyList())
 @Serializable
 data class LugarP3d(val n: String = "", val x: Float = 0f, val z: Float = 0f, val r: Float = 20f, val tipo: String = "")
 
+/** Entrada de un edificio del campus: punto que se pisa junto a su pared y tamaño del edificio en metros. */
+@Serializable
+data class PuertaP3d(val n: String = "", val x: Float = 0f, val z: Float = 0f, val ancho: Float = 12f, val fondo: Float = 10f)
+
 @Serializable
 data class PuntoP3d(val x: Float = 0f, val z: Float = 0f, val yaw: Float = 0f)
 
@@ -47,6 +51,7 @@ data class AlturasP3d(
 data class CabeceraP3d(
     val tipo: String = "",
     val nombre: String = "",
+    val id: String = "",
     val lat0: Double = 0.0, val lon0: Double = 0.0,
     val zonas: List<ParteP3d> = emptyList(),
     val modelos: List<ParteP3d> = emptyList(),
@@ -57,6 +62,7 @@ data class CabeceraP3d(
     val faroles: List<List<Float>> = emptyList(),
     val lugares: List<LugarP3d> = emptyList(),
     val accesos: List<LugarP3d> = emptyList(),
+    val puertas: List<PuertaP3d> = emptyList(),
     val cajones: List<PuntoP3d> = emptyList(),
     val aparicion: PuntoP3d? = null,
     val alturas: AlturasP3d? = null,

@@ -612,6 +612,14 @@ private fun WorldMapViewModel.enterBuildingInterior(point: LootPoint): Boolean {
     if (!survivalManager.state.value.enabled) return false
     val buildingId = point.id.removePrefix(BuildingSearchRules.ID_PREFIX).toLongOrNull() ?: return false
     val building = searchBuildings?.firstOrNull { it.id == buildingId } ?: return false
+    connectInteriorLoot()
+    val roomId = GeneratedInteriors.idFor(building.id, building.profile, building.widthM, building.depthM)
+    transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$roomId")
+    return true
+}
+
+/** Deja al interior las funciones del mapa que usan sus muebles (mochila, agua, cama, ventanas). */
+internal fun WorldMapViewModel.connectInteriorLoot() {
     InteriorLootBridge.applyGains = { gains -> giveSearchGains(gains) == SearchOutcome.GAVE }
     InteriorLootBridge.onCooldown = { key -> (lootTaken[key] ?: 0L) > SystemClock.elapsedRealtime() }
     InteriorLootBridge.sleepInBed = { sleepInBed() }
@@ -628,9 +636,6 @@ private fun WorldMapViewModel.enterBuildingInterior(point: LootPoint): Boolean {
     InteriorLootBridge.onWindowBroken = { breakWindowByHand() }
     InteriorLootBridge.onWindowClimbed = { climbWindowByHand() }
     InteriorLootBridge.markTaken = { key -> lootTaken[key] = SystemClock.elapsedRealtime() + InteriorLoot.COOLDOWN_MS }
-    val roomId = GeneratedInteriors.idFor(building.id, building.profile, building.widthM, building.depthM)
-    transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$roomId")
-    return true
 }
 
 /** Aviso de lo que pasó al cocinar (el mismo texto en la estufa de un interior y en una fogata). */

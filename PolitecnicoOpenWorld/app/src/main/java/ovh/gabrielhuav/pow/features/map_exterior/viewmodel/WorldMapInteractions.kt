@@ -170,6 +170,7 @@ internal fun WorldMapViewModel.handleInteraction() {
         when {
             nearby.id.startsWith(ovh.gabrielhuav.pow.domain.models.survival.SurvivalLoot.ID_PREFIX) -> pickUpSurvivalLoot(nearby.id)
             nearby.id == "global_zombie_hand" -> toggleGlobalZombieMode()
+            nearby.id.startsWith(PUERTA_3D) -> entrarPorPuerta3d(nearby.id)
             nearby.name == "Objeto Misterioso ESCOM" -> {
                 pendingZombieMinigame = true
                 _uiState.update {
@@ -260,6 +261,7 @@ internal fun WorldMapViewModel.onClaimCollectiblePressed() {
 
         if (itemToClaim.name == "Objeto Misterioso ESCOM" ||
             itemToClaim.id == ShineCTOLocation.MARKER_ID ||
+            itemToClaim.id.startsWith(PUERTA_3D) ||
             itemToClaim.id.startsWith("escom_door_")) {
             return
         }

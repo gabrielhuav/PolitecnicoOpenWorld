@@ -586,7 +586,7 @@ fun WorldMapScreen(
             return@Box
         }
 
-        val marcadores3d = ovh.gabrielhuav.pow.features.map_exterior.world3d.recordarMarcadores3d(uiState, allCollectibles, MEDKIT_POINT)
+        val marcadores3d = ovh.gabrielhuav.pow.features.map_exterior.world3d.recordarMarcadores3d(uiState, allCollectibles, MEDKIT_POINT, viewModel.motor3d.mundo?.puertas.orEmpty())
         // ───── CAPA 1: MAPA ────────────────────────────────────────────────────
         when (uiState.mapProvider) {
             MapProvider.ISOMETRIC -> {

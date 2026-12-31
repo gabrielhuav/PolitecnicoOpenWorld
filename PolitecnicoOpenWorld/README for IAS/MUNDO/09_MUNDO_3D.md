@@ -124,3 +124,7 @@ la ciudad, expórtala con `CiudadRealTest` y `-Dmundo3d.exportar=tools/mundo3d/s
 El motor web (`tools/mundo3d/visor/ligero.js`), el formato `.p3d`, el atlas y los sombreadores también dibujarán la **vista
 ligera** (sin terminar, ver [fases](10_FASES_MUNDO_3D.md)) de los mapas de Salones UAM y Salones IPN (carpeta `mundo-ligero/`, idéntica en esos dos repositorios). La fuente es
 POW: se cambia aquí y allá se copia con su `actualizar.mjs`. La movilidad y las reglas del juego no se comparten.
+
+## Puertas de los edificios
+`puertas.mjs` → cabecera `puertas` → `Mundo3d.puertas` → `puertas3d()` / `entrarPorPuerta3d()` en `WorldMap3d.kt`. Las mallas P3D2 las
+deshace `CompactoP3d.kt`. En `commonMain`, `@Volatile` necesita `import kotlin.concurrent.Volatile`: sin él Android compila y iOS no.

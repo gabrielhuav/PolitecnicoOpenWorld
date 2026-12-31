@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ponerPuertas } from './puertas.mjs';
 import { ATLAS, CELDA, CAPA, W, Malla, luzCara, SOL, uvCelda, color as hex, escribirMundo, leerP3d, leerPng, compactar } from './p3d.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -1061,7 +1062,7 @@ escribirMundo(TMP, listaZonas, extra);
 {
   const { json, bin } = leerP3d(TMP); json.alturas.v = bin.length; let t = JSON.stringify(json); while ((Buffer.byteLength(t) + 8) % 4) t += ' ';
   const j = Buffer.from(t), n = Buffer.alloc(4); n.writeUInt32LE(j.length); const relleno = Buffer.alloc((4 - alturasR.length % 4) % 4);
-  fs.writeFileSync(TMP, Buffer.concat([Buffer.from('P3D1', 'latin1'), n, j, bin, Buffer.from(alturasR), relleno])); compactar(TMP); fs.renameSync(TMP, SALIDA);
+  fs.writeFileSync(TMP, Buffer.concat([Buffer.from('P3D1', 'latin1'), n, j, bin, Buffer.from(alturasR), relleno])); compactar(TMP); ponerPuertas(TMP); fs.renameSync(TMP, SALIDA);
 }
 
 // ═════════════════════════ 19. Comprobaciones ═════════════════════════

@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon
@@ -21,6 +22,9 @@ import ovh.gabrielhuav.pow.domain.models.map.MapWay
 import ovh.gabrielhuav.pow.domain.models.map.VehicleDimensions
 import ovh.gabrielhuav.pow.domain.models.map.VehicleDriving
 import ovh.gabrielhuav.pow.domain.models.map.isoInputToWorldAngle
+import ovh.gabrielhuav.pow.domain.models.survival.SearchProfile
+import ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors
+import ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Calidad3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.METROS_POR_GRADO
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Movimiento3d
@@ -61,6 +65,9 @@ internal class Estado3d {
     var ticks = 0
     /** Atropellos de gente de la calle que ya se cobraron (ver `Escena3d.atropellos`). */
     var atropellos = 0
+    /** Puertas de los edificios del mundo cargado, ya como objetos con los que se interactúa. */
+    var mundoPuertas: Mundo3d? = null
+    var puertas: List<ActiveCollectible> = emptyList()
     /** Nombre del lugar o la calle donde está el jugador, para el letrero de la pantalla. */
     val lugar = MutableStateFlow("")
 }
@@ -146,6 +153,31 @@ private fun WorldMapViewModel.poblar3d(mundo: Mundo3d?) {
     npcAiManager.densidad3d = if (mundo == null) 0f else if (motor3d.calidad == Calidad3d.BAJA) 0.6f else 1f
     npcAiManager.banquetaDe = mundo?.let { m -> { id -> m.banquetaDe(id) } }
     npcAiManager.aLaVista = mundo?.let { m -> { lat, lon -> motor3d.camara.veria(m.proy.x(lon), m.proy.z(lat), DISTANCIA_APARECER) } }
+}
+
+/** Puertas de los edificios del campus: id = prefijo + número del edificio. */
+internal const val PUERTA_3D = "puerta3d_"
+internal const val METROS_PUERTA_3D = 3.5
+
+/** Puertas de los campus como objetos con los que se interactúa (X); vacío fuera del 3D. */
+internal fun WorldMapViewModel.puertas3d(): List<ActiveCollectible> {
+    if (!en3d) return emptyList()
+    val mundo = motor3d.mundo ?: return emptyList()
+    val s = estado3d
+    if (s.mundoPuertas !== mundo) {
+        s.mundoPuertas = mundo
+        s.puertas = mundo.puertas.map { ActiveCollectible(PUERTA_3D + it.edificio, it.nombre, "", "", it.lugar.latitude, it.lugar.longitude) }
+    }
+    return s.puertas
+}
+
+/** Entra al interior generado del edificio; al salir se vuelve al mismo punto. Los muebles solo dan cosas en supervivencia. */
+internal fun WorldMapViewModel.entrarPorPuerta3d(id: String) {
+    val p = motor3d.mundo?.puertas?.firstOrNull { PUERTA_3D + it.edificio == id } ?: return
+    if (_uiState.value.isDriving) return
+    if (survivalManager.state.value.enabled) connectInteriorLoot() else InteriorLootBridge.detach()
+    val sala = GeneratedInteriors.idFor(p.edificio, SearchProfile.ESCUELA, p.ancho.toDouble(), p.fondo.toDouble())
+    transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$sala")
 }
 
 /** Más lejos que esto ya no se nota que alguien aparece de la nada. */

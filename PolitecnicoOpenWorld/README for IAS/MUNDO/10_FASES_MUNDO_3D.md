@@ -11,7 +11,7 @@
 | 4 | Cámara y controles | ✅ |
 | 5 | Pantalla: letreros, estaciones y destino | ✅ salvo poner destino (lo decide el dueño) |
 | 6 | Medir gama baja y peso del paquete | ✅ |
-| 7 | Campus ESCOM en 3D | ✅ visto en el visor; falta en teléfono |
+| 7 | Campus ESCOM en 3D | ✅ visto en el Xiaomi |
 | 8 | Pulir arte de la UAM | ✅ |
 | 9 | Vista ligera en Salones UAM | ✅ commit local, sin subir |
 | 10 | Vista ligera en Salones IPN y cierre | ✅ commit local, sin subir |
@@ -87,9 +87,19 @@ La falla de la campaña se arregló en la fase 3.
   dibuja encima) y la regla de Salones prohíbe publicar variantes sin marca.
 - No se pudo correr `verificar-campus-escom.mjs`: pide un Node más nuevo que el 22.12 de esta PC.
 
+## Probado en el Xiaomi con todo lo anterior (2026-12-31, 13:03)
+Campus ESCOM en las tres vistas, coche en su estacionamiento y noche con ventanas prendidas: 29–43 fps en ALTA (en la UAM, 41–45), a pie
+y con la palanca. Al llegar de un salto desde la UAM la ciudad tarda unos 6 s en armarse.
+
+## Entrar a los edificios (2026-12-31)
+La UAM no tenía ninguna puerta y la ESCOM solo la de la campaña, sin señal. Ahora hay 33 (25 UAM, 8 ESCOM): flecha verde junto a la
+pared y X para entrar. Las calcula `tools/mundo3d/puertas.mjs` (también al hornear) solo donde se llega a pie, y van en `puertas` de la
+cabecera del `.p3d`. El interior es el generado de siempre (planta por tamaño del edificio), **no** los salones reales; los muebles solo
+dan cosas en supervivencia. Sin puerta: Edificio A (en obra) y cafetería de la ESCOM (sin paso a pie). Las casas de la ciudad, no.
+
 ## Sin probar en teléfono
-Campus ESCOM, ventanas de noche, Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente,
-letreros de Metro, cambiar de estilo desde Ajustes y la compilación de tienda.
+Las puertas de los edificios (falta instalar esa versión). Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente, letreros de Metro, cambiar de
+estilo desde Ajustes, la compilación de tienda y las apps de Salones.
 
 ## Decisiones del dueño pendientes
 0. ¿Cómo se pone un destino en 3D? (sugerencia: tocar el minimapa)

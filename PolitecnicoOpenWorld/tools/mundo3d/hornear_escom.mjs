@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { ponerPuertas } from './puertas.mjs';
 import { CAPA, W, Malla, uvCelda, escribirMundo, leerPng, compactar } from './p3d.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), FUENTE = args[args.indexOf('--fuente') + 1];
@@ -265,7 +266,7 @@ escribirMundo(SALIDA + '.tmp', lista, {
   nombre: 'ESCOM', id: 'escom', lat0: LAT0, lon0: LON0, giro: 0, nivel: NIVEL, perimetro: perimetro.flat().map((v) => +v.toFixed(2)),
   colisiones, edificios: siluetas, muros, arboles, faroles, lugares, accesos, cajones, aparicion: { x: plaza.x, z: plaza.z, yaw: 0 },
 });
-compactar(SALIDA + '.tmp'); fs.renameSync(SALIDA + '.tmp', SALIDA);
+compactar(SALIDA + '.tmp'); ponerPuertas(SALIDA + '.tmp'); fs.renameSync(SALIDA + '.tmp', SALIDA);
 const tam = fs.statSync(SALIDA).size, T = lista.map((q) => q.malla.triangulos);
 console.log(`escom.p3d: ${tam} bytes, ${zlib.deflateRawSync(fs.readFileSync(SALIDA), { level: 9 }).length} comprimido; ${T.reduce((s, v) => s + v, 0)} triángulos, peor zona ${Math.max(...T)}; ${lista.length} zonas`);
 console.log(`${colisiones.length} choques, ${muros.length} muros, ${arboles.length} árboles, ${faroles.length} faroles, ${cajones.length} cajones, ${accesos.length} accesos`, JSON.stringify(accesos));

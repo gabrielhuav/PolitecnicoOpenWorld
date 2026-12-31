@@ -116,6 +116,9 @@ private fun plana(l: List<GeoPoint>): DoubleArray = DoubleArray(l.size * 2) { if
 /** Desde aquí se señalan las estaciones de Metro (naranja) y Metrobús (rojo). */
 private const val METROS_ESTACION = 400.0
 
+/** Desde aquí se señalan (en verde) las puertas de los edificios. */
+private const val METROS_PUERTA = 180.0
+
 private fun metrosEntre(a: GeoPoint, b: GeoPoint): Double {
     val dz = (a.latitude - b.latitude) * 111_320.0
     val dx = (a.longitude - b.longitude) * 111_320.0 * kotlin.math.cos(Math.toRadians(a.latitude))
@@ -124,17 +127,18 @@ private fun metrosEntre(a: GeoPoint, b: GeoPoint): Double {
 
 /** Objetivos, destino, coleccionables y botín que se señalan en el mundo y en el minimapa. */
 @Composable
-internal fun recordarMarcadores3d(uiState: WorldMapState, coleccionables: List<ActiveCollectible>, botiquin: GeoPoint): List<Marcador3d> {
+internal fun recordarMarcadores3d(uiState: WorldMapState, coleccionables: List<ActiveCollectible>, botiquin: GeoPoint, puertas: List<PuertaEdificio3d>): List<Marcador3d> {
     val objetivo = uiState.currentObjective; val destino = uiState.destinationMarker
     val conBotiquin = SideMissions.medkitOnMap(objetivo?.id, uiState.objectiveDone)
     // Cada ~100 m se vuelve a ver qué estaciones quedan cerca.
     val aqui = uiState.currentLocation
     val celda = aqui?.let { Pair((it.latitude * 1000).toInt(), (it.longitude * 1000).toInt()) }
-    val estaciones = remember(celda, uiState.metroStations, uiState.metrobusStations) {
+    val estaciones = remember(celda, uiState.metroStations, uiState.metrobusStations, puertas) {
         if (aqui == null) emptyList() else buildList {
             fun cerca(p: GeoPoint) = metrosEntre(aqui, p) < METROS_ESTACION
             for (m in uiState.metroStations) if (cerca(m.location)) add(Marcador3d("flecha_objetivo", m.location.latitude, m.location.longitude, 1f, 0.45f, 0.05f, columna = true))
             for (m in uiState.metrobusStations) if (cerca(m.location)) add(Marcador3d("flecha_objetivo", m.location.latitude, m.location.longitude, 0.9f, 0.12f, 0.12f, columna = true))
+            for (p in puertas) if (metrosEntre(aqui, p.lugar) < METROS_PUERTA) add(Marcador3d("flecha_objetivo", p.lugar.latitude, p.lugar.longitude, 0.3f, 0.95f, 0.5f, columna = false))
         }
     }
     return remember(objetivo, destino, coleccionables, conBotiquin, estaciones) {

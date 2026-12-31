@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
+import kotlin.concurrent.Volatile
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

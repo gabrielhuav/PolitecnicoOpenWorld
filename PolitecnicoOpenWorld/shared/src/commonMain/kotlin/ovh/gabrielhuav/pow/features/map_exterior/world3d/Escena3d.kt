@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
+import kotlin.concurrent.Volatile
 import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
