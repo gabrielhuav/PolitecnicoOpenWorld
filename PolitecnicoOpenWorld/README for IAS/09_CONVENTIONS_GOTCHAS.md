@@ -486,9 +486,9 @@ matrices por defecto son **border-only** hasta reemplazarse.
   JVM). ⚠️ **El mensaje va al FINAL, no al principio:** JUnit4 es `assertTrue(msg, cond)` y
   kotlin.test es `assertTrue(cond, msg)`. Al mover un test hay que **invertir ese orden** o el
   compilador se queja (o peor: en `assertEquals` de 2 args de String colaría silenciosamente).
-  Reparto actual de los tests (**MEDIDO en la Mac el 2026-12-30**, leído de los XML de
-  `test-results`): **731 = 167 en `:app` + 564 en `:shared`** (`testAndroidHostTest`), que corre
-  `pr-quality-gate.yml`, y **578 en iOS** (`:shared:iosSimulatorArm64Test`: los mismos 564 y 14 de `iosTest`), que
+  Reparto actual de los tests (**MEDIDO en Windows el 2026-12-31**, leído de los XML de
+  `test-results`): **810 = 198 en `:app` + 612 en `:shared`** (`testAndroidHostTest`), que corre
+  `pr-quality-gate.yml`, y **626 esperados en iOS** (`:shared:iosSimulatorArm64Test`: los mismos 612 y 14 de `iosTest`), que
   corre `ios-quality-gate.yml` en una Mac de GitHub; si mueves
   más dominio, lo que importa es que la SUMA no baje.
 

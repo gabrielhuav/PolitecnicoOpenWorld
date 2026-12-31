@@ -118,7 +118,7 @@ El resto de números salen de `grep`/`find`/`wc` sobre `app/src/main`, y de
 |---|---:|
 | Archivos `.kt` en `app/src/main` | **250** |
 | Líneas | **61,345** |
-| Archivos de test | 19 (**131 tests**) — *foto del ANTES, Fase 0. Hoy son 731 (167 + 564) y 14 más solo de iOS.* |
+| Archivos de test | 19 (**131 tests**) — *foto del ANTES, Fase 0. Hoy son 810 (198 + 612) y 14 más solo de iOS.* |
 | Módulos Gradle | **1** (`:app`) |
 | Assets | **358 MB** |
 

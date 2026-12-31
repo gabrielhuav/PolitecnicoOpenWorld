@@ -47,7 +47,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
    política de comentarios y los campos "⚠️ LO POSEE XManager").
 6. Si el asistente necesita un archivo concreto, búscalo en la tabla "Key files" (archivo 04/05)
    y pásale solo ese.
-7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **1309 ejecuciones de tests** (167 `:app` + 564 `:shared` JVM + 578 `:shared` iOS) deben seguir en verde. Medido el 2026-12-30 en la Mac, rama `ios/1.0.2`; las 14 de más en iOS son de `shared/src/iosTest`. El CI corre las tres (`pr-quality-gate.yml` e `ios-quality-gate.yml`).
+7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **1436 ejecuciones de tests** (198 `:app` + 612 `:shared` JVM + 626 `:shared` iOS) deben seguir en verde. Las 810 de Android, medidas el 2026-12-31 en Windows (PR #216 con el #214 ya unido); las de iOS son la suma esperada: las 612 comunes y 14 que son de `shared/src/iosTest`. El CI corre las tres (`pr-quality-gate.yml` e `ios-quality-gate.yml`).
 
 **EN:**
 1. Upload/paste this whole folder (or just the relevant files) to the assistant.

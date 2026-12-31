@@ -11,8 +11,8 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
 1. **ChatGPT / Codex, con el dueño:** archivar y subir el build 4 desde `ios/1.0.2` y enviarlo a revisión. Comando por
    comando en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md); textos en
    [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md). Subir y enviar, solo con el OK del dueño.
-2. **El dueño** une el PR #214 **cuando la versión ya esté en revisión**, no antes, y conservando la etiqueta
-   `manual-play-upload`. Después, el PR #216 (campaña de Android), que al 2026-12-30 **no tiene** esa etiqueta.
+2. El PR #214 **ya está en `main`** (lo unió el dueño el 2026-12-31, `901d9851`). Sigue el PR #216 (campaña de Android),
+   que ya lo incluye y al 2026-12-31 **no tiene** la etiqueta `manual-play-upload`.
 3. La descripción del PR #214 en GitHub está atrasada; la buena es [`PR_214_DESCRIPCION.md`](PR_214_DESCRIPCION.md).
 4. Al terminar: anotar el envío aquí y en [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
