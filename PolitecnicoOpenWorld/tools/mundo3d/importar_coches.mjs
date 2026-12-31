@@ -20,7 +20,7 @@ export const FLOTA = {
 const srgb = (x) => Math.round(255 * Math.min(1, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055));
 
 /** Ojos de quien maneja (izquierda = +x), para la vista en primera persona. En los coches salen de la cabina; en lo demás, de la trompa. */
-const ojos = (d) => d.cabina?.length === 4 ? [d.ancho * 0.21, d.alto * 0.81, d.cabina[2] - 0.35] : [d.ancho * 0.24, Math.min(2.1, d.H * 0.72), (d.partes?.[0]?.[0] ? d.partes[0][1] / 2 - 2.5 : d.largo / 2 - 0.9)];
+const ojos = (d) => d.cabina?.length === 4 ? [d.ancho * 0.21, d.alto * 0.81, d.cabina[3] - 0.5] : [d.ancho * 0.24, Math.min(2.1, d.H * 0.72), (d.partes?.[0]?.[0] ? d.partes[0][1] / 2 - 2.5 : d.largo / 2 - 0.9)];
 
 async function importar(salones) {
   const tres = ['campus-escom/vendor/three.module.js', 'campus/vendor/three.module.min.js'].map((p) => path.join(salones, p)).find((p) => fs.existsSync(p));
