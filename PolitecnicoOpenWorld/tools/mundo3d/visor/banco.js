@@ -11,12 +11,13 @@ const m = new Ligero($('c'), { lineas: num('lineas', 400), lejos: num('lejos', 3
 const v = `?t=${Date.now()}`, opcional = (p) => p.catch((e) => { console.warn(String(e)); return null; });
 /** ?campus=escom revisa la ESCOM; sin nada, la UAM Azcapotzalco. */
 const ID = q.get('campus') || 'uam_azc';
-const [atlas, cielo, tper, campus, kit, gente, ciudad, calles] = await Promise.all([
+const [atlas, cielo, tper, campus, kit, gente, ciudad, calles, fachadas] = await Promise.all([
   imagen(A + 'atlas.webp' + v), imagen(A + 'cielo.webp' + v), imagen(A + 'personajes.webp' + v),
   paquete(A + ID + '.p3d' + v), paquete(A + 'kit.p3d' + v), paquete(A + 'personajes.p3d' + v),
   opcional(paquete(SALIDA + (ID === 'uam_azc' ? 'ciudad' : 'ciudad_' + ID) + '.p3d' + v)), fetch(A + 'calles_' + ID + '.json' + v).then((r) => r.json()),
+  imagen(A + 'fachadas.webp' + v),
 ]);
-m.atlas = m.textura(atlas); m.texCielo = m.textura(cielo, true);
+m.atlas = m.textura(atlas); m.fachadas = m.textura(fachadas); m.texCielo = m.textura(cielo, true);
 m.agregar(campus); if (ciudad) m.agregar(ciudad);
 m.registrar(kit, m.atlas); m.registrar(gente, m.textura(tper));
 

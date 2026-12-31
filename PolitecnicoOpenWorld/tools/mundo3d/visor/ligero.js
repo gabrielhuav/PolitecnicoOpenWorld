@@ -2,7 +2,7 @@
 // Android (mismos sombreadores, misma malla de 16 bytes por vértice, una sola textura), pensado para teléfonos de gama baja.
 import { SOMBRA as S, CLAVES } from './sombreadores.js';
 
-export const CAPA = { SUELO: 0, MARCAS: 1, SOLIDO: 2, RECORTE: 3, LUZ: 4, DETALLE: 5, LEJOS: 6 };
+export const CAPA = { SUELO: 0, MARCAS: 1, SOLIDO: 2, RECORTE: 3, LUZ: 4, DETALLE: 5, LEJOS: 6, FACHADA: 7 };
 const PASO = 16;
 const mezclar = (a, b, f) => a + (b - a) * f;
 
@@ -206,6 +206,8 @@ export class Ligero {
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
     this.listo(liso, amb, corte);
     this.capa(liso, CAPA.SOLIDO); this.capa(liso, CAPA.DETALLE, this.lejosDetalle); this.capa(liso, CAPA.LEJOS, Infinity, this.lejosDetalle); this.capa(liso, CAPA.SUELO);
+    // Los campus no usan esta capa: solo la ciudad exportada, con la segunda textura.
+    if (this.fachadas) { gl.bindTexture(gl.TEXTURE_2D, this.fachadas); this.capa(liso, CAPA.FACHADA); gl.bindTexture(gl.TEXTURE_2D, this.atlas); }
     this.listo(hueco, amb, corte);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1.5, -3); this.capa(hueco, CAPA.MARCAS, this.lejos * 0.7); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.disable(gl.CULL_FACE); this.capa(hueco, CAPA.RECORTE);
