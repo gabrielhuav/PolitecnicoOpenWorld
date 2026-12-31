@@ -12,7 +12,7 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
    comando en [`TRASPASO_CHATGPT_APPSTORE.md`](TRASPASO_CHATGPT_APPSTORE.md); textos en
    [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md). Subir y enviar, solo con el OK del dueño.
 2. **El dueño** une el PR #214 **cuando la versión ya esté en revisión**, no antes, y conservando la etiqueta
-   `manual-play-upload`. Después, el PR #216 (README público).
+   `manual-play-upload`. Después, el PR #216 (campaña de Android), que al 2026-12-30 **no tiene** esa etiqueta.
 3. Al terminar: anotar el envío aquí y en [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md).
 
 ## Decisiones del dueño que siguen vigentes
@@ -78,5 +78,5 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
 
 - Android: el AAB pesaba 495,5 MB el 2026-12-04 contra un tope de 500; no caben más assets sin quitar otros (doc 13).
 - Quedan sin traducir "J1" y "(Noche)". "3 golpes y a dormir" es el nombre del modo y se queda en español.
-- El README público de la raíz tiene líneas de iOS atrasadas; se corrigen en el PR #216 o después.
+- El README público de la raíz tiene líneas de iOS atrasadas; no se tocaron porque el PR #216 también lo edita.
 - Compose 1.13 parece traer los dos arreglos de Skia/Metal; no pasar por la 1.12 (doc 09 §14).

@@ -23,7 +23,8 @@ Léelo entero antes de tocar nada. Es para una IA que trabaja **en la misma Mac 
 2. Enviar la 1.0.2 a revisión.
 3. Con la versión ya en revisión, **el dueño** une el PR #214. Tiene que conservar la etiqueta
    `manual-play-upload`: sin ella, al unir, `android-release.yml` sube un AAB a la prueba cerrada de Google Play.
-4. El PR #216 (README público) va después del #214.
+4. El PR #216 (campaña de Android) va después y no es parte de este envío. Al 2026-12-30 **no lleva** la etiqueta
+   `manual-play-upload`: hay que ponérsela antes de unirlo si no se quiere subir a Google Play.
 
 ## Paso a paso
 
