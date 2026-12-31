@@ -44,6 +44,10 @@
    - `NpcAiManagerTraffic.kt:61`, `NpcSeparation.kt:103` y `WorldMapMovement.kt:81`: descartar por cercanía antes de calcular choques.
 0c. **El arte de GPT debe pesar poco sin que se note** (petición del dueño): comparar niveles de WebP en el teléfono, quedarse con el más ligero
    que se vea igual y poner un tope de peso por lote. Los originales no van en el paquete.
+0d. **Interiores en 3D** (petición del dueño, 31 dic). Los de ahora no le gustaron porque siguen siendo tipo 2D: se deben poder recorrer en 3D
+   como la calle, partiendo del arte que ya hay (`assets/INTERIORS/` y las 80 piezas `T09` del pedido 02) y generando lo que falte de dentro.
+   **No empezar hasta que el dueño avise que Salones IPN está listo**: de ahí salen los edificios, y siguen cambiando.
+0e. **Disco de la PC del dueño**: quedan unos 85 GB en C:. No bajar de 70 GB; medir antes de generar o compilar en serie y borrar solo lo propio.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
      `python atlas_gpt.py --importar --hoja salida/antes_despues.jpg`. Eso escribe `celdas_gpt/` (va en git) y el atlas del juego.
