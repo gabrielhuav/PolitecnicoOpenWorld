@@ -250,6 +250,11 @@ for (let k = 0; k < alto.length; k++) {
 // ── Fichas ──────────────────────────────────────────────────────────────────
 const centro = (p) => { const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), a = Math.min(...xs), c = Math.max(...xs), d = Math.min(...zs), f = Math.max(...zs); return { x: +((a + c) / 2).toFixed(2), z: +((d + f) / 2).toFixed(2), r: +Math.min(38, Math.hypot(c - a, f - d) / 2.4).toFixed(1) }; };
 const lugares = edificios.map(({ e, p }) => ({ n: e.name, ...centro(p.flat()) }));
+// Contornos reales para los mapas de Salones (iluminar el edificio elegido); el juego los ignora y usa los choques en cuadrícula.
+const siluetas = edificios.flatMap(({ e, p }) => {
+  const ys = nodos.filter((n) => n.nombre.startsWith(`${e.id}_cuerpo`)).map((n) => limites(n.t)[1][1]), h = ys.length ? Math.max(...ys) : 4;
+  return p.map((q) => ({ n: e.name, h: +h.toFixed(1), p: q.flat().map((v) => +v.toFixed(2)) }));
+});
 for (const p of campus.plazas) lugares.push({ n: p.name, ...centro(p.polygon.map(croquis)) });
 for (const p of campus.parkingPolygons) lugares.push({ n: p.name, ...centro(p.polygon.map(croquis)) });
 const plaza = centro(campus.plazas[0].polygon.map(croquis)), faroles = [];
@@ -258,7 +263,7 @@ console.log('por grupo:', Object.entries(cuenta).sort((a, c) => c[1] - a[1]).sli
 const lista = [...zonas.values()].filter((q) => q.malla.triangulos > 0);
 escribirMundo(SALIDA + '.tmp', lista, {
   nombre: 'ESCOM', id: 'escom', lat0: LAT0, lon0: LON0, giro: 0, nivel: NIVEL, perimetro: perimetro.flat().map((v) => +v.toFixed(2)),
-  colisiones, muros, arboles, faroles, lugares, accesos, cajones, aparicion: { x: plaza.x, z: plaza.z, yaw: 0 },
+  colisiones, edificios: siluetas, muros, arboles, faroles, lugares, accesos, cajones, aparicion: { x: plaza.x, z: plaza.z, yaw: 0 },
 });
 compactar(SALIDA + '.tmp'); fs.renameSync(SALIDA + '.tmp', SALIDA);
 const tam = fs.statSync(SALIDA).size, T = lista.map((q) => q.malla.triangulos);

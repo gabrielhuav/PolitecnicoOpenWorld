@@ -13,8 +13,8 @@
 | 6 | Medir gama baja y peso del paquete | ✅ |
 | 7 | Campus ESCOM en 3D | ✅ visto en el visor; falta en teléfono |
 | 8 | Pulir arte de la UAM | ✅ |
-| 9 | Vista ligera en Salones UAM | ⬜ |
-| 10 | Vista ligera en Salones IPN y cierre | ⬜ |
+| 9 | Vista ligera en Salones UAM | ✅ commit local, sin subir |
+| 10 | Vista ligera en Salones IPN y cierre | ✅ commit local, sin subir |
 
 ## Fase 1 · Guardar y fallas graves
 Arreglado en código (qué se vio en teléfono, en la fase 2): cierre al volver a la UAM (mundo y versión desfasados), reaparecer en un llano al morir
@@ -81,9 +81,11 @@ La falla de la campaña se arregló en la fase 3.
 - Hornear la UAM exige `--fuente <carpeta del campus de Salones UAM>`.
 
 ## Fases 9 y 10 · Salones UAM y Salones IPN
-- Trabajo **sin commit, incompleto y sin probar** en la rama local `feature/mundo-ligero` de los clones `navegacion-uam-equipo-00` y
-  `Salones-IPN` (carpeta `mundo-ligero/`). Leer el `AGENTS.md` de cada uno; la marca «copyright @gabrielhuav» siempre visible.
-- Solo mejoras del mapa, no la jugabilidad. No publicar ni unir sin permiso del dueño.
+- Rama local `feature/mundo-ligero` en los clones `navegacion-uam-equipo-00` (Azcapotzalco) y `Salones-IPN` (ESCOM), carpeta
+  `mundo-ligero/` con su README. Visor web y vista de la app (apagada de fábrica). 38 y 44 pruebas sin fallos; las dos apps compilan.
+- **Falta permiso del dueño** para subir las ramas y publicar. Ojo: `ligero.p3d` no lleva la marca dentro de la geometría (el visor la
+  dibuja encima) y la regla de Salones prohíbe publicar variantes sin marca.
+- No se pudo correr `verificar-campus-escom.mjs`: pide un Node más nuevo que el 22.12 de esta PC.
 
 ## Sin probar en teléfono
 Campus ESCOM, ventanas de noche, Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente,
