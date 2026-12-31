@@ -12,6 +12,7 @@ import ovh.gabrielhuav.pow.domain.models.map.OuterBuildingRules
 import ovh.gabrielhuav.pow.domain.models.map.RUTA_HUELLAS_CAMPUS
 import ovh.gabrielhuav.pow.domain.models.map.cargarEsquemaEdificios
 import ovh.gabrielhuav.pow.domain.models.map.toFootprints
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.PaqueteCalles
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.shared.recursos.Res
@@ -74,10 +75,12 @@ internal fun WorldMapViewModel.withOuterCollisions(
  * Edificios fuera del campus para la vista isométrica (t27): cuando el jugador se aleja ~220 m del último centro
  * descargado, busca los edificios cercanos (disco, paquete incluido, celda estática y por último Overpass) y los suma a
  * las huellas del campus. Si nada responde espera 1 min.
- * Solo corre con el mapa isométrico y con las huellas del campus ya cargadas.
+ * Solo corre en los mundos que dibujan sus propios edificios (isométrico y 3D) y con las huellas del campus ya cargadas.
  */
 internal fun WorldMapViewModel.updateOuterBuildingsTick(location: ovh.gabrielhuav.pow.domain.models.geo.GeoPoint) {
-    if (_uiState.value.mapProvider != MapProvider.ISOMETRIC || campusBaseFootprints.isEmpty()) return
+    if (!_uiState.value.mapProvider.isLocalWorld || campusBaseFootprints.isEmpty()) return
+    // En 3D las zonas incluidas en la app ya traen sus edificios: no hay nada que descargar.
+    if (en3d && PaqueteCalles.en(location.latitude, location.longitude) != null) return
     if (outerFetching) return
     val now = android.os.SystemClock.elapsedRealtime()
     if (now < outerRetryAtMs) return

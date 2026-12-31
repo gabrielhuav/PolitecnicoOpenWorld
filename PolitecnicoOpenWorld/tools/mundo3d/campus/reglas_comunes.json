@@ -1,0 +1,196 @@
+{
+ "nota": "Reglas comunes a los cinco campus: el generador del mapa usa los mismos nombres de pieza. r = expresion sobre el nombre (sin acentos, sin distinguir mayusculas), g = sobre la ruta. Gana la primera que cumpla; antes se prueban las de <campus>.json.",
+ "reglas": [
+  {
+   "r": "^(Linea_cabecera_bateria|Cajon|Cajon_moto|Linea_carril_vial|Bahia_.*)$",
+   "hacer": "marca",
+   "celda": "raya_blanca",
+   "anchoMin": 0.14,
+   "hueco": 0.45
+  },
+  {
+   "r": "^Tope_cajon$",
+   "hacer": "caja",
+   "cuna": true,
+   "color": "#c9b46a",
+   "atravesable": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^(Camellon_estacionamiento)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "pisable": true,
+   "sinTapar": true,
+   "color": "#c8c5b5",
+   "metros": 6
+  },
+  {
+   "r": "^Area_verde_camellon$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Guarnicion_estacionamiento|Guarnicion_empalme.*|Retorno_guarnicion.*)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "color": "#a9a69a",
+   "pisable": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^(Poste_luz_.*|Poste_galvanizado_luminaria.*)$",
+   "hacer": "lampara",
+   "poste": true
+  },
+  {
+   "r": "^(Luminaria_estacionamiento|Difusor_luminaria_solar)$",
+   "hacer": "lampara",
+   "tam": 0.6
+  },
+  {
+   "r": "^(Base_luminaria_estacionamiento)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Cuerpo de concreto|Cuerpo_de_union)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 6.5,
+   "alto": 3.595,
+   "fuerza": 0.8,
+   "fachada": true
+  },
+  {
+   "r": "^(Cuerpo integrado al pasillo|Piso superior sobre galeria)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 6.5,
+   "alto": 3.595,
+   "fuerza": 0.8,
+   "fachada": "galeria"
+  },
+  {
+   "r": "^Antepecho de galeria$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "caras": [
+    "lado"
+   ],
+   "sinBanda": true,
+   "metros": 8,
+   "sub": [
+    0,
+    0,
+    1,
+    0.3
+   ],
+   "altoEntero": true,
+   "alto": 1,
+   "fuerza": 0.9,
+   "soloFuera": true
+  },
+  {
+   "r": "^Azotea(_continua_de_union)?$",
+   "hacer": "caja",
+   "celda": "liso",
+   "techo": "uam_azotea",
+   "metrosTapa": 9,
+   "fuerza": 0.8,
+   "fuerzaTapa": 0.6,
+   "cuelga": 0.16
+  },
+  {
+   "r": "^(Pretil|Remate lateral)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "arriba": true
+  },
+  {
+   "r": "^Acento guinda$",
+   "hacer": "caja",
+   "celda": "pintura",
+   "metros": 4,
+   "caras": [
+    "lado"
+   ],
+   "fino": true
+  },
+  {
+   "r": "^Ventana_(lateral_)?(norte_|sur_)?(nivel|union_piso)_\\d+",
+   "hacer": "vidrio",
+   "ventana": true
+  },
+  {
+   "r": "^Antepecho_balcon_nivel_\\d+",
+   "hacer": "caja",
+   "celda": "liso",
+   "franja": [
+    0.465,
+    0.615
+   ],
+   "caras": [
+    "lado",
+    "arriba",
+    "abajo"
+   ],
+   "abajo": true,
+   "sinBanda": true,
+   "metros": 32,
+   "soloFuera": true,
+   "canto": 0.05,
+   "sinTapar": true,
+   "atravesable": true,
+   "color": "#b3afa1"
+  },
+  {
+   "r": "^Sombra_galeria_nivel",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Montante",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Pilar integrado$",
+   "hacer": "caja",
+   "celda": "liso",
+   "caras": [
+    "lado"
+   ]
+  },
+  {
+   "r": "^(Galeria_integrada_0|Losa_PB)$",
+   "hacer": "suelo",
+   "celda": "banqueta",
+   "metros": 5
+  },
+  {
+   "r": "^(Galeria_integrada_\\d+|Losa_piso_\\d+)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 8
+  },
+  {
+   "r": "^Equipo de azotea$",
+   "hacer": "caja",
+   "celda": "lamina",
+   "metros": 2.5
+  },
+  {
+   "r": "^(Lucernario|Tragaluz)",
+   "hacer": "vidrio"
+  },
+  {
+   "r": "(^|_)(juntas?|costura|perno|tirador|tornillo|nervadura|nervio|carpinteria|reticula|difusor|carcasa|conductos?|canalizacion|suspension|sujecion|tirante|tensor|abrazadera|moldura|cantonera|reflejo|alfeizar|vierteaguas|enjarje|terminal|indicador|etiqueta|placa|boca|hueco|cartela|nariz|huella|contrahuella|guardapolvo|zoclo|soclo|montante|travesan\\w*|travesano|perfil|marco|riel|rail|bajante|lamas?|encuentro|emblema|texto|jamba|union|instalacion|soporte|dobladillo|costilla|plafon|luz|luminaria|lampara|luces)(_|$|s_)",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Reticula|Detalle|Junta)",
+   "hacer": "nada"
+  }
+ ]
+}

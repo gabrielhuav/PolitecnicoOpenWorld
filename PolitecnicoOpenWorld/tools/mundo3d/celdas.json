@@ -1,0 +1,14 @@
+{
+  "nota": "Orden de las celdas del atlas PS1 (WORLD3D/atlas.webp, 2048x1024, celdas de 128 px). Cada hoja es de 4x4 celdas (512x512); las hojas van 4 por fila. Unica fuente de verdad: la leen las herramientas y AtlasPs1Test compara contra AtlasPs1.kt.",
+  "ancho": 2048, "alto": 1024, "celda": 128,
+  "hojas": [
+    {"hoja": "superficies", "celdas": ["asfalto", "banqueta", "adoquin_rojo", "adoquin_gris", "pasto", "tierra", "piedra_volcanica", "concreto", "tabique", "block", "muro_blanco", "lamina", "azotea_roja", "azulejo", "madera", "persiana"]},
+    {"hoja": "fachadas_abajo", "celdas": ["abarrotes", "tortilleria", "taqueria", "farmacia", "papeleria", "conveniencia", "estetica", "vulcanizadora", "cortina_grafiti", "zaguan", "casa_ventana", "fonda", "mural_maguey", "barda_sonidero", "panaderia", "entrada_deptos"]},
+    {"hoja": "fachadas_arriba", "celdas": ["piso_mamey", "piso_azul", "piso_tabique", "piso_block", "piso_unidad", "piso_setentas", "piso_menta", "piso_amarillo", "piso_oficina", "piso_aula", "piso_blanco", "piso_rosa", "ciego_gris", "ciego_anuncio", "piso_noche", "celosia"]},
+    {"hoja": "objetos", "celdas": ["puesto_tacos", "lona_rosa", "arcade", "telefono", "tinaco", "tambo", "carrito_elotes", "huacal", "bote_tamales", "periodicos", "refrigerador", "nicho", "transformador", "cartel_lucha", "se_renta", "bocina"]},
+    {"hoja": "vegetacion", "celdas": ["fresno", "jacaranda", "palmera", "eucalipto", "colorin", "pirul", "arbusto", "bugambilia", "maguey", "nopal", "seto", "pasto_alto", "papel_picado", "malla", "reja_roja", "globos"]},
+    {"hoja": "extra", "celdas": ["liso", "pintura", "vidrio_auto", "llanta", "auto_frente", "auto_atras", "metal", "negro", "raya_blanca", "raya_amarilla", "cebra", "tope", "guarnicion", "coladera", "halo", "sombra"]},
+    {"hoja": "campus", "celdas": ["uam_ventana_corrida", "uam_parteluz", "uam_cancel", "uam_plaza", "uam_azotea", "cancha", "tartan", "gradas", "uam_reja", "uam_mural", "puerta_doble", "ventana_sola", "tablero_avisos", "escalones", "jardinera", "agua"]},
+    {"hoja": "letreros", "celdas": ["letrero_uam", "alto", "no_estacionar", "flecha", "placa_calle", "semaforo", "parabus", "letrero_metro", "anuncio_sonidero", "lona_menu", "letrero_hielo", "letrero_grua", "letrero_tienda", "bandera", "pantalla", "letrero_taxi"]}
+  ]
+}

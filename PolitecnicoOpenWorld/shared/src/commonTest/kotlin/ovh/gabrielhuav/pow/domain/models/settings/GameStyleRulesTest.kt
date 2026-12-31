@@ -10,20 +10,22 @@ import kotlin.test.assertTrue
 class GameStyleRulesTest {
 
     @Test
-    fun elEstiloPorDefectoEsZomboid() {
-        assertEquals(GameStyle.ZOMBOID, GameStyleRules.DEFAULT)
+    fun elEstiloPorDefectoEsElMundo3d() {
+        assertEquals(GameStyle.MUNDO_3D, GameStyleRules.DEFAULT)
     }
 
     @Test
     fun cadaEstiloImplicaSuProveedorDeMapa() {
         assertEquals(MapProvider.OSM_WEB, GameStyleRules.mapProvider(GameStyle.CLASICO))
         assertEquals(MapProvider.ISOMETRIC, GameStyleRules.mapProvider(GameStyle.ZOMBOID))
+        assertEquals(MapProvider.WORLD_3D, GameStyleRules.mapProvider(GameStyle.MUNDO_3D))
     }
 
     @Test
     fun laSupervivenciaSoloExisteEnZomboid() {
         assertTrue(GameStyleRules.survivalAllowed(GameStyle.ZOMBOID))
         assertFalse(GameStyleRules.survivalAllowed(GameStyle.CLASICO))
+        assertFalse(GameStyleRules.survivalAllowed(GameStyle.MUNDO_3D))
     }
 
     @Test

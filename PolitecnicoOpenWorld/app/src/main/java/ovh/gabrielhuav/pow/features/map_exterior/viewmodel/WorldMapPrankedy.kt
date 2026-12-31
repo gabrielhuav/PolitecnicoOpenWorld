@@ -158,7 +158,7 @@ internal fun WorldMapViewModel.runPrankedyTick(playerLoc: GeoPoint, now: Long) {
         // → Prankedy persigue en LÍNEA RECTA (steer-to-target) por explanadas/áreas verdes. Fuera
         // del campus vuelve a mantenerse SOBRE las calles (mismo índice que usa el jugador).
         snapToRoad = { p ->
-            if (!freeZone && _uiState.value.isRoadNetworkReady) getNearestPointOnNetwork(p) else p
+            if (!freeZone && !en3d && _uiState.value.isRoadNetworkReady) getNearestPointOnNetwork(p) else p
         },
         // Acompañante (HIRED): iguala la velocidad del jugador (corre si el jugador corre).
         playerRunning = _uiState.value.isRunning

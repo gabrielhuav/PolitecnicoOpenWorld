@@ -21,6 +21,10 @@ extension partials** (`WorldMap*.kt`) grouping logic by topic. State is `WorldMa
 > nueva NO la dupliques como miembro+extensión. / The member-vs-extension twin pattern: member wins,
 > extension dies. The 8 twins that existed were all de-duplicated on 2026-06-21 (see `09 §12`).
 
+> **🆕 Mundo 3D (2026-12-31):** el estilo de fábrica en Android ya no es un mapa 2D sino `MapProvider.WORLD_3D`, dibujado con
+> OpenGL en `world3d/`. Comparte este mismo ViewModel y estado. Todo en [`09_MUNDO_3D.md`](09_MUNDO_3D.md). Lo que sigue describe
+> los mapas 2D e isométrico, que se conservan y se eligen en Ajustes.
+
 ## Proveedores sin credenciales (2026-11-05)
 
 La configuración de teselas y zoom nativo vive en el modelo compartido `MapProvider`.

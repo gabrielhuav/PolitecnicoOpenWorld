@@ -157,6 +157,10 @@ El arte isométrico ya no usa PNG provisionales (2026-11-22): `assets/ISOMETRIC/
 
 `assets/CONFIG/outer_buildings_pack.json` (**≈ 115 KB**, 353 edificios de OpenStreetMap, ODbL) cubre ~2 × 2 km alrededor de ESCOM y la ENCB (19,495–19,515 N × −99,160–−99,135 E) para que la vista isométrica no dependa de Overpass. Lo genera `tools/build_outer_buildings_pack.py` (por teselas, con reintentos; sale con código 2 si alguna tesela no respondió) y lo lee `cargarPaqueteEdificios()`; si el archivo falta, la app sigue como antes. Una zona mayor pesaría unos 25 KB por km² (115 KB en ~4,8 km²), así que cabe de sobra en el presupuesto: antes de ampliarla, revisa que la atribución (`source`) siga en el JSON.
 
+### 🆕 Mundo 3D (2026-12-31)
+
+`assets/WORLD3D/` pesa ~4,6 MB en disco y **~2,9 MB dentro del AAB** (las mallas `.p3d` y el JSON se comprimen; los WebP no). El PR #216 trae además un ahorro de ~1,2 MB en cómics y campaña, así que el paquete queda cerca de **497,5 MB** de 500. Las fuentes viven en `tools/mundo3d/` y no entran al paquete. Antes de sumar otro campus (~1 MB cada uno) hay que liberar espacio: ver la tabla de ahorros de arriba.
+
 ---
 
 ## 5. La barrera del CI

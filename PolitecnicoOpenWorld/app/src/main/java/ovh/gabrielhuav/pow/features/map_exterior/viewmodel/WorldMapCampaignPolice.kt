@@ -249,8 +249,8 @@ private fun WorldMapViewModel.updateEscomCrowd(playerLoc: GeoPoint, door: GeoPoi
                 atan2(dDoorLat, dDoorLon) else Math.random() * 2.0 * Math.PI
         }
         val moved = GeoPoint(
-            npc.location.latitude + sin(a) * CROWD_SPEED,
-            npc.location.longitude + cos(a) * CROWD_SPEED
+            npc.location.latitude + sin(a) * CROWD_SPEED * pasoNpc,
+            npc.location.longitude + cos(a) * CROWD_SPEED * pasoNpc
         )
         val dpLat = moved.latitude - playerLoc.latitude
         val dpLon = moved.longitude - playerLoc.longitude

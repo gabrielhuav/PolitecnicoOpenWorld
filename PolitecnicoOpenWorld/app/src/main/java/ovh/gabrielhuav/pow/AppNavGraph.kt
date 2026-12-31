@@ -80,6 +80,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.resetProgressForNewGa
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.resetSurvivalForNewGame
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcFullEmoji
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setStorySpawn
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.volverAlInicio3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1EscortCheckpoint
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1Chase
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetroStation
@@ -269,6 +270,8 @@ fun AppNavGraph(
                                     worldMapViewModel.resetSurvivalForNewGame()
                                     // MUNDO LIBRE (sin campaña): no es una sesión de Modo Historia,
                                     // así que NO se auto-guarda al salir.
+                                    // En 3D el mundo libre siempre empieza en la UAM Azc: si se viene de la campaña, se regresa.
+                                    if (worldMapViewModel.inCampaign) worldMapViewModel.volverAlInicio3d()
                                     worldMapViewModel.inCampaign = false
                                     worldMapViewModel.currentInteriorRoomId = null
                                     // MUNDO LIBRE no tiene objetivo de campaña: lo limpiamos para que

@@ -663,6 +663,15 @@
 
     <!-- Controls tutorial (optional, i18n 2026-07-11) -->
     <string name="wm_provider_isometric">Isometric view (experimental)</string>
+    <string name="wm_provider_3d">3D world</string>
+    <string name="m3d_view">View</string>
+    <string name="m3d_view_third">Third person</string>
+    <string name="m3d_view_first">First person</string>
+    <string name="m3d_view_top">Top-down view</string>
+    <string name="m3d_jump">Jump</string>
+    <string name="m3d_turn_left">Turn the camera left</string>
+    <string name="m3d_turn_right">Turn the camera right</string>
+    <string name="m3d_minimap">Minimap</string>
     <string name="wm_survival_needs">Needs</string>
     <string name="moodle_hambre">Hunger: eat something soon</string>
     <string name="moodle_sed">Thirst: find something to drink</string>

@@ -61,7 +61,7 @@ internal fun WorldMapViewModel.worldVehicleColliders(): List<DynamicVehicleColli
         }
 
 /** Conserva el mismo orden de resolución para botones y joystick: estático y después tráfico. */
-private fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint): Boolean {
+internal fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint): Boolean {
     val staticResolution = exteriorCollisions?.resolveCirclePath(
         from = from,
         to = target,
@@ -216,6 +216,8 @@ internal fun WorldMapViewModel.moveCharacterByAngle(angleRad: Double) {
         if (_uiState.value.isUserPanningMap) { centerOnPlayer(); return }
         val loc = _uiState.value.currentLocation ?: return
         if (!_uiState.value.isRoadNetworkReady || roadNetwork.isEmpty()) return
+
+        if (en3d) { caminar3d(loc, angleRad); return } // a la altura de los ojos: paso real y dirección libre (WorldMap3d.kt)
 
         // En la vista isométrica el lado visible sale del eje X de pantalla (este - norte), no del mundo.
         val dx = if (_uiState.value.mapProvider == MapProvider.ISOMETRIC) cos(angleRad) - sin(angleRad) else cos(angleRad)

@@ -16,7 +16,7 @@ import kotlin.math.floor
  * isométrica no tiene teselas, así que ahí SÍ se pintan (t27: ENCB y los alrededores salían como un plano vacío).
  */
 internal fun WorldMapViewModel.hideRoadsHere(lat: Double, lon: Double): Boolean =
-    isFreeMovementZone(lat, lon) && _uiState.value.mapProvider != MapProvider.ISOMETRIC
+    isFreeMovementZone(lat, lon) && !_uiState.value.mapProvider.isLocalWorld
 
 internal fun WorldMapViewModel.updateVisibleRoads(location: GeoPoint, force: Boolean = false) {
         // DE-DUP (2026-06-21, par 6): sincronizado al MIEMBRO canónico de WorldMapViewModel.kt antes de
@@ -79,7 +79,8 @@ internal suspend fun WorldMapViewModel.applyRoadNetwork(network: List<MapWay>, p
             _uiState.update { it.copy(isZombieHandSpawned = false) }
         }
 
-        val snapped = withContext(Dispatchers.Default) { getNearestPointOnNetwork(playerLocation) }
+        // En 3D no se pega a la calle: se aparece justo donde toca (una plaza, una banqueta).
+        val snapped = if (en3d) playerLocation else withContext(Dispatchers.Default) { getNearestPointOnNetwork(playerLocation) }
         withContext(Dispatchers.Main) {
             _uiState.update { it.copy(currentLocation = snapped, isRoadNetworkReady = true) }
         }
@@ -100,6 +101,14 @@ internal suspend fun WorldMapViewModel.applyRoadNetwork(network: List<MapWay>, p
         }
     }
 
+// En 3D las casas, el tráfico y la gente salen de la red de calles: se pide antes de que se acabe y se reintenta pronto.
+private const val REFETCH_3D_DEG = 0.008
+private const val REFETCH_3D_MS = 15_000L
+
+/** En 3D se anda fuera de las calles: al cambiar la red en pleno juego no se mueve al jugador. */
+private fun WorldMapViewModel.sinJalarALaCalle(p: GeoPoint): Boolean =
+    isFreeMovementZone(p.latitude, p.longitude) || (en3d && _uiState.value.isRoadNetworkReady)
+
 internal fun WorldMapViewModel.maybeRefetchRoadNetwork(currentLoc: GeoPoint) {
         // DE-DUP (2026-06-21, par 5): sincronizado al MIEMBRO canónico de WorldMapViewModel.kt antes de
         // borrarlo. El miembro DIVERGÍA: reconstruye TODOS los índices (rebuildRoadNodeGrid + buildRoadGraph
@@ -109,16 +118,18 @@ internal fun WorldMapViewModel.maybeRefetchRoadNetwork(currentLoc: GeoPoint) {
         // spawnEscomItems son def única. NO toca la cadena de routing (no llama calculateRouteOnNetwork).
         val moved = if (lastNetworkFetchLocation != null)
             distance(lastNetworkFetchLocation!!, currentLoc) else Double.MAX_VALUE
-        if (moved < REFETCH_DISTANCE_DEG) return
+        if (moved < if (en3d) REFETCH_3D_DEG else REFETCH_DISTANCE_DEG) return
+        // Dentro de la zona incluida en la app ya están puestas todas sus calles.
+        if (en3d && _uiState.value.isRoadNetworkReady && callesIncluidas3d(currentLoc).let { it != null && it === roadNetwork }) return
 
         val now = System.currentTimeMillis()
-        if (now - lastFetchAttemptMs < REFETCH_COOLDOWN_MS) return
+        if (now - lastFetchAttemptMs < if (en3d) REFETCH_3D_MS else REFETCH_COOLDOWN_MS) return
         if (!isFetchingNetwork.compareAndSet(false, true)) return
         lastFetchAttemptMs = now
 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val cached = roadNetworkCache.get(currentLoc.latitude, currentLoc.longitude)
+                val cached = callesIncluidas3d(currentLoc) ?: roadNetworkCache.get(currentLoc.latitude, currentLoc.longitude)
                 if (cached != null) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         roadNetwork = cached
@@ -138,7 +149,7 @@ internal fun WorldMapViewModel.maybeRefetchRoadNetwork(currentLoc: GeoPoint) {
                         // coords crudas fuera de la red → no se podía mover. En juego normal es ~no-op (ya estás
                         // sobre la calle). Solo en zona libre (ESCOM/ENCB) se respeta la posición libre.
                         val snappedC = _uiState.value.currentLocation?.let { cur ->
-                            if (isFreeMovementZone(cur.latitude, cur.longitude)) cur else getNearestPointOnNetwork(cur)
+                            if (sinJalarALaCalle(cur)) cur else getNearestPointOnNetwork(cur)
                         }
                         _uiState.update { it.copy(roadSource = ovh.gabrielhuav.pow.features.map_exterior.viewmodel.RoadSource.LOCAL_DB, isRoadNetworkReady = true, currentLocation = snappedC ?: it.currentLocation) }
                     }
@@ -158,7 +169,7 @@ internal fun WorldMapViewModel.maybeRefetchRoadNetwork(currentLoc: GeoPoint) {
                             lastNetworkFetchLocation = currentLoc
                             // SNAP tras TP (ver rama de caché): coloca al jugador en la calle más cercana.
                             val snappedF = _uiState.value.currentLocation?.let { cur ->
-                                if (isFreeMovementZone(cur.latitude, cur.longitude)) cur else getNearestPointOnNetwork(cur)
+                                if (sinJalarALaCalle(cur)) cur else getNearestPointOnNetwork(cur)
                             }
                             _uiState.update { it.copy(roadSource = ovh.gabrielhuav.pow.features.map_exterior.viewmodel.RoadSource.LOCAL_DB, isRoadNetworkReady = true, currentLocation = snappedF ?: it.currentLocation) }
                         }

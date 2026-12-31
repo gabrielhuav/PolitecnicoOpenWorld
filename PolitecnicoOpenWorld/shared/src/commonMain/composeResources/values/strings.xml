@@ -456,12 +456,15 @@
     <string name="sf_records_col_rate">Efect.</string>
     <string name="settings_exit_to_menu">SALIR AL MENÚ</string>
     <string name="settings_map_isometric">Vista isométrica (experimental)</string>
+    <string name="settings_map_3d">Mundo 3D</string>
     <string name="settings_survival_title">Modo supervivencia</string>
     <string name="settings_survival_desc">Activa hambre, sed, cansancio e infección en el mundo abierto.</string>
     <string name="settings_style_title">Estilo de juego</string>
-    <string name="settings_style_desc">Clásico es la versión anterior: mapa plano, sin supervivencia. Zomboid es la nueva: vista isométrica y supervivencia.</string>
+    <string name="settings_style_desc">Mundo 3D: la ciudad en tercera persona, primera persona o vista aérea. Zomboid: vista isométrica y supervivencia. Clásico: mapa plano, como la versión anterior.</string>
     <string name="settings_style_classic">Clásico</string>
     <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_3d">Mundo 3D</string>
+    <string name="settings_style_3d_note">En Mundo 3D la supervivencia está apagada. Cambia de cámara con el botón Vista mientras juegas.</string>
     <string name="settings_style_classic_note">En el estilo Clásico la supervivencia está apagada. Elige Zomboid para activarla.</string>
     <string name="survival_bitten">🧟 ¡Te mordieron! Podrías estar infectado</string>
     <string name="survival_no_money">💵 No te alcanza el dinero</string>

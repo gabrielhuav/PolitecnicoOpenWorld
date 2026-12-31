@@ -16,6 +16,9 @@
 
 ## Cómo usar / How to use
 
+**🎮 Mundo 3D (2026-12-31):** en Android el mundo abierto se juega en 3D estilo PS1, en tercera persona, en primera o desde
+arriba, y empieza en la UAM Azcapotzalco. Todo en [`MUNDO/09_MUNDO_3D.md`](MUNDO/09_MUNDO_3D.md).
+
 **🍏 Estado (2026-12-31): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); el código de la 1.0.2 (4) ya está en `main` (PR #214) y su envío a Apple falta por anotar en `_SESION_ACTUAL.md`. En Android, la campaña hasta la M2 y su arte van en el PR #216.** En iPhone solo existen
 TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES; lo decide `PowModos.kt` (`modosDe(IOS)` y
 `MODOS_EN_OBRAS_VISIBLES = false`). El mundo abierto con su multijugador, el Modo Historia y los zombis
@@ -124,6 +127,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 05 | `MUNDO/05_ZOMBIE_MINIGAME.md` | Minijuego zombi: VM, tick offline/online, constantes, render, diseñador |
 | 06 | `MUNDO/06_INTERIOR_METRO.md` | Interiores ESCOM + metro + CollisionGrid |
 | 08 | `MUNDO/08_SERVERS.md` | Servidores Node.js (open world v3 + zombi) + protocolo de red |
+| 09 | **`MUNDO/09_MUNDO_3D.md`** | 🎮 Mundo abierto en 3D estilo PS1: cómo funciona, medidas, trampas y cómo regenerar sus archivos |
 | — | `MUNDO/CAMPAIGN/` | Campaña: overview + misiones 1-3 + secundarias |
 | — | **`MUNDO/CAMPAIGN/05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`** | 🧭 **Diagnóstico del Modo Historia y propuesta de campaña (2026-12-19).** Arranque y misiones 1 a 3 contrastados con el código y con reproducciones en emulador, bug de la Misión 3 confirmado y reproducido, 29 hallazgos `D-xx`, propuesta (reglas de contagio, etapa del brote, Prankedy, Rey Grupero, Misión 4 en adelante), plan de cambios `C-xx` por hitos y 38 preguntas de diseño `Q-xx` para el dueño. **Es análisis y diseño: en el código solo está lo que dice su fila «Seguimiento».** |
 | — | `MUNDO/NPC_SPRITES_PIPELINE.md` | Pipeline de sprites de NPC |

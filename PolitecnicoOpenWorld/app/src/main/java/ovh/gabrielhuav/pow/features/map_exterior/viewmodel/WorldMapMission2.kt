@@ -340,8 +340,8 @@ private fun WorldMapViewModel.tickM2Brote(playerLoc: GeoPoint, now: Long) {
                         zombie.location.longitude - cop.location.longitude)
                     mission2Npcs[cop.id] = cop.copy(
                         location = GeoPoint(
-                            cop.location.latitude + sin(a) * Mission2.BROTE_COP_SPEED,
-                            cop.location.longitude + cos(a) * Mission2.BROTE_COP_SPEED
+                            cop.location.latitude + sin(a) * Mission2.BROTE_COP_SPEED * pasoNpc,
+                            cop.location.longitude + cos(a) * Mission2.BROTE_COP_SPEED * pasoNpc
                         ),
                         isMoving = true, facingRight = cos(a) >= 0
                     )
@@ -390,8 +390,8 @@ private fun WorldMapViewModel.tickM2Brote(playerLoc: GeoPoint, now: Long) {
                     Mission2.POLICE_SEARCH_LON - npc.location.longitude)
                 mission2Npcs[id] = npc.copy(
                     location = GeoPoint(
-                        npc.location.latitude + sin(a) * Mission2.BROTE_COP_SPEED * 1.6,
-                        npc.location.longitude + cos(a) * Mission2.BROTE_COP_SPEED * 1.6
+                        npc.location.latitude + sin(a) * Mission2.BROTE_COP_SPEED * pasoNpc * 1.6,
+                        npc.location.longitude + cos(a) * Mission2.BROTE_COP_SPEED * pasoNpc * 1.6
                     ),
                     isMoving = true, facingRight = cos(a) >= 0
                 )
@@ -422,8 +422,8 @@ private fun WorldMapViewModel.m2ZombieChaseAndCivsFlee(now: Long) {
             targetCiv.location.longitude - zombie.location.longitude)
         mission2Npcs["M2_ZOMBIE"] = zombie.copy(
             location = GeoPoint(
-                zombie.location.latitude + sin(a) * Mission2.BROTE_ZOMBIE_SPEED,
-                zombie.location.longitude + cos(a) * Mission2.BROTE_ZOMBIE_SPEED
+                zombie.location.latitude + sin(a) * Mission2.BROTE_ZOMBIE_SPEED * pasoNpc,
+                zombie.location.longitude + cos(a) * Mission2.BROTE_ZOMBIE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )
@@ -438,8 +438,8 @@ private fun WorldMapViewModel.m2ZombieChaseAndCivsFlee(now: Long) {
         val a = if (d > 1e-9) atan2(dLat, dLon) else Math.random() * 2.0 * Math.PI
         mission2Npcs[civ.id] = civ.copy(
             location = GeoPoint(
-                civ.location.latitude + sin(a) * Mission2.BROTE_CIV_FLEE_SPEED,
-                civ.location.longitude + cos(a) * Mission2.BROTE_CIV_FLEE_SPEED
+                civ.location.latitude + sin(a) * Mission2.BROTE_CIV_FLEE_SPEED * pasoNpc,
+                civ.location.longitude + cos(a) * Mission2.BROTE_CIV_FLEE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )

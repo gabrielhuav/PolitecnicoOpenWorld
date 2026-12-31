@@ -1755,6 +1755,19 @@ el simulador**. Compilar no es verificar.
    antes, la app sale con el código viejo y los assets nuevos (que sí copia la fase de Xcode). Antes de
    probar un cambio en el simulador, comprobar con `nm …/POW.debug.dylib | grep <función nueva>`.
 
+### Mundo 3D: siete trampas (2026-12-31)
+
+Detalle en `MUNDO/09_MUNDO_3D.md`.
+
+1. **Las velocidades del mapa 2D no son reales** (el coche equivale a unos 200 km/h). En 3D todo lo que se mueve por grados se
+   multiplica por su escala (`pasoNpc`, `ESCALA_A_PIE`, `ESCALA_PATRULLA`). Un personaje nuevo sin escala cruza la calle como cohete.
+2. **El sur es +z** y el rumbo crece hacia el este. `playerMoveAngle` sigue siendo ángulo matemático (0 = este, antihorario).
+3. **Nada del 3D se carga fuera del mundo.** El juego corre desde el menú; la compuerta es `Estado3d.abierto`.
+4. **Los choques del 3D llevan prefijo** (`Mundo3d.PREFIJO`) dentro de `exteriorCollisions` y se retiran al cambiar de mapa.
+5. **El hilo de OpenGL solo lee.** Nunca escribe en `WorldMapState` ni usa colecciones que otro hilo esté cambiando.
+6. **Un vértice de 16 bytes no admite más datos.** `w` ya lleva la clase (ventana, luz, hojas) o el hueso; no reutilizarlo.
+7. **El Kotlin de los sombreadores y el del visor de PC deben coincidir:** tras tocarlos, `node tools/mundo3d/visor/generar.mjs`.
+
 ### Excluir de un cupo exige un tope propio (2026-11-16)
 Si un tipo de NPC se excluye de `maxActiveNpcs`/`maxTotalNpcs` (como los `CAMPUS_PED_*` o los estacionados), debe tener SU PROPIO tope y su recorte: sin él, la condición de spawn `... < maxTotalNpcs` pasa siempre y se acumulan sin límite (llegaron a ~200 y hundieron el WebView, 1 GB de RAM). Ver `domain/models/ai/CampusPedestrianCap.kt` y `MUNDO/04_MAP_EXTERIOR.md`.
 

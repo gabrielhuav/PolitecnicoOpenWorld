@@ -665,6 +665,15 @@
 
     <!-- Tutorial de controles (optativo, i18n 2026-07-11) -->
     <string name="wm_provider_isometric">Vista isométrica (experimental)</string>
+    <string name="wm_provider_3d">Mundo 3D</string>
+    <string name="m3d_view">Vista</string>
+    <string name="m3d_view_third">Tercera persona</string>
+    <string name="m3d_view_first">Primera persona</string>
+    <string name="m3d_view_top">Vista aérea</string>
+    <string name="m3d_jump">Saltar</string>
+    <string name="m3d_turn_left">Girar la cámara a la izquierda</string>
+    <string name="m3d_turn_right">Girar la cámara a la derecha</string>
+    <string name="m3d_minimap">Minimapa</string>
     <string name="wm_survival_needs">Necesidades</string>
     <string name="moodle_hambre">Hambre: come algo pronto</string>
     <string name="moodle_sed">Sed: busca algo de beber</string>

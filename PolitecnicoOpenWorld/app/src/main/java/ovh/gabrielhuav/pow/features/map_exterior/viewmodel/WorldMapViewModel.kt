@@ -707,6 +707,12 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     }
 
 
+    // ─── MUNDO 3D (WorldMap3d.kt) ───
+    // El motor vive aquí y no en la pantalla: sobrevive a giros, a Ajustes y a entrar y salir de interiores.
+    private val motor3dPerezoso = lazy { ovh.gabrielhuav.pow.features.map_exterior.world3d.Motor3d(getApplication()) }
+    internal val motor3d by motor3dPerezoso
+    internal val estado3d = Estado3d()
+
     // ─── GAME LOOP ───────────────────────────────────────────────────────────────
 
     private fun startGameLoop() {
@@ -721,7 +727,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                 _uiState.update { it.copy(tileSource = TileSource.LOCAL_OSM) }
             }
 
-            val cached = roadNetworkCache.get(initialLoc.latitude, initialLoc.longitude)
+            val cached = callesIncluidas3d(initialLoc) ?: roadNetworkCache.get(initialLoc.latitude, initialLoc.longitude)
             if (cached != null) {
                 _uiState.update { it.copy(roadSource = RoadSource.LOCAL_DB) }
                 applyRoadNetwork(cached, initialLoc)
@@ -856,7 +862,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // Zoom automático: 22 a pie, 21 conduciendo, 20 a muy alta velocidad.
                         updateAutoZoom()
 
-                        if (_uiState.value.isDriving) {
+                        if (_uiState.value.isDriving && en3d) {
+                            conducir3dTick(location) // velocidades de ciudad y sin carril forzado (WorldMap3d.kt)
+                        } else if (_uiState.value.isDriving) {
                             var currentSpeed = _uiState.value.vehicleSpeed
                             var currentRotation = _uiState.value.vehicleRotation
 
@@ -1155,6 +1163,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         updateSurvivalTick()
                         updateMemoryPressureTick()
                         updateOuterBuildingsTick(location)
+                        mundo3dTick(location)
 
                         maybeRefetchRoadNetwork(location)
                         if (_uiState.value.showRoadNetwork || _uiState.value.mapProvider == MapProvider.ISOMETRIC) {
@@ -1508,6 +1517,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        if (motor3dPerezoso.isInitialized()) motor3d.cerrar()
         ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.detach()
         stopGameLoop()
         routeCalculationJob?.cancel()

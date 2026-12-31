@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mundo 3D de POW · visor de prueba</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14101c; overflow: hidden; font: 13px/1.35 system-ui, sans-serif; color: #fff }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none }
+  #datos, #mandos { position: fixed; left: 8px; background: #0009; padding: 6px 9px; border-radius: 6px; white-space: pre }
+  #datos { top: 8px } #mandos { bottom: 8px; white-space: normal; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+  body.limpio #datos, body.limpio #mandos { display: none }
+</style>
+<canvas id="c"></canvas>
+<div id="datos">Cargando…</div>
+<div id="mandos">
+  <label>Hora <input id="hora" type="range" min="0" max="24" step="0.1"></label>
+  <button id="vista">Vista</button> <button id="coche">Coche</button>
+  <span>WASD camina · Mayús corre · arrastra para mirar · V vista · C coche</span>
+</div>
+<script type="module" src="./banco.js"></script>
+</html>

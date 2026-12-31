@@ -32,6 +32,9 @@ private fun ahoraPrankedy(): Long = relojPrankedy.elapsedNow().inWholeMillisecon
 
 class PrankedyManager {
 
+    /** Multiplicador de velocidad a pie: el mundo 3D usa pasos de persona (ver Movimiento3d); los demás mapas, 1. */
+    var escalaPaso: Double = 1.0
+
     /**
      * Resultado de un tick de IA de Prankedy.
      * @param hitNpcId  ID del NPC al que golpeó el proyectil (null = sin golpe a NPC este tick).
@@ -365,9 +368,9 @@ class PrankedyManager {
                 // Paso recto hacia el objetivo y, por defecto, enganchado a la calle. PERO si
                 // el snap NO acerca al objetivo (te pega a un nodo que no progresa → se traba),
                 // usa el paso DIRECTO ese tick para no quedarte atorado en la red.
-                val raw = stepToward(loc, targetLoc, RUN_TANQUE_SPEED)
+                val raw = stepToward(loc, targetLoc, RUN_TANQUE_SPEED * escalaPaso)
                 val snapped = snap(raw)
-                location = if (dist(snapped, targetLoc) <= dist(loc, targetLoc) - RUN_TANQUE_SPEED * 0.25)
+                location = if (dist(snapped, targetLoc) <= dist(loc, targetLoc) - RUN_TANQUE_SPEED * escalaPaso * 0.25)
                     snapped else raw
                 facingRight = targetLoc.longitude >= loc.longitude
             }
@@ -405,7 +408,7 @@ class PrankedyManager {
             val running = playerRunning || d > FOLLOW_WALK_DIST
             // ACOMPAÑANTE lejos → CATCH-UP (más rápido cuanto más lejos, por encima de tu correr) para
             // alcanzarte aunque corras o te subas a un coche. Sin catchup (huida Misión 2) → correr normal.
-            val speed = when {
+            val speed = escalaPaso * when {
                 catchup && d > FOLLOW_WALK_DIST -> {
                     val over = ((d - FOLLOW_WALK_DIST) / FOLLOW_WALK_DIST).toFloat().coerceIn(0f, 6f)
                     (RUN_SPEED * (1.6f + over)).coerceAtMost(COMPANION_MAX_SPEED)

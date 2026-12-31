@@ -52,7 +52,7 @@ internal fun WorldMapViewModel.handleCarjack(driving: Boolean, aggressorAdjacent
         return
     }
     // Si vas acelerando (te mueves), no pueden bajarte: reinicia el contador.
-    val movingFast = kotlin.math.abs(_uiState.value.vehicleSpeed) > MAX_SPEED * 0.25
+    val movingFast = kotlin.math.abs(_uiState.value.vehicleSpeed) > topeCoche * 0.25
     if (movingFast) {
         wantedManager.clearCarjack()
         return

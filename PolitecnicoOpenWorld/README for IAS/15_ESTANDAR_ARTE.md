@@ -19,13 +19,18 @@
 | Personaje de interior | `SPRITES/NPC/NPCS/` | 193×249 (`MUNDO/NPC_SPRITES_PIPELINE.md`) | `NPCSIPN/` |
 | Objeto que se recoge | `CAMPAIGN/` | 256×256, fondo transparente | `mochila_prankedy.webp` |
 | Fondo de interior | `INTERIORS/` | Lado largo de 1350 a 1536 px, 1,5 MB o menos | `z_salon_2009.webp` |
+| Textura del mundo 3D | `WORLD3D/atlas.webp` | 2048×1024 en celdas de 128 px, sin suavizar; nombres en `tools/mundo3d/celdas.json` | La misma hoja |
+| Personaje 3D | `WORLD3D/personajes.p3d` | 300 triángulos o menos, 10 huesos, de 1,60 a 1,80 m, pies en y = 0 | `escomboy`, `prankedy` |
+| Coche u objeto 3D | `WORLD3D/kit.p3d` | Coche de 300 a 420 triángulos; objeto de calle, 160 o menos | `tsuru`, `puesto_tacos` |
 
 ## 2. Reglas para todos
 
 - **WebP** en `assets/`. El PNG original se guarda fuera, en `tools/*_art_sources/`, y no se sube al repo.
 - **Línea y color del cómic:** contorno negro definido, color saturado por bloques y sombreado fino de
-  tipo pixel-art. Nada pictórico, fotorrealista, anime ni render 3D.
-- **Sin texto**, salvo que el juego lo pida. Sin marcas, logotipos ni emblemas reales (tampoco la cruz roja).
+  tipo pixel-art. Nada pictórico, fotorrealista, anime ni render 3D. El **mundo 3D** es la excepción que pidió el dueño
+  (2026-12-31): estilo PS1, con pocos triángulos y texturas chicas sin suavizar (`MUNDO/09_MUNDO_3D.md`).
+- **Sin texto**, salvo que el juego lo pida. Sin marcas, logotipos ni emblemas reales (tampoco la cruz roja). En el mundo 3D
+  los negocios llevan nombres inventados («Abarrotes Lupita», «La Esquina 24H»).
 - **Cada personaje viste igual** en el cómic, en 2D y en isométrico. Manda el cómic.
 - **Una sola escala por personaje.** Nunca se estira ni se retoca un cuadro suelto.
 - **Transparencia real**, sin damero pintado ni halos blancos.

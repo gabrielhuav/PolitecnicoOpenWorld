@@ -35,12 +35,11 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.components.VehicleActionButt
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.VehicleDPadController
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.VehicleJoystickController
 import kotlin.math.PI
-import ovh.gabrielhuav.pow.domain.models.map.isoInputToWorldAngle
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.Direction
-import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.GameAction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.anguloDeMundo
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.exitGlobalZombieMode
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.handleInteraction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.moveCharacter
@@ -191,22 +190,19 @@ fun BoxScope.WorldMapControls(
                         shoulders(!uiState.swapControls)
                         if (uiState.controlType == ControlType.DPAD) {
                             DPadController(modifier = Modifier.scale(moveScale), onDirectionPressed = { direction ->
-                                if (uiState.mapProvider == MapProvider.ISOMETRIC) {
+                                if (uiState.mapProvider.isLocalWorld) {
                                     val angle = when (direction) {
                                         Direction.UP -> PI / 2.0
                                         Direction.DOWN -> -PI / 2.0
                                         Direction.LEFT -> PI
                                         Direction.RIGHT -> 0.0
                                     }
-                                    viewModel.moveCharacterByAngle(isoInputToWorldAngle(angle))
+                                    viewModel.moveCharacterByAngle(viewModel.anguloDeMundo(angle))
                                 } else viewModel.moveCharacter(direction)
                             })
                         } else {
                             JoystickController(modifier = Modifier.scale(moveScale), onMove = { angle ->
-                                val worldAngle = if (uiState.mapProvider == MapProvider.ISOMETRIC) {
-                                    isoInputToWorldAngle(angle)
-                                } else angle
-                                viewModel.moveCharacterByAngle(worldAngle)
+                                viewModel.moveCharacterByAngle(viewModel.anguloDeMundo(angle))
                             })
                         }
                     }

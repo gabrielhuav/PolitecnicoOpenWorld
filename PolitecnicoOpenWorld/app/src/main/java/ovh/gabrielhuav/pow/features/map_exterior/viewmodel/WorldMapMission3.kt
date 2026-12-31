@@ -179,8 +179,8 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
             val a = kotlin.math.atan2(tLat - npc.location.latitude, tLon - npc.location.longitude)
             val arrived = m3Dist(npc.location.latitude, npc.location.longitude, tLat, tLon) < 0.00004
             val moved = if (arrived) npc.location else GeoPoint(
-                npc.location.latitude + sin(a) * Mission3.CORDON_SPEED,
-                npc.location.longitude + cos(a) * Mission3.CORDON_SPEED
+                npc.location.latitude + sin(a) * Mission3.CORDON_SPEED * pasoNpc,
+                npc.location.longitude + cos(a) * Mission3.CORDON_SPEED * pasoNpc
             )
             mission3Npcs[npc.id] = npc.copy(location = moved, isMoving = !arrived, facingRight = cos(a) >= 0)
             val d = m3Dist(playerLoc.latitude, playerLoc.longitude, moved.latitude, moved.longitude)
@@ -349,8 +349,8 @@ private fun WorldMapViewModel.tickM3Brote(playerLoc: GeoPoint, now: Long) {
             val target = if (isPrankedyZombie) playerLoc
                 else nearest(npc.location, listOfNotNull(prankedyLoc) + cops.map { it.location } + listOf(playerLoc)) ?: playerLoc
             val a = kotlin.math.atan2(target.latitude - npc.location.latitude, target.longitude - npc.location.longitude)
-            var moved = GeoPoint(npc.location.latitude + sin(a) * M3_ZOMBIE_SPEED,
-                npc.location.longitude + cos(a) * M3_ZOMBIE_SPEED)
+            var moved = GeoPoint(npc.location.latitude + sin(a) * M3_ZOMBIE_SPEED * pasoNpc,
+                npc.location.longitude + cos(a) * M3_ZOMBIE_SPEED * pasoNpc)
             // CONTENCIÓN: si un policía lo tiene muy cerca, el zombi (normal) es "sometido" y
             // reaparece en el anillo (probabilístico → no cada tick). El Prankedy zombi es inmune.
             if (!isPrankedyZombie) {
@@ -385,8 +385,8 @@ private fun WorldMapViewModel.tickM3Brote(playerLoc: GeoPoint, now: Long) {
             val z = nearest(npc.location, zpts)
             if (z != null) {
                 val a = kotlin.math.atan2(z.latitude - npc.location.latitude, z.longitude - npc.location.longitude)
-                val moved = GeoPoint(npc.location.latitude + sin(a) * M3_CONTAIN_SPEED,
-                    npc.location.longitude + cos(a) * M3_CONTAIN_SPEED)
+                val moved = GeoPoint(npc.location.latitude + sin(a) * M3_CONTAIN_SPEED * pasoNpc,
+                    npc.location.longitude + cos(a) * M3_CONTAIN_SPEED * pasoNpc)
                 mission3Npcs[npc.id] = npc.copy(location = moved, isMoving = true, facingRight = cos(a) >= 0)
             }
         }

@@ -133,7 +133,11 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectLandmark
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectSkin
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setDebugEditTool
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showAssetPicker
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.lugar3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showInitialHealthBar
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.ALTO_BLOQUE_MAPA
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.ALTO_OBJETIVO_VERTICAL
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Hud3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.spawnDynamicCarInEscom
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportTo
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetroStation
@@ -361,7 +365,8 @@ fun WorldMapScreen(
                     frameCount++
                     val currentTime = System.currentTimeMillis()
                     if (currentTime - lastTime >= 1000) {
-                        currentFps = frameCount
+                        // En 3D lo que importa es el ritmo del hilo de dibujo, no el de la interfaz.
+                        currentFps = if (uiState.mapProvider == MapProvider.WORLD_3D) viewModel.motor3d.fps else frameCount
                         frameCount = 0
                         lastTime = currentTime
                     }
@@ -460,7 +465,9 @@ fun WorldMapScreen(
             while (isActive) {
                 val loc = uiState.currentLocation
                 if (loc != null) {
-                    val nearby = ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate.nearby(uiState.landmarks, loc.latitude, loc.longitude)
+                    // El mundo 3D no pinta esas imágenes: no hay nada que esperar.
+                    val nearby = if (uiState.mapProvider == MapProvider.WORLD_3D) emptyList()
+                        else ovh.gabrielhuav.pow.domain.models.map.WorldEntryGate.nearby(uiState.landmarks, loc.latitude, loc.longitude)
                     // Decodifica (una vez) los assets de landmarks que falten en la caché.
                     for (lm in nearby) {
                         if (landmarkBitmapCache.containsKey(lm.assetPath)) continue
@@ -579,6 +586,7 @@ fun WorldMapScreen(
             return@Box
         }
 
+        val marcadores3d = ovh.gabrielhuav.pow.features.map_exterior.world3d.recordarMarcadores3d(uiState, allCollectibles, MEDKIT_POINT)
         // ───── CAPA 1: MAPA ────────────────────────────────────────────────────
         when (uiState.mapProvider) {
             MapProvider.ISOMETRIC -> {
@@ -621,6 +629,9 @@ fun WorldMapScreen(
                     medkit = if (SideMissions.medkitOnMap(uiState.currentObjective?.id, uiState.objectiveDone)) MEDKIT_POINT else null,
                 )
             }
+            MapProvider.WORLD_3D -> ovh.gabrielhuav.pow.features.map_exterior.world3d.MundoVista3d(
+                motor = viewModel.motor3d, estado = { viewModel.uiState.value }, uiState = uiState, marcadores = marcadores3d,
+            )
             MapProvider.OSM -> {
                 NativeOsmMap(
                     uiState = uiState,
@@ -679,7 +690,7 @@ fun WorldMapScreen(
         }
 
         // Prototipo de mapa cenital estilizado (huellas de OSM). Ver CampusFootprintLayer.
-        if (uiState.showCampusFootprints && uiState.mapProvider != MapProvider.ISOMETRIC) {
+        if (uiState.showCampusFootprints && !uiState.mapProvider.isLocalWorld) {
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.CampusFootprintLayer(
                 footprints = uiState.campusFootprints,
                 center = uiState.currentLocation,
@@ -691,7 +702,7 @@ fun WorldMapScreen(
         // Va SOBRE el mapa (cualquier renderer: web/OSM/Google) y DEBAJO de los botones y
         // el panel (que se dibujan después). Con herramienta activa intercepta el toque:
         // el mapa NO se mueve y dibujas líneas/rectángulos. Con NONE deja pasar el gesto.
-        if (uiState.showInteriorDebugOverlay) {
+        if (uiState.showInteriorDebugOverlay && uiState.mapProvider != MapProvider.WORLD_3D) {
             val isIsometric = uiState.mapProvider == MapProvider.ISOMETRIC
             val debugWalls = remember(isIsometric, uiState.exteriorCollisions, uiState.debugEditWalls) {
                 if (isIsometric) uiState.exteriorCollisions?.walls.orEmpty() + uiState.debugEditWalls
@@ -760,7 +771,7 @@ fun WorldMapScreen(
                 lastPlayerVisualDebug[0] = playerLayer
             }
         }
-        if (!uiState.isUserPanningMap && uiState.mapProvider != MapProvider.ISOMETRIC) {
+        if (!uiState.isUserPanningMap && !uiState.mapProvider.isLocalWorld) {
             // MUERTE: al morir, el jugador queda como "fantasmita" (semitransparente),
             // igual que en el modo zombis.
             val ghostModifier = if (uiState.showWastedScreen)
@@ -778,6 +789,8 @@ fun WorldMapScreen(
         val impactScale = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(viewModel.impactEffectTrigger) {
             if (viewModel.impactEffectTrigger > 0) {
+                // En 3D el golpe se siente con la cámara: nada de dibujos planos encima.
+                if (uiState.mapProvider == MapProvider.WORLD_3D) { viewModel.motor3d.camara.sacudir(1f); return@LaunchedEffect }
                 impactScale.snapTo(0.5f)
                 impactScale.animateTo(1.5f, animationSpec = androidx.compose.animation.core.tween(150))
                 impactScale.animateTo(0f, animationSpec = androidx.compose.animation.core.tween(280))
@@ -817,7 +830,8 @@ fun WorldMapScreen(
         // Capa Compose azul-noche sobre el mapa y el jugador, BAJO el HUD. La intensidad
         // (nightAlpha) la calcula el game loop (~1 Hz, WorldMapDayNight.kt). No toca los
         // renderers ni el fog → funciona igual en OSM nativo, Google nativo y web.
-        if (uiState.nightAlpha > 0.01f) {
+        // El mundo 3D hace su propia noche (cielo, faroles y ventanas): ahí el velo solo ensuciaría.
+        if (uiState.nightAlpha > 0.01f && uiState.mapProvider != MapProvider.WORLD_3D) {
             ovh.gabrielhuav.pow.features.map_exterior.ui.components.EdgeVeil(
                 color = Color(0xFF091126),
                 alpha = if (uiState.survivalMode) ovh.gabrielhuav.pow.domain.models.survival.TorchRules.veil(ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules.veilAlpha(uiState.nightAlpha, uiState.survivalDay), uiState.survivalTorch) else uiState.nightAlpha,
@@ -856,7 +870,9 @@ fun WorldMapScreen(
         // ─── BARRA DE VIDA FIJA (HUD) ────────────────────────────────────────────
         // Siempre visible (como en el modo zombis) para que se vea cuánta vida tienes
         // y cuándo te hacen daño. Arriba a la izquierda, bajo el botón de Ajustes.
-        if (!uiState.isDesignerMode) {
+        // En el mundo 3D la vida es el anillo del minimapa.
+        val es3d = uiState.mapProvider == MapProvider.WORLD_3D
+        if (!uiState.isDesignerMode && !es3d) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -886,7 +902,7 @@ fun WorldMapScreen(
         }
 
         // ─── NIVEL DE BÚSQUEDA (estrellas estilo GTA) ────────────────────────────
-        if (uiState.wantedLevel > 0) {
+        if (uiState.wantedLevel > 0 && !es3d) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -912,7 +928,9 @@ fun WorldMapScreen(
                 objective = obj,
                 done = uiState.objectiveDone,
                 playerLocation = uiState.currentLocation,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                modifier = Modifier.align(Alignment.TopCenter).padding(
+                    top = if (es3d && LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) ALTO_OBJETIVO_VERTICAL else 8.dp,
+                )
             )
         }
 
@@ -1043,8 +1061,13 @@ fun WorldMapScreen(
             )
         }
 
-        Column(modifier = Modifier.align(Alignment.TopStart).padding(top = 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AnimatedVisibility(visible = uiState.showCacheWidget, enter = fadeIn(), exit = fadeOut()) { CacheStatusWidget(roadSource = uiState.roadSource, tileSource = uiState.tileSource, mapProvider = uiState.mapProvider) }
+        if (es3d) {
+            val lugar by viewModel.lugar3d.collectAsState()
+            Hud3d(viewModel.motor3d, uiState, viewModel.playerHealth, lugar, marcadores3d)
+        }
+        // En 3D los widgets van debajo del minimapa, que ya trae hora y velocidad.
+        Column(modifier = Modifier.align(Alignment.TopStart).padding(top = if (es3d) ALTO_BLOQUE_MAPA else 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnimatedVisibility(visible = uiState.showCacheWidget && !es3d, enter = fadeIn(), exit = fadeOut()) { CacheStatusWidget(roadSource = uiState.roadSource, tileSource = uiState.tileSource, mapProvider = uiState.mapProvider) }
             AnimatedVisibility(visible = uiState.showFpsWidget, enter = fadeIn(), exit = fadeOut()) { CacheChip(label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_performance), text = "$currentFps FPS", color = if (currentFps >= 24) Color(0xFF4CAF50) else Color(0xFFD32F2F), isLoading = false) }
             // Widget de nivel de zoom (Ajustes → Interfaz): muestra el zoom actual en vivo
             // para identificar el nivel óptimo (pinch para cambiarlo).
@@ -1055,7 +1078,7 @@ fun WorldMapScreen(
             // CALIBRADO a sensación de manejo, no al desplazamiento geográfico real: el
             // avatar recorre el mapa a ~204 km/h reales a tope (movimiento acelerado del
             // juego), lo que se veía irrealista. Se mapea linealmente MAX_SPEED → 120 km/h.
-            AnimatedVisibility(visible = uiState.showSpeedometer && uiState.isDriving, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(visible = uiState.showSpeedometer && uiState.isDriving && !es3d, enter = fadeIn(), exit = fadeOut()) {
                 val speedAbs = kotlin.math.abs(uiState.vehicleSpeed)
                 val frac = (speedAbs / 0.000017).toFloat().coerceIn(0f, 1f) // MAX_SPEED del coche
                 val kmh = (frac * 120f).roundToInt()
@@ -1080,7 +1103,7 @@ fun WorldMapScreen(
                 )
             }
             // RELOJ del ciclo día/noche (2 min reales = 1 h de juego, t34). Dorado de día, azul de noche; icono de amanecer/atardecer.
-            CacheChip(
+            if (!es3d) CacheChip(
                 label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_clock),
                 text = String.format(java.util.Locale.US, "%s %02d:00", ovh.gabrielhuav.pow.features.map_exterior.viewmodel.clockIconForHour(uiState.gameHour), uiState.gameHour),
                 color = if (uiState.nightAlpha > 0.05f) Color(0xFF7FB2FF) else Color(0xFFD4AF37),
@@ -1376,9 +1399,11 @@ fun WorldMapScreen(
         // ─── AVISO DE CAMBIO DE PROVEEDOR (precarga en segundo plano) ─────────
         val pending = uiState.pendingProvider
         if (pending != null) {
-            val pendingName = if (pending == MapProvider.ISOMETRIC) {
-                androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_provider_isometric)
-            } else pending.displayName
+            val pendingName = when (pending) {
+                MapProvider.ISOMETRIC -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_provider_isometric)
+                MapProvider.WORLD_3D -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_provider_3d)
+                else -> pending.displayName
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

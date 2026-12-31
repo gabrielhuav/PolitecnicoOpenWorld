@@ -189,24 +189,33 @@ class NpcAiManager {
     // FIX "se generan muchos NPCs": topes base BAJOS (10 activos / 22 totales, antes 18/38)
     // para una densidad más realista al caminar; siguen escalando por popFactor (gama +
     // ciudad + ajuste del usuario), así que NO se hardcodea la densidad final.
-    private val maxActiveNpcs get() = ((if (globalZombieMode) 45 else 10) * popFactor).toInt().coerceIn(4, 120)
-    private val maxTotalNpcs  get() = ((if (globalZombieMode) 90 else 22) * popFactor).toInt().coerceIn(8, 240)
+    private val maxActiveNpcs get() = ((if (globalZombieMode) 45f else if (en3d) 28f * densidad3d else 10f) * popFactor).toInt().coerceIn(4, 120)
+    private val maxTotalNpcs  get() = ((if (globalZombieMode) 90f else if (en3d) 46f * densidad3d else 22f) * popFactor).toInt().coerceIn(8, 240)
+
+    // MUNDO 3D: se ve hasta 300 m, así que la gente aparece más lejos, más seguido y nunca enfrente de la cámara. Lo fija
+    // el ViewModel en cada tick; con densidad3d = 0 (los demás mapas) todo queda como siempre.
+    @Volatile var densidad3d = 0f
+    /** ¿El jugador vería aparecer a alguien en este punto (lat, lon)? */
+    @Volatile var aLaVista: ((Double, Double) -> Boolean)? = null
+    /** Grados desde el centro de la calle hasta la mitad de su banqueta, por id de vía; `null` = los peatones van por el centro. */
+    @Volatile var banquetaDe: ((Long) -> Double)? = null
+    private val en3d get() = densidad3d > 0f
     // Peatones del campus: tope PROPIO (están excluidos de los cupos de arriba; sin él se acumulaban sin límite).
     private val maxCampusPeds get() = campusPedestrianCap(popFactor)
 
     // Cadencia de aparición más lenta (antes 500 ms): los NPCs entran de a pocos, no en masa.
-    private val SPAWN_SCAN_MS = 900L
+    private val SPAWN_SCAN_MS get() = if (en3d) 280L else 900L
     @Volatile private var lastSpawnScanMs = 0L
-    private val simRadius      = 0.0010
+    private val simRadius get() = if (en3d) 0.0018 else 0.0010
 
     /** Un zombi fuera del radio de simulación sigue activo si oye un ruido (modo supervivencia): así el ruido llega más allá de su vista. */
     private fun zombieHearsNoise(npc: Npc): Boolean =
         survivalNoiseEnabled && npc.type == NpcType.ZOMBIE &&
             strongestSurvivalNoise(npc.location.latitude, npc.location.longitude, survivalNoiseNowMs) != null
-    private val despawnDistance = 0.0028
-    private val spawnDistance   = 0.0012
-    private val spawnRingMin = 0.0004
-    private val spawnRingMax = 0.00068
+    private val despawnDistance get() = if (en3d) 0.0024 else 0.0028
+    private val spawnDistance get() = if (en3d) 0.0018 else 0.0012
+    private val spawnRingMin get() = if (en3d) 0.00018 else 0.0004
+    private val spawnRingMax get() = if (en3d) 0.0015 else 0.00068
 
     private val carPopulationRatio: Float
         get() = if (globalZombieMode) 0f else (0.35f * urbanFactor).coerceIn(0.2f, 0.6f)
@@ -658,7 +667,7 @@ class NpcAiManager {
                     val carQuotaFull = activeCarCount >=
                         (maxActiveNpcs * carPopulationRatio).toInt().coerceAtLeast(2)
                     // Máx 2 por escaneo (antes 4): aparición gradual, no en bloque.
-                    val numToSpawn = minOf(2, maxActiveNpcs - activeCount)
+                    val numToSpawn = minOf(if (en3d) 3 else 2, maxActiveNpcs - activeCount)
                     for (i in 0 until numToSpawn) {
                         var spawnedStudent = false
 
@@ -1089,7 +1098,7 @@ class NpcAiManager {
             for (idx in w.nodes.indices) {
                 val n = w.nodes[idx]
                 val d = calculateDistance(n.lat, n.lon, pLat, pLon)
-                if (d in spawnRingMin..spawnRingMax) candidates.add(w to idx)
+                if (d in spawnRingMin..spawnRingMax && aLaVista?.invoke(n.lat, n.lon) != true) candidates.add(w to idx)
             }
         }
         if (candidates.isEmpty()) return null
@@ -1123,7 +1132,7 @@ class NpcAiManager {
             visualConfig = visualConfig,
             trait = rollTrait(),
             speedVariation = if (npcType == NpcType.CAR) 0.8f + Random.nextFloat() * 0.4f else 1.0f
-        )
+        ).let { if (porBanqueta(it, selectedWay)) it.copy(location = orillaDe(selectedWay, startIndex, it.id)) else it }
     }
 
     // (moveLocalNpc movido a NpcAiManagerTraffic.kt — extensión.)

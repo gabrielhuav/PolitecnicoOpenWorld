@@ -39,6 +39,9 @@ import kotlin.math.sqrt
  */
 class CampaignEscortPolice {
 
+    /** Multiplicador de velocidad a pie: el mundo 3D usa pasos de persona (ver Movimiento3d); los demás mapas, 1. */
+    var escalaPaso: Double = 1.0
+
     // ESCORT = Misión 1 (2 policías que te SIGUEN a distancia, despacio).
     // CHASE  = Misión 2 (varios policías que te PERSIGUEN para obligarte a entrar a la ESCOM).
     // RESOLUTION = REMATE de la Misión 2: Prankedy se les escapó a la ESCOM → se detienen, "platican"
@@ -245,7 +248,7 @@ class CampaignEscortPolice {
             val t = ((now - spawnTimeMs).toDouble() / CLOSE_IN_MS).coerceIn(0.0, 1.0)
             FOLLOW_DISTANCE + (ESCORT_CONTACT - FOLLOW_DISTANCE) * t
         }
-        val speed = if (mode == Mode.CHASE) CHASE_SPEED else COP_SPEED
+        val speed = (if (mode == Mode.CHASE) CHASE_SPEED else COP_SPEED) * escalaPaso
         var prankedyDamage = 0f
 
         for (u in units.valores.toList()) {
@@ -295,7 +298,7 @@ class CampaignEscortPolice {
                 val d = dist(u.location.latitude, u.location.longitude, door.latitude, door.longitude)
                 if (d > RESOLUTION_GATHER_RADIUS) {
                     allClose = false
-                    val (loc, rot, facing) = advanceAlong(u, door.latitude, door.longitude, RESOLUTION_GATHER_SPEED, now, snap, pathfind)
+                    val (loc, rot, facing) = advanceAlong(u, door.latitude, door.longitude, RESOLUTION_GATHER_SPEED * escalaPaso, now, snap, pathfind)
                     units[u.id] = u.copy(location = loc, rotationAngle = rot, facingRight = facing, isMoving = true)
                 } else if (u.isMoving) {
                     units[u.id] = u.copy(isMoving = false)
@@ -320,7 +323,7 @@ class CampaignEscortPolice {
             val tgt = if ((copRole[u.id] ?: 2) == 1) door else retreat
             val d = dist(u.location.latitude, u.location.longitude, tgt.latitude, tgt.longitude)
             if (d <= RESOLUTION_REACH) { units.quitar(u.id); forgetRoute(u.id); continue }  // llegó → desaparece
-            val (loc, rot, facing) = advanceAlong(u, tgt.latitude, tgt.longitude, CHASE_SPEED, now, snap, pathfind)
+            val (loc, rot, facing) = advanceAlong(u, tgt.latitude, tgt.longitude, CHASE_SPEED * escalaPaso, now, snap, pathfind)
             units[u.id] = u.copy(location = loc, rotationAngle = rot, facingRight = facing, isMoving = true)
         }
         return 0f

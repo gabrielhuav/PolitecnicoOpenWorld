@@ -187,8 +187,8 @@ private fun WorldMapViewModel.tickDynChase(now: Long) {
     dynamicEventNpcs["DYN_CHASE_CIV"]?.let { civ ->
         dynamicEventNpcs["DYN_CHASE_CIV"] = civ.copy(
             location = GeoPoint(
-                civ.location.latitude + sin(dynEvtAngle) * DYN_RUN_SPEED,
-                civ.location.longitude + cos(dynEvtAngle) * DYN_RUN_SPEED
+                civ.location.latitude + sin(dynEvtAngle) * DYN_RUN_SPEED * pasoNpc,
+                civ.location.longitude + cos(dynEvtAngle) * DYN_RUN_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(dynEvtAngle) >= 0
         )
@@ -200,8 +200,8 @@ private fun WorldMapViewModel.tickDynChase(now: Long) {
                 civ.location.longitude - cop.location.longitude)
             dynamicEventNpcs["DYN_CHASE_COP"] = cop.copy(
                 location = GeoPoint(
-                    cop.location.latitude + sin(a) * DYN_RUN_SPEED * 0.98,
-                    cop.location.longitude + cos(a) * DYN_RUN_SPEED * 0.98
+                    cop.location.latitude + sin(a) * DYN_RUN_SPEED * pasoNpc * 0.98,
+                    cop.location.longitude + cos(a) * DYN_RUN_SPEED * pasoNpc * 0.98
                 ),
                 isMoving = true, facingRight = cos(a) >= 0
             )
@@ -282,8 +282,8 @@ private fun WorldMapViewModel.tickDynBrote(now: Long) {
                         zombie.location.longitude - cop.location.longitude)
                     dynamicEventNpcs[cop.id] = cop.copy(
                         location = GeoPoint(
-                            cop.location.latitude + sin(a) * DYN_RUN_SPEED,
-                            cop.location.longitude + cos(a) * DYN_RUN_SPEED
+                            cop.location.latitude + sin(a) * DYN_RUN_SPEED * pasoNpc,
+                            cop.location.longitude + cos(a) * DYN_RUN_SPEED * pasoNpc
                         ),
                         isMoving = true, facingRight = cos(a) >= 0
                     )
@@ -307,8 +307,8 @@ private fun WorldMapViewModel.tickDynBrote(now: Long) {
                 anyLeft = true
                 dynamicEventNpcs[id] = npc.copy(
                     location = GeoPoint(
-                        npc.location.latitude - sin(dynEvtAngle) * DYN_FLEE_SPEED,
-                        npc.location.longitude - cos(dynEvtAngle) * DYN_FLEE_SPEED
+                        npc.location.latitude - sin(dynEvtAngle) * DYN_FLEE_SPEED * pasoNpc,
+                        npc.location.longitude - cos(dynEvtAngle) * DYN_FLEE_SPEED * pasoNpc
                     ),
                     isMoving = true
                 )
@@ -334,8 +334,8 @@ private fun WorldMapViewModel.dynZombieChaseAndFlee() {
             target.location.longitude - zombie.location.longitude)
         dynamicEventNpcs["DYN_ZOMBIE"] = zombie.copy(
             location = GeoPoint(
-                zombie.location.latitude + sin(a) * DYN_ZOMBIE_SPEED,
-                zombie.location.longitude + cos(a) * DYN_ZOMBIE_SPEED
+                zombie.location.latitude + sin(a) * DYN_ZOMBIE_SPEED * pasoNpc,
+                zombie.location.longitude + cos(a) * DYN_ZOMBIE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )
@@ -349,8 +349,8 @@ private fun WorldMapViewModel.dynZombieChaseAndFlee() {
         val a = if (d > 1e-9) atan2(dLat, dLon) else Math.random() * 2.0 * Math.PI
         dynamicEventNpcs[civ.id] = civ.copy(
             location = GeoPoint(
-                civ.location.latitude + sin(a) * DYN_FLEE_SPEED,
-                civ.location.longitude + cos(a) * DYN_FLEE_SPEED
+                civ.location.latitude + sin(a) * DYN_FLEE_SPEED * pasoNpc,
+                civ.location.longitude + cos(a) * DYN_FLEE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )

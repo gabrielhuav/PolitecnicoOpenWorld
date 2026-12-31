@@ -456,12 +456,15 @@
     <string name="sf_records_col_rate">Rate</string>
     <string name="settings_exit_to_menu">Exit to menu</string>
     <string name="settings_map_isometric">Isometric view (experimental)</string>
+    <string name="settings_map_3d">3D world</string>
     <string name="settings_survival_title">Survival mode</string>
     <string name="settings_survival_desc">Enable hunger, thirst, fatigue and infection in the open world.</string>
     <string name="settings_style_title">Game style</string>
-    <string name="settings_style_desc">Classic is the previous version: flat map, no survival. Zomboid is the new one: isometric view and survival.</string>
+    <string name="settings_style_desc">3D world: the city in third person, first person or top-down view. Zomboid: isometric view and survival. Classic: flat map, like the previous version.</string>
     <string name="settings_style_classic">Classic</string>
     <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_3d">3D world</string>
+    <string name="settings_style_3d_note">Survival is off in the 3D world. Switch cameras with the View button while you play.</string>
     <string name="settings_style_classic_note">Survival is off in the Classic style. Pick Zomboid to turn it on.</string>
     <string name="survival_bitten">🧟 You were bitten! You may be infected</string>
     <string name="survival_no_money">💵 Not enough money</string>

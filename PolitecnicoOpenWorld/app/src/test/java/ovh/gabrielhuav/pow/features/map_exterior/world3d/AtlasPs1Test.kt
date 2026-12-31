@@ -1,0 +1,30 @@
+package ovh.gabrielhuav.pow.features.map_exterior.world3d
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** El atlas se dibuja con `tools/mundo3d/celdas.json`: si el orden de [Celda] cambia, cada muro saldría con otra textura. */
+class AtlasPs1Test {
+    private val json = File("../tools/mundo3d/celdas.json").readText()
+
+    @Test
+    fun el_enum_sigue_el_orden_del_archivo_de_celdas() {
+        val nombres = Regex("\"celdas\"\\s*:\\s*\\[([^\\]]*)]").findAll(json)
+            .flatMap { h -> Regex("\"([a-z0-9_]+)\"").findAll(h.groupValues[1]).map { it.groupValues[1] } }.toList()
+        assertEquals(nombres, Celda.entries.map { it.name })
+    }
+
+    @Test
+    fun las_celdas_caben_en_el_atlas_y_no_se_enciman() {
+        fun numero(n: String) = Regex("\"$n\"\\s*:\\s*(\\d+)").find(json)!!.groupValues[1].toInt()
+        assertEquals(AtlasPs1.ANCHO, numero("ancho")); assertEquals(AtlasPs1.ALTO, numero("alto")); assertEquals(AtlasPs1.CELDA, numero("celda"))
+        val esquinas = Celda.entries.map { Pair(it.u0, it.v0) }
+        assertEquals(Celda.entries.size, esquinas.toSet().size)
+        for (c in Celda.entries) {
+            assertTrue(c.name, c.u0 > 0f && c.u0 + c.lado / AtlasPs1.ANCHO < 1f)
+            assertTrue(c.name, c.v0 > 0f && c.v0 + c.lado / AtlasPs1.ALTO < 1f)
+        }
+    }
+}

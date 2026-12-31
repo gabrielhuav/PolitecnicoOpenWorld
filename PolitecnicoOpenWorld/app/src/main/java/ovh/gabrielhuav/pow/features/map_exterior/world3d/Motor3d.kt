@@ -1,0 +1,257 @@
+package ovh.gabrielhuav.pow.features.map_exterior.world3d
+
+import android.app.ActivityManager
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+import ovh.gabrielhuav.pow.domain.models.map.CampusFootprint
+import ovh.gabrielhuav.pow.domain.models.map.MapWay
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Malla de una zona de ciudad ya calculada, esperando a que el hilo de dibujo la suba. */
+internal class ZonaLista(val version: Int, val ix: Int, val iz: Int, val malla: MallaLista, val revision: Int = 0)
+
+/**
+ * Dueño del mundo 3D: archivos, plano de la ciudad, mallas en segundo plano y cámara. Lo crea el ViewModel (sobrevive a
+ * giros de pantalla y a entrar y salir de interiores); el renderer solo lo lee.
+ */
+class Motor3d(contexto: Context) {
+    /** Empieza según la memoria y los núcleos; si el teléfono no llega al ritmo, baja sola (ver [medido]). De fuera solo la cambia el escenario de depuración. */
+    @Volatile var calidad: Calidad3d = calidadDe(contexto)
+        internal set
+    private val ajustes = contexto.applicationContext.getSharedPreferences("mundo3d", Context.MODE_PRIVATE)
+    /** La vista elegida se recuerda entre partidas. */
+    val camara = Camara3d().apply { vista = Vista3d.entries.firstOrNull { it.name == ajustes.getString(VISTA, null) } ?: Vista3d.TERCERA }
+    val escena = Escena3d()
+    val ambiente = Ambiente3d()
+
+    @Volatile var recursos: Recursos3d? = null
+        private set
+    @Volatile var mundo: Mundo3d? = null
+        private set
+    /** Sube con cada mundo nuevo: las mallas de una versión vieja se descartan. */
+    @Volatile var version = 0
+        private set
+    /** 0..1 para la pantalla de carga. */
+    @Volatile var avance = 0f
+        private set
+    @Volatile internal var atlas: Imagen3d? = null
+    @Volatile internal var texPersonajes: Imagen3d? = null
+    @Volatile internal var texCielo: Imagen3d? = null
+
+    /** Fotogramas por segundo medidos en el hilo de dibujo. */
+    @Volatile var fps = 0
+        private set
+    private var segundosLentos = 0
+    private var segundosDeGracia = GRACIA
+
+    /** Hora fija para depurar (0..24); negativa = la del juego. */
+    @Volatile var horaFija = -1f
+
+    internal val listas = ConcurrentLinkedQueue<ZonaLista>()
+    private val pedidas = ConcurrentHashMap.newKeySet<Long>()
+    private val hilos = Executors.newFixedThreadPool(if (calidad == Calidad3d.BAJA) 1 else 2) { r ->
+        Thread(r, "mundo3d").apply { priority = Thread.NORM_PRIORITY - 1; isDaemon = true }
+    }
+    private val alcance = CoroutineScope(SupervisorJob() + hilos.asCoroutineDispatcher())
+    private val armando = AtomicBoolean(false)
+    private var redArmada: List<MapWay>? = null
+    private var huellasArmadas: List<CampusFootprint>? = null
+    private var centroX = 0f; private var centroZ = 0f
+
+    fun cambiarVista(v: Vista3d) {
+        camara.cambiarVista(v)
+        ajustes.edit().putString(VISTA, v.name).apply()
+    }
+
+    /** Una vez por segundo, desde el hilo de dibujo. Tras cambiar de ciudad se perdonan unos segundos mientras sube mallas. */
+    internal fun medido(cuadros: Int) {
+        fps = cuadros
+        if (segundosDeGracia > 0) { segundosDeGracia--; return }
+        segundosLentos = if (cuadros < calidad.fpsMinimo) segundosLentos + 1 else 0
+        if (segundosLentos < LENTO) return
+        Log.i(ETIQUETA, "Solo $cuadros fps en $calidad: baja a ${calidad.menor()}")
+        calidad = calidad.menor(); segundosLentos = 0; segundosDeGracia = GRACIA
+    }
+
+    /** Lee los archivos (una sola vez). Bloqueante. */
+    @Synchronized fun cargarRecursos(): Recursos3d {
+        recursos?.let { return it }
+        val t = System.currentTimeMillis()
+        val mitad = !calidad.texturaEntera
+        val r = runBlocking(Dispatchers.Default) {
+            val a = async { Texturas3d.leer(AtlasPs1.RUTA, mitad) }
+            val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, mitad) }
+            val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, false) }
+            Recursos3d.cargar().also {
+                avance = 0.25f
+                atlas = a.await(); texPersonajes = p.await(); texCielo = c.await()
+            }
+        }
+        avance = 0.4f
+        recursos = r
+        Log.i(ETIQUETA, "Recursos en ${System.currentTimeMillis() - t} ms; calidad $calidad; campus ${r.campus.size}; kit ${r.kit?.cabecera?.modelos?.size ?: 0}")
+        return r
+    }
+
+    /**
+     * Vuelve a armar el plano de la ciudad si cambió la red de calles o el jugador se alejó del centro. No bloquea.
+     */
+    fun asegurar(donde: GeoPoint, red: List<MapWay>, huellas: List<CampusFootprint>) {
+        if (red.isEmpty()) return
+        val m = mundo
+        if (m != null && red === redArmada && huellas === huellasArmadas) {
+            val dx = m.proy.x(donde.longitude) - centroX; val dz = m.proy.z(donde.latitude) - centroZ
+            if (dx * dx + dz * dz < REARMAR * REARMAR) return
+        }
+        if (!armando.compareAndSet(false, true)) return
+        alcance.launch {
+            try {
+                val r = cargarRecursos()
+                val t = System.currentTimeMillis()
+                val nuevo = r.mundo(donde, red, huellas, mundo?.proy)
+                centroX = nuevo.proy.x(donde.longitude); centroZ = nuevo.proy.z(donde.latitude)
+                redArmada = red; huellasArmadas = huellas
+                pedidas.clear(); revisiones.clear()
+                mundo = nuevo; version++; segundosDeGracia = GRACIA
+                avance = 0.6f
+                Log.i(ETIQUETA, "Mundo ${version}: ${nuevo.plan.calles.size} calles, ${nuevo.plan.nLotes} lotes, ${nuevo.campus.size} campus en ${System.currentTimeMillis() - t} ms")
+                precargar(nuevo, centroX, centroZ)
+            } catch (e: Exception) {
+                Log.e(ETIQUETA, "No se pudo armar el mundo 3D", e)
+            } finally {
+                armando.set(false)
+            }
+        }
+    }
+
+    /** ¿Ya hay ciudad lista alrededor de este punto? */
+    fun listoEn(donde: GeoPoint): Boolean {
+        val m = mundo ?: return false
+        if (armando.get() || avance < 1f) return false
+        val dx = m.proy.x(donde.longitude) - centroX; val dz = m.proy.z(donde.latitude) - centroZ
+        return dx * dx + dz * dz < REARMAR * REARMAR
+    }
+
+    /** Zonas alrededor del jugador, para que al abrir ya haya ciudad. */
+    private fun precargar(m: Mundo3d, x: Float, z: Float) {
+        val cx = CiudadPlan.indice(x); val cz = CiudadPlan.indice(z)
+        var hechas = 0
+        for (r in 0..1) for (i in -r..r) for (j in -r..r) {
+            if (maxOf(kotlin.math.abs(i), kotlin.math.abs(j)) != r) continue
+            if (pedidas.add(RejillaCalles.clave(cx + i, cz + j))) listas.add(ZonaLista(version, cx + i, cz + j, m.zonaCiudad(cx + i, cz + j)))
+            avance = 0.6f + 0.4f * ++hechas / 9f
+        }
+        avance = 1f
+    }
+
+    /** Pide la malla de una zona; el renderer la recoge en [listas]. */
+    internal fun pedir(ix: Int, iz: Int) {
+        val m = mundo ?: return
+        val v = version
+        if (!pedidas.add(RejillaCalles.clave(ix, iz))) return
+        alcance.launch {
+            if (v != version) return@launch
+            val r = revision(ix, iz)
+            try { listas.add(ZonaLista(v, ix, iz, m.zonaCiudad(ix, iz), r)) } catch (e: Exception) { Log.e(ETIQUETA, "Zona $ix,$iz", e) }
+        }
+    }
+
+    // ── Lo que tumban los coches ────────────────────────────────────────────
+    private class Tirado(val objeto: Objeto3d, val cuando: Long)
+
+    /** Solo lo toca el hilo del juego. */
+    private val tirados = ArrayList<Tirado>()
+    private var versionTirados = -1
+    private val revisiones = ConcurrentHashMap<Long, Int>()
+
+    /** Cuántas veces se ha rehecho esta zona: una malla más vieja que eso se descarta. */
+    internal fun revision(ix: Int, iz: Int): Int = revisiones[RejillaCalles.clave(ix, iz)] ?: 0
+
+    private fun rehacer(m: Mundo3d, ix: Int, iz: Int) {
+        val v = version
+        val r = revision(ix, iz) + 1
+        revisiones[RejillaCalles.clave(ix, iz)] = r
+        alcance.launch {
+            if (v != version || r < revision(ix, iz)) return@launch
+            try { listas.add(ZonaLista(v, ix, iz, m.zonaCiudad(ix, iz), r)) } catch (e: Exception) { Log.e(ETIQUETA, "Zona $ix,$iz", e) }
+        }
+    }
+
+    /**
+     * Un coche de [ancho] × [largo] metros pasa por (x, z) a [vel] m/s: lo que se pueda tumbar sale volando. Devuelve qué
+     * fracción de su velocidad conserva.
+     */
+    fun derribar(m: Mundo3d, x: Float, z: Float, rumbo: Float, ancho: Float, largo: Float, vel: Float): Float {
+        var queda = 1f
+        if (versionTirados != version) { tirados.clear(); versionTirados = version }
+        m.plan.derribar(x, z, rumbo, ancho / 2f, largo / 2f + 0.2f) { o ->
+            val frena = Bultos3d.DERRIBABLES[o.modelo] ?: 1f
+            queda *= frena
+            tirados.add(Tirado(o, System.currentTimeMillis()))
+            volar(o, x, z, rumbo, vel, if (frena < 0.85f) 0.55f else 1f)
+            rehacer(m, CiudadPlan.indice(o.x), CiudadPlan.indice(o.z))
+        }
+        return queda
+    }
+
+    private fun volar(o: Objeto3d, x: Float, z: Float, rumbo: Float, vel: Float, ligereza: Float) {
+        val p = recursos?.kit?.cabecera?.modelos?.firstOrNull { it.n == o.modelo } ?: return
+        val alto = p.max[1] * o.k; val grueso = minOf((p.max[0] - p.min[0]) / 2f, (p.max[2] - p.min[2]) / 2f, p.max[1] / 2f) * o.k
+        val fx = kotlin.math.sin(rumbo); val fz = -kotlin.math.cos(rumbo); val v = vel * 0.95f * ligereza
+        val lado = if ((o.z - z) * fx - (o.x - x) * fz < 0f) -1f else 1f; val abre = (1f + kotlin.math.abs(vel) * 0.12f) * ligereza
+        escena.volar(Resto3d(o.modelo, alto, grueso, o.k, o.x, o.y, o.z, o.rumbo).also {
+            it.vx = fx * v - fz * lado * abre; it.vz = fz * v + fx * lado * abre
+            it.vy = (2.4f + kotlin.math.abs(vel) * 0.24f) * ligereza; it.vGiro = (3f + kotlin.math.abs(vel) * 0.45f) * lado * ligereza
+        })
+    }
+
+    /** Lo tumbado se vuelve a levantar cuando ya pasó un rato y el jugador anda lejos. */
+    fun levantar(m: Mundo3d, x: Float, z: Float) {
+        if (tirados.isEmpty() || versionTirados != version) return
+        val ahora = System.currentTimeMillis()
+        val i = tirados.iterator()
+        while (i.hasNext()) {
+            val t = i.next(); val o = t.objeto
+            if (ahora - t.cuando < LEVANTAR_MS || (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < LEVANTAR_LEJOS * LEVANTAR_LEJOS) continue
+            o.tumbar(false); i.remove()
+            rehacer(m, CiudadPlan.indice(o.x), CiudadPlan.indice(o.z))
+        }
+    }
+
+    /** El renderer soltó la zona (quedó lejos o se perdió el contexto): se puede volver a pedir. */
+    internal fun soltar(ix: Int, iz: Int) { pedidas.remove(RejillaCalles.clave(ix, iz)) }
+
+    internal fun soltarTodas() { pedidas.clear(); listas.clear() }
+
+    fun cerrar() { alcance.cancel(); hilos.shutdown() }
+
+    companion object {
+        private const val ETIQUETA = "Mundo3d"
+        private const val VISTA = "vista"
+        /** Metros que se puede alejar el jugador antes de volver a planear la ciudad. */
+        private const val REARMAR = 520f
+        private const val LEVANTAR_MS = 40_000L
+        private const val LEVANTAR_LEJOS = 130f
+        /** Segundos seguidos por debajo del mínimo para bajar la calidad, y los que se perdonan tras una carga. */
+        private const val LENTO = 5
+        private const val GRACIA = 8
+
+        private fun calidadDe(c: Context): Calidad3d {
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val i = ActivityManager.MemoryInfo().also(am::getMemoryInfo)
+            return Calidad3d.paraEquipo(i.totalMem / (1024 * 1024), Runtime.getRuntime().availableProcessors(), am.isLowRamDevice)
+        }
+    }
+}

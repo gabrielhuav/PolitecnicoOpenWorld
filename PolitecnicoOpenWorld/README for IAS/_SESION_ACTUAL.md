@@ -60,6 +60,16 @@ y [`_ARCHIVO/SESION_previa_2026-11-16.md`](_ARCHIVO/SESION_previa_2026-11-16.md)
 - Medido el 2026-12-30: **578 iOS + 564 JVM + 167 `:app` = 1309**, 0 fallos. En GitHub, el primer CI de iOS salió en verde
   completo (commit `070116c`), con las peleas solas en los dos iPhone simulados.
 
+## Android: mundo abierto en 3D (PR #216, 2026-12-31)
+
+- **Qué trae:** el mundo abierto se juega en 3D estilo PS1, en tercera persona, primera persona o desde arriba (*Chinatown*),
+  y empieza en la UAM Azcapotzalco. Es otra vista del mismo juego: tráfico, policía, campaña y coleccionables son los de siempre.
+  Cómo funciona, medidas y cómo regenerar sus archivos: [`MUNDO/09_MUNDO_3D.md`](MUNDO/09_MUNDO_3D.md).
+- **Para continuar:** está dividido en 10 fases en [`MUNDO/10_FASES_MUNDO_3D.md`](MUNDO/10_FASES_MUNDO_3D.md); toma la primera sin terminar.
+- **Estilo de fábrica:** `MUNDO_3D`. Quien ya había elegido otro estilo lo conserva.
+- **Peso:** el paquete queda cerca de 497,5 MB de 500 (doc 13). Casi no cabe nada más sin quitar algo.
+- **Va a compartir** motor, formato y texturas con la vista ligera de Salones UAM y Salones IPN (`mundo-ligero/`, sin terminar).
+
 ## Android: campaña y mundo abierto (PR #216, 2026-12-31)
 
 - **Qué trae:** campaña jugable hasta la M2 con su arte, cómics de la M3 y la M4, vista isométrica con arte propio y edificios

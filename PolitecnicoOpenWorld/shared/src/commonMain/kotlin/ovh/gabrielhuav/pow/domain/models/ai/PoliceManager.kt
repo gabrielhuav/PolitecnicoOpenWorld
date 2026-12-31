@@ -39,6 +39,13 @@ private val relojPatrullas = TimeSource.Monotonic.markNow()
 
 class PoliceManager {
 
+    /** Multiplicador de velocidad a pie: el mundo 3D usa pasos de persona (ver Movimiento3d); los demás mapas, 1. */
+    var escalaPaso: Double = 1.0
+    /** Igual, para las patrullas. */
+    var escalaCoche: Double = 1.0
+    /** A pie y cerca, el policía va derecho hacia ti aunque estés fuera de la calle (mundo 3D). */
+    var directoCerca: Boolean = false
+
     companion object {
         const val MAX_CARS = 8
         const val SPAWN_RING = 0.0024          // ~265 m: aparecen claramente lejos
@@ -46,6 +53,7 @@ class PoliceManager {
         const val CAR_SPEED = 0.0000185        // por tick (apenas más rápido que tu auto)
         const val COP_SPEED = 0.0000038        // por tick: caminan algo lento → escapas a pie
         const val COP_STOP_DIST = 0.000018
+        const val DIRECT_DIST = 0.0004         // ~44 m: a esta distancia el policía ya te ve y deja la ruta por calles
         const val PUNCH_DIST = 0.00003         // ~3 m: solo te pegan si están JUSTO a tu lado
         const val PUNCH_DAMAGE = 5f
         const val PUNCH_COOLDOWN_MS = 1400L
@@ -262,7 +270,7 @@ class PoliceManager {
                     units.quitar(unit.id); forgetCar(unit.id); destroyed.add(unit.id); continue
                 }
                 // Objetivo: un punto lejos del jugador (en su misma dirección de huida).
-                val spd = if (unit.type == NpcType.POLICE_CAR) CAR_SPEED else COP_SPEED
+                val spd = if (unit.type == NpcType.POLICE_CAR) CAR_SPEED * escalaCoche else COP_SPEED * escalaPaso
                 val awayLat = unit.location.latitude + (unit.location.latitude - playerLat)
                 val awayLon = unit.location.longitude + (unit.location.longitude - playerLon)
                 val (loc, rot, facing) = stepOnRoad(unit.location, awayLat, awayLon, spd, snap)
@@ -322,7 +330,7 @@ class PoliceManager {
                         repeat(numCops) { i -> makeCop(unit, i, unit.policeCanShoot).let { units[it.id] = it } }
                     } else {
                         // Persecución con RUTA por las calles (pathfinding + anti-atasco).
-                        val (loc, rot, facing) = advanceAlong(unit, playerLat, playerLon, CAR_SPEED, now, snap, pathfind)
+                        val (loc, rot, facing) = advanceAlong(unit, playerLat, playerLon, CAR_SPEED * escalaCoche, now, snap, pathfind)
                         units[unit.id] = placeAfterStaticCollision(unit, loc, rot, facing, collisions)
                     }
                 }
@@ -347,7 +355,7 @@ class PoliceManager {
                             else {
                                 // Vuelven a la patrulla por la calle (ruta + anti-atasco).
                                 val (loc, rot, facing) = advanceAlong(unit,
-                                    car.location.latitude, car.location.longitude, COP_SPEED, now, snap, pathfind)
+                                    car.location.latitude, car.location.longitude, COP_SPEED * escalaPaso, now, snap, pathfind)
                                 units[unit.id] = placeAfterStaticCollision(unit, loc, rot, facing, collisions)
                             }
                         }
@@ -364,8 +372,15 @@ class PoliceManager {
                     } else if (dist > COP_STOP_DIST) {
                         // Persiguen por la calle (ruta + anti-atasco): no atraviesan edificios
                         // pero tampoco se quedan trabados.
-                        val (loc, rot, facing) = advanceAlong(unit, playerLat, playerLon, COP_SPEED, now, snap, pathfind)
-                        units[unit.id] = placeAfterStaticCollision(unit, loc, rot, facing, collisions)
+                        val directo = directoCerca && dist < DIRECT_DIST
+                        val (loc, rot, facing) = if (directo) stepOnRoad(unit.location, playerLat, playerLon, COP_SPEED * escalaPaso, null)
+                            else advanceAlong(unit, playerLat, playerLon, COP_SPEED * escalaPaso, now, snap, pathfind)
+                        val puesto = placeAfterStaticCollision(unit, loc, rot, facing, collisions)
+                        // Si la línea recta topa con una pared, rodea por la calle.
+                        units[unit.id] = if (directo && puesto.location == unit.location) {
+                            val (l2, r2, f2) = advanceAlong(unit, playerLat, playerLon, COP_SPEED * escalaPaso, now, snap, pathfind)
+                            placeAfterStaticCollision(unit, l2, r2, f2, collisions)
+                        } else puesto
                     } else {
                         units[unit.id] = unit.copy(isMoving = false)
                     }

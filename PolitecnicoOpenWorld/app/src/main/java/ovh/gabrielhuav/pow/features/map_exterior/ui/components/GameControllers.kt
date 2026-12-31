@@ -121,14 +121,18 @@ fun VehicleJoystickController(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    steerFrom(down.position)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        change.consume()
-                        steerFrom(change.position)
+                    // `finally`: si el control desaparece con el dedo puesto (bajarse del coche), no se queda apretado.
+                    try {
+                        steerFrom(down.position)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                            steerFrom(change.position)
+                        }
+                    } finally {
+                        release()
                     }
-                    release()
                 }
             },
         contentAlignment = Alignment.Center
