@@ -24,6 +24,15 @@
 3. Documenta aquí o en el 10, commit en la rama y push. Comentarios del código en español.
 
 ## Qué sigue, en orden
+0. **El campus debe verse como en Salones y seguir sus cambios** (petición del dueño, 31 dic; es lo primero). Hoy no se parece porque
+   `hornear_campus.mjs` y `hornear_escom.mjs` **rehacen** el mapa en vez de conservarlo:
+   - Los modelos de Salones traen 447 906 triángulos (ESCOM) y 592 095 (UAM Azcapotzalco); a ESCOM le quedan 98 959.
+   - `hornear_escom.mjs` descarta grupos completos a propósito (`FUERA`): el aparejo del adoquín de la explanada, la barda, la vegetación y
+     los accesos. Por eso la explanada es ladrillo liso.
+   - Cada bola de follaje de un árbol especial se cambia por un árbol entero a esa altura: se ven **troncos flotando** en la explanada.
+   - Plan: un solo importador para cualquier plantel que conserve forma, color y posición, y que se vuelva a correr cuando Salones cambie
+     (Salones IPN tuvo 119 commits en 7 días). Los repositorios de Salones son de **solo lectura**: se leen de `origin/main`.
+   - Comparación de la que se parte: `tools/mundo3d/salida/respaldo_guiones/fotos/antes.jpg` (solo en la PC del dueño).
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
      `python atlas_gpt.py --importar --hoja salida/antes_despues.jpg`. Eso escribe `celdas_gpt/` (va en git) y el atlas del juego.
@@ -40,7 +49,9 @@
      hoja en `MARCAS`.
 2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.
 3. **Sonido** (`T12`): los archivos nuevos entran como OGG mono en `assets/AUDIO/MUNDO3D/`; ver «Sonido» en el 09.
-4. **Medir el rendimiento** (aviso «Rendimiento por comprobar» en el 10) y lo que dice «Sin probar en teléfono».
+4. **Gente nueva** (`T08`): `gente.py` y `gente.mjs` arman personajes desde las hojas de GPT. Está a medias; falta conectarlos en Kotlin.
+5. **Revisar en el teléfono** lo del 31 dic que solo pasó pruebas: subida de texturas (cristales de noche), corte de edificios en la vista
+   aérea y que el jugador no tape la pantalla contra una pared. Además, lo que dice «Sin probar en teléfono» en el 10.
 
 ## Espacio
 GitHub mide el paquete firmado completo y falla si pasa de 500 000 000 bytes. El 31 de diciembre de 2026 ya se pasaba por poco (500.15 MB).

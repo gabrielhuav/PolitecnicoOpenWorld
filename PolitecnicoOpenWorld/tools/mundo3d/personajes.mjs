@@ -13,7 +13,9 @@ import { Malla, CAPA, SOL, norma, cruz, resta, escribirKit, leerPng, escribirPng
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const SALIDA = path.join(AQUI, 'salida');
 const DESTINO = path.join(AQUI, '..', '..', 'app', 'src', 'main', 'assets', 'WORLD3D', 'personajes.p3d');
-const UV = JSON.parse(fs.readFileSync(path.join(SALIDA, 'personajes_uv.json'), 'utf8'));
+const RUTA_UV = path.join(SALIDA, 'personajes_uv.json');
+/** Falta si solo se corre gente.mjs, que trae sus propias medidas. */
+const UV = fs.existsSync(RUTA_UV) ? JSON.parse(fs.readFileSync(RUTA_UV, 'utf8')) : { lado: 1024, cols: { torso: [1], pierna: [1], brazo: [1] } };
 
 // ── Secciones: puntos [x, z] en orden antihorario visto desde arriba (iguales a las de personajes.py) ─────────
 const SEC_CUERPO = [[-1, 0], [-.6, 1], [.6, 1], [1, 0], [.6, -1], [-.6, -1], [-1, 0]];
@@ -36,11 +38,11 @@ function luz(n) {
 
 /** Acumula triángulos con hueso por vértice y los pasa a la Malla con luz suave (normales promediadas por grupo). */
 class Figura {
-  constructor(parches) { this.t = []; this.p = parches; this.grupo = 0; }
+  constructor(parches, lado = UV.lado) { this.t = []; this.p = parches; this.lado = lado; this.grupo = 0; }
   /** Punto (fx, fy) 0..1 dentro de un parche -> uv de la textura (0 y 1 = centro del texel de la orilla). */
   uv(parche, fx, fy) {
     const r = this.p[parche]; if (!r) throw new Error(`Falta el parche ${parche}`);
-    return [(r[0] + .5 + fx * (r[2] - 1)) / UV.lado, (r[1] + .5 + fy * (r[3] - 1)) / UV.lado];
+    return [(r[0] + .5 + fx * (r[2] - 1)) / this.lado, (r[1] + .5 + fy * (r[3] - 1)) / this.lado];
   }
   nuevoGrupo() { return ++this.grupo; }
   /** o: g = grupo de luz suave, ao = 3 factores de sombra, brillo = alfa del vértice (0..255, luz propia). */
@@ -596,7 +598,7 @@ function escena(p3d, mips, gente, o = {}) {
 }
 const guardaPng = (n, im) => { const r = path.join(SALIDA, n); escribirPng(r, im.w, im.h, im.d); return r; };
 
-export { retrato, objetos, poseDe, escena, mosaico, mitad, guardaPng, VISTAS, DESTINO, SALIDA };
+export { Figura, modelo, retrato, objetos, poseDe, escena, mosaico, mitad, guardaPng, VISTAS, DESTINO, SALIDA };
 
 // ── Programa ─────────────────────────────────────────────────────────────────
 const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] ?? ''; };
