@@ -44,6 +44,10 @@
 0d. **Interiores en 3D** (petición del dueño, 31 dic). Los de ahora no le gustaron porque siguen siendo tipo 2D: se deben poder recorrer en 3D
    como la calle, partiendo del arte que ya hay (`assets/INTERIORS/` y las 80 piezas `T09` del pedido 02) y generando lo que falte de dentro.
    **No empezar hasta que el dueño avise que Salones IPN está listo**: de ahí salen los edificios, y siguen cambiando.
+0f. **Aspecto del campus en 3D: «Salones con arte de GPT»** (decisión del dueño, 31 dic). Edificios, formas, lugares y colores salen de las apps
+   Salones IPN y Salones UAM; el arte de GPT da textura a pisos, muros y árboles. Esas apps siguen en mejora: la herramienta
+   (`tools/mundo3d/campus/`) debe aceptar cualquier versión, y el cambio definitivo en el juego espera el aviso del dueño.
+   Ningún lote de GPT se da por terminado sin anotar qué piezas se usan, cuáles no y por qué.
 0e. **Disco de la PC del dueño**: quedan unos 85 GB en C:. No bajar de 70 GB; medir antes de generar o compilar en serie y borrar solo lo propio.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
