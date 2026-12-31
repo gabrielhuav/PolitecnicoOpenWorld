@@ -32,7 +32,18 @@
    - Cada bola de follaje de un árbol especial se cambia por un árbol entero a esa altura: se ven **troncos flotando** en la explanada.
    - Plan: un solo importador para cualquier plantel que conserve forma, color y posición, y que se vuelva a correr cuando Salones cambie
      (Salones IPN tuvo 119 commits en 7 días). Los repositorios de Salones son de **solo lectura**: se leen de `origin/main`.
+   - Hay un estudio y un diseño completos, sin crítica final, en `tools/mundo3d/salida/estudio_mapa/estudio.md` (solo en la PC del dueño).
    - Comparación de la que se parte: `tools/mundo3d/salida/respaldo_guiones/fotos/antes.jpg` (solo en la PC del dueño).
+0b. **Fallas de antes que hacen lento el mundo** (revisión del 31 dic, comprobadas en código y en PC; faltan de corregir y de medir en el teléfono):
+   - `NpcAiManager.kt:493`: lo que la IA quita por distancia no entra en `pendingDespawns` y se queda en `remoteEntities` (619 tras 2.5 km).
+     No aplicarlo a los `SMZ_` de la misión secundaria 2.
+   - `WorldMapViewModel.kt:1223`: sin multijugador, `pendingDespawns` nunca se vacía; subir a un coche y bajar antes de 10 s lo borra. Va primero.
+   - `NpcAiManager.kt:649`: `removeAll { }` sobre `PowListaConcurrente` lanza excepción y se pierde ese ciclo. Quitar solo los que sigan `PARKED`.
+   - `NpcAiManager.kt:689`: crea alumnos de ESCOM estando en la UAM; usar solo planteles a menos de 0.01 grados.
+   - `VehicleCollisionGeometry.kt:337` y `347`: buscar a `radio + NEAREST_EXTRA_RADIUS_METERS`, no a 60 m (mismo resultado, 160 veces menos basura).
+   - `NpcAiManagerTraffic.kt:61`, `NpcSeparation.kt:103` y `WorldMapMovement.kt:81`: descartar por cercanía antes de calcular choques.
+0c. **El arte de GPT debe pesar poco sin que se note** (petición del dueño): comparar niveles de WebP en el teléfono, quedarse con el más ligero
+   que se vea igual y poner un tope de peso por lote. Los originales no van en el paquete.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
      `python atlas_gpt.py --importar --hoja salida/antes_despues.jpg`. Eso escribe `celdas_gpt/` (va en git) y el atlas del juego.

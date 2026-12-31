@@ -39,10 +39,37 @@ REGLAS = [
     (r'mariachi|organillero|danzante|cumbiera|sonidero|musico', dict(rol='artista')), (r'futbolista|basquetbolista|ciclista|corredora', dict(rol='deportista')),
     (r'falda|vestido|abrigo|bata|habito|sotana|^abuela|tamalera|chal$|^nina|bolsa_mandado|hiyab|^artista|danzante', dict(tela='falda')),
     (r'^taquer|carnicero|panadero', dict(tela='mandil')),
+    (r'gorra|casco|policia|guardia|organillero', dict(visera=True)),
 ]
-# Lo que la silueta no dice. caja = (nombre, x0, x1, y0, y1 en la hoja sobre la espalda; frente, fondo en px desde el eje del perfil).
-# cola = pelo suelto por detras (y0, y1, medio ancho px); ala = sombrero de ala; visera = gorra o casco con visera.
-FICHAS = {}
+# Lo que la silueta no dice, en px de la hoja completa. caja = mochila o bulto: (x0, x1, y0, y1 en el perfil; x0, x1, y0, y1 en la espalda).
+# mano = renglon de la punta de los dedos; manoS = (x0, x1) de la mano en el perfil; pecho = tope al frente del perfil (px desde el eje).
+# melena = renglon hasta donde baja el pelo por detras (0 = hasta la nuca); espalda = no contar trenza o baston en el perfil (px de curva).
+# limpio = el costado se toma del otro lado, donde no hay bolsa; ladoF = 1 usa el brazo derecho de la imagen.
+# ala = (y0, y1) de la orilla del sombrero; visera = gorra o casco con visera; fondo = del puente de la nariz a la nuca, para no contar chongo ni coleta.
+FICHAS = {
+    'abuelo_sombrero_baston': dict(ala=(104, 219), espalda=12),
+    'bombero_traje_amarillo': dict(ala=(94, 192)),
+    'mariachi_traje_charro_negro': dict(ala=(55, 205)),
+    'turista_camara_sombrero': dict(ala=(115, 252), manoS=(719, 775), pecho=86),
+    'vendedor_elotes_sombrero_palma': dict(ala=(115, 235)),
+    'danzante_penacho_plumas': dict(tela=None, penacho=(20, 172)),
+    'ciclista_casco_licra': dict(visera=False),
+    'estudiante_hombre_cabello_largo_audifonos': dict(manoS=(760, 811)),
+    'sacerdote_sotana': dict(mano=659, manoS=(746, 796)),
+    'estudiante_mujer_hiyab_mochila': dict(caja=[(646, 750, 271, 521, 1200, 1367, 303, 525)]),
+    'estudiante_mujer_sudadera_guinda_mochila': dict(melena=262, caja=[(650, 743, 303, 507, 1197, 1361, 323, 518)]),
+    'repartidor_casco_moto_mochila_cuadrada': dict(caja=[(631, 746, 266, 468, 1191, 1372, 290, 485)]),
+    'repartidora_chamarra_reflejante': dict(melena=258, caja=[(664, 740, 276, 441, 1217, 1347, 294, 454)]),
+    'estudiante_hombre_gorra_patineta_espalda': dict(caja=[(681, 710, 220, 611, 1220, 1337, 237, 611)]),
+    'musico_callejero_guitarra_espalda': dict(caja=[(647, 689, 280, 518, 1167, 1351, 306, 537), (655, 690, 43, 285, 1232, 1262, 74, 310)]),
+    'plomero_gorra_caja_herramientas': dict(espalda=34, caja=[(640, 697, 443, 541, 1207, 1362, 450, 543)]),
+    'corredora_ropa_deportiva': dict(melena=250),
+    'luchadora_mascara_morada_inventada': dict(melena=0, espalda=12),
+    'oficinista_mujer_traje_sastre': dict(melena=224),
+    'vendedora_flores_vestido_mandil': dict(brazo=36),
+    'tamalera_rebozo_delantal': dict(brazo=52),
+    'senora_bolsa_mandado': dict(melena=0, espalda=12, caja=[(640, 775, 470, 626, 1379, 1437, 460, 614, 'frente')], ladoF=1, limpio=True),
+}
 
 
 def ficha(n):
@@ -65,6 +92,7 @@ COL_FALDA = [14, 32, 14, 14, 32, 14]
 JUNTO = .42                              # abajo las esquinas de la falda se cierran: cada una sigue a su muslo y la pierna no la atraviesa
 DENS = 142                               # texeles por metro a lo alto del cuerpo
 FILAS_CABEZA = 88
+TOPE = 300                               # triangulos por persona: los mismos que los personajes de siempre
 P.COL_CABEZA = COL_CABEZA                # la coronilla de personajes.py lee estas columnas
 
 
@@ -180,10 +208,12 @@ class Persona:
                     break
             else:
                 yc = int(y1 - .835 * H)
-        self.yc = yc
         self.e = e = (y1 - yc) / 737                       # tamaño de la figura respecto a una hoja tipica
+        yc0 = yc
+        yc += 0 if 'barbilla' in o else int(8 * e)           # de frente la barbilla baja un poco mas que el salto del perfil
+        self.yc = yc
         # hombro: la esquina de la silueta
-        esq = lambda d: max(range(int(yc + 8 * e), int(yc + 80 * e)), key=lambda y: d[y] - (y - yc) * .9)
+        esq = lambda d: max(range(int(yc0 + 8 * e), int(yc0 + 80 * e)), key=lambda y: d[y] - (y - yc0) * .9)
         self.ysh = ysh = o.get('hombro') or int((esq(self.cF - F.l) + esq(F.r - self.cF) + esq(self.cB - B.l) + esq(B.r - self.cB)) / 4)
         # punta de la mano: el primer escalon claro de la silueta
         ys = range(int(y1 - .46 * H), int(y1 - .34 * H))
@@ -242,8 +272,9 @@ class Persona:
         yy = np.arange(n)
         tope = np.interp(yy, [self.ysh, y2], [cuerpo[y2] + 6 * e, cuerpo[y2]])
         t = np.where(yy < y2, np.minimum(hw, tope), cuerpo)
-        pierna = (F.r - F.l + B.r - B.l) / 4                # debajo de la mano ya no hay brazo
-        k = np.clip((yy - (self.yh - 20 * e)) / (30 * e), 0, 1)
+        self.yd = int(self.yh + 18 * e)                      # debajo de la mano ya no hay brazo; antes de aqui aun salen dedos
+        pierna = ((F.r - F.l + B.r - B.l) / 4)[np.maximum(yy, self.yd)]
+        k = np.clip((yy - (self.yh + 12 * e)) / (18 * e), 0, 1)
         t = np.where(yy > self.yh - 20 * e, t[int(self.yh - 20 * e)] * (1 - k) + pierna * k, t)
         self.tor = np.where(yy > y2, alisar(t, int(5 * e)), t)
         self.hw = hw
@@ -274,12 +305,21 @@ class Persona:
     def manoPerfil(self):
         """(centro, ancho) de la mano o el guante en el perfil, por el color que tiene de frente."""
         F, S, e = self.F, self.S, self.e
+        self.yhS = self.yh
+        if 'manoS' in self.o:                                 # (izquierda, derecha) en px de la hoja
+            a, b = self.o['manoS']
+            return (a + b) / 2 - S.x0, float(b - a)
         y0, y1 = int(self.yh - 50 * e), int(self.yh - 22 * e)
         z = np.concatenate([F.im[y, int(F.l[y] + 9 * e):int(F.l[y] + 26 * e)] for y in range(y0, y1)])
         ref = np.median(z, 0)
         D = np.abs(S.im[y0:y1] / np.maximum(S.im[y0:y1].sum(-1, keepdims=True), 1) - ref / ref.sum()).sum(-1)
         L = brillo(S.im[y0:y1]) / brillo(ref)
         ok = (D < .11) & (L > .5) & (L < 1.7) & S.m[y0:y1]
+        # renglon hasta donde bajan los dedos en el perfil: de ahi para abajo el costado ya es pura ropa
+        S1 = S.im[y1:y1 + int(90 * e), int(self.cS - 34 * e):int(self.cS + 34 * e)]
+        piel = (np.abs(S1 / np.maximum(S1.sum(-1, keepdims=True), 1) - ref / ref.sum()).sum(-1) < .11) & (brillo(S1) > .35 * brillo(ref))
+        t = np.where(piel.sum(1) < 4 * e)[0]
+        self.yhS = y1 + int(t[0]) if len(t) else self.yh
         r = []
         for f in ok:
             f = np.convolve(f, np.ones(5), 'same') > 1.5
@@ -319,7 +359,7 @@ class Cuerpo(Persona):
 
     def __init__(self, ruta):
         super().__init__(ruta)
-        self.tex, self.pz = {}, []
+        self.tex, self.pz, self.ahorro = {}, [], 0
 
     def tubo(self, parche, us, anillos, **o):
         self.pz.append(dict(t='tubo', parche=parche, us=us, anillos=anillos, **o))
@@ -332,6 +372,8 @@ class Cuerpo(Persona):
     def cabeza(self):
         F, S, B, e, o = self.F, self.S, self.B, self.e, self.o
         y0, yc, cS = F.y0, self.yc, self.cS
+        if 'penacho' in o:
+            y0 = o['penacho'][1] - int(34 * e)
         a, b = int(yc - 82 * e), int(yc - 42 * e)
         xf = alisar(S.r, 2)
         yn = o.get('ojos') or a + int(np.argmin(xf[a:b]))    # puente de la nariz, a la altura de los ojos
@@ -362,23 +404,39 @@ class Cuerpo(Persona):
         tope = xf[yn] + 7 * e                                # la visera y el ala van aparte
         fondo = o.get('fondo', 0)                            # con chongo o cola, hasta donde llega la cabeza por atras
         R = []
+        self.vis = None
+        f = np.arange(y0 + int(4 * e), yn - int(4 * e))
+        zv = xf[f].max() - cS
+        if o.get('visera') and 'ala' not in o:
+            yt = int(np.median(f[xf[f] >= xf[f].max() - 1.5]))
+            yb = yt
+            while yb > y0 + 10 * e and xf[yb] - cS > xf[yn] - cS + 6 * e:
+                yb -= 1
+            self.vis = (yt, zv, max(yb, yt - 26 * e))
         for j, y in enumerate(ys):
             iz, de, at, ad = F.l[y] - self.cF, F.r[y] - self.cF, S.l[y] - cS, xf[y] - cS
             if y < yn - 4:
                 ad = min(ad, tope - cS + (0 if j else -6 * e))
             if j == 2:
                 ad += 1
+            if j == 4:                                       # la barbilla: justo arriba del salto hacia el cuello
+                ad = xf[int(yc - 16 * e)] - cS - 1
             R.append([y, iz, de, at, ad])
-        lim = (R[2][2] - R[2][1]) / 2 * 1.12
-        for j in (0, 1):                                     # ala de sombrero o visera: no ensancha la cabeza
-            if 'ala' in o or 'visera' in o:
+        if 'ala' in o or 'penacho' in o:                     # el ala no ensancha la cabeza: se mide abajo de ella
+            h = np.percentile(self.hwF[int(yc - 34 * e):int(yc - 12 * e)], 75) * 1.05
+            at = np.percentile(S.l[int(yc - 22 * e):int(yc - 4 * e)], 20) - cS - 9 * e
+            for q in R[:3]:
+                q[1:4] = max(q[1], -h), min(q[2], h), max(q[3], at)
+        lim = (R[2][2] - R[2][1]) / 2 * 1.1
+        for j in (0, 1):
+            if 'ala' in o or 'penacho' in o:
                 R[j][1], R[j][2] = max(R[j][1], -lim), min(R[j][2], lim)
         if fondo:
             for j, r in enumerate(R):
                 if j < 4:
                     r[3] = max(r[3], xf[yn] - cS - fondo * e * (.80 if j == 0 else 1))
         # pelo bajo la barbilla
-        ymel = o.get('melena') or self.melena()
+        ymel = o['melena'] if 'melena' in o else self.melena()
         self.ymel = ymel
         cuello = (self.cF - F.l)[int(yc + 6 * e)]
         self.cuello = cuello = float(np.clip(cuello, 24 * e, 34 * e))
@@ -418,10 +476,26 @@ class Cuerpo(Persona):
         v = largo / largo[-1]
         us = [[(u[k], u[k + 1]) for k in range(8)]] * 5
         d, bien = P.hornear(w, h, us, [[q] * 9 for q in v], DV, 2)
+        yS = yB = d[..., 1]
+        if 'ala' in o:                                       # el ala va aparte: donde el perfil y la espalda la traen pintada, el pelo de abajo
+            f = np.arange(*o['ala'])
+            lin = np.interp(d[..., 2], [S.l[f].min(), S.r[f].max()], [np.median(f[S.l[f] <= S.l[f].min() + 2]), np.median(f[S.r[f] >= S.r[f].max() - 2])])
+            yS = np.where(yS > lin, np.maximum(yS, lin + 19 * e), yS)
+            yB = np.where(yB > lin, np.maximum(yB, o['ala'][1] + 3), yB)
         an = grado(d[..., 4])
         f0, f1 = o.get('mezcla', (54, 68))
         kF, kB = 1 - paso(an, f0, f1), paso(an, 112, 134)
-        T = muestra(F.im, d[..., 0], d[..., 1]) * kF[..., None] + muestra(S.im, d[..., 2], d[..., 1]) * (1 - kF - kB)[..., None] + muestra(B.im, d[..., 3], d[..., 1]) * kB[..., None]
+        # el pelo que cuelga junto a la cara solo se ve de frente: donde el perfil trae mejilla y el frente no, manda el frente
+        def es_piel(p):
+            L = brillo(p) / brillo(piel)
+            return paso(L, .42, .58) * (1 - paso(np.abs(p / np.maximum(p.sum(-1, keepdims=True), 1) - piel / piel.sum()).sum(-1), .08, .13))
+        f = slice(int(yc - 46 * e), int(yc - 18 * e))
+        q = es_piel(muestra(S.im, d[..., 2], yS)) * (1 - es_piel(muestra(F.im, d[..., 0], d[..., 1])))
+        if np.median(self.hwF[f]) > 1.22 * cara:            # melena junto a la cara: manda el frente, o el oido sale como oreja de duende
+            kF = kF + q * (1 - paso(an, 70, 84)) * (1 - kF)
+        else:                                                # pelo corto: el mechon oscuro junto a la quijada no se estira sobre el cachete
+            kF = kF * (1 - q * paso(an, 42, 56) * paso(d[..., 1], self.ojos + .40 * (yc - self.ojos), self.ojos + .55 * (yc - self.ojos)))
+        T = muestra(F.im, d[..., 0], d[..., 1]) * kF[..., None] + muestra(S.im, d[..., 2], yS) * (1 - kF - kB)[..., None] + muestra(B.im, d[..., 3], yB) * kB[..., None]
         T = P.rellenar(T, bien, 6)
         T = nitido(junta(T, 2), 1, .45)
         self.tex['cabeza'] = T
@@ -433,8 +507,8 @@ class Cuerpo(Persona):
         c0 = [float((r[:8, 0].max() + r[:8, 0].min()) / 2), float(self.Y(y0 + 1)), float((r[:, 2].max() + r[:, 2].min()) / 2)]
         hx, hz = np.ptp(r[:, 0]) / 2 / .95, np.ptp(r[:, 2]) / 2 / .97
         uv = lambda p: [.5 + (p[0] - c0[0]) / hx * .46, .5 + (p[2] - c0[2]) / hz * .46]
-        for k in range(8):
-            q = [PV[0][k], PV[0][k + 1], c0]
+        for k in range(8 if self.ahorro == 0 else 6):
+            q = [PV[0][k], PV[0][k + 1], c0] if self.ahorro == 0 else [PV[0][0], PV[0][k + 1], PV[0][k + 2]]
             self.cara('coronilla', q, [uv(p) for p in q], 1, g=1)
         # nariz: dos triangulos con la textura de la cara
         yt, yb_, zt = yn + 2, min(ynar + 7 * e, ym - 2), xf[ynar] - cS
@@ -449,9 +523,15 @@ class Cuerpo(Persona):
                 self.cara('cabeza', [self.pt(*q[k]) for k in t], [[uu(q[k][0], q[k][1]), vv(q[k][1])] for k in t], 1, ao=ao)
         # por abajo la quijada y el pelo cierran hacia el cuello
         q, N = PV[4], self.pt(0, yc - 6 * e, 0)
-        for k in range(8):
+        for k in range(8) if ymel else range(1, 6):
             self.cara('cabeza', [N, q[k + 1], q[k]], [[.5, .99], [float(u[k + 1]), 1], [float(u[k]), 1]], 1, g=1, ao=[.45, .88, .88])
         self.ys, self.R = ys, R
+        if 'ala' in o:
+            self.ala()
+        if self.vis:
+            self.visera()
+        if 'penacho' in o:
+            self.penacho()
 
     def melena(self):
         """Hasta donde baja el pelo por la espalda (0 = no pasa de la nuca)."""
@@ -469,11 +549,114 @@ class Cuerpo(Persona):
         return float(min(h, xh * 1.12))
 
 
+    # ── Sombrero, visera y cosas a la espalda ────────────────────────────────
+    def ala(self):
+        """Disco de ocho lados con la inclinacion del perfil. El color sale de lo que asoma a los lados, de adentro hacia la orilla."""
+        F, S, B, e = self.F, self.S, self.B, self.e
+        ya, yb = self.o['ala']
+        f = np.arange(ya, yb)
+        W = max((F.r - F.l)[f].max(), (B.r - B.l)[f].max()) / 2
+        z0, z1 = S.l[f].min() - self.cS, S.r[f].max() - self.cS
+        yz = [float(np.median(f[o <= o.min() + 2])) for o in (S.l[f], -S.r[f])]          # altura de la orilla de atras y de la de adelante
+        yx = float(np.mean([np.median(f[o <= o.min() + 2]) for o in (F.l[f], -F.r[f], B.l[f], -B.r[f])]))
+        zm, zh = (z0 + z1) / 2, (z1 - z0) / 2
+        n = 32
+        q = rejilla(n, n, 1)[0] * 2 - 1
+        rho, h = np.hypot(q[None], q[:, None]), self.R[1][2] / W
+        T = np.zeros((n, n, 3))
+        for v, c, s in ((F, self.cF, 1), (B, self.cB, -1)):
+            for l in (-1, 1):
+                x = c + l * W * np.clip(h + (1 - h) * (rho - h) / (1 - h), h + .04, .97)
+                i = np.clip(x.round().astype(int), 0, v.m.shape[1] - 1)
+                m = v.m[ya - int(12 * e):yb + int(4 * e)]
+                y = ya - int(12 * e) + (m * np.arange(len(m))[:, None]).sum(0) / np.maximum(m.sum(0), 1)
+                T += muestra(v.im, x, y[i]) * (np.clip(.5 + l * s * q[None] * 2, 0, 1) / 2)[..., None]
+        self.tex['ala'] = T
+        P8 = [(np.sin(a), np.cos(a)) for a in np.radians(np.arange(8) * 45 + 22.5)]
+        alto = lambda x, z: yx * abs(x) + (yz[1] if z > 0 else yz[0]) * (1 - abs(x))
+        p = [self.pt(x * W, alto(x, z), zm + z * zh) for x, z in P8]
+        uv = [[.5 + x * .5, .5 + z * .5] for x, z in P8]
+        for a, b, c in ((0, 1, 2), (0, 2, 3), (0, 3, 7), (3, 4, 7), (4, 5, 6), (4, 6, 7)):
+            self.cara('ala', [p[a], p[b], p[c]], [uv[a], uv[b], uv[c]], 1, g=20)
+            self.cara('ala', [p[c], p[b], p[a]], [uv[c], uv[b], uv[a]], 1, g=21, ao=[.55] * 3)
+
+    def visera(self):
+        F, S, e, cS = self.F, self.S, self.e, self.cS
+        yt, zt, yb = self.vis                                 # punta y arranque de la visera
+        w0, w1 = min(self.R[2][2], 44 * e) * .86, 27 * e
+        i = int(yb)
+        zf = S.r[i] - cS if S.r[i] - cS < zt - 4 * e else self.R[2][4]
+        zf = min(zf, self.R[2][4] + 2 * e)
+        n, hh = 24, 8
+        uu, vv = rejilla(n, hh)
+        y = (yb + 2 * e + vv * (yt + 3 * e - yb - 2 * e))[:, None]
+        w = np.interp(vv, [0, 1], [w0, w1])[:, None]
+        self.tex['vis'] = junta(muestra(F.im, self.cF + (uu[None] * 2 - 1) * w, y))
+        p = [self.pt(-w0, yb, zf - 14 * e), self.pt(w0, yb, zf - 14 * e), self.pt(w1, yt, zt), self.pt(-w1, yt, zt)]
+        uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
+        self.cara('vis', p[::-1], uv[::-1], 1, g=20)
+        self.cara('vis', p, uv, 1, g=21, ao=[.5] * 4)
+
+    def penacho(self):
+        """Abanico de plumas de dos caras, echado hacia atras."""
+        F, B, e = self.F, self.B, self.e
+        ya, yb = self.o['penacho']
+        n, hh = 56, 40
+        W = max((v.r - v.l)[ya:yb].max() for v in (F, B)) / 2
+        uu, vv = rejilla(n, hh)
+        x, y = (uu[None] * 2 - 1) * W, (ya + vv * (yb + 14 * e - ya))[:, None]
+        self.tex['pen'] = nitido(np.concatenate([junta(muestra(v.im, c + x, y)) for v, c in ((F, self.cF), (B, self.cB))]), 1, .3)
+        P8 = []
+        for a in np.radians(np.linspace(-96, 96, 8)):         # radio de la silueta en cada direccion
+            t = np.arange(10, 400)
+            px, py = np.round(self.cF + np.sin(a) * t).astype(int), np.round(yb - np.cos(a) * t).astype(int)
+            ok = F.m[np.clip(py, 0, None), np.clip(px, 0, F.m.shape[1] - 1)] & (py >= 0)
+            k = t[ok].max() * .97
+            P8.append((np.sin(a) * k, yb - np.cos(a) * k))
+        zb = self.R[1][4] - 26 * e
+        p = [self.pt(x, y, zb - max(0, yb - y) * .55 - abs(x) * .25) for x, y in P8]
+        c = self.pt(0, yb + 8 * e, zb)
+        uv = lambda x, y, d: [.5 + (-x if d else x) / W / 2, float(np.clip((y - ya) / (yb + 14 * e - ya), 0, 1)) * .49 + (.51 if d else 0)]
+        for i in range(7):
+            a, b = P8[i], P8[i + 1]
+            self.cara('pen', [c, p[i + 1], p[i]], [uv(0, yb + 8 * e, 0), uv(*b, 0), uv(*a, 0)], 1, g=20)
+            self.cara('pen', [c, p[i], p[i + 1]], [uv(0, yb + 8 * e, 1), uv(*a, 1), uv(*b, 1)], 1, g=21)
+
+    def cajas(self):
+        """Mochila, guitarra, patineta, caja: prisma pegado a la espalda con su vista de espalda y su costado."""
+        S, B, e = self.S, self.B, self.e
+        for k, (s0, s1, sy0, sy1, b0, b1, by0, by1, *mas) in enumerate(self.o['caja']):
+            z0, z1 = s0 - S.x0 - self.cS, s1 - S.x0 - self.cS + 10 * e
+            x0, x1 = self.cB - (b0 - B.x0), self.cB - (b1 - B.x0)                       # x0 = su derecha en la imagen = -x
+            y0, y1 = (sy0 + by0) / 2, (sy1 + by1) / 2
+            ch, h = cuatro((b1 - b0) * self.s * DENS), cuatro((y1 - y0) * self.s * DENS)
+            cl = cuatro(max(8, (z1 - z0) * self.s * DENS))
+            uu, vv = rejilla(ch, h)
+            m = 3 * e
+            a = muestra(B.im, b0 - B.x0 + m + uu[None] * (b1 - b0 - 2 * m), (by0 + m + vv * (by1 - by0 - 2 * m))[:, None])
+            uu, _ = rejilla(cl, h)
+            b = muestra(S.im, s0 - S.x0 + m + uu[None] * (s1 - s0 - 2 * m), (sy0 + m + vv * (sy1 - sy0 - 2 * m))[:, None])
+            n = f'caja{k}'
+            self.tex[n] = nitido(np.concatenate([junta(a), junta(b)], 1), 1, .3)
+            f = ch / (ch + cl)
+            ua, ub = [0, f - 1 / (ch + cl)], [f + .5 / (ch + cl), 1]
+            r = 5 * e                                         # la cara de atras es un poco mas chica: cantos suaves
+            at = [(x0 - r, y0 + r), (x1 + r, y0 + r), (x1 + r, y1 - r / 2), (x0 - r, y1 - r / 2)]
+            ad = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            A, D = [self.pt(x, y, z0) for x, y in at], [self.pt(x, y, z1) for x, y in ad]
+            V = [0, 0, 1, 1]
+            self.cara(n, [A[3], A[2], A[1], A[0]], [[ua[0], 1], [ua[1], 1], [ua[1], 0], [ua[0], 0]], 0, g=22)
+            self.cara(n, [D[3], A[3], A[0], D[0]], [[ub[1], 1], [ub[0], 1], [ub[0], 0], [ub[1], 0]], 0, g=23)
+            self.cara(n, [A[2], D[2], D[1], A[1]], [[ub[0], 1], [ub[1], 1], [ub[1], 0], [ub[0], 0]], 0, g=24)
+            self.cara(n, [A[0], A[1], D[1], D[0]], [[ua[0], .02], [ua[1], .02], [ua[1], .07], [ua[0], .07]], 0, g=25)
+            if mas:                                           # bulto que tambien se ve por delante
+                self.cara(n, [D[2], D[3], D[0], D[1]], [[ua[0], 1], [ua[1], 1], [ua[1], 0], [ua[0], 0]], 0, g=26)
+
     # ── Torso ────────────────────────────────────────────────────────────────
     def fondoTorso(self, y):
         """(atras, adelante) del torso en el perfil, sin mochila, coleta ni pelo largo."""
         S, e, cS = self.S, self.e, self.cS
-        at, ad = S.l[int(y)] - cS, S.r[int(y)] - cS
+        at, ad = S.l[int(y)] - cS, min(S.r[int(y)] - cS, self.o.get('pecho', 999) * e)
         if 'espalda' in self.o or 'caja' in self.o or 'cola' in self.o or (self.ymel > self.yc + 20 * e and not self.o.get('manto')):
             y2 = int(self.yhip + 70 * e)                     # recta de la nuca a la cadera
             y1 = self.yc + 6 * e
@@ -495,7 +678,7 @@ class Cuerpo(Persona):
         M = np.array([med(y) for y in r])
         recta = med(y3) + (med(yhip) - med(y3)) * ((r - y3) / (yhip - y3))[:, None]
         sale = np.abs(M - recta).max(1)
-        if sale.max() > 7 * e:
+        if sale.max() > 7 * e and self.ahorro < 2:
             ys.insert(4, int(r[int(sale.argmax())]))
         ya, yb, R = yc + 5 * e, yhip, []
         for j, y in enumerate(ys):
@@ -520,12 +703,13 @@ class Cuerpo(Persona):
         z = Z0 + rejilla(cL, 4)[0][None] * (Z1 - Z0)
         hh, zm, zh = [np.interp(y, yr, R[:, k]) for k in (1, 2, 3)]
         t = np.clip((z - zm) / zh, -1, 1)
-        x = np.minimum(hh * (1 - .4 * np.abs(t)), tor[i] - 2 * e)
+        x = np.minimum(hh * (1 - .4 * np.abs(t)), tor[i] - 7 * e * (1 - np.abs(t)))
         k = paso(t, -.12, .12)[..., None]
-        tela = muestra(F.im, self.cF - x, y) * k + muestra(B.im, self.cB + x, y) * (1 - k)
+        l = -1 if self.o.get('limpio') else 1
+        tela = muestra(F.im, self.cF - x * l, y) * k + muestra(B.im, self.cB + x * l, y) * (1 - k)
         arr = 1 - paso(y, ysh - 14 * e, ysh + 4 * e)         # arriba del hombro no hay brazo que tape
         q = np.maximum(paso(z + cS - self.bra1[i], 3 * e, 10 * e) * (t > 0), paso(self.bra0[i] - z - cS, 3 * e, 10 * e) * (t < 0) * (0 if 'caja' in self.o else 1))
-        q = np.maximum(q, arr) * paso(1 - np.abs(t), .02, .22)
+        q = np.maximum(q, arr) * paso(1 - np.abs(t), .16, .5)
         T[:, cF * 3:(cF + cL) * 3] = tela * (1 - q[..., None]) + muestra(S.im, np.clip(z + cS, S.l[i] + 3 * e, S.r[i] - 3 * e), y) * q[..., None]
         T = junta(T)
         self.tex['torso'] = np.concatenate([nitido(T[:, a:b], 1, .3) for a, b in ((0, cF), (cF, cF + cL), (cF + cL, w))], 1)
@@ -549,7 +733,7 @@ class Cuerpo(Persona):
         i = np.clip(np.round(y).astype(int), 0, len(self.tor) - 1)
         g = self.gB if v is self.B else (self.gl, self.gr)
         den = (g[0] if lado < 0 else g[1])[i]
-        fue = c + lado * np.minimum(self.tor[i], np.where(i > self.yh, np.abs((v.l if lado < 0 else v.r)[i] - c), 1e9))
+        fue = c + lado * np.minimum(self.tor[i], np.abs((v.l if lado < 0 else v.r)[np.maximum(i, self.yd)] - c))
         if self.o.get('tela') == 'mandil':                    # arriba del borde la silueta es la del mandil
             j = int(self.yb + 16 * self.e)
             fue = np.where(i < j, c + lado * np.minimum(np.abs(fue - c), np.abs((v.l if lado < 0 else v.r)[j] - c)), fue)
@@ -583,9 +767,12 @@ class Cuerpo(Persona):
         yhip, ycr, yan = self.yhip, self.ycr, self.yan
         yk = int(ycr + .47 * (yan - ycr))
         self.yk = yk
+        for y in range(int(max(yk, self.yb + 20 * e if tela else 0)), int(yan) + 2):      # el perfil trae la punta del zapato: la pierna llega hasta el empeine
+            den, fue = self.filaPierna(F, np.array([y]), 1)
+            S.r[y] = min(S.r[y], S.l[y] + 1.4 * (fue[0] - den[0]))
         cor = 24 * e                                         # la rodilla se dobla sobre un anillo inclinado
         rod, kx, kz = self.anilloPierna(yk, incl=cor)
-        tob, tx, tz = self.anilloPierna(yan)
+        tob, tx, tz = self.anilloPierna(yan, [(a, x * (.91 if abs(x) == 1 else 1.5), z) for a, x, z in SEC_CUERPO])      # casi cuadrado: tapa la boca del zapato
         self.jr, self.jt = (kx, yk, kz), (tx, yan, tz)
         at, ad = self.fondoTorso(yhip)
         zm, zh, hc = (at + ad) / 2, (ad - at) / 2, self.hcad
@@ -593,11 +780,11 @@ class Cuerpo(Persona):
         if tela != 'falda':
             xs, yy = [0, 0, .6 * hc, hc, .6 * hc, 0, 0], [ycr] + [yhip] * 5 + [ycr]
             filas.append(([self.pt(x, y, zm + q[2] * zh) for x, y, q in zip(xs, yy, SEC_CUERPO)], yy, None))
-        elif self.yb < yk - 30 * e:
+        elif self.yb < yk - 64 * e:
             y = int(self.yb - 34 * e)
             p, _, _ = self.anilloFalso(y)
             filas.append((p, [y] * 7, 0))
-        if tela != 'falda' or self.yb < yk - 30 * e:
+        if tela != 'falda' or self.yb < yk - 64 * e:
             filas.append((rod, [yk + q[2] * cor for q in SEC_CUERPO], 0))
         else:
             y = int(self.yb - 30 * e)
@@ -618,19 +805,15 @@ class Cuerpo(Persona):
         def lee(v, lado):
             den, fue = self.filaPierna(v, y[:, 0], lado)
             m = np.where(np.abs(den - (self.cF if v is F else self.cB)) > 3, 2.5 * e, 0)      # la orilla de la silueta viene oscura
-            den, fue = (den + lado * m)[:, None], (fue - lado * 2.5 * e)[:, None]
+            den, fue = (den + lado * m)[:, None], (fue - lado * np.where(y[:, 0] < self.yd, 6, 2.5) * e)[:, None]
             return muestra(v.im, (den + fue) / 2 + x * (fue - den) / 2, y)
         f, b = lee(F, -1), lee(B, 1)
-        desde = self.yh + 16 * e
-        if tela == 'mandil':                                  # lo que tapa el mandil se llena con la vista de espalda
-            q = paso(y, self.yb + 2 * e, self.yb + 6 * e)[..., None]
-            f = f * q + b * (1 - q)
-            desde = self.yb + 6 * e
-        elif tela == 'falda':
-            desde = self.yb + 4 * e
-            q = paso(y, self.yb + 2 * e, self.yb + 8 * e)[..., None]             # bajo la falda: el primer renglon que se ve
-            abajo = np.full_like(y, self.yb + 9 * e)
-            f, b = [g * q + muestra(v.im, self.centroPierna(v, l, int(self.yb + 9 * e), x), abajo) * (1 - q) for g, v, l in ((f, F, -1), (b, B, 1))]
+        desde = max(self.yh + 26 * e, self.yhS + 10 * e)
+        if tela == 'falda':
+            q = paso(y, self.yb + 14 * e, self.yb + 22 * e)[..., None]           # bajo la falda: el primer renglon que ya no la toca
+            abajo = np.full_like(y, self.yb + 22 * e)
+            f, b = [g * q + muestra(v.im, self.centroPierna(v, l, int(self.yb + 22 * e), x), abajo) * (1 - q) for g, v, l in ((f, F, -1), (b, B, 1))]
+            desde = self.yb + 14 * e
         i = np.clip(np.round(y).astype(int), 0, len(S.l) - 1)
         s = muestra(S.im, (S.l[i] + S.r[i]) / 2 + sz * ((S.r[i] - S.l[i]) / 2 - 3 * e), y)
         k = paso(grado(ang), 72, 108)[None, :, None]
@@ -650,7 +833,7 @@ class Cuerpo(Persona):
 
     def anilloFalso(self, y):
         """Anillo escondido bajo la falda: las medidas de la pierna donde ya se ve."""
-        p, cx, zm = self.anilloPierna(int(self.yb + 10 * self.e))
+        p, cx, zm = self.anilloPierna(int(self.yb + 22 * self.e), crece=.74)
         return [[q[0], round(float(self.Y(y)), 4), q[2]] for q in p], cx, zm
 
     def zapatos(self, tob):
@@ -667,7 +850,7 @@ class Cuerpo(Persona):
         tx0, tx1, tz0, tz1 = ab[:, 0].min(), ab[:, 0].max(), ab[:, 2].min(), ab[:, 2].max()
         s, Yp = self.s, float(self.Y(yp))
         yT = float(self.Y(ya - 3 * e))
-        mx, mz = (tx1 - tx0) * .05, (tz1 - tz0) * .04
+        mx, mz = (tx1 - tx0) * .01, (tz1 - tz0) * .02          # la boca del zapato cabe en el tobillo: sin rendijas
         P5 = dict(t0=(0, z0 * s + .004), t1=(yT, tz0 + mz), e1=(yT, tz1 - mz), p1=(Yp, z1 * s - .012), p0=(0, z1 * s))
         X = dict(t0=.86, t1=0, e1=0, p1=.78, p0=.86)
 
@@ -726,12 +909,13 @@ class Cuerpo(Persona):
         sx = sx * (1 - t) + np.interp(uu, a, [q[1] for q in abajo]) * t
         hh = np.interp(y, np.arange(len(self.tor)), self.tor) - 2.5 * e
         k = paso(grado(ang), 78, 102)[None, :, None] * (0 if mandil else 1)
+        sx = np.abs(sx) if self.o.get('limpio') else sx
         T = muestra(F.im, self.cF + sx * hh, y) * (1 - k) + muestra(B.im, self.cB - sx * hh, y) * k
         if not mandil:
             i = np.clip(np.round(y).astype(int), 0, len(S.l) - 1)
             sS = muestra(S.im, (S.l[i] + S.r[i]) / 2 + sz * ((S.r[i] - S.l[i]) / 2 - 3 * e), y)
-            g = grado(ang)
-            ws = (paso(g, 44, 62) * (1 - paso(g, 118, 136)))[None, :] * paso(y, self.yh + 16 * e, self.yh + 30 * e)
+            g, desde = grado(ang), max(self.yh + 26 * e, self.yhS + 10 * e)
+            ws = (paso(g, 44, 62) * (1 - paso(g, 118, 136)))[None, :] * paso(y, desde, desde + 14 * e)
             T = T * (1 - ws[..., None]) + sS * ws[..., None]
         self.tex['fal'] = nitido(junta(T), 1, .3)
         us = [float(q) for q in a]
@@ -740,9 +924,9 @@ class Cuerpo(Persona):
             self.tubo('fal', us, A, reves=True, ao=.5, g=9)
         else:                                                # por dentro, oscuro, por si se ve desde los pies
             D = A[-1]
-            C = [0, round(float(self.Y(ys[-1] - 26 * e)), 4), (D['p'][1][2] + D['p'][4][2]) / 2]
-            for i in range(6):
-                self.cara('fal', [C, D['p'][i + 1], D['p'][i]], [[.5, .9], [us[i + 1], 1], [us[i], 1]], [0, D['w'][i + 1], D['w'][i]], g=9, ao=[.35] * 3)
+            for a_, b_, c_ in ((0, 5, 4), (0, 4, 3), (0, 3, 1), (3, 2, 1)):
+                q = (a_, b_, c_)
+                self.cara('fal', [D['p'][k] for k in q], [[us[k], 1] for k in q], [D['w'][k] for k in q], g=9, ao=[.35] * 3)
 
     # ── Brazos y manos ───────────────────────────────────────────────────────
     def brazo(self):
@@ -760,9 +944,10 @@ class Cuerpo(Persona):
             fuera, a = self.hw[i], an[i]
             cx, h = fuera - a / 2, a / 2
             z0, z1 = self.bra0[i] - cS, self.bra1[i] - cS
-            if j == 0:
-                y_ = y
             zm, zh = (z0 + z1) / 2, (z1 - z0) / 2
+            if j < 2:                                         # pegado al torso: un brazo muy atras deja ver el fondo por la axila
+                at, ad = self.fondoTorso(y)
+                zm = max(zm, (at + ad) / 2 - .45 * (ad - at) / 2)
             q = incl if j == 1 else 0
             A.append(([self.pt(cx + sx * h, y + sz * q, zm + sz * zh) for _, sx, sz in SEC_CUERPO], [y + sz * q for _, _, sz in SEC_CUERPO], j // 2))
             ejes.append((cx, y, zm))
@@ -784,17 +969,19 @@ class Cuerpo(Persona):
         T = lee(F, fF, 1 if lado < 0 else -1) * (1 - k) + lee(B, fB, -1 if lado < 0 else 1) * k
         z0, z1 = self.bra0[i] + 2.5 * e, self.bra1[i] - 2.5 * e
         s = muestra(S.im, (z0 + z1) / 2 + sz * (z1 - z0) / 2, y)
-        ws = (paso(ang, 34, 62) * (1 - paso(ang, 118, 146)))[None, :, None]
-        T = T * (1 - ws) + s * ws
+        ws = (paso(ang, 34, 62) * (1 - paso(ang, 118, 146)))[None, :] * (1 - paso(np.abs(sz), .35, .6)[None] * paso(np.abs(s - T).sum(-1), 70, 120))
+        T = T * (1 - ws[..., None]) + s * ws[..., None]
         self.tex['brazo'] = nitido(junta(T), 1, .3)
         us = [float(q) for q in a]
         V = lambda r: float(np.clip((r - ya) / (yw - ya), 0, 1))
         for esp in (False, True):
             m = (lambda p: [-p[0], p[1], p[2]]) if esp else (lambda p: p)
+            q, f, b = A[0]                                   # por dentro el brazo sube hasta el hombro: cierra sin caras de mas
+            A[0] = ([punta] + q[1:6] + [punta], [ya] + f[1:6] + [ya], b)
             h, g = (4, 11) if esp else (2, 10)
             an_ = [dict(p=[m(p) for p in q], v=[V(r) for r in f], w=h + b, ao=[.78, .92, 1, 1, 1, .92, .78]) for q, f, b in A]
             self.tubo('brazo', us, an_, g=g, espejo=esp)
-            for t in range(6):
+            for t in range(1, 5):
                 c, d = (t + 1, t) if esp else (t, t + 1)
                 self.cara('brazo', [an_[0]['p'][c], an_[0]['p'][d], m(punta)], [[us[c], an_[0]['v'][c]], [us[d], an_[0]['v'][d]], [.5, .005]], h, g=g, ao=[.78 if c in (0, 6) else 1, .78 if d in (0, 6) else 1, 1])
         self.jh, self.jc, self.jm = (T0, ysh + 14 * e, ejes[0][2]), ejes[1], ejes[2]
@@ -813,7 +1000,7 @@ class Cuerpo(Persona):
         q = np.array(A[-1][0])
         cx, cz, hx, hz = (q[0, 0] + q[3, 0]) / 2, (q[1, 2] + q[4, 2]) / 2, (q[3, 0] - q[0, 0]) / 2, (q[1, 2] - q[4, 2]) / 2
         i = int(yh - 14 * e)
-        bx, bh = (self.hw[i] - an[i] / 2) * self.s, an[i] / 2 * self.s * .72
+        bx, bh = (self.hw[i] - an[i] / 2) * self.s, an[i] / 2 * self.s * (.42 if self.ahorro else .72)
         c0, c1 = (self.bra0[i] - cS) * self.s, (self.bra1[i] - cS) * self.s
         bz, bq = (c0 + c1) / 2, (c1 - c0) / 2 * .80
         yT, yB = float(self.Y(yw - 3 * e)), float(self.Y(yh))
@@ -827,23 +1014,31 @@ class Cuerpo(Persona):
                 a_, b_ = (a, b) if l > 0 else (b, a)
                 self.cara('mano', [r(bot[a_], l), r(bot[b_], l), r(top[b_], l), r(top[a_], l)], [[U[a_], .98], [U[b_], .98], [U[b_], .02], [U[a_], .02]], w, g=g)
             o = (0, 3, 2, 1) if l > 0 else (1, 2, 3, 0)
-            self.cara('mano', [r(bot[t], l) for t in o], [[U[t], .98] for t in o], w, g=g)
+            if self.ahorro == 0:
+                self.cara('mano', [r(bot[t], l) for t in o], [[U[t], .98] for t in o], w, g=g)
 
     # ── Todo junto ───────────────────────────────────────────────────────────
     def armar(self):
-        self.cabeza()
-        self.torso()
-        self.piernas()
-        if self.o.get('tela'):
-            self.falda()
-        self.brazo()
+        for self.ahorro in range(3):                          # 1 = sin yemas y coronilla plana; 2 = tambien sin anillo de cintura
+            self.pz, self.tex = [], {}
+            self.cabeza()
+            self.torso()
+            self.piernas()
+            if self.o.get('tela'):
+                self.falda()
+            self.brazo()
+            if 'caja' in self.o:
+                self.cajas()
+            n = sum((len(p['anillos']) - 1) * (len(p['us']) - 1 if len(p['us']) != 6 or isinstance(p['us'][0], float) else 6) * 2 if p['t'] == 'tubo' else len(p['p']) - 2 for p in self.pz)
+            if n <= TOPE:
+                break
         e, H = self.e, lambda q: [round(v, 3) for v in self.pt(*q)]
         izq = lambda q: [-q[0], q[1], q[2]]
         mu = (self.hcad * .5, self.ycr - 6 * e, 0)
         cad, cue = H((0, self.ycr - 4 * e, 0)), H((0, self.yc + 2 * e, (self.nuca + 24 * e)))
         h, c, m, r = H(self.jh), H(self.jc), H(mu), H(self.jr)
         huesos = [(cad, -1), (cue, 0), (h, 0), (c, 2), (izq(h), 0), (izq(c), 4), (m, 0), (r, 6), (izq(m), 0), (izq(r), 8)]
-        return dict(piezas=self.pz, huesos=[dict(p=p, padre=q) for p, q in huesos], datos=dict(rol=self.o['rol'], mochila='caja' in self.o))
+        return dict(piezas=self.pz, huesos=[dict(p=p, padre=q) for p, q in huesos], datos=dict(rol=self.o['rol'], mochila='caja' in self.o and 'limpio' not in self.o))
 
 
 # ── Programa ─────────────────────────────────────────────────────────────────
@@ -852,9 +1047,26 @@ def hojas(solo=None):
     return [f for f in r if not solo or os.path.basename(f)[6:-4] in solo]
 
 
+def marcas(c, ruta):
+    """La hoja con lo que se midio, para ver de un vistazo que hay que corregir en FICHAS."""
+    im = Image.new('RGB', (1536, 1024), (122, 138, 150))
+    with Image.open(ruta) as q:
+        im.paste(q, (0, 0), q.convert('RGBA'))
+    d, F, S, B = ImageDraw.Draw(im), c.F, c.S, c.B
+    for y, col in ((c.yc, 'red'), (c.ojos, 'cyan'), (c.ysh, 'yellow'), (c.yhip, 'magenta'), (c.ycr, 'white'), (c.yw, 'orange'), (c.yh, 'lime'), (c.yk, 'pink'), (c.yan, 'blue')) + (((c.yb, 'black'),) if c.o.get('tela') else ()):
+        d.line((0, y, 1536, y), fill=col)
+    f = np.arange(int(c.ysh + 24 * c.e), c.yh)
+    for v, o in ((F, F.l + c.an), (F, F.r - c.an), (B, B.l + c.an), (B, B.r - c.an), (S, c.bra0), (S, c.bra1)):
+        d.line([(v.x0 + o[y], y) for y in f], fill='lime', width=2)
+    for v, x in ((F, c.cF), (S, c.cS), (B, c.cB)):
+        d.line((v.x0 + x, 0, v.x0 + x, 1024), fill='gray')
+    im.save(os.path.join(SALIDA, 'gente', f'm_{c.nombre}.png'))
+
+
 def principal():
     arg = lambda n: sys.argv[sys.argv.index(n) + 1].split(',') if n in sys.argv else None
     solo = arg('--solo')
+    os.makedirs(os.path.join(SALIDA, 'gente'), exist_ok=True)
     piezas, gente, fuera = [], {}, []
     for ruta in hojas(solo):
         n = os.path.basename(ruta)[6:-4]
@@ -865,11 +1077,13 @@ def principal():
         try:
             c = Cuerpo(ruta)
             gente[n] = c.armar()
+            if '--marcas' in sys.argv:
+                marcas(c, ruta)
         except (OSError, ValueError) as x:                    # hoja a medio escribir o distinta: se salta y se avisa
             fuera.append((n, str(x)))
             continue
         piezas += [((n, k), np.clip(im, 0, 255)) for k, im in c.tex.items()]
-        print(n, {k: im.shape[:2] for k, im in c.tex.items()})
+        print(n, 'falda ' + str(c.yb) if c.o.get('tela') else '', 'visera' if c.vis else '', 'pelo largo' if c.ymel else '', f'ahorro {c.ahorro}' if c.ahorro else '')
     hoja, ocupado, lugar = P.acomodar(piezas, LADO)
     hoja[~ocupado] = hoja[ocupado].mean(axis=0)
     im = Image.fromarray(hoja.round().astype(np.uint8), 'RGB')
