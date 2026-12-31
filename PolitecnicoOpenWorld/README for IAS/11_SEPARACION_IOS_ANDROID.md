@@ -79,7 +79,7 @@ actual fun fuentePorDefecto(): PowAssetsFuente = …   // AssetManager
 actual fun fuentePorDefecto(): PowAssetsFuente = …   // NSBundle
 ```
 
-### Las 11 costuras que existen hoy — y punto
+### Las costuras que existen hoy
 
 Si necesitas algo de plataforma, **mira primero si ya está aquí**. Casi siempre lo está.
 
@@ -334,8 +334,8 @@ plataforma navega con lo suyo, y lo que se comparte son las pantallas.
 
 ## 5. Lo que NO existe en iOS
 
-En iOS el juego arranca en el **menú principal real**, igual que en Android. Desde el 07-30 ese
-menú **pinta los mismos seis botones** que Android, pero solo tres se pueden jugar: **Ajustes**,
+En iOS el juego arranca en el **menú principal real**, igual que en Android. Desde el 2026-11-21 ese
+menú **pinta solo tres botones**, los tres jugables: **Ajustes**,
 **Coleccionables** y **Titulación por Combate**.
 
 La lista **no se decide en la UI**: vive en `PowModos.kt` (`:shared`), y hay **tres preguntas**
@@ -390,8 +390,8 @@ integraciones con Android.
 
 ### Diferencias de PRODUCTO, no de código
 
-Hay dos cosas que iOS hace distinto **porque la App Store lo exige**, no porque falte trabajo. Las
-decide `IosMainMenuController`, y en Android se quedan como están:
+Esto es lo que iOS hace distinto **porque la App Store lo exige o lo decidió el dueño**, no porque falte trabajo. Las
+dos primeras las decide `IosMainMenuController`, y en Android se quedan como están:
 
 | | Android | iOS | Por qué |
 |---|---|---|---|
@@ -400,8 +400,10 @@ decide `IosMainMenuController`, y en Android se quedan como están:
 | 🆕 Interruptor Modo Desarrollador | siempre | **solo en Debug** | En la build de la tienda desbloquearía todo el Arcade. `modoDesarrolladorDisponible()` (Release = Archive/TestFlight/App Store; el valor guardado se ignora). |
 | 🆕 Leyenda "ALPHA = … en desarrollo" y "recompensas próximamente" | se muestran | **no** | Guideline 2.1 (contenido anunciado como sin terminar). `avisosDeDesarrolloVisibles()`. |
 | MULTIJUGADOR del modo pelea | Wi-Fi, Render y Bluetooth | Wi-Fi y Render | `sfMultijugadorDisponible()` habilita el 1v1 donde está Titulación. |
+| Peleadores disponibles | se desbloquean en Arcade | **todos desde el inicio** | App Review tiene que poder verlos. `todosLosPeleadoresDesbloqueados()`. |
+| Los dos paramédicos | se muestran | **no** | Su arte lleva el emblema de la Cruz Roja. `peleadoresOcultosEn()`. |
 
-Las tres últimas viven en `PowModos.kt` (con test en `PowModosTest`), no en `if (esAndroid)` sueltos.
+Las cinco últimas viven en `PowModos.kt` (con test en `PowModosTest`), no en `if (esAndroid)` sueltos.
 En iPad, además, el `Info.plist` lleva `UIRequiresFullScreen` para que la pelea pueda girar a horizontal.
 
 ⚠️ **No "arregles" esto añadiéndolo a iOS.** Está puesto a mano y a propósito.
@@ -458,9 +460,9 @@ siguiente y se olvide.
 ```bash
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :shared:testAndroidHostTest
 ```
-Hoy: **319 tests** (125 `:app` + 194 `:shared`), 0 fallos. Medido el **2026-08-16 en Windows**
-(leído de los XML de `test-results`, no del log); los 194 de `:shared` son los MISMOS en
-`testAndroidHostTest` y en `iosSimulatorArm64Test`.
+Hoy: **731 tests** (167 `:app` + 564 `:shared`), 0 fallos. Medido el **2026-12-30 en la Mac**
+(leído de los XML de `test-results`, no del log); `iosSimulatorArm64Test` corre esos 564 de `:shared`
+y 14 más de `iosTest` (578).
 
 ```bash
 .\gradlew.bat :shared:compileKotlinIosSimulatorArm64
@@ -547,12 +549,19 @@ también a Android sin que nadie lo hubiera notado.
    MENÚ eso hoy **no se ve**: las dos esquinas de abajo están vacías en iOS (`versionName` es `null`
    por §5 y nadie pasa `chipDeCuenta`). El inset de las esquinas es para Android; en iOS solo
    importará el día que se pinte algo ahí.
+7. **Un diálogo a pantalla completa lleva `windowInsetsPadding(WindowInsets.safeDrawing…)` y scroll, siempre.** En
+   horizontal, la Dynamic Island tapaba el campo Código y "Salir al menú" quedaba fuera de la pantalla (corregido en
+   la 1.0.2: `SfOnlineOverlays.kt`, menú de pausa de `StreetFighterScreen.kt`).
+8. **`PowButton` ocupa todo el ancho.** Dos o más en una `Row` necesitan `Modifier.weight(1f)` o un ancho fijo: sin eso
+   solo se ve el primero, que es lo que pasaba con Revancha / Cambiar equipos / Volver al menú hasta la 1.0.2.
+9. **Mira cada pantalla horizontal en un iPhone SE** (667 × 375 pt) **y en Android**, donde la letra ocupa más alto: en los
+   dos salía cortado "¡A PELEAR!".
 
 ---
 
 ## 9. Deuda conocida (no la descubras otra vez)
 
-- **La UI compartida de SF tiene ~12 literales en español** sin pasar por `composeResources`: con la
-  app en inglés, el diálogo "Continuar pelea" sale en español.
-- **El bundle de iOS va por 196 MB** solo con SF, contra el límite de **200 MB por datos móviles**
-  de Apple. Cualquier asset nuevo que se sume al `rsync` hay que pesarlo antes.
+- **Textos de SF en inglés: corregidos.** El diálogo "Continuar pelea" pasa por `composeResources` y los
+  avisos de red por `SfAvisoDeRed.kt`; queda "AUTOJUEGO", solo en Modo Desarrollador.
+- **El bundle de iOS rondaba los 180 MB en la 1.0** (medir la 1.0.2). Los **200 MB por datos móviles** son un
+  aviso de Apple, no un rechazo; el límite duro son 4 GB (doc 13). Cualquier asset nuevo que se sume al `rsync` hay que pesarlo antes.

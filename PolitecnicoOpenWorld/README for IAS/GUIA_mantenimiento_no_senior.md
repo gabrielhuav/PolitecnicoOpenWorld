@@ -33,7 +33,7 @@
 ## 3. Flujo de trabajo estándar (cualquier cambio)
 1. **Plan chico:** un objetivo por sesión; pasos que dejen el repo COMPILABLE.
 2. **Tests primero si tocas lógica pura** (routing, catálogos, guardado): están en
-   `app/src/test/...`. Corre `gradlew.bat testDebugUnitTest`. Los tests son BLOQUEANTES en CI
+   `app/src/test/...` y `shared/src/commonTest/...` (ahí están los de Titulación). Corre `gradlew.bat :app:testDebugUnitTest :shared:testAndroidHostTest`. Los tests son BLOQUEANTES en CI
    (`.github/workflows/pr-quality-gate.yml`).
 3. Edita → verifica con Read → balance de llaves del archivo.
 4. **Protocolo de docs (09 §13):** el cambio NO está terminado hasta actualizar los docs 00–09 +
@@ -49,8 +49,11 @@
 | Campaña / misiones / registro / replay | `CAMPAIGN/00..03` → `domain/models/campaign/` + `WorldMapMission*.kt` |
 | Guardado / slots | `WorldMapSaveGame.kt` + `SaveGameRepository` (y su test) |
 | Routing / snap-to-road | ⚠️ ZONA DELICADA: `domain/usecases/RoadRouter.kt` (puro, con tests) y la cadena del VM — ver `_ARCHIVO/PLAN_dedup_routing.md` ANTES |
-| Servidores | `08_SERVERS.md` (`Multiplayer/` mundo abierto, `MultiplayerInteriores/` interiores) |
+| Servidores | `08_SERVERS.md` (`Multiplayer/` mundo abierto, `MultiplayerInteriores/` interiores, `MultiplayerSF/` peleas de Android e iOS) |
 | Ajustes / i18n / audio | `07_OTHER_FEATURES.md` |
+| **Titulación por Combate** (el modo principal; lo único de iOS) | `SF/00_SF_INDEX.md` y `10_ARQUITECTURA_SEPARACION.md` §5 → `shared/.../features/streetfighter/` |
+| Cierres en iPhone | `09_CONVENTIONS_GOTCHAS.md` §14 |
+| Publicar en la App Store | `TRASPASO_CHATGPT_APPSTORE.md`, `APPSTORE_FICHA.md` |
 
 ## 5. Qué NO hacer sin supervisión/compilador
 - De-dup de gemelos, package-moves, mover campos de estado entre clases, Hilt: TODO eso está

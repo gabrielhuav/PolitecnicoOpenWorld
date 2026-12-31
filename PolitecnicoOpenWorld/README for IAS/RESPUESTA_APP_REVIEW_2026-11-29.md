@@ -2,6 +2,8 @@
 
 > ✅ **Resuelto:** reenviado el 2026-11-29 a las 11:52 con el build **1.0 (2)**, esta nota y el video;
 > Apple lo aprobó y la app está **en la App Store desde el 2026-11-30**.
+> ⚠️ **No reutilizar el texto:** es de la 1.0. Desde la 1.0.1 hay multijugador y servidor propio; la nota vigente está en
+> `APPSTORE_FICHA.md`.
 
 Envío `b6da07ae-3b59-4fff-8b0b-11e2d31992a8`, versión 1.0 (1). **No era un rechazo por errores ni por
 contenido:** Apple pedía información. Al final sí hubo otro build (el 2, con todos los peleadores desde el

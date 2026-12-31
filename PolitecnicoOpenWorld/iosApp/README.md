@@ -6,13 +6,13 @@
 **Coleccionables** y **Titulación por Combate** (el modo pelea, completo: escalera arcade, audio,
 guardado y modo desarrollador). Verificado en el simulador el 2026-07-30.
 
-**Lo que NO está en iOS y es a propósito:** mundo abierto, interiores, Modo Historia y todo el
-multijugador. No es que falte tiempo — está explicado en
+**Lo que NO está en iOS y es a propósito:** mundo abierto, interiores, Modo Historia y el multijugador del
+mundo abierto (el de Titulación sí está desde la 1.0.1). No es que falte tiempo — está explicado en
 [`README for IAS/11_SEPARACION_IOS_ANDROID.md`](../README%20for%20IAS/11_SEPARACION_IOS_ANDROID.md) §5.
 
 **🍏 Esta es la versión que va a la App Store (decisión del dueño, 2026-11-21).** El menú no pinta
-nada en obras (`MODOS_EN_OBRAS_VISIBLES = false`) y el botón MULTIJUGADOR del modo pelea tampoco se
-pinta en iOS (`sfMultijugadorDisponible()`). Lo exclusivo de Android sigue en el código.
+nada en obras (`MODOS_EN_OBRAS_VISIBLES = false`) y el botón MULTIJUGADOR del modo pelea sí se
+pinta en iOS desde la 1.0.1 (`sfMultijugadorDisponible()`): internet y Wi-Fi por IP, sin Bluetooth. Lo exclusivo de Android sigue en el código.
 
 **Prueba final en la Mac (2026-11-21, rama `ios/appstore-final`):** tests de `:shared` en iOS y JVM en
 verde, builds Release de simulador e iPhone, bundle comprobado (ícono, manifiesto, cifrado, sin SDKs de
@@ -103,12 +103,13 @@ Lo copia la fase **"Assets de SF al bundle"** del proyecto Xcode, con `rsync`:
 
 | Origen | Destino en el bundle | Peso |
 |---|---|---:|
-| `app/src/main/assets/STREETFIGHTER/` | `assets/STREETFIGHTER/` | 109 MB |
+| `app/src/main/assets/STREETFIGHTER/` | `assets/STREETFIGHTER/` | 247 MB |
 | `app/src/main/assets/SPRITES/COLLECTIBLES/` | `assets/SPRITES/COLLECTIBLES/` | 736 KB |
 | `composeResources` generados por Gradle | `compose-resources/` | 368 KB |
 
-**Del resto de `SPRITES/` (104 MB: NPC, PLAYER, VEHICLES, ZOMBIE, POLICE) no entra nada**, porque
-es del mundo abierto y en iOS no existe. El `.app` de debug pesa **196 MB**.
+**Del resto de `SPRITES/` solo entran `ICONS/`, `VEHICLES/`, `NPC/npc_walk_1/` y `NPC/hair/`** (unos 3 MB con
+`CONFIG/`, que también se copia); lo demás es del mundo abierto y en iOS no existe. El `.app` de Release de la
+1.0.1 pesa **300 MB**.
 
 ⚠️ **Dos trampas que ya costaron caro:**
 
@@ -155,17 +156,16 @@ El día que el mundo abierto llegue a iOS, esto se engancha desde `PowAppIos.kt`
 
 1. **El framework no se construye solo.** Falta una fase de script que llame a Gradle desde Xcode;
    hoy hay que acordarse a mano.
-2. **Sin cuenta de pago todavía** (Apple Developer Program, 99 USD/año): sin ella no hay Archive
-   validado, TestFlight ni App Store. Ojo con el límite de **200 MB por datos móviles** (aviso, no
-   bloqueo): el `.app` de Release pesa 179 MB. Lo que pide la tienda y Android no ya está **y se
+2. ✅ **Cuenta de pago activa** desde el 2026-11-28 y app publicada (1.0.1 (3), desde el 2026-12-05). Ojo con el
+   límite de **200 MB por datos móviles** (aviso, no bloqueo): el IPA de la 1.0.1 pesa 278 MB y el `.app`, 300 MB. Lo que pide la tienda y Android no ya está **y se
    comprobó en el bundle de Release** (2026-11-21):
    - `POW/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`: 1024×1024 sin transparencia.
    - `POW/PrivacyInfo.xcprivacy`: UserDefaults `CA92.1`, FileTimestamp `C617.1` y DiskSpace `E174.1`
-     (medidos con `nm` sobre el binario; ver `tools/check_ios_required_reason_apis.sh`); sin rastreo
-     ni datos recolectados.
+     (medidos con `nm` sobre el binario; ver `tools/check_ios_required_reason_apis.sh`); sin rastreo;
+     desde la 1.0.1 declara contenido de juego (multijugador), sin vincularlo a la identidad.
    - `ITSAppUsesNonExemptEncryption = NO` y `UIRequiresFullScreen = YES` (iPad) en `Info.plist`.
 
    Cómo compilar Release (heap de 6 GB para Kotlin y `ARCHS=arm64` en el simulador): doc 14 §11.
    Pasos de App Store Connect y pendientes: `../README for IAS/RESULTADO_MAC_appstore_final.md`.
-3. **~12 literales en español** en la UI compartida de SF no pasan por `composeResources`: con la
-   app en inglés, el diálogo "Continuar pelea" sale en español.
+3. **Quedan textos en español** en la UI compartida de SF que no pasan por `composeResources`: con la app en
+   inglés, las insignias de equipo dicen "J1" y los escenarios "(Noche)".

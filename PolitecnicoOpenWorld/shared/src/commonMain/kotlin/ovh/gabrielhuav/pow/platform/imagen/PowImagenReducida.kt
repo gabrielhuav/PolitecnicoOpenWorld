@@ -43,3 +43,33 @@ expect fun subirAGpu(imagen: ImageBitmap, liberarOriginal: Boolean): ImageBitmap
 
 /** Minimum atlas sampling for older graphics devices. */
 expect fun minimumAtlasSampleSize(): Int
+
+/**
+ * ¿Conviene partir los atlas de la pelea en una imagen por cuadro?
+ *
+ * - **Android: false.** El atlas es un bitmap HARDWARE: vive solo en la GPU y se sube una vez (ver
+ *   [subirAGpu]).
+ * - **iOS: true.** Los píxeles se quedan en RAM y Skia guarda una COPIA en la GPU, dentro de un tope.
+ *   Los atlas enteros no cabían y se volvían a subir en cada cuadro de la pelea.
+ */
+expect val recortarAtlas: Boolean
+
+/**
+ * Marca [imagen] como terminada: nadie va a volver a dibujar SOBRE ella. Devuelve la misma imagen.
+ *
+ * En iOS no es un detalle: al dibujar una imagen que todavía se puede modificar, Skia copia TODOS sus
+ * píxeles (y sube una textura nueva) en cada cuadro. Ya fijada, los comparte. En Android no hace nada.
+ */
+expect fun fijarImagen(imagen: ImageBitmap): ImageBitmap
+
+/**
+ * Suelta YA la memoria de [imagen], sin esperar al recolector.
+ *
+ * El recolector de Kotlin/Native no ve lo que pesa un bitmap de Skia (para él son unos pocos bytes),
+ * así que uno de 65 MB puede quedarse vivo un buen rato. En Android no hace nada: ahí ya lo libera
+ * [subirAGpu].
+ *
+ * ⚠️ SOLO para imágenes que nunca llegaron a dibujarse en pantalla: el hilo de dibujo podría estar
+ * usándola. Después de llamarla, la imagen ya no sirve.
+ */
+expect fun liberarImagen(imagen: ImageBitmap)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -247,6 +248,7 @@ fun SfTutorialOverlay(
                 text = if (toolsOpen) "✕" else "☰",
                 onClick = { toolsOpen = !toolsOpen },
                 color = Color(0xFF2A2A33),
+                modifier = Modifier.width(72.dp), // sin ancho cruzaría la pantalla y taparía los controles
             )
             if (toolsOpen) {
                 Spacer(Modifier.height(4.dp))
@@ -255,12 +257,14 @@ fun SfTutorialOverlay(
                         text = stringResource(Res.string.sf_tutorial_repeat),
                         onClick = { onRestart(); toolsOpen = false },
                         color = Color(0xFF3A3A44),
+                        modifier = Modifier.width(200.dp),
                     )
                     Spacer(Modifier.height(4.dp))
                     PowButton(
                         text = stringResource(Res.string.sf_tutorial_skip),
                         onClick = { onSkip(); toolsOpen = false },
                         color = Color(0xFF3A3A44),
+                        modifier = Modifier.width(200.dp),
                     )
                     Spacer(Modifier.height(4.dp))
                 }
@@ -268,6 +272,7 @@ fun SfTutorialOverlay(
                     text = stringResource(Res.string.sf_back),
                     onClick = onExit,
                     color = Color(0xFF8B1538),
+                    modifier = Modifier.width(200.dp),
                 )
             }
         }

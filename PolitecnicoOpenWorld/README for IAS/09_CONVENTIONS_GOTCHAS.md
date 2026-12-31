@@ -486,9 +486,11 @@ matrices por defecto son **border-only** hasta reemplazarse.
   JVM). ⚠️ **El mensaje va al FINAL, no al principio:** JUnit4 es `assertTrue(msg, cond)` y
   kotlin.test es `assertTrue(cond, msg)`. Al mover un test hay que **invertir ese orden** o el
   compilador se queja (o peor: en `assertEquals` de 2 args de String colaría silenciosamente).
-  Reparto actual de los tests (**MEDIDO en Windows el 2026-08-16**, leído de los XML de
-  `test-results`): **319 = 125 en `:app` + 194 en `:shared`** — CI corre AMBOS
-  (`pr-quality-gate.yml`); si mueves más dominio, lo que importa es que la SUMA no baje.
+  Reparto actual de los tests (**MEDIDO en la Mac el 2026-12-30**, leído de los XML de
+  `test-results`): **731 = 167 en `:app` + 564 en `:shared`** (`testAndroidHostTest`), que corre
+  `pr-quality-gate.yml`, y **578 en iOS** (`:shared:iosSimulatorArm64Test`: los mismos 564 y 14 de `iosTest`), que
+  corre `ios-quality-gate.yml` en una Mac de GitHub; si mueves
+  más dominio, lo que importa es que la SUMA no baje.
 
 
 - **🆕 GOTCHA SF — `SfFighterState` viaja por red como `enum.name` (2026-07-22):** los
@@ -503,16 +505,18 @@ matrices por defecto son **border-only** hasta reemplazarse.
   "se traba al cargar") ni cambiar la clave a `playerId/cpuId` sueltos (la metamorfosis
   re-decodificaría todo a media pelea). Todo decode de atlas va en `runCatching`
   (crash P0 de La Llorona: OOM/`error()` sin atrapar con el 3er atlas ALPHA).
+  **En iOS cada atlas se recorta en una imagen por cuadro y se suelta** (`SfHojasDePelea.kt`): ver §14.
 - **🆕 GOTCHA BLUETOOTH — `cancelDiscovery()` EXIGE BLUETOOTH_SCAN (2026-07-16):** en Android
   12+ hasta CANCELAR el discovery pide el permiso SCAN; el flujo de ANFITRIÓN solo pide
   CONNECT+ADVERTISE → crasheaba con SecurityException al abrir. **Regla:** en `SfBtClient`
   toda llamada a `cancelDiscovery()` va en `runCatching` (best-effort) y NUNCA asumas SCAN
   fuera del flujo de BUSCAR RIVAL. Regla hermana: una falla BT pre-pelea pasa por
-  `onBtFailed` (overlay REINTENTAR bloqueante), no por `cancelOnline` — el jugador que eligió
+  `onLocalLinkFailed` (overlay REINTENTAR bloqueante, también para Wi-Fi), no por `cancelOnline` — el jugador que eligió
   BT no debe acabar en el selector offline sin notarlo.
-- **🆕 ASSETS POR VARIANTE — RYU/KEN solo en DEBUG (2026-07-15, copyright):** los assets del
-  clon SF de Ryu/Ken viven en **`app/src/debug/assets/STREETFIGHTER/`** (el merge de source
-  sets los añade SOLO al build debug; release/Play no los lleva). **Reglas:** (a) NADA en
+- **ASSETS POR VARIANTE — RYU/KEN ya NO existen (eliminados el 2026-07-17; sus assets debug, el 2026-07-26):**
+  ningún build los lleva y un cliente viejo que mande "RYU"/"KEN" cae a PRANKEDY (`StreetFighterNet.kt`;
+  `sanitizeNetFighter` ya no existe). Lo que sigue queda solo como patrón para otro asset con riesgo de copyright; la
+  regla (c) ya no aplica. **Reglas:** (a) NADA en
   `src/main` puede cargar `Ryu.png/Ken.png/ryu.json/ken.json` incondicionalmente — todo acceso
   va gateado por `BuildConfig.DEBUG` (selector) o saneado si viene de red (`sanitizeNetFighter`
   → PRANKEDY); el template de los compartidos es `sf_template.json` (main), NO `ryu.json`.
@@ -520,12 +524,12 @@ matrices por defecto son **border-only** hasta reemplazarse.
   SIEMPRE un peleador POW. (c) Al probar: **Rebuild en debug prueba Ryu/Ken; probar TAMBIÉN un
   build release** (o bundle) para verificar que el modo abre sin ellos. (d) Si se añade otro
   asset con riesgo de copyright, va al source set debug con el mismo patrón.
-- **🆕 ASSETS COMPARTIDOS SF⇄MUNDO (2026-07-15/17) — reglas:** 3 de los 22 peleadores de
-  "TITULACIÓN POR COMBATE" se arman EN RUNTIME (`SfSharedSheets`) desde los sets del mundo
+- **🆕 ASSETS COMPARTIDOS SF⇄MUNDO (2026-07-15/17) — reglas:** 3 de los 31 ids de `SfFighterId`
+  (ninguno sale en el selector, que enseña 24 en Android y 23 en iOS) se arman EN RUNTIME (`SfSharedSheets`) desde los sets del mundo
   (`SPRITES/PLAYER|NPC/`, convención de `PlayerSkin`). (a) **NO regenerar/committear sheets
   empaquetados** para personajes que tengan set en el mundo, salvo cuando ya exista un set croma
   completo con poses reales. Compartidos actuales: **Lázaro, Granadero y Paramédico**;
-  los 17 POW restantes usan croma dedicado y Ryu/Ken se empaquetan solo en debug. (b) El
+  los 28 restantes traen hoja propia (4 son transformaciones que no se eligen); Ryu/Ken ya no existen. (b) El
   `spriteAsset` de un compartido es VIRTUAL (`RUNTIME/<X>.png`): es solo la KEY del mapa de
   imágenes de la Screen — **abrirlo con `assets.open()` CRASHEA**; toda hoja pasa por
   `SfSharedSheets.sheetFor()`. (c) Su `jsonAsset` es el TEMPLATE `sf_template.json` (desde el
@@ -929,12 +933,15 @@ matrices por defecto son **border-only** hasta reemplazarse.
   conexión y coordenadas.
 - **Botón Atrás en un cómic o interior nuevo:** usa `ConfirmLeaveOnBack` (`app/.../ui/components/ConfirmLeave.kt`) con la salida normal de la pantalla, nunca un `BackHandler` que salga directo ni la pila de navegación sola: esa vía se salta `currentInteriorRoomId = null` y deja las misiones en pausa. Lo vigila `BotonAtrasTest`.
 - **i18n / internacionalización (strings.xml + cambio de idioma):** los textos de UI se externalizan a
-  recursos. **Base = español** en `res/values/strings.xml`; **inglés** en `res/values-en/strings.xml`
-  (paridad 1:1 de claves). Para añadir un idioma (p. ej. ruso) basta con crear `res/values-ru/strings.xml`
-  y sumar su etiqueta a `LocaleHelper.SUPPORTED` (el selector de Ajustes lo muestra solo). Reglas:
+  recursos. **Base = español** en `values/strings.xml`; **inglés** en `values-en/strings.xml` (paridad 1:1 de claves).
+  Hay dos juegos: lo que vive en `:shared` (menú, Titulación, Ajustes, Coleccionables, misiones) está en
+  `shared/src/commonMain/composeResources/` y se lee con `Res.string.clave`; lo propio de `:app`, en `app/src/main/res/`
+  con `R.string.clave` (sus `sf_*` ya no salen en pantalla: solo los lee `SfLanJoinValidationTest`). Un idioma nuevo
+  necesita su `values-ru` en los dos sitios y su etiqueta en `SupportedLanguages` (`SettingsSectionLanguage.kt`). Reglas:
   - En Composables usa `stringResource(R.string.clave[, args])`; en no-Composables (Activity) `getString(...)`.
     Para textos en lambdas `onClick` (no son Composables) **hoistea** el `stringResource` a un `val` antes.
-  - **Formato:** args posicionales `%1$s`/`%1$d`; un `%` literal en una cadena CON args va como `%%`.
+  - **Formato:** args posicionales `%1$s`/`%1$d`; un `%` literal en una cadena CON args va como `%%` en
+    `app/src/main/res`, pero como un solo `%` en `composeResources`.
   - **Modelos/enums** que llevaban texto (p. ej. `SettingsCategory.title`) pasan a `@StringRes titleRes`
     y la View resuelve con `stringResource`. Los `displayName` técnicos/propios (MapProvider, ControlType)
     se dejan como están (nombres propios).
@@ -1282,6 +1289,9 @@ matrices por defecto son **border-only** hasta reemplazarse.
 - **🆕 Menús de pantalla completa vs barra del sistema:** las pantallas de menú (p. ej. `CollectiblesScreen`)
   deben usar `systemBarsPadding()` para que sus botones (p. ej. "VOLVER AL MENÚ") no queden tapados por la
   barra de gestos/navegación del teléfono. (Las de campaña ya usaban `windowInsetsPadding`.)
+  En Titulación, que va en horizontal, lo que llegue a los lados usa
+  `windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))` (incluye la Dynamic Island); el
+  menú de pausa, `safeDrawing` completo y scroll siempre.
 - **🆕 Nombres de escuela de campaña = institución:** `SchoolCatalog` muestra `IPN` (`id="escom"`) y `UNAM`
   (`id="fes_aragon"`); los `id` NO cambian (alimentan spawn/guardado). Botón `story_start = "NUEVA PARTIDA"`.
 - **🆕 Morir en una MISIÓN de campaña = MISIÓN FALLIDA (edita el MIEMBRO, no la extensión):**
@@ -1431,17 +1441,99 @@ updated **in the same change** that touches the code. Treat it as part of the de
 | Protocolo de red / tipos de mensaje | `08` tablas, README Multiplayer en inglés, plan §5 |
 | Esquema Room (entidad/migración) | `02`, README Tech Stack, plan §6 (DB version) |
 | Nuevo build step / env var / puerto | `01`/`08`, README Deploying, plan §9 |
+| Versión, ficha, privacidad o envío de iOS | `_SESION_ACTUAL.md`, `APPSTORE_FICHA.md`, `14` §11 y `TRASPASO_CHATGPT_APPSTORE.md` |
 
 ### Reglas / rules
 - **README.md público en inglés:** por petición expresa del dueño (2026-11-16), la raíz se mantiene íntegramente en inglés; todo cambio user-facing se refleja allí. No recrear una sección española duplicada. Esta regla no cambia la paridad español/inglés de las strings de la app ni el idioma de los docs para IAs.
 - "Recent Changes / Cambios Recientes" = log corto: añade arriba, poda lo de >2–3 releases.
 - Si un dato vive en varios archivos, cámbialo en todos. **Una contradicción es un bug.**
 - Edita líneas existentes antes que añadir; estos docs deben quedar **mínimos-pero-completos**.
+- **PRs y tiendas:** todo PR que toque `PolitecnicoOpenWorld/**` lleva `manual-play-upload` (sin ella, al unir se sube un
+  AAB a la prueba cerrada de Play); los de iOS llevan además `iOS` e `iOS-Release`, que solo clasifican. Una versión de
+  iOS **se envía a Apple desde su rama y el PR se une cuando ya está en revisión** (decisión del dueño, 2026-12-30).
 
 ### Definición de "hecho" / Definition of done
 El cambio está completo solo cuando: **el código compila/valida** (Android Studio Rebuild; servidores
 `node --check server.js`) **y** los tres conjuntos de docs describen la nueva realidad y concuerdan. Si no
 puedes actualizar los docs, **la tarea no está terminada — dilo explícitamente.**
+
+---
+
+## 14. 🍏 Por qué se cerraba la app en iPhone y cómo no volver a romperlo (2026-12-30)
+
+Los cierres "a media pelea" que reportaron los jugadores **solo pasaban en iOS**. En Android el mismo código
+se dibuja sin quejarse, así que un test verde de Android no dice nada de esto.
+
+### Las causas
+
+| # | Causa | Cómo se ve | Estado | Qué lo vigila |
+|---|---|---|---|---|
+| 1 | **Bloqueo entre el recolector de Kotlin y Metal** al pasar a segundo plano ([CMP-10231](https://youtrack.jetbrains.com/issue/CMP-10231)). iOS mata la app a los 10 s | Informe `.ips` con `0x8BADF00D`, `scene-update` | ✅ Corregido en la 1.0.1 con `kotlin.native.binary.forceNativeThreadStateForFunctions` en `gradle.properties` | Paso "Guarda contra el bloqueo de Metal" en `pr-quality-gate.yml`; segundo plano en `tools/ios_humo.sh` |
+| 2 | **Remates.** El tinte de la víctima entra poco a poco y, unos milisegundos, su alfa se redondea a 0. Skia devuelve entonces un filtro nulo y Skiko lanza `RuntimeException: Can't wrap nullptr` a medio dibujo (CMP-9226 / CMP-10677). Por los tiempos del guion, entre un 12 y un 25 % de probabilidad por remate | `SIGABRT` y `POW-CRASH` en el registro | ✅ Corregido en la 1.0.2: `filtroDeSprite()` en `SfSceneRenderer.kt` | `EscenaDePeleaIosTest` (sin la protección, falla) |
+| 3 | **Memoria.** Cada peleador cargaba su atlas entero (hasta 73 MB) y Skia volvía a subirlo a la GPU en cada cuadro. Un 3 contra 3 llegaba a 2 GB; iOS cierra una app hacia 1.4 GB en un iPhone 8 o X | No deja informe de POW: en Ajustes → Privacidad → Análisis sale un `JetsamEvent` | ✅ Corregido en la 1.0.2 (ver abajo). Es la explicación más probable de los cierres sin informe; no hay un `JetsamEvent` que lo confirme | `RecortesRealesIosTest`; tope de memoria en `tools/ios_humo.sh` |
+| 4 | `SIGABRT` en `SurfaceMetalRedrawer.draw` tras Práctica → Pausa → Salir → Cambiar personaje | Visto UNA vez (simulador, Debug, 2026-11-21) | 🟡 Sin causa. No se ha repetido | `AutojuegoDePrueba.kt` recorre esa ruta en cada vuelta; si vuelve, `FallosIos.kt` deja la excepción con la marca `POW-CRASH` |
+
+### Un dibujo por cuadro, no un atlas
+
+En iOS (`recortarAtlas = true`) cada peleador se carga así: se decodifica su atlas, se copia **cada cuadro a su
+propia imagen, sin el aire transparente**, y el atlas se suelta en el acto (`SfRecortes.kt`, `SfHojasDePelea.kt`).
+Skia sube a la GPU solo el cuadro que se ve. En Android todo sigue igual: allí el atlas vive en la GPU.
+
+Probado antes y descartado: empaquetar los cuadros en un atlas más compacto. Gastaba menos RAM, pero la hoja
+seguía sin caber en los 256 MB de caché de Skia y se volvía a subir cada cuadro.
+
+| Misma pelea 3 contra 3, simulador iPhone SE, Debug | Antes (`e7bc4006`) | 1.0.2 |
+|---|---|---|
+| Memoria de la app + GPU, valor habitual | 1382 MB | **436 MB** |
+| Memoria de la app + GPU, máximo | 2068 MB | **507 MB** |
+| Procesador | 109 % | **31 %** |
+| Perfil de poca memoria (iPhone de 2-3 GB), máximo de la app en 15 min y 7 combates | — | **232 MB** |
+
+**iPhones de 2-3 GB** (8, X, XR, SE 2): `lowMemoryDevice` carga a media resolución los ocho peleadores de doble
+tamaño (`muestraDelAtlas`). NO activa `lowEndDevice`, que además baja a 30 fps. En un Debug se fuerza con
+`-SF_MEMORIA_JUSTA YES`; el simulador siempre dice tener la RAM de la Mac.
+
+### Reglas al tocar el dibujo o las imágenes en iOS
+
+- **Una excepción dentro de un `Canvas` cierra la app.** Nada de `getValue` sobre un mapa de imágenes al dibujar:
+  si falta una imagen, se dibuja sin ella.
+- **Un color que se desvanece puede llegar a alfa 0.** No lo pases a `ColorFilter.tint` sin comprobarlo.
+- **Una imagen que se dibuja se marca con `fijarImagen()`.** Si no, Skia la copia entera en cada cuadro.
+- **`liberarImagen()` solo cuando nadie la va a dibujar más.** Es lo único que devuelve la memoria al momento;
+  el recolector tarda segundos y no sabe cuánto pesa un mapa de bits.
+- **Lo que venga de Foundation (`NSData`…) en un bucle o en segundo plano va dentro de `autoreleasepool`.** Sin él,
+  los archivos leídos se quedaban en memoria: 30 MB más por pelea.
+- **No subas Compose a 1.12.x por el arreglo de la causa 2:** trae otros fallos en iOS. La 1.13 parece corregir
+  también la causa 1; al subir, quitar la línea de `gradle.properties` solo si `ios_humo.sh` sigue pasando.
+
+### Cómo se comprueba
+
+```bash
+./gradlew :shared:iosSimulatorArm64Test      # incluye los tests con las hojas y el Skia de verdad
+bash tools/ios_humo.sh <UDID de un simulador encendido> <POW.app Debug> <carpeta de evidencia>
+```
+
+`ios_humo.sh` abre la app con `-SF_AUTOJUEGO YES`: pelea sola (3 contra 3, IA contra IA con remates, pausa, salir y
+volver a entrar) mientras el script la manda a segundo plano. Falla si el proceso muere o cambia, si hay
+`POW-CRASH` o `.ips`, si pasa de 700 MB o si no terminan los combates. `MINUTOS=30` para una prueba larga;
+`MEMORIA_JUSTA=NO` para el perfil de los iPhone de 4 GB o más.
+⚠️ El **AUTOJUEGO del Modo Desarrollador no sirve para esto**: corre acelerado y se salta los remates.
+
+**En GitHub Actions** (`.github/workflows/ios-quality-gate.yml`, en cada PR que toca iOS): esos tests en iOS 18.5, la
+app armada con Xcode, y `ios_humo.sh` en un iPhone 8 con iOS 16.4 (el mínimo que promete la tienda) y en un iPhone
+XR con iOS 18.5.
+
+**Lo que nada de esto garantiza:** el simulador no cierra apps por memoria ni va a la velocidad de un iPhone
+viejo, y el CI compila Debug, no Release. Antes de una versión importante, una pelea 3 contra 3 en un iPhone de
+2-4 GB por TestFlight.
+
+### Si llega un cierre nuevo
+
+1. Pide el informe: Ajustes → Privacidad y seguridad → Análisis y mejoras → Datos de análisis → `POW-…` o
+   `JetsamEvent-…`. También Xcode → Organizer → Crashes.
+2. `0x8BADF00D` → causa 1. `JetsamEvent` con POW como proceso más grande → memoria. `SIGABRT` → busca `POW-CRASH`
+   en Consola (o `xcrun simctl spawn <sim> log show --predicate 'process == "POW" AND eventMessage CONTAINS "POW-CRASH"'`).
+3. Escribe primero el test que lo reproduce en `shared/src/iosTest`, y después el arreglo.
 
 ---
 
@@ -1587,7 +1679,7 @@ deja registros huérfanos en CoreSimulator.
 
 ### ⚠️ Esta lista es solo de COMPILACIÓN. La otra mitad no compila mal: se ve mal.
 
-Hay una segunda familia de fallos de iOS que **pasa los 319 tests y compila sin un warning**, y solo
+Hay una segunda familia de fallos de iOS que **pasa todos los tests y compila sin un warning**, y solo
 aparece al abrir el simulador: el idioma que no cambia, la imagen que sale gris porque el asset no
 viajó al bundle, el botón bajo la barra de estado. Están en
 **[`11_SEPARACION_IOS_ANDROID.md`](11_SEPARACION_IOS_ANDROID.md) §8bis**, con la causa medida de
@@ -1598,16 +1690,18 @@ el simulador**. Compilar no es verificar.
 
 ### 🍏 Qué puede enseñar iOS (App Store) — regla del dueño, 2026-11-21
 
-- **iOS ofrece Titulación por Combate** (+ Coleccionables y Ajustes). La versión 1.0 (2) de la tienda
-  ofrece peleas individuales. El dueño pidió el 2026-12-03 recuperar el 1v1 por Wi-Fi y Render
-  en iOS. El mundo abierto, su multijugador, el Modo Historia y los zombis siguen en Android.
+- **iOS ofrece Titulación por Combate** (+ Coleccionables y Ajustes). La tienda distribuye la 1.0.1
+  (3) desde el 2026-12-05, con 1v1 por internet (relay de Render) y por Wi-Fi escribiendo la IP del anfitrión; sin
+  Bluetooth, sin descubrimiento automático de salas Wi-Fi y sin WebRTC. El mundo abierto, su multijugador, el Modo
+  Historia y los zombis siguen en Android.
 - **`MODOS_EN_OBRAS_VISIBLES` se queda en `false` en el repo** (`PowModosTest` lo exige). Ningún botón
   "en obras", "próximamente" o que no haga nada puede llegar al menú de iOS (Guideline 2.1).
 - **Todo botón compartido que dependa de algo que solo existe en `:app` se gatea con el catálogo de
   `PowModos.kt`**, como `sfDescubrimientoLanDisponible()` para la búsqueda por balizas UDP. Nada de
   `if (esAndroid)` sueltos en la UI.
 - Antes de pintar algo nuevo en iOS, compruébalo en el simulador o en un iPhone: compilar no basta.
-- **El bundle de la App Store necesita tres cosas que Android no** (2026-11-21, PR #189): ícono de
+- **El bundle de la App Store necesita cuatro cosas que Android no** (2026-11-21, PR #189; la cuarta, desde la 1.0.1,
+  es `NSLocalNetworkUsageDescription` en `Info.plist` y en `es.lproj`/`en.lproj`, por el 1v1 en Wi-Fi): ícono de
   1024×1024 **sin transparencia** (`iosApp/POW/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`),
   manifiesto de privacidad (`iosApp/POW/PrivacyInfo.xcprivacy`) e `ITSAppUsesNonExemptEncryption` en el
   `Info.plist`. Todo uso nuevo en iOS de una API de "razón requerida" (UserDefaults, fechas de archivos,
@@ -1636,7 +1730,7 @@ el simulador**. Compilar no es verificar.
 - **🆕 (2026-11-28) Peleadores que iOS no enseña: `peleadoresOcultosEn()` en `PowModos.kt`** (hoy, los dos
   paramédicos: su arte lleva el emblema y el nombre de la Cruz Roja). Toda lista de peleadores que llegue
   a la UI pasa por `SfArcadeLadder.participantes()` o `seEnsenaEn()`, nunca por `SfFighterId.entries` ni
-  `ALL_PARTICIPANTS` a secas. La escalera del Arcade se arma con `plataforma`: en iOS tiene 15 peleas.
+  `ALL_PARTICIPANTS` a secas. La escalera del Arcade se arma con `plataforma`: en iOS tiene 20 peleas (21 en Android).
 
 ### 🍏 Trampas medidas en la prueba final de iOS (2026-11-21/22)
 
@@ -1654,7 +1748,9 @@ el simulador**. Compilar no es verificar.
    sobrescribía y la app en inglés mezclaba idiomas. Ahora usa `idiomaDelJuego()` (misma regla que los
    recursos). Lo mismo pasaba con etiquetas escritas a mano en Kotlin ("CARGANDO", los pasos de combo):
    si un texto visible no es un `stringResource`, necesita su rama en inglés y su test.
-5. **(2026-11-22) El Debug de Xcode no reconstruye el framework de Kotlin.** Enlaza lo que haya en
+5. **(2026-11-22) Xcode no reconstruye el framework de Kotlin, ni en Debug ni al archivar (Release).** Antes de
+   archivar, corre `:shared:linkReleaseFrameworkIosArm64` y `:shared:assembleIosSimulatorArm64MainResources` (los textos
+   se copian siempre del destino de simulador). El Debug enlaza lo que haya en
    `shared/build/bin/iosSimulatorArm64/debugFramework`: sin `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
    antes, la app sale con el código viejo y los assets nuevos (que sí copia la fase de Xcode). Antes de
    probar un cambio en el simulador, comprobar con `nm …/POW.debug.dylib | grep <función nueva>`.

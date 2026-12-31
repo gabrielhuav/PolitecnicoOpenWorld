@@ -69,11 +69,21 @@ internal fun SfTeamSelectOverlay(
         arena?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
         val wide = maxWidth > maxHeight
         val columns = if (wide) 12 else 6
-        val h = maxHeight
-        val cardHeight = if (wide) (h * 0.26f).coerceIn(60.dp, 200.dp) else 120.dp
-        val tileHeight = if (wide) (h * 0.115f).coerceIn(34.dp, 96.dp) else 62.dp
+        // Lo que sobra tras el título, los botones y los márgenes se reparte entre las cartas y la parrilla:
+        // con un porcentaje fijo, "¡A PELEAR!" quedaba cortado en un iPhone SE (375 pt) y en Android.
+        // Esa parte fija mide unos 224 dp en iOS y 238 en Android, donde la letra ocupa más alto.
+        val filas = (roster.size + columns - 1) / columns
+        val libre = (maxHeight - 240.dp).coerceAtLeast(0.dp)
+        val cardHeight = if (wide) (libre * 0.53f).coerceIn(60.dp, 200.dp) else 120.dp
+        val tileHeight = if (wide) (libre * 0.47f / filas).coerceIn(34.dp, 96.dp) else 62.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            // Márgenes laterales de la zona segura: desde la 1.0.2 es la pantalla de entrada de
+            // Titulación y en horizontal la Dynamic Island tapaba el panel J1 y la primera carta.
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -114,7 +124,9 @@ internal fun SfTeamSelectOverlay(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                SfBackButton(stringResource(Res.string.sf_back), onBack, Modifier.weight(0.9f))
+                // "Otros modos", como en Arcade: este selector es la entrada de Titulación y su
+                // botón lleva al menú de modos (Arcade, Práctica, Multijugador…).
+                SfBackButton(stringResource(Res.string.sf_other_modes), onBack, Modifier.weight(0.9f))
                 DifficultyPicker(difficulty, { difficulty = it }, Modifier.weight(1.3f))
                 SfSelectButton(stringResource(Res.string.sf_team_random_all).uppercase(), "🎲", {
                     player = fighters.shuffled().take(SfTeamBattle.SIZE)
@@ -285,9 +297,13 @@ private fun DifficultyPicker(value: SfCpuDifficulty, onChange: (SfCpuDifficulty)
             }
             val chosen = value == option
             val chip = CutCornerShape(5.dp)
-            Text(stringResource(label), textAlign = TextAlign.Center, maxLines = 1,
-                color = if (chosen) Color(0xFF241500) else Color.LightGray,
-                fontWeight = if (chosen) FontWeight.Black else FontWeight.Normal, fontSize = 12.sp,
+            // Se encoge si no cabe: en un iPhone SE salía "Medi" y "Difíci".
+            BasicText(stringResource(label), maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                style = TextStyle(
+                    color = if (chosen) Color(0xFF241500) else Color.LightGray, textAlign = TextAlign.Center,
+                    fontWeight = if (chosen) FontWeight.Black else FontWeight.Normal,
+                ),
                 modifier = Modifier.weight(1f).clip(chip)
                     .background(if (chosen) TeamGold else Color.Transparent)
                     .clickable(role = Role.Button) { onChange(option) }.padding(vertical = 6.dp))

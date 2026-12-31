@@ -16,18 +16,19 @@
 
 ## Cómo usar / How to use
 
-**🍏 Prioridad (2026-11-21): lanzar Titulación por Combate en la App Store.** En iPhone solo existen
-TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES; lo decide `PowModos.kt` (`MODOS_EN_OBRAS_VISIBLES =
-false` y `sfMultijugadorDisponible()`). El mundo abierto, el Modo Historia, los zombis y todo el
-multijugador siguen en el código, **exclusivos de Android** (ya publicado en Google Play). No se borra
+**🍏 Estado (2026-12-30): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); la rama `ios/1.0.2` trae la 1.0.2 (4), aún sin subir.** En iPhone solo existen
+TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES; lo decide `PowModos.kt` (`modosDe(IOS)` y
+`MODOS_EN_OBRAS_VISIBLES = false`). El mundo abierto con su multijugador, el Modo Historia y los zombis
+siguen en el código, **exclusivos de Android** (ya publicado en Google Play). El multijugador de
+Titulación está en las dos desde la 1.0.1 (iOS: internet y Wi-Fi por IP). No se borra
 código para lanzar iOS. Instalar y firmar: `14_INSTALAR_EN_IPHONE_Y_SIMULADOR.md`; límites de tienda:
 `13_ASSETS_Y_TAMANO.md`; estado vivo: `_SESION_ACTUAL.md`. **Prueba final en la Mac (2026-11-21):**
 [`RESULTADO_MAC_appstore_final.md`](RESULTADO_MAC_appstore_final.md) — tests, builds Release, bundle,
-recorrido en simulador, iPad e iPhone real, decisiones del dueño y lo que falta para subir (la cuenta de
-pago de Apple y un cierre intermitente por diagnosticar). Textos de la ficha para pegar en App Store
+recorrido en simulador, iPad e iPhone real, decisiones del dueño y bitácora de los envíos a Apple (cuenta de
+pago activa desde el 2026-11-28; publicada desde el 2026-11-30; el cierre intermitente se vigila en `_SESION_ACTUAL.md`). Textos de la ficha para pegar en App Store
 Connect: [`APPSTORE_FICHA.md`](APPSTORE_FICHA.md).
 
-**Última QA (PR #188, 2026-11-15/16):** [iPhone 15 real](SF/QA_IPHONE_PR188_2026-11-15.md) y
+**QA del PR #188 (2026-11-15/16, anterior a la App Store; lo más reciente, en `_SESION_ACTUAL.md`):** [iPhone 15 real](SF/QA_IPHONE_PR188_2026-11-15.md) y
 [Android](SF/QA_ANDROID_PR188_2026-11-15.md). Galería pública: el README raíz
 muestra 9 capturas (las tres peleas elegidas por el dueño, cada una en sus tres luces) y 52 en
 desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
@@ -46,7 +47,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
    política de comentarios y los campos "⚠️ LO POSEE XManager").
 6. Si el asistente necesita un archivo concreto, búscalo en la tabla "Key files" (archivo 04/05)
    y pásale solo ese.
-7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **853 ejecuciones de tests** (153 `:app` + 350 `:shared` JVM + 350 `:shared` iOS) deben seguir en verde. Medido el 2026-11-21 en Windows: `:app` y `:shared` JVM. `:shared` iOS se midió en Mac el 2026-11-16 (348); faltan por correr allí los 2 tests nuevos de `PowModosTest`.
+7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **1309 ejecuciones de tests** (167 `:app` + 564 `:shared` JVM + 578 `:shared` iOS) deben seguir en verde. Medido el 2026-12-30 en la Mac, rama `ios/1.0.2`; las 14 de más en iOS son de `shared/src/iosTest`. El CI corre las tres (`pr-quality-gate.yml` e `ios-quality-gate.yml`).
 
 **EN:**
 1. Upload/paste this whole folder (or just the relevant files) to the assistant.
@@ -108,7 +109,10 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 14 | `14_INSTALAR_EN_IPHONE_Y_SIMULADOR.md` | 📲 **Instalar POW en un iPhone y en el simulador, paso a paso.** Cada paso a mano (Android Studio / Xcode) y por terminal (lo que hace una IA). Firma con cuenta gratuita sin tocar el proyecto, "Desarrollador no confiable", el límite de 7 días, ⚠️ **Xcode 27 ya no trae `Simulator.app`**, y la tabla de errores (incluido "el combate no suena" = modo silencio). **MEDIDO 2026-11-15.** |
 | 15 | `15_ESTANDAR_ARTE.md` | 🎨 **Estándar de arte: medidas, estilo y ropa fija de todo lo que se dibuja** (cómic, isométrico, 2D, objetos y fondos). Lo vigila `ArtStandardTest`. Léelo antes de pedir o integrar arte. |
 | — | `RESULTADO_MAC_appstore_final.md` | 🍏 **Prueba final de iOS para la App Store (Mac, 2026-11-21).** Tests de `:shared` en iOS y JVM, builds Release (heap de 6 GB, `ARCHS=arm64`), bundle (ícono, manifiesto ampliado y medido, cifrado), recorrido en simulador de iPhone/iPad y en un iPhone 15 real, decisiones del dueño (Modo Desarrollador solo en Debug, iPad a pantalla completa, personas reales con nota al revisor), capturas de tienda y **pasos de App Store Connect**. Sustituye al traspaso `PROMPT_MAC_appstore_final.md` (retirado). |
-| — | `APPSTORE_FICHA.md` | 🛍️ **La ficha de la App Store, lista para pegar.** Nombre, subtítulo, texto promocional, palabras clave y descripción en español e inglés con sus longitudes medidas, categoría, privacidad ("no se recopilan datos"), cuestionario de edad, disponibilidad (desmarcar Mac y Vision Pro), orden de capturas y nota para App Review. Lo que decide el dueño va marcado 🟡. |
+| — | `APPSTORE_FICHA.md` | 🛍️ **La ficha de la App Store, lista para pegar.** Nombre, subtítulo, texto promocional, palabras clave y descripción en español e inglés con sus longitudes medidas, categoría, privacidad ("Actividad en juegos", sin vincular a la identidad ni rastreo), cuestionario de edad, disponibilidad (desmarcar Mac y Vision Pro), orden de capturas y nota para App Review. Lo que decide el dueño va marcado 🟡. |
+| — | `TRASPASO_CHATGPT_APPSTORE.md` | 📦 **Archivar, subir y enviar una versión de iOS, comando por comando.** Es lo que se le entrega a ChatGPT; al día para la 1.0.2 (4). |
+| — | `PR_214_DESCRIPCION.md` | 📝 **Descripción al día del PR #214 (iOS 1.0.2).** La que se ve en GitHub quedó atrasada; vale esta. |
+| — | `RESPUESTA_APP_REVIEW_2026-11-29.md` | ✉️ La nota con la que Apple aprobó la 1.0. |
 | — | `../iosApp/README.md` | 🍏 **El proyecto Xcode.** Cómo compilarlo (⚠️ el framework de Kotlin NO se construye solo), qué assets entran en el bundle y qué ajustes de Xcode no se tocan. **Para añadir una pantalla a iOS se toca `PowAppIos.kt`, no este proyecto.** |
 
 ### 🌎 `MUNDO/` — mundo libre POW
@@ -139,22 +143,23 @@ reglas que más caro han salido). En el CÓDIGO el modo se sigue llamando `stree
 > de git (se retiró del repo el 2026-11-21) para no pagarlo en tokens en cada sesión. El diseño de SF está en `SF/DISENO_ARCADE_SF_POW.md`.
 
 **TITULACIÓN POR COMBATE — lo estable:**
-- Modos: **ARCADE** (default) / PRÁCTICA / COMBOS Y TUTORIAL / EXAMEN EXTRAORDINARIO / **IA VS IA** /
-  RÉCORDS / MULTIJUGADOR (Render / BT / LAN / P2P, **solo Android**).
-- **Arcade:** uno de los 3 estudiantes ESCOM → Fácil/Medio/Difícil → escalera de hasta 16 peleas
-  (`SfArcadeLadder`). Mapas = hogar del **rival** + luz.
+- Al entrar se abre **3 GOLPES Y A DORMIR** (equipos 3 vs 3, iOS y Android). "Otros modos" lleva al menú: ARCADE /
+  3 GOLPES Y A DORMIR / PRÁCTICA / IA VS IA / COMBOS Y TUTORIAL / RÉCORDS / EXAMEN EXTRAORDINARIO / BONUS /
+  MULTIJUGADOR (Android: Render, P2P, Wi-Fi y BT; iOS: Render y Wi-Fi por IP).
+- **Arcade:** cualquier peleador disponible (iOS: los 23; Android: los desbloqueados, 3 estudiantes al inicio) → Fácil/Medio/Difícil →
+  escalera de 21 peleas en Android y 20 en iOS (`SfArcadeLadder`). Mapas al azar sin repetir; la dificultad pone la luz.
   Tabla peleador→mapa: **`SF/SF_STAGES_MAPS_UNLOCK.md`**.
-- **Roster:** 20 seleccionables (QA PR #188). NO arcade: Lázaro / Granadero / Paramédico (alpha+shared).
-- **Escenarios:** 18 desbloqueables × 3 luces + Planetario IPN y CET 1 (solo con Modo Desarrollador).
-- **Presidenta** ≤1/4 vida → metamorfosis. **Gama baja:** tick ~30 fps, atlas ≤2048, CARGANDO.
+- **Roster:** 24 seleccionables en Android y 23 en iOS (sin el Paramédico Cruz Roja; en iOS, todos desde el inicio). NO seleccionables: Lázaro / Granadero / Paramédico (alpha+shared) y las 4 transformaciones (Alebrije, CEO, Infección Biomédica, Guerrero Mictlán).
+- **Escenarios:** 18 desbloqueables × 3 luces + Planetario IPN y CET 1 (se eligen solo con Modo Desarrollador; al azar pueden salir en IA vs IA, Extraordinario y Práctica).
+- **Metamorfosis:** Presidenta ↔ Yoalli (≤1/4 de vida, ronda 2); Titán → Alebrije, Militar → Infección, Cuauhtli → Guerrero Mictlán y Espía → CEO (al acabarse la vida). **Gama baja:** tick ~30 fps, atlas ≤2048, CARGANDO.
 
 ### 📱 Qué corre en cada plataforma (actualizado 2026-11-21)
 
 | Modo | Android | iOS | Nota |
 |---|:---:|:---:|---|
 | Menú principal, Ajustes, Coleccionables | ✅ | ✅ | Misma pantalla de `commonMain`, distinto Controller |
-| 🥊 Titulación por Combate — arcade, práctica, combos, extraordinario, IA vs IA, récords | ✅ | ✅ | QA en iPhone 15 real (PR #188) |
-| 🥊 Multijugador de Titulación (Render / BT / LAN / P2P) | ✅ | — | Exclusivo de Android: en iOS el botón no se pinta (`sfMultijugadorDisponible()`) |
+| 🥊 Titulación por Combate — 3 golpes y a dormir (lo que abre al entrar), arcade, práctica, IA vs IA, combos, récords, extraordinario, bonus | ✅ | ✅ | QA en iPhone 15 real (PR #188) |
+| 🥊 Multijugador de Titulación (Render / Wi-Fi / BT / P2P) | ✅ | ✅ | iOS desde la 1.0.1: Render y Wi-Fi escribiendo la IP del anfitrión. Solo Android: BT, descubrir salas Wi-Fi (`sfDescubrimientoLanDisponible()`) y P2P |
 | 🌎 Mundo libre, interiores, zombis | ✅ | — | Exclusivo de Android (decisión 2026-11-21). Plan iOS en pausa: `12_PLAN_MUNDO_ABIERTO_iOS.md` |
 | 📖 Modo Historia | ✅ | — | Exclusivo de Android; vive sobre el mundo abierto |
 
@@ -176,7 +181,7 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
 | **`SF/FLUJO_ASSETS_SF.md`** | **⭐ FLUJO COMPLETO de assets de pelea: identificar → recortar → empacar → QA + trampas conocidas.** |
 | `GUIA_mantenimiento_no_senior.md` | **EMPEZAR AQUÍ si eres IA/dev nuevo:** 7 reglas, chuleta, qué NO hacer. *(sí está en la raíz)* |
 | `SF/DISENO_ARCADE_SF_POW.md` | Diseño + avance del ARCADE POW (escalera, desbloqueos, IA por fases). |
-| **`SF/SF_STAGES_MAPS_UNLOCK.md`** | **16 mapas × 3 luces, peleador→hogar (tabla dueño), desbloqueos MP.** |
+| **`SF/SF_STAGES_MAPS_UNLOCK.md`** | **18 mapas × 3 luces, peleador→hogar (tabla dueño), desbloqueos MP.** |
 | **`SF/AUDIO_INVENTARIO_SF.md`** | **Qué audio tiene cada peleador, globales vs por-peleador, qué borrar, y el fix de tamaño AAB (atlas lossless→lossy 221→82 MB). Script `tools/sf_audio_review.sh`.** |
 | `SF/AUDIT_SF_MULTIPLAYER.md` | Multijugador 1v1: protocolo, server `MultiplayerSF/`, BT/LAN. |
 | `SF/ASSETS_STREETFIGHTER_MIGRACION.md` | Pipeline assets pelea (JSON, pack, migración SF→POW). |
@@ -201,7 +206,7 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
 - **Package root:** `ovh.gabrielhuav.pow`
 - **Lenguaje / Language:** Kotlin + Jetpack Compose + Material 3
 - **Arquitectura / Architecture:** MVVM estricto por *feature* / strict MVVM by feature
-- **Servidores / Servers:** 2× Node.js + `ws` (open world `Multiplayer/`, zombi `MultiplayerInteriores/`), dockerizados en Render
+- **Servidores / Servers:** 3× Node.js + `ws` (open world `Multiplayer/`, zombi `MultiplayerInteriores/`, peleas `MultiplayerSF/`, que también usa iOS), dockerizados en Render
 - **Room DB:** versión 8 (`MIGRATION_7_8` + destructive fallback)
 - **336 archivos Kotlin / Kotlin files**, ~66k líneas (MEDIDO 2026-07-30), repartidos así:
 
@@ -215,16 +220,16 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
   **9 archivos pasan de 1000 líneas** (tabla con módulo en `10 §8`); solo 2 están en `:shared`.
   ⚠️ **`commonMain` tiene 0 imports de `android.*`** y eso no es negociable: es lo que hace que iOS
   compile.
-- **🆕 Assets COMPARTIDOS SF⇄mundo (2026-07-15/17):** 3 de los 22 peleadores de "TITULACIÓN POR COMBATE"
+- **🆕 Assets COMPARTIDOS SF⇄mundo (2026-07-15/17):** 3 de los 31 peleadores de "TITULACIÓN POR COMBATE"
   se arman EN RUNTIME desde los sets del mundo (`SPRITES/PLAYER|NPC/`) — sin sheets duplicados
-  en el APK: Lázaro, Granadero y Paramédico. Los otros 17 POW tienen hojas croma
+  en el APK: Lázaro, Granadero y Paramédico. Los otros 28 (24 seleccionables y 4 transformaciones) tienen hojas
   dedicadas; Ryu/Ken **BORRADOS del repo (2026-07-26)** — eran huérfanos (no están en `SfFighterId`).
   Ver 07 y 09 §12.
 - **Default map provider:** `CARTO_VOYAGER` (web, tiles reales hasta z20 / real tiles up to z20; no persistido / not persisted)
 - **Auth / Autenticación:** Firebase Auth (Google Sign-In) en `data/auth/` (`AuthManager`, `AuthSession`).
-  Obligatoria para multijugador; local/Modo Historia sin login. Ambos servidores verifican el ID token
-  (`auth.js`, modo suave por `AUTH_REQUIRED`). Política de privacidad: `policy_en_es.html` (raíz del repo;
-  publicada en GitHub Pages, enlazada desde Ajustes → Cuenta).
+  Obligatoria para el multijugador del mundo abierto; el de Titulación no pide cuenta (iOS no tiene cuentas); local/Modo Historia sin login.
+  Los servidores verifican el ID token (`auth.js`, modo suave por `AUTH_REQUIRED`; no activarlo en `MultiplayerSF/`: su cliente no manda token). Política de privacidad (rama `gh-pages`): Android `policy_en_es.html`
+  (Ajustes → Cuenta); iOS `policy_ios_en_es.html` (Ajustes → Privacidad).
 - **Comentarios del código en español / Code comments in Spanish** (mantener / keep that style)
 
 ---
@@ -265,4 +270,4 @@ cruces, hitboxes BODY/LEGS, variedad/defensa/cooldowns y el bucle de hit-stun. E
 falla por pasividad o timeout y valida 306 cruces everyone-vs-everyone; detalle en `07` y
 `SF/DISENO_ARCADE_SF_POW.md`.
 
-**3 golpes y a dormir:** nuevo modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `SF/TRES_GOLPES_Y_A_DORMIR.md`.
+**3 golpes y a dormir:** modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. Desde el 2026-12-19 es lo que se abre al entrar a Titulación (iOS y Android). New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `SF/TRES_GOLPES_Y_A_DORMIR.md`.

@@ -30,6 +30,9 @@ repetir por ahí**, así que conviene tenerlos a mano.
 > los 200 MB. **Era demasiado alarmista.** El límite duro son 4 GB; los 200 MB son un aviso que el
 > usuario puede desactivar desde iOS 13. On-Demand Resources sigue siendo *deseable* (mejora la
 > conversión de instalación), pero **no es un bloqueador** para publicar.
+>
+> **Medido (1.0.1, 2026-12-04):** el IPA pesa **278 MB** y el `.app` **300 MB**, de los que 247 son `STREETFIGHTER`.
+> Pasa de 200 MB: con datos móviles sale el aviso. La 1.0.2 lleva los mismos assets.
 
 ### 🤖 Google Play — **aquí sí aprieta**
 
@@ -53,6 +56,9 @@ casualidad: es el número de Google.
 ## 2. Dónde está el peso (MEDIDO, AAB de release 2026-07-30)
 
 **AAB = 416 MB.** Margen hasta el tope: **84 MB.**
+
+⚠️ **El 2026-12-04 ya pesaba 495 543 225 bytes** contra el tope de 500 000 000 del flujo: quedan unos 4,5 MB. Antes de
+añadir assets a Android hay que quitar otros. (La tabla de abajo es la foto de julio.)
 
 | Carpeta | MB | % |
 |---|---:|---:|

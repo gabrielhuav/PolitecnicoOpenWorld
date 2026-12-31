@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 interface StreetFighterEnvironment {
     val platformContext: Any? get() = null
     val lowEndDevice: Boolean get() = false
+    /** Poca RAM pero procesador capaz (iPhone de 2-3 GB): solo se cuida la memoria de los atlas. */
+    val lowMemoryDevice: Boolean get() = false
     val developerMode: Boolean get() = false
     val showHitboxes: Boolean get() = false
     val showSfFps: Boolean get() = false

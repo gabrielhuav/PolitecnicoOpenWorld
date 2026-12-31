@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -47,7 +48,6 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SF_BONUS_POWER_STATES
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfConstants
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfDirection
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighter
-import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterData
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFinisherFx
@@ -58,6 +58,7 @@ import ovh.gabrielhuav.pow.data.json.getDouble
 import ovh.gabrielhuav.pow.data.json.getInt
 import ovh.gabrielhuav.pow.data.json.powJsonObjeto
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFrameDef
+import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfTheme
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
@@ -80,27 +81,17 @@ import kotlin.math.ceil
 // que la Screen los siga viendo. Sin cambios de comportamiento.
 // ────────────────────────────────────────────────────────────────────────────
 /**
-
- * 🆕 (2026-07-21) Arte PRESTADA para el placeholder ALPHA: hoja del estudiante del mismo
- * género que se usa cuando al peleador le falta la hoja de un movimiento nuevo.
- */
-class AlphaFallback(
-    val data: SfFighterData,
-    val sheetKey: String,
-    val bitmap: ImageBitmap?,
-    /** 🆕 (2026-07-22) Submuestreo PROPIO del atlas ALPHA (silueta → media res gratis). */
-    val sheetScale: Float = 1f,
-)
-
-/**
- * 🆕 (2026-07-22, Bloque B) Assets PESADOS de una pelea, decodificados en Dispatchers.IO
- * bajo el overlay CARGANDO: atlas por identidad (incluye ambas caras de una metamorfosis),
- * placeholder ALPHA y alturas de contenido opaco por identidad (vacío en gama baja).
+ * 🆕 (2026-07-22, Bloque B) Assets PESADOS de una pelea, decodificados en segundo plano bajo el
+ * overlay CARGANDO: una hoja por identidad (incluye ambas caras de una metamorfosis).
  */
 class SfFightAssets(
-    val sheets: Map<String, ImageBitmap>,
-    val alpha: AlphaFallback?,
-    val contentH: Map<SfFighterId, Map<String, Int>>,
+    val hojas: Map<SfFighterId, SfHojaDePelea>,
+    /**
+     * Arte PRESTADA para el placeholder ALPHA: la hoja del estudiante del mismo género, que se usa
+     * cuando al peleador le falta la hoja de un movimiento nuevo. Va a media resolución (se pinta
+     * en silueta y no se nota).
+     */
+    val alpha: SfHojaDePelea?,
 )
 
 /** Rótulo del placeholder (fuente arcade del HUD: solo A-Z y 0-9). */
@@ -118,23 +109,22 @@ fun DrawScope.drawScene(
     theme: SfTheme,
     state: SfSceneState,
     images: Map<String, ImageBitmap>,
-    playerData: SfFighterData,
-    cpuData: SfFighterData,
+    // Las hojas de los dos peleadores que se pintan AHORA (null = no se pudo cargar: no se pinta).
+    playerSheet: SfHojaDePelea?,
+    cpuSheet: SfHojaDePelea?,
     bg: SfStageBackground?,
     roundBannerText: String,
     fightBannerText: String,
     comboHitsLabel: String,
     showHitboxes: Boolean = false,
-    playerContentH: Map<String, Int> = emptyMap(),
-    cpuContentH: Map<String, Int> = emptyMap(),
     bgFile: String? = null,
     playerSilhouette: Boolean = false,
-    alphaFallback: AlphaFallback? = null,
-    // 🆕 (2026-07-21) Submuestreo de los atlas de peleador en gama baja (1f = completo).
-    sheetScale: Float = 1f,
+    alphaFallback: SfHojaDePelea? = null,
     // 🆕 BONUS STAGE: arte real del blanco (null = placeholder por código).
     bonusArt: SfBonusArt? = null,
 ) {
+    val playerData = playerSheet?.data ?: SfFrameCatalog.load(state.player.id)
+    val cpuData = cpuSheet?.data ?: SfFrameCatalog.load(state.cpu.id)
     val framing = framingForBg(bgFile) // 🆕 zoom/anclaje por escenario (Facultad de Medicina…)
     val scale = minOf(size.width / SfConstants.SCENE_WIDTH, size.height / SfConstants.SCENE_HEIGHT)
     // 🆕 REMATE: la sacudida de la cinemática desplaza TODA la escena unos px.
@@ -147,6 +137,11 @@ fun DrawScope.drawScene(
         camY = state.cameraY,
     )
     val stage = images[theme.stageImage] // 🆕 nullable: kenstage.png se quitó (copyright)
+    // El arte del tema que no se pudo decodificar no está en `images`: se juega sin él. Pedirlo con
+    // `getValue` lanzaba una excepción A MEDIO DIBUJO, y eso cierra la app.
+    val hud = images[theme.hudImage]
+    val shadow = images[theme.shadowImage]
+    val splash = images[theme.splashImage]
     val t = state.gameTimeMs
 
     // 🆕 (2026-07-18) PARALLAX VERTICAL DE SALTO: en los mapas con zoom (headroom de cielo
@@ -198,14 +193,14 @@ fun DrawScope.drawScene(
     // ---- Sombras ----
     // Respetar las sombras del remate y ocultar al rival durante el bonus.
     val hideShadow = finisherFx?.takeIf { it.victimAlpha < 1f || it.victimLiftPx != 0f }?.victimIdx ?: -1
-    if (hideShadow != 0) drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.player, bgFile)
+    if (shadow != null && hideShadow != 0) drawShadow(ctx, theme, shadow, state.player, bgFile)
     // 🆕 BONUS STAGE: el rival es un peleador oculto; ni él ni su sombra se dibujan.
-    if (hideShadow != 1 && state.bonusVisual == null) {
-        drawShadow(ctx, theme, images.getValue(theme.shadowImage), state.cpu, bgFile)
+    if (shadow != null && hideShadow != 1 && state.bonusVisual == null) {
+        drawShadow(ctx, theme, shadow, state.cpu, bgFile)
     }
 
     // ---- 🆕 EXAMEN EXTRAORDINARIO: jerga en el piso = dónde pararse (roja fuera, verde dentro) ----
-    state.extraordinarioHud?.takeIf { it.showZone }?.let { hud -> drawJerga(ctx, hud.zone, hud.inRange) }
+    state.extraordinarioHud?.takeIf { it.showZone }?.let { drawJerga(ctx, it.zone, it.inRange) }
 
     // ---- 🆕 BONUS STAGE: el blanco (impresora, piñata…) va detrás del jugador ----
     state.bonusVisual?.let { drawBonusTarget(ctx, it, t, bonusArt) }
@@ -214,37 +209,29 @@ fun DrawScope.drawScene(
     // 🆕 (2026-07-21) PLACEHOLDER ALPHA: si al peleador le falta la hoja del movimiento en
     // curso, se dibuja con el arte del estudiante de su género en SILUETA NEGRA PIXELADA y
     // con el rótulo "ALPHA" encima (mismo lenguaje visual que los personajes bloqueados).
-    listOf(
-        Triple(state.player, playerData, playerContentH),
-        Triple(state.cpu, cpuData, cpuContentH),
-    ).forEachIndexed { side, (fighter, data, contentH) ->
+    listOf(state.player to playerSheet, state.cpu to cpuSheet).forEachIndexed { side, (fighter, sheet) ->
         if (side == 1 && state.bonusVisual != null) return@forEachIndexed // 🆕 rival oculto del bonus
-        val alpha = alphaFallback?.takeIf { !fighter.id.preserveSpriteScale && data.animations[fighter.state.jsKey].isNullOrEmpty() }
-        if (alpha != null && alpha.bitmap != null) {
-            drawFighter(
-                ctx, images + (alpha.sheetKey to alpha.bitmap), alpha.data, fighter, t,
-                showHitboxes, emptyMap(), silhouette = true, sheetKeyOverride = alpha.sheetKey,
-                // ⚠️ El atlas ALPHA lleva SU propio submuestreo (no el global).
-                sheetScale = alpha.sheetScale,
-            )
-            val hud = images.getValue(theme.hudImage)
+        val alpha = alphaFallback?.takeIf {
+            val data = if (side == 0) playerData else cpuData
+            !fighter.id.preserveSpriteScale && data.animations[fighter.state.jsKey].isNullOrEmpty()
+        }
+        if (alpha != null) {
+            drawFighter(ctx, alpha, fighter, t, showHitboxes, silhouette = true)
             val w = ALPHA_TAG.length * 12f * 0.7f
-            drawFontText(
+            if (hud != null) drawFontText(
                 ctx, theme, hud, ALPHA_TAG,
                 fighter.x - ctx.camX - w / 2f, fighter.y - ctx.camY - 118f, 0.7f,
             )
         } else {
             // 🆕 REMATE: la víctima se tiñe, levita/se hunde, se encoge y se desvanece.
             val victimFx = finisherFx?.takeIf { it.victimIdx == side }
-            if (victimFx != null && victimFx.victimAlpha <= 0.01f) return@forEachIndexed
+            if (sheet == null || victimFx != null && victimFx.victimAlpha <= 0.01f) return@forEachIndexed
             drawFighter(
-                ctx, images, data,
+                ctx, sheet,
                 if (victimFx != null) fighter.copy(y = fighter.y - victimFx.victimLiftPx) else fighter,
-                t, showHitboxes, contentH,
+                t, showHitboxes,
                 silhouette = side == 0 && playerSilhouette,
-                sheetScale = sheetScale,
-                tint = victimFx?.takeIf { it.victimTintAmount > 0f }
-                    ?.let { Color(it.victimTint).copy(alpha = it.victimTintAmount.coerceIn(0f, 1f)) },
+                tint = victimFx?.tinteDeLaVictima(),
                 alpha = victimFx?.victimAlpha?.coerceIn(0f, 1f) ?: 1f,
                 extraScale = victimFx?.victimScale?.coerceIn(0f, 2f) ?: 1f,
             )
@@ -274,14 +261,14 @@ fun DrawScope.drawScene(
     // fireball del tema (hoy, el hadouken del clon).
     state.fireballs.forEach { fb ->
         val owner = if (fb.ownerIndex == 0) state.player else state.cpu
-        val ownerData = if (fb.ownerIndex == 0) playerData else cpuData
-        val ownerSheet = images[owner.id.spriteAsset.substringAfterLast('/')]
+        val ownerSheet = (if (fb.ownerIndex == 0) playerSheet else cpuSheet) ?: return@forEach
+        val ownerData = ownerSheet.data
         // 🆕 (2026-07-21) PODERES DE PROYECTIL con efecto PROPIO: si el fireball viene de un
         // bonus power cuya hoja trae sus 3 cuadros de efecto (bonus-N-2 vuelo, -3 vuelo/impacto,
         // -4 disipación), se dibujan ESOS. Si no existen, cae a los proj-* compartidos.
         val bonusFly = "bonus-${fb.bonusPower}-2"
         val useBonusFx = fb.bonusPower > 0 && ownerData.frames.containsKey(bonusFly)
-        if (ownerSheet != null && (useBonusFx || owner.id.usesStrengthProjectileTracks || ownerData.frames.containsKey("proj-fly-1"))) {
+        if (useBonusFx || owner.id.usesStrengthProjectileTracks || ownerData.frames.containsKey("proj-fly-1")) {
             val key = if (owner.id.usesStrengthProjectileTracks) {
                 val inFlight = fb.state == SfFireballState.ACTIVE || fb.animationFrame < 0
                 val phase = if (inFlight) "fly" else "hit"
@@ -307,8 +294,8 @@ fun DrawScope.drawScene(
             ownerData.frames[key]?.let { fd ->
                 val effectScale = ownerData.projectileEvents[fb.strength]?.visualScale ?: 1f
                 drawSpriteAnchored(
-                    ctx, ownerSheet, fd.src, fd.origin, fb.x, fb.y, fb.direction,
-                    spriteScale = effectScale / owner.id.atlasPixelDensity, sheetScale = sheetScale,
+                    ctx, ownerSheet, fd, fb.x, fb.y, fb.direction,
+                    spriteScale = effectScale / owner.id.atlasPixelDensity,
                     filterQuality = if (owner.id.atlasPixelDensity > 1f) FilterQuality.Low else FilterQuality.None,
                 )
             }
@@ -318,10 +305,10 @@ fun DrawScope.drawScene(
     }
 
     // ---- Splashes de impacto ----
-    state.splashes.forEach { sp ->
-        val rows = theme.splashFrames.getValue(sp.strength)
+    if (splash != null) state.splashes.forEach { sp ->
+        val rows = theme.splashFrames[sp.strength] ?: return@forEach
         val frame = rows[sp.playerId.coerceIn(0, 1)][sp.animationFrame.coerceIn(0, 3)]
-        drawSprite(ctx, images.getValue(theme.splashImage), frame.src, sp.x - ctx.camX - frame.origin[0], sp.y - ctx.camY - frame.origin[1])
+        drawSprite(ctx, splash, frame.src, sp.x - ctx.camX - frame.origin[0], sp.y - ctx.camY - frame.origin[1])
     }
 
     // ---- Primer plano (solo con el escenario clásico) ----
@@ -332,21 +319,19 @@ fun DrawScope.drawScene(
 
     // ---- HUD ---- (🆕 en el bonus: barra del blanco y tiempo, en lugar de las barras de pelea)
     val bonus = state.bonusVisual
-    if (bonus != null) {
-        drawBonusHud(ctx, theme, images.getValue(theme.hudImage), bonus)
-    } else {
-        drawHud(ctx, theme, images.getValue(theme.hudImage), state)
+    if (hud != null) {
+        if (bonus != null) drawBonusHud(ctx, theme, hud, bonus) else drawHud(ctx, theme, hud, state)
     }
 
     // ---- Texto de ganador: "<PERSONAJE> WINS" con la FUENTE arcade del HUD ----
     // (funciona para CUALQUIER peleador; ya no depende de winnerText.png por filas)
     state.winnerIndex?.let { winner ->
-        if (state.battleEnded) {
+        if (hud != null && state.battleEnded) {
             val winnerFighter = if (winner == 0) state.player else state.cpu
             val text = "${winnerFighter.id.shortName} WINS"
             val sizeMul = 2f
             val textW = text.length * 12f * sizeMul
-            drawFontText(ctx, theme, images.getValue(theme.hudImage), text, (SfConstants.SCENE_WIDTH - textW) / 2f, 58f, sizeMul)
+            drawFontText(ctx, theme, hud, text, (SfConstants.SCENE_WIDTH - textW) / 2f, 58f, sizeMul)
         }
     }
 
@@ -404,8 +389,7 @@ fun DrawScope.drawScene(
 
     // ---- 🆕 (2026-07-20) Contador de COMBO (3rd Strike): "N GOLPES" del lado del atacante ----
     // El VM llena/expira comboCount (>=2 = mostrar); aquí SOLO se pinta con sombra.
-    if (state.comboCount >= 2 && state.comboPlayerId in 0..1) {
-        val hud = images.getValue(theme.hudImage)
+    if (hud != null && state.comboCount >= 2 && state.comboPlayerId in 0..1) {
         val comboText = "${state.comboCount} $comboHitsLabel"
         val sizeMul = 1.2f
         val tw = comboText.length * 12f * sizeMul
@@ -416,8 +400,7 @@ fun DrawScope.drawScene(
     }
 
     // ---- 🆕 Banner de RONDA ("RONDA N" + "PELEA"), fuente arcade, input congelado ----
-    if (state.showRoundIntro) {
-        val hud = images.getValue(theme.hudImage)
+    if (hud != null && state.showRoundIntro) {
         val rw = roundBannerText.length * 12f * 2f
         drawFontText(ctx, theme, hud, roundBannerText, (SfConstants.SCENE_WIDTH - rw) / 2f, 60f, 2f)
         // 🆕 (2026-07-22) Cuenta 3-2-1 GRANDE; al llegar a 0 se muestra "PELEA".
@@ -434,11 +417,10 @@ fun DrawScope.drawScene(
 
     // ---- 🆕 Subtítulo del special (frase del personaje, fuente arcade POW, pequeño) ----
     val sub = state.specialSubtitleHud
-    if (!sub.isNullOrBlank() &&
+    if (hud != null && !sub.isNullOrBlank() &&
         state.specialSubtitleUntilMs > 0L &&
         state.gameTimeMs < state.specialSubtitleUntilMs
     ) {
-        val hud = images.getValue(theme.hudImage)
         val sizeMul = 0.6f
         val maxChars = 24
         val maxLines = 3
@@ -481,7 +463,7 @@ fun DrawScope.drawScene(
     if (finisherFx != null) {
         val victim = if (finisherFx.victimIdx == 0) state.player else state.cpu
         drawFinisherParticles(ctx, finisherFx, victim.x, victim.y - finisherFx.victimLiftPx, finisherFx.particleTimeMs)
-        drawFinisherBanners(ctx, theme, images.getValue(theme.hudImage), finisherFx, t, state.battleEnded)
+        if (hud != null) drawFinisherBanners(ctx, theme, hud, finisherFx, t, state.battleEnded)
     }
 }
 
@@ -1106,22 +1088,41 @@ internal fun DrawScope.drawSpriteScaled(ctx: SceneCtx, image: ImageBitmap, src: 
     )
 }
 
-/** Dibuja un sprite anclado (con origen) en coords de MUNDO, espejado por dirección. */
+/** El tinte del REMATE sobre la víctima; el alfa del color es cuánto tiñe. */
+internal fun SfFinisherVisual.tinteDeLaVictima(): Color =
+    Color(victimTint).copy(alpha = victimTintAmount.coerceIn(0f, 1f))
+
+/**
+ * El filtro de color de un sprite, o null si va con sus colores.
+ *
+ * ⚠️ Un tinte de alfa 0 tiene que ser NULL. Skia no crea un filtro que no hace nada, y en iOS ese
+ * "nada" es una excepción a medio dibujo que CIERRA LA APP (Android lo acepta). Pasaba en los
+ * remates: el tinte entra poco a poco y el primer cuadro podía quedar por debajo de 1/255
+ * (README for IAS/09 §14).
+ */
+internal fun filtroDeSprite(silhouette: Boolean, tint: Color?): ColorFilter? = when {
+    silhouette -> ColorFilter.tint(Color(0xFF15151F))
+    tint != null && tint.alpha > 0f -> ColorFilter.tint(tint, BlendMode.SrcAtop)
+    else -> null
+}
+
+/**
+ * Dibuja un sprite anclado (con origen) en coords de MUNDO, espejado por dirección.
+ *
+ * Los píxeles salen del recorte de ese cuadro o, si la hoja no se partió, de su celda del atlas.
+ * El tamaño de DESTINO es el mismo a cualquier resolución de la hoja: a la mitad solo sale más suave.
+ */
 internal fun DrawScope.drawSpriteAnchored(
     ctx: SceneCtx,
-    image: ImageBitmap,
-    src: List<Int>,
-    origin: List<Int>,
+    sheet: SfHojaDePelea,
+    frame: SfFrameDef,
     worldX: Float,
     worldY: Float,
     direction: SfDirection,
+    origin: List<Int> = frame.origin,
     shakeX: Float = 0f,
     spriteScale: Float = 1f,   // parche de escala por-frame (p. ej. HURT de peleadores ALPHA)
     silhouette: Boolean = false,
-    // 🆕 (2026-07-21) 1f = atlas a resolución completa; 0.5f = atlas submuestreado en gama
-    // baja. SOLO afecta al RECORTE (las coordenadas del JSON son de la hoja original); el
-    // tamaño de DESTINO no cambia, así que el sprite se ve igual de grande, solo más suave.
-    sheetScale: Float = 1f,
     // 🆕 REMATE: tinte parcial (el alfa del color = cuánto tiñe) y transparencia del sprite.
     tint: Color? = null,
     alpha: Float = 1f,
@@ -1134,24 +1135,44 @@ internal fun DrawScope.drawSpriteAnchored(
     val s = ctx.scale * spriteScale
     val dstX = anchorSx - origin[0] * s + shakeX * ctx.scale
     val dstY = anchorSy - origin[1] * s
+    val src = frame.src
+    val dstOffset = IntOffset(dstX.toInt(), dstY.toInt())
+    val dstSize = IntSize((src[2] * s).toInt(), (src[3] * s).toInt())
+    // Un sprite encogido a nada (final de un remate) no se pinta: escalar a 0 no tiene inversa.
+    if (dstSize.width < 1 || dstSize.height < 1) return
+    val colorFilter = filtroDeSprite(silhouette, tint)
+    val anchoCelda = src[2] * sheet.escala
+    val altoCelda = src[3] * sheet.escala
+    val recorte = sheet.recortes[src]
     val draw: DrawScope.() -> Unit = {
-        drawImage(
-            image = image,
-            srcOffset = IntOffset((src[0] * sheetScale).toInt(), (src[1] * sheetScale).toInt()),
-            srcSize = IntSize(
-                (src[2] * sheetScale).toInt().coerceAtLeast(1),
-                (src[3] * sheetScale).toInt().coerceAtLeast(1),
-            ),
-            dstOffset = IntOffset(dstX.toInt(), dstY.toInt()),
-            dstSize = IntSize((src[2] * s).toInt(), (src[3] * s).toInt()),
-            alpha = alpha,
-            filterQuality = filterQuality,
-            colorFilter = when {
-                silhouette -> ColorFilter.tint(Color(0xFF15151F))
-                tint != null -> ColorFilter.tint(tint, BlendMode.SrcAtop)
-                else -> null
-            },
-        )
+        if (recorte != null) {
+            // Se aplica la MISMA transformación que a la celda completa y dentro se pinta solo la
+            // parte con dibujo, así cada píxel cae donde caía. Redondear el recorte por su cuenta
+            // haría temblar 1 px al personaje de un cuadro a otro.
+            withTransform({
+                translate(dstOffset.x.toFloat(), dstOffset.y.toFloat())
+                scale(dstSize.width / anchoCelda, dstSize.height / altoCelda, Offset.Zero)
+                translate(recorte.dx, recorte.dy)
+            }) {
+                drawImage(
+                    image = recorte.imagen,
+                    alpha = alpha,
+                    filterQuality = filterQuality,
+                    colorFilter = colorFilter,
+                )
+            }
+        } else sheet.atlas?.let { atlas ->
+            drawImage(
+                image = atlas,
+                srcOffset = IntOffset((src[0] * sheet.escala).toInt(), (src[1] * sheet.escala).toInt()),
+                srcSize = IntSize(anchoCelda.toInt().coerceAtLeast(1), altoCelda.toInt().coerceAtLeast(1)),
+                dstOffset = dstOffset,
+                dstSize = dstSize,
+                alpha = alpha,
+                filterQuality = filterQuality,
+                colorFilter = colorFilter,
+            )
+        }
     }
     if (direction == SfDirection.LEFT) {
         // Espejo alrededor del ancla (equivale al context.scale(direction,1) del JS)
@@ -1255,29 +1276,23 @@ internal fun fighterContentScale(
 
 internal fun DrawScope.drawFighter(
     ctx: SceneCtx,
-    images: Map<String, ImageBitmap>,
-    data: SfFighterData,
+    // Puede ser la hoja de OTRO peleador (placeholder ALPHA) sin cambiar la identidad del que pelea.
+    sheet: SfHojaDePelea,
     f: SfFighter,
     t: Long,
     showHitboxes: Boolean = false,
-    contentHeights: Map<String, Int> = emptyMap(),
     silhouette: Boolean = false,
-    // 🆕 (2026-07-21) Placeholder ALPHA: dibuja con la hoja de OTRO peleador (el estudiante
-    // del mismo género) sin cambiar la identidad lógica del que pelea.
-    sheetKeyOverride: String? = null,
-    // 🆕 (2026-07-21) Submuestreo del atlas en gama baja (1f = completo, 0.5f = mitad).
-    sheetScale: Float = 1f,
     // 🆕 REMATE: efectos sobre la víctima (tinte, transparencia y encogimiento).
     tint: Color? = null,
     alpha: Float = 1f,
     extraScale: Float = 1f,
 ) {
-    // 🆕 Nunca “desaparecer”: si falta hoja/anim/frame, cae a IDLE-1 o al primer frame disponible.
-    val sheetKey = sheetKeyOverride ?: f.id.spriteAsset.substringAfterLast('/')
-    val sheet = images[sheetKey] ?: return
-    val anim = data.animations[f.state.jsKey]
-        ?: data.animations[SfFighterState.IDLE.jsKey]
-        ?: data.animations.values.firstOrNull()
+    val data = sheet.data
+    // 🆕 Nunca “desaparecer”: si falta anim/frame, cae a IDLE-1 o al primer frame disponible.
+    // Una animación VACÍA cuenta como que falta: pedirle un cuadro lanzaría una excepción al dibujar.
+    val anim = data.animations[f.state.jsKey]?.takeIf { it.isNotEmpty() }
+        ?: data.animations[SfFighterState.IDLE.jsKey]?.takeIf { it.isNotEmpty() }
+        ?: data.animations.values.firstOrNull { it.isNotEmpty() }
         ?: return
     val frameKey = anim[f.animationFrame.coerceIn(0, anim.lastIndex)].frameKey
     val frame = data.frames[frameKey]
@@ -1295,7 +1310,7 @@ internal fun DrawScope.drawFighter(
         f.state == SfFighterState.SPECIAL_1_MEDIUM ||
         f.state == SfFighterState.SPECIAL_1_HEAVY ||
         f.metamorphosing
-    val contentH = contentHeights[frameKey]?.takeIf { it > 0 } ?: frame.src.getOrElse(3) { 100 }
+    val contentH = sheet.alturas[frameKey]?.takeIf { it > 0 } ?: frame.src.getOrElse(3) { 100 }
     val bodyMul = fighterContentScale(f.id, f.state, contentH, isFxPose)
     // El Alebrije v2 ya viene a su tamaño desde el importador (cráneo igual al del Titán).
     val atlasScale = 1f
@@ -1322,25 +1337,25 @@ internal fun DrawScope.drawFighter(
             val effect = data.frames[layer.frameKey] ?: return@forEach
             val displayScale = if (procession) 1f else 1.5f
             drawSpriteAnchored(
-                ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
+                ctx, sheet, effect, f.x, f.y, drawDirection,
                 spriteScale = displayScale * spriteScale * poseScale / effect.pixelDensity,
-                sheetScale = sheetScale, alpha = alpha,
+                alpha = alpha,
             )
         }
     }
     drawTitanLayers(foreground = false)
     drawSpriteAnchored(
-        ctx, sheet, frame.src, origin, f.x, f.y, drawDirection,
+        ctx, sheet, frame, f.x, f.y, drawDirection, origin = origin,
         shakeX = shake, spriteScale = spriteScale * poseScale / frame.pixelDensity, silhouette = silhouette,
-        sheetScale = sheetScale, tint = tint, alpha = alpha,
+        tint = tint, alpha = alpha,
         filterQuality = if (f.id == SfFighterId.TITAN_BIENESTAR || f.id.atlasPixelDensity > 1f ||
             frame.pixelDensity > 1) FilterQuality.Low else FilterQuality.None,
     )
     drawTitanLayers(foreground = true)
     alebrijeLayers?.forEach { layer ->
         val effect = data.frames[layer.frameKey] ?: return@forEach
-        drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
-            spriteScale = 1.43f * poseScale / f.id.atlasPixelDensity, sheetScale = sheetScale, alpha = alpha,
+        drawSpriteAnchored(ctx, sheet, effect, f.x, f.y, drawDirection,
+            spriteScale = 1.43f * poseScale / f.id.atlasPixelDensity, alpha = alpha,
             filterQuality = FilterQuality.Low)
     }
 
@@ -1349,8 +1364,8 @@ internal fun DrawScope.drawFighter(
     if (f.id.usesStrengthProjectileTracks && !silhouette) {
         data.animations["fx:$frameKey"]?.forEach { layer ->
             val effect = data.frames[layer.frameKey] ?: return@forEach
-            drawSpriteAnchored(ctx, sheet, effect.src, effect.origin, f.x, f.y, drawDirection,
-                spriteScale = spriteScale * poseScale / effect.pixelDensity, sheetScale = sheetScale, alpha = alpha)
+            drawSpriteAnchored(ctx, sheet, effect, f.x, f.y, drawDirection,
+                spriteScale = spriteScale * poseScale / effect.pixelDensity, alpha = alpha)
         }
     }
     if (showHitboxes) {

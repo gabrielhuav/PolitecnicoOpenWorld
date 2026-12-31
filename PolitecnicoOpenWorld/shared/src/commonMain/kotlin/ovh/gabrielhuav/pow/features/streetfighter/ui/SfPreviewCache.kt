@@ -8,6 +8,7 @@ import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfSharedSheets
 import ovh.gabrielhuav.pow.platform.concurrencia.PowCerrojo
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
+import ovh.gabrielhuav.pow.platform.imagen.liberarImagen
 
 /**
  * Muestreo del atlas DEDICADO al construir una vista previa.
@@ -184,7 +185,7 @@ internal object SfPreviewCache {
                     return frames to delays
                 }
 
-                if (!animate) {
+                val animacion = if (!animate) {
                     val (idleFrames, idleDelays) =
                         decodeState(SfFighterState.IDLE.jsKey, maxFrames = 1)
                     FighterPreviewAnimation(
@@ -196,6 +197,9 @@ internal object SfPreviewCache {
                     val (walkFrames, walkDelays) = decodeState(SfFighterState.WALK_FORWARD.jsKey)
                     FighterPreviewAnimation(idleFrames + walkFrames, idleDelays + walkDelays)
                 }
+                // Ya se recortó lo que hacía falta (`recortar` copia): el atlas nunca se dibuja.
+                liberarImagen(sheet)
+                animacion
             }
         }.getOrNull()?.takeIf { it.frames.isNotEmpty() }
 }

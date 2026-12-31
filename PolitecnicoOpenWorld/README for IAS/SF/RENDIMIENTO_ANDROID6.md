@@ -14,7 +14,7 @@ Las pruebas de SfFramePacingTest comprueban el presupuesto a 60/30 Hz, ticks len
 
 No se midieron FPS ni latencia en teléfono. El único sistema de emulador instalado es API 33; la fluidez y el inicio en Android 6 siguen pendientes de comprobar en equipo real o emulador API 23.
 
-Resultados: {'shared': {'tests': 233, 'failures': 0, 'errors': 0}, 'app': {'tests': 126, 'failures': 0, 'errors': 0}}.
+Resultados de esa pasada (no son el conteo vigente): {'shared': {'tests': 233, 'failures': 0, 'errors': 0}, 'app': {'tests': 126, 'failures': 0, 'errors': 0}}.
 
 ## Compatibilidad API 23 comprobada estáticamente
 

@@ -7,8 +7,8 @@ plugin Kotlin Multiplatform. Todo lo que dice "MEDIDO" se corrió de verdad ese 
 > que trabaje en esta Mac desde la terminal. Cada paso tiene las dos versiones: **🧑 a mano** (Android
 > Studio o Xcode) y **🤖 por terminal** (lo que hace Claude). Las dos acaban en lo mismo.
 >
-> **Qué NO cubre:** TestFlight y la App Store. Para eso hace falta la cuenta de pago de Apple
-> (99 USD/año) y todavía no la hay. Ver `13_ASSETS_Y_TAMANO.md` para los límites de tienda.
+> **Qué NO cubre:** TestFlight y la App Store. La cuenta de pago está activa desde el 2026-11-28 y los pasos para subir
+> una versión están en `TRASPASO_CHATGPT_APPSTORE.md`. Ver `13_ASSETS_Y_TAMANO.md` para los límites de tienda.
 
 ---
 
@@ -20,11 +20,11 @@ plugin Kotlin Multiplatform. Todo lo que dice "MEDIDO" se corrió de verdad ese 
 |---|---|---|---|
 | **Simulador de iPhone** | Un iPhone "de mentira" en una ventana de la Mac | Probar rápido: pantallas, navegación, textos | Memoria real (no hay *jetsam*), el botón de silencio, el rendimiento real |
 | **iPhone físico por cable** | Tu iPhone, conectado a la Mac | Probar de verdad: memoria, audio, tacto, velocidad | — |
-| **TestFlight / App Store** | Instalar sin cable, en el teléfono de cualquiera | Repartirlo | ❌ **No disponible**: falta la cuenta de pago |
+| **TestFlight / App Store** | Instalar sin cable, en el teléfono de cualquiera | Repartirlo | ✅ Disponible desde el 2026-11-28 (cuenta de pago); pasos en `TRASPASO_CHATGPT_APPSTORE.md` |
 
-⚠️ **No hay forma de instalar en un iPhone que no esté conectado a ESTA Mac** (o a otra Mac con
-Xcode). No es como Android, donde mandas un APK por WhatsApp. Sin cuenta de pago, el iPhone tiene
-que pasar por el cable al menos una vez cada 7 días (ver §6).
+⚠️ **Una compilación de prueba se instala por cable desde ESTA Mac** (o desde otra Mac con Xcode) o por
+TestFlight; con la cuenta de pago el perfil dura un año, no 7 días. No es como Android, donde mandas un APK
+por WhatsApp. La versión publicada se instala desde la App Store.
 
 ### 0.2 ¿El simulador es de la Mac o de Claude?
 
@@ -54,7 +54,7 @@ compilado "como si fuera iOS". Por eso:
 |---|---|---|
 | Proyecto Xcode | `PolitecnicoOpenWorld/iosApp/POW.xcodeproj` | Bundle id `ovh.gabrielhuav.POW`, iOS 16.0 mínimo |
 | Framework de Kotlin | `shared/build/bin/<destino>/debugFramework/Shared.framework` | ⚠️ **Xcode NO lo construye.** Lo hace Gradle (§2) |
-| Equipo de firma | `FRNJ5FXYDY` = "Gabriel Hurtado Aviles (Personal Team)" | Gratis. **No está guardado en el proyecto** (§4.2) |
+| Equipo de firma | `FRNJ5FXYDY` = "Gabriel Hurtado Aviles" | De pago desde el 2026-11-28 (mismo ID que el gratuito). **No está guardado en el proyecto** (§4.2) |
 | Certificado | "Apple Development: …(Y6K8UTBN2R)" en el Llavero | Lo crea Xcode solo la primera vez |
 | Esquema de Xcode | `iosApp.POW` (en esta Mac) | ⚠️ Cambia según la máquina, ver §8 |
 
@@ -297,7 +297,7 @@ la persona confía en tu cuenta:
 
 ---
 
-## 6. Límites de la cuenta gratuita
+## 6. Límites de la cuenta gratuita (ya no aplican: la de pago está activa desde el 2026-11-28)
 
 | Límite | Qué pasa | Qué hacer |
 |---|---|---|
@@ -390,7 +390,7 @@ xcodebuild -project iosApp/POW.xcodeproj -scheme iosApp.POW -configuration Relea
 bash tools/check_ios_required_reason_apis.sh <carpeta>/Build/Products/Release-iphoneos/POW.app
 ```
 
-- El `.app` de Release pesa **179 MB**. Ícono (`assetutil`), `PrivacyInfo.xcprivacy`,
+- El `.app` de Release pesa **300 MB** desde la 1.0.1 (179 MB en la 1.0). La Mac tiene Xcode 27.3 (27C47). Ícono (`assetutil`), `PrivacyInfo.xcprivacy`,
   `ITSAppUsesNonExemptEncryption = false` y versión 1.0 (1): comprobados en el bundle.
 - **En Release no existe el Modo Desarrollador** (decisión del dueño): para probar con todo
   desbloqueado instala un Debug. TestFlight también es Release.
@@ -401,5 +401,7 @@ bash tools/check_ios_required_reason_apis.sh <carpeta>/Build/Products/Release-ip
 - **Si la app se cierra:** el registro del sistema trae la excepción de Kotlin completa con la marca
   `POW-CRASH` (`xcrun simctl spawn <sim> log show --last 5m --predicate 'eventMessage CONTAINS "POW-CRASH"'`,
   o Console.app con el iPhone conectado). Ver `shared/src/iosMain/.../platform/log/FallosIos.kt`.
+  Causas conocidas y qué hacer con un informe nuevo: `09_CONVENTIONS_GOTCHAS.md` §14.
+- **Probar que no se cierra:** `bash tools/ios_humo.sh <UDID> <POW.app Debug> <carpeta>` la deja pelear sola y falla si muere.
 - Para ver la salida de la app en vivo en el simulador:
   `xcrun simctl launch --console-pty --terminate-running-process <sim> ovh.gabrielhuav.POW`.

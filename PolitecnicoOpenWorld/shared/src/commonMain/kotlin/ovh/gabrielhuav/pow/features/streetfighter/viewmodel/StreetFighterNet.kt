@@ -45,7 +45,7 @@ internal fun StreetFighterViewModel.connectOnline(onReady: (SfMatchClient) -> Un
             _state.value = _state.value.copy(onlineWaking = true)
         }
         if (!awake) {
-            cancelOnline("No se pudo conectar con el servidor. Intenta de nuevo.")
+            cancelOnline(SfAvisoDeRed.SERVIDOR_NO_RESPONDE.texto(environment.languageTag))
             return@launch
         }
         _state.value = _state.value.copy(onlineWaking = false)
@@ -102,7 +102,8 @@ internal fun StreetFighterViewModel.onLocalLinkFailed(reason: String?) {
     _state.value = StreetFighterState(
         btMode = s.btMode,
         lanMode = s.lanMode,
-        btError = reason ?: "No se pudo conectar",
+        btError = reason?.let { SfAvisoDeRed.traducir(it, environment.languageTag) }
+            ?: SfAvisoDeRed.NO_SE_PUDO_CONECTAR.texto(environment.languageTag),
         btRetryAddress = s.btRetryAddress,
         lanHostAddress = s.lanHostAddress,
     )
@@ -226,13 +227,19 @@ internal fun StreetFighterViewModel.handleNetMessage(msg: SfNetMsg) {
         // (INVITADO) rechazado/sala llena → vuelve a la lista de espera con el aviso
         "JOIN_REJECTED" -> {
             transport?.quickMatch() // re-entra a la cola pública
-            _state.value = s.copy(awaitingJoinOk = false, queueNotice = msg.message)
+            _state.value = s.copy(
+                awaitingJoinOk = false,
+                queueNotice = msg.message?.let { SfAvisoDeRed.traducir(it, environment.languageTag) },
+            )
         }
         "ROOMS_LIST" -> _state.value = s.copy(
             activeRooms = msg.rooms ?: emptyList(),
             queueCount = msg.queue ?: 0,
         )
-        "ERROR" -> cancelOnline(msg.message ?: "Error del servidor")
+        "ERROR" -> cancelOnline(
+            msg.message?.let { SfAvisoDeRed.traducir(it, environment.languageTag) }
+                ?: SfAvisoDeRed.ERROR_DEL_SERVIDOR.texto(environment.languageTag),
+        )
         "CHARACTERS_SELECTED" -> {
             val oppName = if (s.isHost) msg.char2 else msg.char1
             // Parse defensivo: un id inválido/eliminado (p. ej. "RYU"/"KEN" de un cliente viejo) → PRANKEDY.
@@ -302,9 +309,9 @@ internal fun StreetFighterViewModel.handleNetMessage(msg: SfNetMsg) {
                 )
             } else if (s.btMode || s.lanMode) {
                 // BT/LAN: se perdió al anfitrión en la antesala → overlay de REINTENTAR
-                onLocalLinkFailed("Se perdió la conexión con el anfitrión")
+                onLocalLinkFailed(SfAvisoDeRed.ANFITRION_PERDIDO.texto(environment.languageTag))
             } else {
-                cancelOnline("El anfitrión cerró la sala")
+                cancelOnline(SfAvisoDeRed.ANFITRION_CERRO_SALA.texto(environment.languageTag))
             }
         }
     }

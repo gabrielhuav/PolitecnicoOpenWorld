@@ -78,6 +78,12 @@ class SfLanIpTest {
     }
 
     @Test
+    fun laComaDelTecladoDecimalCuentaComoPunto() {
+        assertEquals("192.168.1.5", SfLanIp.filtrarEntrada("192,168,1,5"))
+        assertEquals(true, SfLanIp.esIpv4Valida(SfLanIp.filtrarEntrada("10,0,2,2")))
+    }
+
+    @Test
     fun limitaLaEntradaSinRecortarLaIpv4MasLarga() {
         val longest = "255.255.255.255"
         assertEquals(SfLanIp.LONGITUD_MAXIMA, longest.length)
