@@ -50,6 +50,7 @@ import ovh.gabrielhuav.pow.features.main_menu.ui.MainMenuScreen
 import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreen
 import ovh.gabrielhuav.pow.features.main_menu.viewmodel.CollectiblesViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.ui.WorldMapScreen
+import ovh.gabrielhuav.pow.features.map_exterior.ui.estadoDePantalla
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.completeMission2Backpack
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.completeMission2Hide
@@ -764,7 +765,7 @@ fun AppNavGraph(
                                 onRetryMission = { worldMapViewModel.retryCampaignMission(activity) }
                             )
                             // ─── ShineCTO: navegar al interior cuando el VM lo indique ───
-                            val uiState by worldMapViewModel.uiState.collectAsState()
+                            val uiState by worldMapViewModel.estadoDePantalla()
 
                             LaunchedEffect(uiState.navigateToShineCTO) {
                                 if (uiState.navigateToShineCTO) {

@@ -28,7 +28,7 @@
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
      `python atlas_gpt.py --importar --hoja salida/antes_despues.jpg`. Eso escribe `celdas_gpt/` (va en git) y el atlas del juego.
    - Entran solas las piezas de `T01` que conservan el encuadre de su celda. Las que dice «fuera» se miran en la hoja: `--aceptar nombre`
-     si están bien, o se repiten. Las puertas, ventanas y textos deben quedar en el mismo lugar: los mapas ya apuntan ahí.
+     si están bien, o se repiten (hoy solo `malla`: le falta transparencia). Las puertas, ventanas y textos deben quedar en el mismo lugar: los mapas ya apuntan ahí.
    - El atlas mide 4096×2048 (celdas de 256 px) pero las coordenadas son proporcionales: **no hay que hornear los mapas otra vez**.
      ALTA lo lee entero, MEDIA a la mitad y BAJA a la cuarta parte (`Calidad3d.reduccion`), así la gama baja no gasta más memoria.
    - Alfa 191 = vidrio: refleja de día y se prende de noche. Lo pone `atlas_gpt.py` con `<pieza>_luz.png` o con el vidrio de la celda vieja.
@@ -40,7 +40,7 @@
      hoja en `MARCAS`.
 2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.
 3. **Sonido** (`T12`): los archivos nuevos entran como OGG mono en `assets/AUDIO/MUNDO3D/`; ver «Sonido» en el 09.
-4. Lo que dice «Sin probar en teléfono» en el 10.
+4. **Medir el rendimiento** (aviso «Rendimiento por comprobar» en el 10) y lo que dice «Sin probar en teléfono».
 
 ## Espacio
 GitHub mide el paquete firmado completo y falla si pasa de 500 000 000 bytes. El 31 de diciembre de 2026 ya se pasaba por poco (500.15 MB).

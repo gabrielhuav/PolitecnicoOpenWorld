@@ -109,7 +109,12 @@ El mundo abierto está fijo en horizontal a propósito (`AppNavGraph.kt`): no ha
   plano (medido con `dumpsys media.audio_flinger`). **Falta que alguien lo escuche**: volúmenes, y si choque y derrape suenan cuando deben.
 - Segunda textura para la ciudad (`fachadas.webp`, 128 lugares): 56 locales, 48 casas y pisos altos y 24 muros del pedido 02. Las casas ya salen
   con planta baja, pisos y costados del mismo color. Mientras GPT entrega, cada lugar muestra una fachada vieja.
-- Peso: ≈45 MB menos sin perder calidad (ver «Espacio» en el 11).
+- Peso: ≈45 MB menos sin perder calidad (ver «Espacio» en el 11). Paquete firmado ≈458.2 MB.
+- ⚠️ **Rendimiento por comprobar.** Recién instalada, la copia dio 21–30 fps (antes 42–45) y el juego bajó solo a BAJA. El hilo de dibujo iba
+  al 21 % y el principal al 89 %: rehacía toda la pantalla en cada cuadro, y ese hilo es el que pide los cuadros del 3D. Ahora la pantalla se
+  actualiza 10 veces por segundo en 3D (`ui/EstadoDePantalla.kt`). El teléfono se desconectó antes de medirlo: repetir con
+  `esc --es calidad ALTA --es x 404 --es z 40 --es mirar 0`, esperar 1 min y leer `fps=` en `log`. Si sigue bajo, comparar con `0ea92b38`.
+  La calidad rebajada se recuerda 7 días: para medir hay que forzar ALTA como arriba.
 - `tools/mundo3d/telefono/pow.sh` compila, instala la copia `.prueba` y toma fotos. Para seguir: [`11_RELEVO.md`](11_RELEVO.md).
 
 ## Sin probar en teléfono

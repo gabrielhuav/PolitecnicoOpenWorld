@@ -209,7 +209,7 @@ fun WorldMapScreen(
     // MODO HISTORIA: reintentar la misión fallida sin volver al menú (recarga el slot activo).
     onRetryMission: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.estadoDePantalla()
     // Modo Desarrollador: si está APAGADO se ocultan los botones de prueba del menú de Opciones
     // (Teletransportarse, Diseñador/Debug, Activar Apocalipsis, Desactivar Prankedy). Se lee al entrar.
     val devModeContext = androidx.compose.ui.platform.LocalContext.current
