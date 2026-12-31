@@ -51,6 +51,16 @@
   el objeto, se rehace la malla de su zona con una `revision` más alta y `Resto3d` anima el vuelo. Se levantan solos después de
   40 s, si el jugador está a más de 130 m. Un modelo nuevo de banqueta se agrega a `FORMAS` y, si es ligero, a `DERRIBABLES`.
 
+### Sonido
+Solo en 3D; los mapas planos suenan como siempre. `ReglasSonido3d.kt` y `MezclaSonido3d.kt` (`:shared`, puras) deciden qué se oye y
+`Sonido3d.kt` lo reproduce unas diez veces por segundo con su propio `SoundPool`: motor que sube de tono con la velocidad, los 3 coches en
+marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de calle. Calla al salir del mundo, en pausa y en segundo plano.
+- **Agregar uno:** el archivo en `assets/AUDIO/MUNDO3D/` y una línea en `SonidoMundo3d`; cuándo suena va en `MezclaSonido3d`.
+  `SonidosMundo3dTest` falla si sobra un archivo o la carpeta pasa de 250 KB: ese tope se sube a propósito.
+- OGG Vorbis mono a 22 050 Hz: `SoundPool` corta a 1 MB ya decodificado (unos 23 s a ese ritmo).
+- Suelto: `ffmpeg -i x.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 3 -map_metadata -1 -bitexact x.ogg`. Bucle de N muestras de salida, para que
+  empalme: `ffmpeg -stream_loop 2 -i x.wav -af "aresample=22050,atrim=start_sample=N:end_sample=2N,asetpts=PTS-STARTPTS" -ac 1 …`
+
 ## 3. Medidas y convenciones
 
 - **Ejes:** x = este, y = arriba, z = **sur**. Metros desde `lat0`/`lon0`. **Rumbo** en radianes: 0 = norte, + hacia el este.
@@ -65,7 +75,8 @@
   mototaxi, la bici y el triciclo siguen en `kit_vehiculos.mjs`. `CochesKitTest` revisa que no falte ninguno.
 - **Huesos:** persona 0 cadera, 1 cabeza, 2–5 brazos, 6–9 piernas. Coche 0 fijo, 1 pintura, 2–3 ejes, 4 faros, 5 calaveras,
   6–7 torreta.
-- **Atlas:** 2048 × 1024, celdas de 128 px. Alfa 0 = hueco, 255 = sólido, 191 = cristal que se enciende de noche.
+- **Atlas:** el archivo mide 4096 × 2048 (celdas de 256 px), pero el código cuenta en 2048 × 1024 y 128 px: las coordenadas son
+  proporcionales. ALTA lo lee entero, MEDIA a la mitad y BAJA a la cuarta parte (`Calidad3d.reduccion`). Alfa 0 = hueco, 255 = sólido, 191 = cristal que se enciende de noche.
 
 ## 4. Presupuesto
 
@@ -96,7 +107,8 @@ Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquet
 
 | Archivo | Cómo |
 |---|---|
-| `atlas.webp`, `cielo.webp` | `python -B atlas_ps1.py` (≈1 min; `--ver` deja vistas previas) |
+| `atlas.webp` | `python -B atlas_ps1.py --sin-cielo` (celdas pintadas de 128 px, ≈1 min) y luego `python atlas_gpt.py`, que les pone encima el arte de `celdas_gpt/` a 256 px. Con `--importar` toma piezas nuevas de `fuentes_gpt/` |
+| `cielo.webp` | `python -B atlas_ps1.py --solo-cielo` |
 | `kit.p3d` | `node kit.mjs` |
 | `tools/mundo3d/coches_salones.json.gz` | `node importar_coches.mjs <carpeta de Salones>` y luego `node kit.mjs` |
 | `personajes.p3d`, `personajes.webp` | `python -B personajes.py` y `node personajes.mjs` |

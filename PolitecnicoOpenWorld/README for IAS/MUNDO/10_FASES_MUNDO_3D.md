@@ -102,6 +102,13 @@ Los `cajones` de los campus no los leía nadie. `NpcAiManagerCajones3d.kt` pone 
 no reaparece hasta alejarte 190 m. Probado en el Xiaomi: subirse con Y, acelerar, girar con la palanca (96 km/h, 41–45 fps), bajarse.
 El mundo abierto está fijo en horizontal a propósito (`AppNavGraph.kt`): no hay vertical que probar.
 
+## Arte nuevo y sonido (2026-12-31)
+- El arte lo genera ChatGPT por pedidos (`tools/mundo3d/pedidos_gpt/`). La muestra (6 piezas) se comparó en el Xiaomi con lo anterior: mismos
+  42–45 fps, también con la imagen interna a 540 líneas. **El dueño elige** si se queda la imagen de siempre (tipo PS1) o la más nítida.
+- Sonido del mundo 3D: en el Xiaomi se ven sonar el ambiente y hasta 3 coches por lado, el motor propio al subirse y todo calla en segundo
+  plano (medido con `dumpsys media.audio_flinger`). **Falta que alguien lo escuche**: volúmenes, y si choque y derrape suenan cuando deben.
+- `tools/mundo3d/telefono/pow.sh` compila, instala la copia `.prueba` y toma fotos. Para seguir: [`11_RELEVO.md`](11_RELEVO.md).
+
 ## Sin probar en teléfono
 Atropellar rápido a una persona (a 17–32 km/h esquivan; `--es atropellar 7` apunta a la más cercana), Prankedy al lado, letreros de
 Metro, cambiar de estilo desde Ajustes, la compilación de tienda y las apps de Salones.

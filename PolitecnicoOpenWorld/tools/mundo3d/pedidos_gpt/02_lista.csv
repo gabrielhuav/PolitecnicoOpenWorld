@@ -1,0 +1,1190 @@
+﻿tanda,archivo,tipo,referencia,descripcion
+T01,banqueta,mosaico,referencias/celdas/banqueta.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,adoquin_gris,mosaico,referencias/celdas/adoquin_gris.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tierra,mosaico,referencias/celdas/tierra.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piedra_volcanica,mosaico,referencias/celdas/piedra_volcanica.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,concreto,mosaico,referencias/celdas/concreto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tabique,mosaico,referencias/celdas/tabique.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,block,mosaico,referencias/celdas/block.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,muro_blanco,mosaico,referencias/celdas/muro_blanco.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,lamina,mosaico,referencias/celdas/lamina.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,azotea_roja,mosaico,referencias/celdas/azotea_roja.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,azulejo,mosaico,referencias/celdas/azulejo.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,madera,mosaico,referencias/celdas/madera.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,persiana,mosaico,referencias/celdas/persiana.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,abarrotes,fachada,referencias/celdas/abarrotes.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tortilleria,fachada,referencias/celdas/tortilleria.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,taqueria,fachada,referencias/celdas/taqueria.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,farmacia,fachada,referencias/celdas/farmacia.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,papeleria,fachada,referencias/celdas/papeleria.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,conveniencia,fachada,referencias/celdas/conveniencia.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,estetica,fachada,referencias/celdas/estetica.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,vulcanizadora,fachada,referencias/celdas/vulcanizadora.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,cortina_grafiti,fachada,referencias/celdas/cortina_grafiti.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,zaguan,fachada,referencias/celdas/zaguan.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,fonda,fachada,referencias/celdas/fonda.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,mural_maguey,fachada,referencias/celdas/mural_maguey.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,barda_sonidero,fachada,referencias/celdas/barda_sonidero.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,panaderia,fachada,referencias/celdas/panaderia.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,entrada_deptos,fachada,referencias/celdas/entrada_deptos.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_mamey,fachada,referencias/celdas/piso_mamey.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_azul,fachada,referencias/celdas/piso_azul.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_tabique,fachada,referencias/celdas/piso_tabique.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_block,fachada,referencias/celdas/piso_block.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_unidad,fachada,referencias/celdas/piso_unidad.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_setentas,fachada,referencias/celdas/piso_setentas.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_menta,fachada,referencias/celdas/piso_menta.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_amarillo,fachada,referencias/celdas/piso_amarillo.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_oficina,fachada,referencias/celdas/piso_oficina.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_aula,fachada,referencias/celdas/piso_aula.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_blanco,fachada,referencias/celdas/piso_blanco.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_rosa,fachada,referencias/celdas/piso_rosa.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,ciego_gris,fachada,referencias/celdas/ciego_gris.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,ciego_anuncio,fachada,referencias/celdas/ciego_anuncio.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,piso_noche,fachada,referencias/celdas/piso_noche.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,celosia,fachada,referencias/celdas/celosia.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,puesto_tacos,frente,referencias/celdas/puesto_tacos.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,lona_rosa,frente,referencias/celdas/lona_rosa.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,arcade,frente,referencias/celdas/arcade.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,telefono,frente,referencias/celdas/telefono.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tinaco,frente,referencias/celdas/tinaco.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tambo,frente,referencias/celdas/tambo.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,carrito_elotes,frente,referencias/celdas/carrito_elotes.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,huacal,frente,referencias/celdas/huacal.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,bote_tamales,frente,referencias/celdas/bote_tamales.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,periodicos,frente,referencias/celdas/periodicos.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,refrigerador,frente,referencias/celdas/refrigerador.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,nicho,frente,referencias/celdas/nicho.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,transformador,frente,referencias/celdas/transformador.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,cartel_lucha,frente,referencias/celdas/cartel_lucha.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,se_renta,frente,referencias/celdas/se_renta.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,bocina,frente,referencias/celdas/bocina.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,jacaranda,recorte,referencias/celdas/jacaranda.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,palmera,recorte,referencias/celdas/palmera.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,eucalipto,recorte,referencias/celdas/eucalipto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,colorin,recorte,referencias/celdas/colorin.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,pirul,recorte,referencias/celdas/pirul.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,arbusto,recorte,referencias/celdas/arbusto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,bugambilia,recorte,referencias/celdas/bugambilia.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,maguey,recorte,referencias/celdas/maguey.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,nopal,recorte,referencias/celdas/nopal.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,seto,recorte,referencias/celdas/seto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,pasto_alto,recorte,referencias/celdas/pasto_alto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,papel_picado,recorte,referencias/celdas/papel_picado.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,malla,recorte,referencias/celdas/malla.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,reja_roja,recorte,referencias/celdas/reja_roja.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,globos,recorte,referencias/celdas/globos.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,metal,como_referencia,referencias/celdas/metal.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,raya_blanca,como_referencia,referencias/celdas/raya_blanca.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,raya_amarilla,como_referencia,referencias/celdas/raya_amarilla.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,cebra,como_referencia,referencias/celdas/cebra.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tope,como_referencia,referencias/celdas/tope.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,guarnicion,como_referencia,referencias/celdas/guarnicion.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,coladera,como_referencia,referencias/celdas/coladera.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_parteluz,como_referencia,referencias/celdas/uam_parteluz.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_cancel,como_referencia,referencias/celdas/uam_cancel.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_plaza,como_referencia,referencias/celdas/uam_plaza.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_azotea,como_referencia,referencias/celdas/uam_azotea.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,cancha,como_referencia,referencias/celdas/cancha.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tartan,como_referencia,referencias/celdas/tartan.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,gradas,como_referencia,referencias/celdas/gradas.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_reja,como_referencia,referencias/celdas/uam_reja.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,uam_mural,como_referencia,referencias/celdas/uam_mural.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,puerta_doble,como_referencia,referencias/celdas/puerta_doble.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,ventana_sola,como_referencia,referencias/celdas/ventana_sola.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,tablero_avisos,como_referencia,referencias/celdas/tablero_avisos.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,escalones,como_referencia,referencias/celdas/escalones.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,jardinera,como_referencia,referencias/celdas/jardinera.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,agua,como_referencia,referencias/celdas/agua.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_uam,letrero,referencias/celdas/letrero_uam.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,alto,letrero,referencias/celdas/alto.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,no_estacionar,letrero,referencias/celdas/no_estacionar.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,flecha,letrero,referencias/celdas/flecha.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,placa_calle,letrero,referencias/celdas/placa_calle.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,semaforo,letrero,referencias/celdas/semaforo.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,parabus,letrero,referencias/celdas/parabus.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_metro,letrero,referencias/celdas/letrero_metro.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,anuncio_sonidero,letrero,referencias/celdas/anuncio_sonidero.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,lona_menu,letrero,referencias/celdas/lona_menu.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_hielo,letrero,referencias/celdas/letrero_hielo.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_grua,letrero,referencias/celdas/letrero_grua.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_tienda,letrero,referencias/celdas/letrero_tienda.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,pantalla,letrero,referencias/celdas/pantalla.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T01,letrero_taxi,letrero,referencias/celdas/letrero_taxi.png,"La misma pieza de la referencia, con el mismo encuadre, posiciones y texto"
+T02,local_tienda_abarrotes_cortina_medio_subir,fachada,,tienda de abarrotes con cortina a medio subir
+T02,local_miscelanea_azul_reja_ventanilla,fachada,,miscelánea azul con reja y ventanilla
+T02,local_tortilleria_fila_mesas,fachada,,tortillería con fila de mesas
+T02,local_molino_nixtamal,fachada,,molino de nixtamal
+T02,local_panaderia_tradicional_charolas,fachada,,panadería tradicional con charolas
+T02,local_pasteleria_rosa,fachada,,pastelería rosa
+T02,local_carniceria_azulejo_blanco,fachada,,carnicería con azulejo blanco
+T02,local_polleria_amarilla,fachada,,pollería amarilla
+T02,local_pescaderia_azul,fachada,,pescadería azul
+T02,local_recauderia_huacales,fachada,,recaudería con huacales
+T02,local_fruteria_toldo_verde,fachada,,frutería con toldo verde
+T02,local_jugueria_licuados,fachada,,juguería y licuados
+T02,local_taqueria_pastor_trompo,fachada,,taquería de pastor con trompo
+T02,local_taqueria_suadero,fachada,,taquería de suadero
+T02,local_torta_jugos,fachada,,torta y jugos
+T02,local_fonda_comida_corrida_mesas,fachada,,fonda de comida corrida con mesas
+T02,local_cocina_economica,fachada,,cocina económica
+T02,local_mariscos_mural,fachada,,mariscos con mural
+T02,local_pozoleria,fachada,,pozolería
+T02,local_birria,fachada,,birria
+T02,local_antojitos_quesadillas,fachada,,antojitos y quesadillas
+T02,local_cafeteria_barrio,fachada,,cafetería de barrio
+T02,local_paleteria_neveria,fachada,,paletería y nevería
+T02,local_dulceria,fachada,,dulcería
+T02,local_cantina_puertas_batientes,fachada,,cantina de puertas batientes
+T02,local_pulqueria_mural,fachada,,pulquería con mural
+T02,local_cerveceria_cerrada,fachada,,cervecería cerrada
+T02,local_farmacia_genericos,fachada,,farmacia de genéricos
+T02,local_consultorio_dental,fachada,,consultorio dental
+T02,local_optica,fachada,,óptica
+T02,local_laboratorio_clinico,fachada,,laboratorio clínico
+T02,local_veterinaria,fachada,,veterinaria
+T02,local_estetica_unisex,fachada,,estética unisex
+T02,local_barberia,fachada,,barbería
+T02,local_salon_unas,fachada,,salón de uñas
+T02,local_papeleria_escolar,fachada,,papelería escolar
+T02,local_copias_e_impresiones_cerca_universidad,fachada,,copias e impresiones cerca de la universidad
+T02,local_libreria_viejo,fachada,,librería de viejo
+T02,local_ciber_cafe,fachada,,ciber café
+T02,local_local_videojuegos,fachada,,local de videojuegos
+T02,local_reparacion_celulares,fachada,,reparación de celulares
+T02,local_electronica,fachada,,electrónica
+T02,local_ferreteria,fachada,,ferretería
+T02,local_tlapaleria,fachada,,tlapalería
+T02,local_pinturas,fachada,,pinturas
+T02,local_vidrieria,fachada,,vidriería
+T02,local_plomeria_electricos,fachada,,plomería y eléctricos
+T02,local_herreria,fachada,,herrería
+T02,local_carpinteria,fachada,,carpintería
+T02,local_madereria,fachada,,maderería
+T02,local_muebleria,fachada,,mueblería
+T02,local_colchones,fachada,,colchones
+T02,local_taller_mecanico,fachada,,taller mecánico
+T02,local_hojalateria_pintura,fachada,,hojalatería y pintura
+T02,local_vulcanizadora_llantas,fachada,,vulcanizadora con llantas
+T02,local_refaccionaria,fachada,,refaccionaria
+T02,local_cambio_aceite,fachada,,cambio de aceite
+T02,local_autolavado,fachada,,autolavado
+T02,local_estacionamiento_publico,fachada,,estacionamiento público
+T02,local_gasolinera_generica_tienda,fachada,,gasolinera genérica tienda
+T02,local_lavanderia,fachada,,lavandería
+T02,local_tintoreria,fachada,,tintorería
+T02,local_sastreria,fachada,,sastrería
+T02,local_merceria,fachada,,mercería
+T02,local_telas,fachada,,telas
+T02,local_zapateria,fachada,,zapatería
+T02,local_reparacion_calzado,fachada,,reparación de calzado
+T02,local_ropa_paca,fachada,,ropa de paca
+T02,local_uniformes_escolares,fachada,,uniformes escolares
+T02,local_novias_quinceaneras,fachada,,novias y quinceañeras
+T02,local_joyeria,fachada,,joyería
+T02,local_casa_empeno,fachada,,casa de empeño
+T02,local_floreria,fachada,,florería
+T02,local_funeraria,fachada,,funeraria
+T02,local_articulos_religiosos,fachada,,artículos religiosos
+T02,local_artesanias,fachada,,artesanías
+T02,local_pinateria,fachada,,piñatería
+T02,local_fiestas_globos,fachada,,fiestas y globos
+T02,local_jugueteria,fachada,,juguetería
+T02,local_bicicletas,fachada,,bicicletas
+T02,local_gimnasio_barrio,fachada,,gimnasio de barrio
+T02,local_escuela_baile,fachada,,escuela de baile
+T02,local_academia_computacion,fachada,,academia de computación
+T02,local_jardin_ninos,fachada,,jardín de niños
+T02,local_notaria,fachada,,notaría
+T02,local_inmobiliaria,fachada,,inmobiliaria
+T02,local_agencia_viajes,fachada,,agencia de viajes
+T02,local_mensajeria_paqueteria,fachada,,mensajería y paquetería
+T02,local_purificadora_agua,fachada,,purificadora de agua
+T02,local_gas_domestico_oficina,fachada,,gas doméstico oficina
+T02,local_plasticos_desechables,fachada,,plásticos y desechables
+T02,local_abarrotes_al_mayoreo_bodega,fachada,,abarrotes al mayoreo bodega
+T02,local_cerrajeria,fachada,,cerrajería
+T03,casa_casa_planta_baja_amarillo_mango,fachada,,"casa de planta baja amarillo mango, ventana con herrería negra"
+T03,casa_casa_planta_baja_azul_anil,fachada,,"casa de planta baja azul añil, portón blanco"
+T03,casa_casa_planta_baja_rosa_mexicano,fachada,,"casa de planta baja rosa mexicano, puerta de madera y farol"
+T03,casa_casa_planta_baja_verde_menta,fachada,,"casa de planta baja verde menta, ventana y macetas"
+T03,casa_casa_planta_baja_terracota_zaguan,fachada,,"casa de planta baja terracota, zaguán negro"
+T03,casa_casa_planta_baja_blanco_guardapolvo,fachada,,"casa de planta baja blanco, guardapolvo azul"
+T03,casa_casa_planta_baja_lila_ventana,fachada,,"casa de planta baja lila, ventana arqueada"
+T03,casa_casa_planta_baja_naranja_cochera,fachada,,"casa de planta baja naranja, cochera de lámina"
+T03,casa_casa_planta_baja_verde_bandera,fachada,,"casa de planta baja verde bandera, medidor y buzón"
+T03,casa_casa_planta_baja_crema_cantera,fachada,,"casa de planta baja crema, cantera en el marco"
+T03,casa_casa_planta_baja_tabique_aparente,fachada,,"casa de planta baja tabique aparente, ventana sin aplanar"
+T03,casa_casa_planta_baja_block_gris,fachada,,"casa de planta baja block gris, obra a medias"
+T03,casa_casa_planta_baja_rojo_oxido,fachada,,"casa de planta baja rojo óxido, puerta metálica"
+T03,casa_casa_planta_baja_turquesa_nicho,fachada,,"casa de planta baja turquesa, nicho con flores"
+T03,casa_casa_planta_baja_gris_moderno,fachada,,"casa de planta baja gris moderno, portón eléctrico"
+T03,casa_casa_planta_baja_durazno_dos,fachada,,"casa de planta baja durazno, dos ventanas"
+T03,casa_casa_planta_baja_azul_cielo,fachada,,"casa de planta baja azul cielo, puerta y ventana juntas"
+T03,casa_casa_planta_baja_mostaza_reja,fachada,,"casa de planta baja mostaza, reja y perro pintado"
+T03,casa_casa_planta_baja_beige_herreria,fachada,,"casa de planta baja beige, herrería de rombos"
+T03,casa_casa_planta_baja_cafe_cortina,fachada,,"casa de planta baja café, cortina de madera"
+T03,casa_casa_planta_baja_blanco_percudido,fachada,,"casa de planta baja blanco percudido, humedad"
+T03,casa_casa_planta_baja_verde_olivo,fachada,,"casa de planta baja verde olivo, enredadera"
+T03,casa_casa_planta_baja_coral_azulejo,fachada,,"casa de planta baja coral, azulejo a media altura"
+T03,casa_casa_planta_baja_vino_puerta,fachada,,"casa de planta baja vino, puerta doble"
+T03,alto_piso_alto_amarillo_mango_balcon,fachada,,"piso alto amarillo mango, balcón con macetas"
+T03,alto_piso_alto_azul_anil_dos,fachada,,"piso alto azul añil, dos ventanas"
+T03,alto_piso_alto_rosa_mexicano_balcon,fachada,,"piso alto rosa mexicano, balcón de herrería"
+T03,alto_piso_alto_verde_menta_ropa,fachada,,"piso alto verde menta, ropa tendida"
+T03,alto_piso_alto_terracota_ventana_arco,fachada,,"piso alto terracota, ventana de arco"
+T03,alto_piso_alto_blanco_aire_acondicionado,fachada,,"piso alto blanco, aire acondicionado"
+T03,alto_piso_alto_lila_persiana_cerrada,fachada,,"piso alto lila, persiana cerrada"
+T03,alto_piso_alto_naranja_antena_cables,fachada,,"piso alto naranja, antena y cables"
+T03,alto_piso_alto_tabique_aparente_ventana,fachada,,"piso alto tabique aparente, ventana chica"
+T03,alto_piso_alto_block_gris_varillas,fachada,,"piso alto block gris, varillas y castillos"
+T03,alto_piso_alto_crema_cornisa_cantera,fachada,,"piso alto crema, cornisa de cantera"
+T03,alto_piso_alto_turquesa_celosia,fachada,,"piso alto turquesa, celosía"
+T03,alto_piso_alto_gris_moderno_ventanal,fachada,,"piso alto  gris moderno, ventanal"
+T03,alto_piso_alto_durazno_terraza_barandal,fachada,,"piso alto durazno, terraza con barandal"
+T03,alto_piso_alto_mostaza_toldo_lona,fachada,,"piso alto mostaza, toldo de lona"
+T03,alto_piso_alto_beige_ventana_bano,fachada,,"piso alto beige, ventana de baño y tubos"
+T03,alto_piso_alto_concreto_setenta_ventana,fachada,,"piso alto concreto de los setenta, ventana corrida"
+T03,alto_piso_alto_mosaico_veneciano_azul,fachada,,"piso alto mosaico veneciano azul, ventanas cuadradas"
+T03,alto_piso_alto_mosaico_veneciano_verde,fachada,,"piso alto mosaico veneciano verde, balcón corrido"
+T03,alto_piso_alto_ladrillo_rojo_barnizado,fachada,,"piso alto ladrillo rojo barnizado, ventanas dobles"
+T03,alto_piso_alto_edificio_vivienda_blanco,fachada,,"piso alto edificio de vivienda blanco, ventanas repetidas"
+T03,alto_piso_alto_edificio_vivienda_ocre,fachada,,"piso alto edificio de vivienda ocre, cubo de escalera"
+T03,alto_piso_alto_oficina_vidrio_marcos,fachada,,"piso alto oficina de vidrio, marcos de aluminio"
+T03,alto_piso_alto_oficina_vieja_persianas,fachada,,"piso alto oficina vieja, persianas"
+T03,muro_nave_industrial_lamina_porton,fachada,,nave industrial de lámina con portón
+T03,muro_bodega_tabique_ventanas_altas_rotas,fachada,,bodega de tabique con ventanas altas rotas
+T03,muro_fabrica_antigua_letrero_borrado,fachada,,fábrica antigua con letrero borrado
+T03,muro_barda_block_bugambilia_pintada,fachada,,barda de block con bugambilia pintada
+T03,muro_barda_anuncio_baile_sonidero_inventado,fachada,,barda con anuncio de baile sonidero inventado
+T03,muro_barda_blanca_grafiti,fachada,,barda blanca con grafiti
+T03,muro_mural_ajolotes,fachada,,mural de ajolotes
+T03,muro_mural_luchadores_inventados,fachada,,mural de luchadores inventados
+T03,muro_mural_maiz_volcanes,fachada,,mural de maíz y volcanes
+T03,muro_mural_catrina,fachada,,mural de catrina
+T03,muro_mural_estudiantes,fachada,,mural de estudiantes
+T03,muro_mural_metro_naranja,fachada,,mural de metro naranja
+T03,muro_escuela_primaria_publica,fachada,,escuela primaria pública
+T03,muro_secundaria_tecnica,fachada,,secundaria técnica
+T03,muro_clinica_barrio,fachada,,clínica de barrio
+T03,muro_mercado_publico_arcos,fachada,,mercado público con arcos
+T03,muro_iglesia_barrio_fachada_baja,fachada,,iglesia de barrio fachada baja
+T03,muro_iglesia_barrio_muro_alto,fachada,,iglesia de barrio muro alto
+T03,muro_modulo_policia,fachada,,módulo de policía
+T03,muro_estacion_bomberos,fachada,,estación de bomberos
+T03,muro_subestacion_electrica,fachada,,subestación eléctrica
+T03,muro_unidad_habitacional_planta_baja,fachada,,unidad habitacional planta baja
+T03,muro_unidad_habitacional_piso_tipo,fachada,,unidad habitacional piso tipo
+T03,muro_entrada_vecindad,fachada,,entrada de vecindad
+T03,muro_patio_vecindad_lavaderos,fachada,,patio de vecindad con lavaderos
+T03,muro_edificio_aulas_escaleras,fachada,,edificio de aulas con escaleras
+T03,muro_edificio_laboratorios,fachada,,edificio de laboratorios
+T03,muro_auditorio_concreto,fachada,,auditorio de concreto
+T03,muro_biblioteca_vidrio_concreto,fachada,,biblioteca de vidrio y concreto
+T03,muro_cafeteria_escolar,fachada,,cafetería escolar
+T03,muro_gimnasio_escolar,fachada,,gimnasio escolar
+T03,muro_caseta_vigilancia,fachada,,caseta de vigilancia
+T03,muro_bano_publico,fachada,,baño público
+T03,muro_parque_juegos_barda,fachada,,parque de juegos barda
+T03,muro_deportivo_reja,fachada,,deportivo con reja
+T03,muro_plaza_comercial_chica,fachada,,plaza comercial chica
+T03,muro_cine_viejo_barrio,fachada,,cine viejo de barrio
+T03,muro_hotel_paso,fachada,,hotel de paso
+T03,muro_terminal_autobuses,fachada,,terminal de autobuses
+T03,muro_paradero_techado,fachada,,paradero techado
+T04,piso_asfalto_recien_puesto,mosaico,,asfalto recién puesto
+T04,piso_asfalto_bacheo,mosaico,,asfalto con bacheo
+T04,piso_asfalto_mojado,mosaico,,asfalto mojado
+T04,piso_carretera_concreto,mosaico,,carretera de concreto
+T04,piso_empedrado_rio,mosaico,,empedrado de río
+T04,piso_adoquin_hexagonal_gris,mosaico,,adoquín hexagonal gris
+T04,piso_adoquin_hexagonal_rojo,mosaico,,adoquín hexagonal rojo
+T04,piso_adoquin_espiga_amarillo,mosaico,,adoquín en espiga amarillo
+T04,piso_banqueta_concreto_lavado,mosaico,,banqueta de concreto lavado
+T04,piso_banqueta_rota_raices,mosaico,,banqueta rota con raíces
+T04,piso_loseta_podotactil_amarilla,mosaico,,loseta podotáctil amarilla
+T04,piso_piedra_laja,mosaico,,piedra laja
+T04,piso_tezontle_triturado,mosaico,,tezontle triturado
+T04,piso_grava,mosaico,,grava
+T04,piso_tierra_seca_agrietada,mosaico,,tierra seca agrietada
+T04,piso_tierra_hojas,mosaico,,tierra con hojas
+T04,piso_lodo,mosaico,,lodo
+T04,piso_arena,mosaico,,arena
+T04,piso_pasto_seco,mosaico,,pasto seco
+T04,piso_pasto_flores,mosaico,,pasto con flores
+T04,piso_pasto_alto,mosaico,,pasto alto
+T04,piso_tierra_jardinera,mosaico,,tierra de jardinera
+T04,piso_cancha_concreto_verde,mosaico,,cancha de concreto verde
+T04,piso_duela_gimnasio,mosaico,,duela de gimnasio
+T04,piso_pista_tartan_roja,mosaico,,pista de tartán roja
+T04,piso_cancha_futbol_sintetica,mosaico,,cancha de futbol sintética
+T04,piso_piso_terrazo,mosaico,,piso de terrazo
+T04,piso_mosaico_pasta_geometrico,mosaico,,mosaico de pasta geométrico
+T04,piso_mosaico_pasta_floral,mosaico,,mosaico de pasta floral
+T04,piso_loseta_blanca_bano,mosaico,,loseta blanca de baño
+T04,piso_loseta_cafe_setenta,mosaico,,loseta café de los setenta
+T04,piso_loseta_barro_hexagonal,mosaico,,loseta de barro hexagonal
+T04,piso_granito_negro_pulido,mosaico,,granito negro pulido
+T04,piso_marmol_blanco,mosaico,,mármol blanco
+T04,piso_cemento_pulido,mosaico,,cemento pulido
+T04,piso_vinil_cuadros,mosaico,,vinil a cuadros
+T04,piso_alfombra_azul,mosaico,,alfombra azul
+T04,piso_alfombra_vino,mosaico,,alfombra vino
+T04,piso_parquet_viejo,mosaico,,parquet viejo
+T04,piso_tarima_madera,mosaico,,tarima de madera
+T04,piso_rejilla_metalica,mosaico,,rejilla metálica
+T04,piso_lamina_antiderrapante,mosaico,,lámina antiderrapante
+T04,piso_concreto_aparente_cimbra,mosaico,,concreto aparente con cimbra
+T04,piso_concreto_manchado_humedad,mosaico,,concreto manchado de humedad
+T04,piso_aplanado_rugoso_blanco,mosaico,,aplanado rugoso blanco
+T04,piso_aplanado_descarapelado_azul,mosaico,,aplanado descarapelado azul
+T04,piso_aplanado_descarapelado_rosa,mosaico,,aplanado descarapelado rosa
+T04,piso_aplanado_amarillo,mosaico,,aplanado amarillo
+T04,piso_tabique_rojo_limpio,mosaico,,tabique rojo limpio
+T04,piso_tabique_pintado_blanco,mosaico,,tabique pintado de blanco
+T04,piso_block_enjarre_medias,mosaico,,block con enjarre a medias
+T04,piso_cantera_rosa,mosaico,,cantera rosa
+T04,piso_cantera_gris,mosaico,,cantera gris
+T04,piso_piedra_braza,mosaico,,piedra braza
+T04,piso_azulejo_talavera,mosaico,,azulejo de talavera
+T04,piso_azulejo_blanco_cocina,mosaico,,azulejo blanco de cocina
+T04,piso_mosaico_veneciano_azul,mosaico,,mosaico veneciano azul
+T04,piso_mosaico_veneciano_verde,mosaico,,mosaico veneciano verde
+T04,piso_lamina_galvanizada,mosaico,,lámina galvanizada
+T04,piso_lamina_oxidada,mosaico,,lámina oxidada
+T04,piso_teja_barro,mosaico,,teja de barro
+T04,piso_impermeabilizante_rojo,mosaico,,impermeabilizante rojo
+T04,piso_impermeabilizante_blanco,mosaico,,impermeabilizante blanco
+T04,piso_azotea_concreto_grietas,mosaico,,azotea de concreto con grietas
+T04,piso_malla_ciclonica_cerrada,mosaico,,malla ciclónica cerrada
+T04,piso_plafon_oficina,mosaico,,plafón de oficina
+T04,piso_plafon_manchado,mosaico,,plafón manchado
+T04,piso_techo_lamina_por_dentro,mosaico,,techo de lámina por dentro
+T04,piso_muro_tablarroca_blanco,mosaico,,muro de tablarroca blanco
+T04,piso_pizarron_verde,mosaico,,pizarrón verde
+T04,piso_corcho,mosaico,,corcho
+T05,letrero_tacos_al_pastor,letrero,,TACOS AL PASTOR
+T05,letrero_tortas_gigantes,letrero,,TORTAS GIGANTES
+T05,letrero_quesadillas,letrero,,QUESADILLAS
+T05,letrero_tlacoyos_gorditas,letrero,,TLACOYOS Y GORDITAS
+T05,letrero_elotes_esquites,letrero,,ELOTES Y ESQUITES
+T05,letrero_tamales_oaxaquenos,letrero,,TAMALES OAXAQUEÑOS
+T05,letrero_atole_champurrado,letrero,,ATOLE Y CHAMPURRADO
+T05,letrero_jugos_licuados,letrero,,JUGOS Y LICUADOS
+T05,letrero_aguas_frescas,letrero,,AGUAS FRESCAS
+T05,letrero_paletas_hielo,letrero,,PALETAS DE HIELO
+T05,letrero_nieves_garrafa,letrero,,NIEVES DE GARRAFA
+T05,letrero_churros_rellenos,letrero,,CHURROS RELLENOS
+T05,letrero_pan_muerto,letrero,,PAN DE MUERTO
+T05,letrero_rosca_reyes,letrero,,ROSCA DE REYES
+T05,letrero_tortillas_calientitas,letrero,,TORTILLAS CALIENTITAS
+T05,letrero_mariscos_frescos,letrero,,MARISCOS FRESCOS
+T05,letrero_comida_corrida_65,letrero,,COMIDA CORRIDA $65
+T05,letrero_hoy_pozole,letrero,,HOY POZOLE
+T05,letrero_barbacoa_domingos,letrero,,BARBACOA DOMINGOS
+T05,letrero_carnitas,letrero,,CARNITAS
+T05,letrero_se_vende,letrero,,SE VENDE
+T05,letrero_se_renta_cuarto,letrero,,SE RENTA CUARTO
+T05,letrero_se_solicita_ayudante,letrero,,SE SOLICITA AYUDANTE
+T05,letrero_abierto,letrero,,ABIERTO
+T05,letrero_cerrado,letrero,,CERRADO
+T05,letrero_cuidado_perro,letrero,,CUIDADO CON EL PERRO
+T05,letrero_no_tirar_basura,letrero,,NO TIRAR BASURA
+T05,letrero_no_estacionarse_se_ponchan_llantas,letrero,,NO ESTACIONARSE SE PONCHAN LLANTAS GRATIS
+T05,letrero_se_ponen_inyecciones,letrero,,SE PONEN INYECCIONES
+T05,letrero_recargas_aqui,letrero,,RECARGAS AQUÍ
+T05,letrero_copias_50_centavos,letrero,,COPIAS 50 CENTAVOS
+T05,letrero_impresiones_engargolados,letrero,,IMPRESIONES Y ENGARGOLADOS
+T05,letrero_tesis_urgentes,letrero,,TESIS URGENTES
+T05,letrero_clases_matematicas,letrero,,CLASES DE MATEMÁTICAS
+T05,letrero_clases_guitarra,letrero,,CLASES DE GUITARRA
+T05,letrero_reparo_lavadoras,letrero,,REPARO LAVADORAS
+T05,letrero_fletes_mudanzas,letrero,,FLETES Y MUDANZAS
+T05,letrero_cerrajero_24_horas,letrero,,CERRAJERO 24 HORAS
+T05,letrero_plomero,letrero,,PLOMERO
+T05,letrero_albanil,letrero,,ALBAÑIL
+T05,letrero_compro_fierro_viejo,letrero,,COMPRO FIERRO VIEJO
+T05,letrero_baile_sonidero_sabado,letrero,,BAILE SONIDERO SÁBADO
+T05,letrero_lucha_libre_domingo,letrero,,LUCHA LIBRE DOMINGO
+T05,letrero_torneo_futbol,letrero,,TORNEO DE FUTBOL
+T05,letrero_feria_libro,letrero,,FERIA DEL LIBRO
+T05,letrero_toquin_explanada,letrero,,TOQUIN EN LA EXPLANADA
+T05,letrero_asamblea_estudiantil,letrero,,ASAMBLEA ESTUDIANTIL
+T05,letrero_biblioteca,letrero,,BIBLIOTECA
+T05,letrero_cafeteria,letrero,,CAFETERÍA
+T05,letrero_laboratorio,letrero,,LABORATORIO
+T05,letrero_aulas,letrero,,AULAS
+T05,letrero_banos_hombres,letrero,,BAÑOS HOMBRES
+T05,letrero_banos_mujeres,letrero,,BAÑOS MUJERES
+T05,letrero_salida,letrero,,SALIDA
+T05,letrero_ruta_evacuacion,letrero,,RUTA DE EVACUACIÓN
+T05,letrero_punto_reunion,letrero,,PUNTO DE REUNIÓN
+T05,letrero_extintor,letrero,,EXTINTOR
+T05,letrero_caso_sismo,letrero,,EN CASO DE SISMO
+T05,letrero_estacionamiento,letrero,,ESTACIONAMIENTO
+T05,letrero_solo_personal_autorizado,letrero,,SOLO PERSONAL AUTORIZADO
+T05,letrero_silencio,letrero,,SILENCIO
+T05,letrero_no_fumar,letrero,,NO FUMAR
+T05,letrero_no_correr,letrero,,NO CORRER
+T05,letrero_casilleros,letrero,,CASILLEROS
+T05,letrero_canchas,letrero,,CANCHAS
+T05,letrero_gimnasio,letrero,,GIMNASIO
+T05,letrero_enfermeria,letrero,,ENFERMERÍA
+T05,letrero_servicios_escolares,letrero,,SERVICIOS ESCOLARES
+T05,letrero_parada_autobus,letrero,,PARADA DE AUTOBÚS
+T05,letrero_pesero_ruta_23,letrero,,PESERO RUTA 23
+T05,letrero_taxi_sitio,letrero,,TAXI SITIO
+T05,letrero_bicicletas,letrero,,BICICLETAS
+T05,senal_senal_alto,como_senal,,señal de alto
+T05,senal_senal_ceda_paso,como_senal,,señal de ceda el paso
+T05,senal_limite_velocidad_20,como_senal,,límite de velocidad 20
+T05,senal_limite_velocidad_40,como_senal,,límite de velocidad 40
+T05,senal_limite_velocidad_60,como_senal,,límite de velocidad 60
+T05,senal_vuelta_prohibida_izquierda,como_senal,,vuelta prohibida a la izquierda
+T05,senal_vuelta_prohibida_derecha,como_senal,,vuelta prohibida a la derecha
+T05,senal_vuelta_u_prohibida,como_senal,,vuelta en U prohibida
+T05,senal_no_entrar,como_senal,,no entrar
+T05,senal_sentido_unico,como_senal,,sentido único
+T05,senal_doble_sentido,como_senal,,doble sentido
+T05,senal_cruce_peatones,como_senal,,cruce de peatones
+T05,senal_cruce_escolar,como_senal,,cruce escolar
+T05,senal_tope_adelante,como_senal,,tope adelante
+T05,senal_semaforo_adelante,como_senal,,semáforo adelante
+T05,senal_glorieta,como_senal,,glorieta
+T05,senal_curva,como_senal,,curva
+T05,senal_obras_via,como_senal,,obras en la vía
+T05,senal_ciclovia,como_senal,,ciclovía
+T05,senal_parada_autobus,como_senal,,parada de autobús
+T05,senal_estacionamiento_permitido,como_senal,,estacionamiento permitido
+T05,senal_no_estacionar,como_senal,,no estacionar
+T05,senal_zona_grua,como_senal,,zona de grúa
+T05,senal_altura_maxima_4_metros,como_senal,,altura máxima 4 metros
+T05,senal_hospital,como_senal,,hospital
+T05,senal_gasolinera,como_senal,,gasolinera
+T05,senal_telefono_emergencia,como_senal,,teléfono de emergencia
+T05,senal_accesible_silla_ruedas,como_senal,,accesible silla de ruedas
+T05,senal_flecha_derecha,como_senal,,flecha a la derecha
+T05,senal_flecha_recta,como_senal,,flecha recta
+T05,senal_ruta_evacuacion,como_senal,,ruta de evacuación
+T05,senal_punto_reunion,como_senal,,punto de reunión
+T06,obj_puesto_tacos_lamina_roja,frente,,puesto de tacos de lámina roja
+T06,obj_puesto_tacos_lamina_blanca,frente,,puesto de tacos de lámina blanca
+T06,obj_puesto_jugos,frente,,puesto de jugos
+T06,obj_puesto_tortas,frente,,puesto de tortas
+T06,obj_puesto_periodicos_cerrado,frente,,puesto de periódicos cerrado
+T06,obj_puesto_dulces,frente,,puesto de dulces
+T06,obj_puesto_fundas_celular,frente,,puesto de fundas de celular
+T06,obj_puesto_flores,frente,,puesto de flores
+T06,obj_puesto_frutas,frente,,puesto de frutas
+T06,obj_puesto_ropa,frente,,puesto de ropa
+T06,obj_puesto_juguetes,frente,,puesto de juguetes
+T06,obj_puesto_lucha_libre_mascaras,frente,,puesto de lucha libre máscaras
+T06,obj_carrito_hot_dogs,frente,,carrito de hot dogs
+T06,obj_carrito_elotes,frente,,carrito de elotes
+T06,obj_carrito_helados,frente,,carrito de helados
+T06,obj_carrito_camotes,frente,,carrito de camotes
+T06,obj_triciclo_tamales,frente,,triciclo de tamales
+T06,obj_triciclo_pan,frente,,triciclo de pan
+T06,obj_hielera,frente,,hielera
+T06,obj_anafre_comal,frente,,anafre con comal
+T06,obj_bote_basura_gris,frente,,bote de basura gris
+T06,obj_bote_basura_naranja,frente,,bote de basura naranja
+T06,obj_contenedor_verde,frente,,contenedor verde
+T06,obj_contenedor_reciclaje,frente,,contenedor de reciclaje
+T06,obj_bolsas_basura,frente,,bolsas de basura
+T06,obj_tambo_azul_agua,frente,,tambo azul de agua
+T06,obj_tinaco_negro,frente,,tinaco negro
+T06,obj_tinaco_gris,frente,,tinaco gris
+T06,obj_cilindro_gas,frente,,cilindro de gas
+T06,obj_tanque_estacionario,frente,,tanque estacionario
+T06,obj_garrafones_apilados,frente,,garrafones apilados
+T06,obj_cajas_refresco_apiladas,frente,,cajas de refresco apiladas
+T06,obj_huacales_vacios,frente,,huacales vacíos
+T06,obj_tarimas,frente,,tarimas
+T06,obj_costales,frente,,costales
+T06,obj_cajas_carton,frente,,cajas de cartón
+T06,obj_llantas_apiladas,frente,,llantas apiladas
+T06,obj_caseta_telefonica,frente,,caseta telefónica
+T06,obj_buzon,frente,,buzón
+T06,obj_hidrante,frente,,hidrante
+T06,obj_registro_electrico,frente,,registro eléctrico
+T06,obj_medidor_luz,frente,,medidor de luz
+T06,obj_medidor_agua,frente,,medidor de agua
+T06,obj_transformador,frente,,transformador
+T06,obj_poste_anuncios_pegados,frente,,poste con anuncios pegados
+T06,obj_parada_autobus,frente,,parada de autobús
+T06,obj_banca_concreto,frente,,banca de concreto
+T06,obj_banca_herreria,frente,,banca de herrería
+T06,obj_mesa_picnic,frente,,mesa de picnic
+T06,obj_juegos_infantiles,frente,,juegos infantiles
+T06,obj_barrera_obra,frente,,barrera de obra
+T06,obj_cono,frente,,cono
+T06,obj_trafitambo,frente,,trafitambo
+T06,obj_valla_metalica,frente,,valla metálica
+T06,obj_caseta_vigilancia,frente,,caseta de vigilancia
+T06,obj_pluma_estacionamiento,frente,,pluma de estacionamiento
+T06,obj_parquimetro,frente,,parquímetro
+T06,obj_maquina_refrescos,frente,,máquina de refrescos
+T06,obj_maquina_botanas,frente,,máquina de botanas
+T06,obj_cajero_automatico_generico,frente,,cajero automático genérico
+T06,obj_refrigerador_refrescos_genericos,frente,,refrigerador de refrescos genéricos
+T06,obj_rockola,frente,,rockola
+T06,obj_bocina_sonidera_grande,frente,,bocina sonidera grande
+T06,obj_torre_luces,frente,,torre de luces
+T06,obj_escenario_lona,frente,,escenario de lona
+T06,obj_mampara_avisos,frente,,mampara de avisos
+T06,obj_carrito_supermercado,frente,,carrito de supermercado
+T06,obj_escalera_aluminio,frente,,escalera de aluminio
+T06,obj_andamio,frente,,andamio
+T06,obj_mezcladora_cemento,frente,,mezcladora de cemento
+T06,obj_monton_ladrillos,frente,,montón de ladrillos
+T06,obj_monton_arena,frente,,montón de arena
+T06,obj_puerta_vecindad,frente,,puerta de vecindad
+T06,obj_puerta_lamina,frente,,puerta de lámina
+T06,obj_puerta_cristal,frente,,puerta de cristal
+T06,obj_puerta_salon,frente,,puerta de salón
+T06,obj_puerta_emergencia,frente,,puerta de emergencia
+T06,obj_porton_cochera,frente,,portón de cochera
+T06,obj_cortina_metalica_cerrada,frente,,cortina metálica cerrada
+T06,obj_cortina_metalica_grafiti,frente,,cortina metálica con grafiti
+T07,planta_jacaranda_flor,recorte,,jacaranda en flor
+T07,planta_jacaranda_sin_flor,recorte,,jacaranda sin flor
+T07,planta_fresno_seco,recorte,,fresno seco
+T07,planta_fresno_joven,recorte,,fresno joven
+T07,planta_ficus_podado_redondo,recorte,,ficus podado redondo
+T07,planta_ficus_alto,recorte,,ficus alto
+T07,planta_laurel_india,recorte,,laurel de la India
+T07,planta_pirul_grande,recorte,,pirul grande
+T07,planta_eucalipto_alto,recorte,,eucalipto alto
+T07,planta_colorin_flor,recorte,,colorín en flor
+T07,planta_ahuehuete,recorte,,ahuehuete
+T07,planta_sauce_lloron,recorte,,sauce llorón
+T07,planta_cipres,recorte,,ciprés
+T07,planta_cedro,recorte,,cedro
+T07,planta_pino,recorte,,pino
+T07,planta_trueno_podado,recorte,,trueno podado
+T07,planta_hule_grande,recorte,,hule grande
+T07,planta_palmera_canaria,recorte,,palmera canaria
+T07,planta_palmera_washingtonia,recorte,,palmera washingtonia
+T07,planta_palma_yuca,recorte,,palma yuca
+T07,planta_limonero,recorte,,limonero
+T07,planta_naranjo,recorte,,naranjo
+T07,planta_aguacate,recorte,,aguacate
+T07,planta_nispero,recorte,,níspero
+T07,planta_guayabo,recorte,,guayabo
+T07,planta_tepozan,recorte,,tepozán
+T07,planta_casuarina,recorte,,casuarina
+T07,planta_liquidambar_otono,recorte,,liquidámbar otoño
+T07,planta_alamo,recorte,,álamo
+T07,planta_platano,recorte,,plátano
+T07,planta_bugambilia_magenta,recorte,,bugambilia magenta
+T07,planta_bugambilia_naranja,recorte,,bugambilia naranja
+T07,planta_bugambilia_blanca,recorte,,bugambilia blanca
+T07,planta_arbusto_redondo,recorte,,arbusto redondo
+T07,planta_arbusto_seco,recorte,,arbusto seco
+T07,planta_arrayan_recortado,recorte,,arrayán recortado
+T07,planta_lavanda,recorte,,lavanda
+T07,planta_romero,recorte,,romero
+T07,planta_rosal,recorte,,rosal
+T07,planta_hortensia,recorte,,hortensia
+T07,planta_cempasuchil,recorte,,cempasúchil
+T07,planta_nochebuena,recorte,,nochebuena
+T07,planta_agapando,recorte,,agapando
+T07,planta_helecho,recorte,,helecho
+T07,planta_hiedra_colgante,recorte,,hiedra colgante
+T07,planta_enredadera_muro,recorte,,enredadera de muro
+T07,planta_maguey_grande,recorte,,maguey grande
+T07,planta_maguey_chico,recorte,,maguey chico
+T07,planta_nopal_tunas,recorte,,nopal con tunas
+T07,planta_organo,recorte,,órgano
+T07,planta_biznaga,recorte,,biznaga
+T07,planta_sabila,recorte,,sábila
+T07,planta_pasto_alto_verde,recorte,,pasto alto verde
+T07,planta_pasto_alto_seco,recorte,,pasto alto seco
+T07,planta_maleza_banqueta,recorte,,maleza de banqueta
+T07,planta_maceta_barro_geranio,recorte,,maceta de barro con geranio
+T07,planta_bote_pintura_planta,recorte,,bote de pintura con planta
+T07,planta_maceton_concreto,recorte,,macetón de concreto
+T07,planta_tronco_cortado,recorte,,tronco cortado
+T07,planta_monton_hojas_secas,recorte,,montón de hojas secas
+T08,gente_estudiante_mujer_sudadera_guinda_mochila,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, sudadera guinda y mochila"
+T08,gente_estudiante_hombre_playera_banda_inventada,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, playera de banda inventada"
+T08,gente_estudiante_mujer_bata_laboratorio,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, bata de laboratorio"
+T08,gente_estudiante_hombre_bata_lentes,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, bata y lentes"
+T08,gente_estudiante_mujer_overol_tenis,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, overol y tenis"
+T08,gente_estudiante_hombre_chamarra_mezclilla,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, chamarra de mezclilla"
+T08,gente_estudiante_mujer_falda_botas,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, falda y botas"
+T08,gente_estudiante_hombre_ropa_deportiva,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, ropa deportiva"
+T08,gente_estudiante_mujer_cabello_corto_tenido,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, cabello corto teñido"
+T08,gente_estudiante_hombre_cabello_largo_audifonos,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, cabello largo y audífonos"
+T08,gente_estudiante_mujer_hiyab_mochila,persona,referencias/gente/hoja_ejemplo.png,"estudiante mujer, hiyab y mochila"
+T08,gente_estudiante_hombre_gorra_patineta_espalda,persona,referencias/gente/hoja_ejemplo.png,"estudiante hombre, gorra y patineta a la espalda"
+T08,gente_profesora_saco_lentes,persona,referencias/gente/hoja_ejemplo.png,"profesora, saco y lentes"
+T08,gente_profesor_sueter_rombos,persona,referencias/gente/hoja_ejemplo.png,"profesor, suéter de rombos"
+T08,gente_profesora_mayor_cabello_cano_chal,persona,referencias/gente/hoja_ejemplo.png,"profesora mayor, cabello cano y chal"
+T08,gente_profesor_joven_camisa_arremangada,persona,referencias/gente/hoja_ejemplo.png,"profesor joven, camisa arremangada"
+T08,gente_taquero_mandil_gorro,persona,referencias/gente/hoja_ejemplo.png,"taquero, mandil y gorro"
+T08,gente_taquera_mandil_rojo,persona,referencias/gente/hoja_ejemplo.png,"taquera, mandil rojo"
+T08,gente_tamalera_rebozo_delantal,persona,referencias/gente/hoja_ejemplo.png,"tamalera, rebozo y delantal"
+T08,gente_vendedor_elotes_sombrero_palma,persona,referencias/gente/hoja_ejemplo.png,"vendedor de elotes, sombrero de palma"
+T08,gente_vendedora_flores_vestido_mandil,persona,referencias/gente/hoja_ejemplo.png,"vendedora de flores, vestido y mandil"
+T08,gente_panadero_ropa_blanca,persona,referencias/gente/hoja_ejemplo.png,"panadero, ropa blanca"
+T08,gente_carnicero_mandil_manchado_harina,persona,referencias/gente/hoja_ejemplo.png,"carnicero, mandil manchado de harina"
+T08,gente_barrendero_uniforme_naranja,persona,referencias/gente/hoja_ejemplo.png,"barrendero, uniforme naranja"
+T08,gente_barrendera_uniforme_naranja_gorra,persona,referencias/gente/hoja_ejemplo.png,"barrendera, uniforme naranja y gorra"
+T08,gente_recolector_basura_guantes_chaleco,persona,referencias/gente/hoja_ejemplo.png,"recolector de basura, guantes y chaleco"
+T08,gente_albanil_casco_camisa_vieja,persona,referencias/gente/hoja_ejemplo.png,"albañil, casco y camisa vieja"
+T08,gente_electricista_casco_cinturon_herramientas,persona,referencias/gente/hoja_ejemplo.png,"electricista, casco y cinturón de herramientas"
+T08,gente_mecanico_overol_azul_grasa,persona,referencias/gente/hoja_ejemplo.png,"mecánico, overol azul con grasa"
+T08,gente_plomero_gorra_caja_herramientas,persona,referencias/gente/hoja_ejemplo.png,"plomero, gorra y caja de herramientas"
+T08,gente_taxista_camisa_chaleco_tejido,persona,referencias/gente/hoja_ejemplo.png,"taxista, camisa y chaleco tejido"
+T08,gente_chofer_microbus_playera_toalla_al,persona,referencias/gente/hoja_ejemplo.png,"chofer de microbús, playera y toalla al cuello"
+T08,gente_repartidor_casco_moto_mochila_cuadrada,persona,referencias/gente/hoja_ejemplo.png,"repartidor, casco de moto y mochila cuadrada"
+T08,gente_repartidora_chamarra_reflejante,persona,referencias/gente/hoja_ejemplo.png,"repartidora, chamarra reflejante"
+T08,gente_policia_hombre_uniforme_azul_sin,persona,referencias/gente/hoja_ejemplo.png,"policía hombre, uniforme azul sin escudos"
+T08,gente_policia_mujer_uniforme_azul_sin,persona,referencias/gente/hoja_ejemplo.png,"policía mujer, uniforme azul sin escudos"
+T08,gente_policia_transito_chaleco_reflejante,persona,referencias/gente/hoja_ejemplo.png,"policía de tránsito, chaleco reflejante"
+T08,gente_guardia_seguridad_uniforme_gris,persona,referencias/gente/hoja_ejemplo.png,"guardia de seguridad, uniforme gris"
+T08,gente_bombero_traje_amarillo,persona,referencias/gente/hoja_ejemplo.png,"bombero, traje amarillo"
+T08,gente_paramedica_uniforme_rojo,persona,referencias/gente/hoja_ejemplo.png,"paramédica, uniforme rojo"
+T08,gente_enfermera_filipina,persona,referencias/gente/hoja_ejemplo.png,"enfermera, filipina"
+T08,gente_doctor_bata_blanca,persona,referencias/gente/hoja_ejemplo.png,"doctor, bata blanca"
+T08,gente_oficinista_hombre_traje_gris,persona,referencias/gente/hoja_ejemplo.png,"oficinista hombre, traje gris"
+T08,gente_oficinista_mujer_traje_sastre,persona,referencias/gente/hoja_ejemplo.png,"oficinista mujer, traje sastre"
+T08,gente_secretaria_blusa_falda,persona,referencias/gente/hoja_ejemplo.png,"secretaria, blusa y falda"
+T08,gente_ejecutiva_abrigo,persona,referencias/gente/hoja_ejemplo.png,"ejecutiva, abrigo"
+T08,gente_abuela_mandil_cuadros,persona,referencias/gente/hoja_ejemplo.png,"abuela, mandil a cuadros"
+T08,gente_abuelo_sombrero_baston,persona,referencias/gente/hoja_ejemplo.png,"abuelo, sombrero y bastón"
+T08,gente_senora_bolsa_mandado,persona,referencias/gente/hoja_ejemplo.png,"señora, bolsa de mandado"
+T08,gente_senor_chamarra_piel,persona,referencias/gente/hoja_ejemplo.png,"señor, chamarra de piel"
+T08,gente_ama_casa_pants,persona,referencias/gente/hoja_ejemplo.png,"ama de casa, pants"
+T08,gente_papa_camisa_futbol_inventada,persona,referencias/gente/hoja_ejemplo.png,"papá, camisa de futbol inventada"
+T08,gente_mama_vestido_floreado,persona,referencias/gente/hoja_ejemplo.png,"mamá, vestido floreado"
+T08,gente_nino_uniforme_escolar,persona,referencias/gente/hoja_ejemplo.png,"niño, uniforme escolar"
+T08,gente_nina_uniforme_escolar,persona,referencias/gente/hoja_ejemplo.png,"niña, uniforme escolar"
+T08,gente_nino_playera_rayas,persona,referencias/gente/hoja_ejemplo.png,"niño, playera a rayas"
+T08,gente_nina_vestido_amarillo,persona,referencias/gente/hoja_ejemplo.png,"niña, vestido amarillo"
+T08,gente_punk_cresta_chamarra,persona,referencias/gente/hoja_ejemplo.png,"punk, cresta y chamarra"
+T08,gente_metalero_playera_negra,persona,referencias/gente/hoja_ejemplo.png,"metalero, playera negra"
+T08,gente_sonidero_camisa_brillante,persona,referencias/gente/hoja_ejemplo.png,"sonidero, camisa brillante"
+T08,gente_cumbiera_vestido_baile,persona,referencias/gente/hoja_ejemplo.png,"cumbiera, vestido de baile"
+T08,gente_luchador_mascara_plateada_inventada,persona,referencias/gente/hoja_ejemplo.png,"luchador, máscara plateada inventada"
+T08,gente_luchadora_mascara_morada_inventada,persona,referencias/gente/hoja_ejemplo.png,"luchadora, máscara morada inventada"
+T08,gente_mariachi_traje_charro_negro,persona,referencias/gente/hoja_ejemplo.png,"mariachi, traje de charro negro"
+T08,gente_organillero_uniforme_caqui,persona,referencias/gente/hoja_ejemplo.png,"organillero, uniforme caqui"
+T08,gente_danzante_penacho_plumas,persona,referencias/gente/hoja_ejemplo.png,"danzante, penacho de plumas"
+T08,gente_ciclista_casco_licra,persona,referencias/gente/hoja_ejemplo.png,"ciclista, casco y licra"
+T08,gente_corredora_ropa_deportiva,persona,referencias/gente/hoja_ejemplo.png,"corredora, ropa deportiva"
+T08,gente_futbolista_uniforme_verde_inventado,persona,referencias/gente/hoja_ejemplo.png,"futbolista, uniforme verde inventado"
+T08,gente_basquetbolista_uniforme_guinda_inventado,persona,referencias/gente/hoja_ejemplo.png,"basquetbolista, uniforme guinda inventado"
+T08,gente_musico_callejero_guitarra_espalda,persona,referencias/gente/hoja_ejemplo.png,"músico callejero, guitarra a la espalda"
+T08,gente_artista_boina_pintura_ropa,persona,referencias/gente/hoja_ejemplo.png,"artista, boina y pintura en la ropa"
+T08,gente_turista_camara_sombrero,persona,referencias/gente/hoja_ejemplo.png,"turista, cámara y sombrero"
+T08,gente_monja_habito,persona,referencias/gente/hoja_ejemplo.png,"monja, hábito"
+T08,gente_sacerdote_sotana,persona,referencias/gente/hoja_ejemplo.png,"sacerdote, sotana"
+T08,gente_persona_situacion_calle_cobija_barba,persona,referencias/gente/hoja_ejemplo.png,"persona en situación de calle, cobija y barba"
+T08,gente_ladron_sudadera_capucha,persona,referencias/gente/hoja_ejemplo.png,"ladrón, sudadera con capucha"
+T08,gente_joven_barrio_pantalon_ancho_paliacate,persona,referencias/gente/hoja_ejemplo.png,"joven de barrio, pantalón ancho y paliacate"
+T08,gente_motociclista_chamarra_cuero,persona,referencias/gente/hoja_ejemplo.png,"motociclista, chamarra de cuero"
+T08,gente_zombi_estudiante_ropa_rota_sin,persona,referencias/gente/hoja_ejemplo.png,"zombi estudiante, ropa rota sin sangre"
+T08,gente_zombi_oficinista_ropa_rota_sin,persona,referencias/gente/hoja_ejemplo.png,"zombi oficinista, ropa rota sin sangre"
+T09,interior_pizarron_verde_formulas,frente,,pizarrón verde con fórmulas
+T09,interior_pizarron_blanco,frente,,pizarrón blanco
+T09,interior_pantalla_proyector,frente,,pantalla de proyector
+T09,interior_escritorio_profesor,frente,,escritorio de profesor
+T09,interior_pupitre_paleta,frente,,pupitre de paleta
+T09,interior_mesa_laboratorio,frente,,mesa de laboratorio
+T09,interior_gabinete_laboratorio,frente,,gabinete de laboratorio
+T09,interior_campana_extraccion,frente,,campana de extracción
+T09,interior_estante_reactivos,frente,,estante de reactivos
+T09,interior_microscopio,frente,,microscopio
+T09,interior_rack_servidores,frente,,rack de servidores
+T09,interior_computadora_escritorio,frente,,computadora de escritorio
+T09,interior_monitor_viejo,frente,,monitor viejo
+T09,interior_impresora,frente,,impresora
+T09,interior_copiadora,frente,,copiadora
+T09,interior_archivero_metalico,frente,,archivero metálico
+T09,interior_librero_lleno,frente,,librero lleno
+T09,interior_librero_medio_vacio,frente,,librero medio vacío
+T09,interior_mostrador_biblioteca,frente,,mostrador de biblioteca
+T09,interior_locker_gris,frente,,locker gris
+T09,interior_locker_guinda,frente,,locker guinda
+T09,interior_banca_pasillo,frente,,banca de pasillo
+T09,interior_tablero_avisos,frente,,tablero de avisos
+T09,interior_vitrina_trofeos,frente,,vitrina de trofeos
+T09,interior_extintor_nicho,frente,,extintor en nicho
+T09,interior_botiquin,frente,,botiquín
+T09,interior_reloj_pared,frente,,reloj de pared
+T09,interior_ventana_salon_por_dentro,frente,,ventana de salón por dentro
+T09,interior_puerta_salon_por_dentro,frente,,puerta de salón por dentro
+T09,interior_lampara_techo,frente,,lámpara de techo
+T09,interior_ventilador_techo,frente,,ventilador de techo
+T09,interior_bote_basura_interior,frente,,bote de basura interior
+T09,interior_garrafon_despachador,frente,,garrafón con despachador
+T09,interior_barra_cafeteria,frente,,barra de cafetería
+T09,interior_vitrina_comida,frente,,vitrina de comida
+T09,interior_menu_cafeteria,frente,,menú de cafetería
+T09,interior_estufa_industrial,frente,,estufa industrial
+T09,interior_refrigerador_cocina,frente,,refrigerador de cocina
+T09,interior_fregadero_industrial,frente,,fregadero industrial
+T09,interior_mesa_cafeteria,frente,,mesa de cafetería
+T09,interior_caja_registradora,frente,,caja registradora
+T09,interior_estante_abarrotes,frente,,estante de abarrotes
+T09,interior_estante_medicinas,frente,,estante de medicinas
+T09,interior_mostrador_farmacia,frente,,mostrador de farmacia
+T09,interior_trompo_pastor,frente,,trompo de pastor
+T09,interior_comal_grande,frente,,comal grande
+T09,interior_barra_cantina,frente,,barra de cantina
+T09,interior_repisa_botellas_sin_marca,frente,,repisa de botellas sin marca
+T09,interior_mesa_billar_vista_lado,frente,,mesa de billar vista de lado
+T09,interior_sillon_viejo,frente,,sillón viejo
+T09,interior_sofa_vecindad,frente,,sofá de vecindad
+T09,interior_television_tubo,frente,,televisión de tubo
+T09,interior_mesa_mantel_plastico,frente,,mesa con mantel de plástico
+T09,interior_vitrina_vajilla,frente,,vitrina de vajilla
+T09,interior_cama_individual,frente,,cama individual
+T09,interior_ropero,frente,,ropero
+T09,interior_tocador,frente,,tocador
+T09,interior_altar_muertos,frente,,altar de muertos
+T09,interior_cuadro_paisaje,frente,,cuadro de paisaje
+T09,interior_calendario_carniceria,frente,,calendario de carnicería
+T09,interior_espejo,frente,,espejo
+T09,interior_lavabo,frente,,lavabo
+T09,interior_excusado,frente,,excusado
+T09,interior_regadera,frente,,regadera
+T09,interior_lavadero_cemento,frente,,lavadero de cemento
+T09,interior_boiler,frente,,boiler
+T09,interior_cortina_bano,frente,,cortina de baño
+T09,interior_muro_bano_escolar_rayado,frente,,muro de baño escolar rayado
+T09,interior_torniquetes,frente,,torniquetes
+T09,interior_taquilla_metro,frente,,taquilla de metro
+T09,interior_anden_metro_muro_naranja,frente,,andén de metro muro naranja
+T09,interior_anden_metro_muro_verde,frente,,andén de metro muro verde
+T09,interior_mapa_red_inventado,frente,,mapa de red inventado
+T09,interior_vagon_por_dentro_ventana,frente,,vagón por dentro ventana
+T09,interior_vagon_por_dentro_puerta,frente,,vagón por dentro puerta
+T09,interior_asientos_vagon,frente,,asientos de vagón
+T09,interior_escalera_electrica,frente,,escalera eléctrica
+T09,interior_elevador,frente,,elevador
+T09,interior_oficina_policia_mostrador,frente,,oficina de policía mostrador
+T09,interior_celda_reja,frente,,celda reja
+T10,icono_taco_al_pastor,icono,,taco al pastor
+T10,icono_taco_suadero,icono,,taco de suadero
+T10,icono_torta,icono,,torta
+T10,icono_quesadilla,icono,,quesadilla
+T10,icono_tamal,icono,,tamal
+T10,icono_atole,icono,,atole
+T10,icono_elote,icono,,elote
+T10,icono_esquites,icono,,esquites
+T10,icono_pozole,icono,,pozole
+T10,icono_enchiladas,icono,,enchiladas
+T10,icono_chilaquiles,icono,,chilaquiles
+T10,icono_tlacoyo,icono,,tlacoyo
+T10,icono_gordita,icono,,gordita
+T10,icono_sope,icono,,sope
+T10,icono_flauta,icono,,flauta
+T10,icono_churro,icono,,churro
+T10,icono_concha,icono,,concha
+T10,icono_oreja_pan,icono,,oreja de pan
+T10,icono_cuernito,icono,,cuernito
+T10,icono_pan_muerto,icono,,pan de muerto
+T10,icono_rosca,icono,,rosca
+T10,icono_paleta,icono,,paleta
+T10,icono_nieve,icono,,nieve
+T10,icono_agua_jamaica,icono,,agua de jamaica
+T10,icono_agua_horchata,icono,,agua de horchata
+T10,icono_refresco_sin_marca,icono,,refresco sin marca
+T10,icono_cafe_olla,icono,,café de olla
+T10,icono_cafe_llevar,icono,,café para llevar
+T10,icono_jugo_naranja,icono,,jugo de naranja
+T10,icono_botella_agua,icono,,botella de agua
+T10,icono_papas_fritas,icono,,papas fritas
+T10,icono_cacahuates,icono,,cacahuates
+T10,icono_mazapan,icono,,mazapán
+T10,icono_chicharron_preparado,icono,,chicharrón preparado
+T10,icono_mango_chile,icono,,mango con chile
+T10,icono_pizza,icono,,pizza
+T10,icono_hamburguesa,icono,,hamburguesa
+T10,icono_sopa_instantanea,icono,,sopa instantánea
+T10,icono_manzana,icono,,manzana
+T10,icono_platano,icono,,plátano
+T10,icono_naranja,icono,,naranja
+T10,icono_botiquin,icono,,botiquín
+T10,icono_vendas,icono,,vendas
+T10,icono_pastillas,icono,,pastillas
+T10,icono_termometro,icono,,termómetro
+T10,icono_mochila,icono,,mochila
+T10,icono_libreta,icono,,libreta
+T10,icono_lapiz,icono,,lápiz
+T10,icono_pluma,icono,,pluma
+T10,icono_calculadora,icono,,calculadora
+T10,icono_regla,icono,,regla
+T10,icono_compas,icono,,compás
+T10,icono_laptop,icono,,laptop
+T10,icono_memoria_usb,icono,,memoria usb
+T10,icono_credencial_escolar_blanco,icono,,credencial escolar en blanco
+T10,icono_examen,icono,,examen
+T10,icono_diploma,icono,,diploma
+T10,icono_libro,icono,,libro
+T10,icono_tesis,icono,,tesis
+T10,icono_bata,icono,,bata
+T10,icono_lentes,icono,,lentes
+T10,icono_audifonos,icono,,audífonos
+T10,icono_celular,icono,,celular
+T10,icono_cargador,icono,,cargador
+T10,icono_camara,icono,,cámara
+T10,icono_radio,icono,,radio
+T10,icono_microfono,icono,,micrófono
+T10,icono_bocina,icono,,bocina
+T10,icono_llave,icono,,llave
+T10,icono_llavero,icono,,llavero
+T10,icono_llave_coche,icono,,llave de coche
+T10,icono_candado,icono,,candado
+T10,icono_ganzua,icono,,ganzúa
+T10,icono_linterna,icono,,linterna
+T10,icono_pila,icono,,pila
+T10,icono_encendedor,icono,,encendedor
+T10,icono_cinta_adhesiva,icono,,cinta adhesiva
+T10,icono_cuerda,icono,,cuerda
+T10,icono_martillo,icono,,martillo
+T10,icono_desarmador,icono,,desarmador
+T10,icono_llave_inglesa,icono,,llave inglesa
+T10,icono_pinzas,icono,,pinzas
+T10,icono_taladro,icono,,taladro
+T10,icono_extintor,icono,,extintor
+T10,icono_lata_aerosol,icono,,lata de aerosol
+T10,icono_brocha,icono,,brocha
+T10,icono_balon_futbol,icono,,balón de futbol
+T10,icono_balon_basquetbol,icono,,balón de basquetbol
+T10,icono_bate,icono,,bate
+T10,icono_raqueta,icono,,raqueta
+T10,icono_patineta,icono,,patineta
+T10,icono_bicicleta,icono,,bicicleta
+T10,icono_casco,icono,,casco
+T10,icono_guantes_box,icono,,guantes de box
+T10,icono_mascara_luchador,icono,,máscara de luchador
+T10,icono_medalla,icono,,medalla
+T10,icono_trofeo,icono,,trofeo
+T10,icono_monedas,icono,,monedas
+T10,icono_billete_inventado,icono,,billete inventado
+T10,icono_cartera,icono,,cartera
+T10,icono_bolsa_dinero,icono,,bolsa de dinero
+T10,icono_boleto_metro,icono,,boleto de metro
+T10,icono_tarjeta_transporte_blanco,icono,,tarjeta de transporte en blanco
+T10,icono_mapa,icono,,mapa
+T10,icono_brujula,icono,,brújula
+T10,icono_bandera_meta,icono,,bandera de meta
+T10,icono_estrella_busqueda,icono,,estrella de búsqueda
+T10,icono_corazon_salud,icono,,corazón de salud
+T10,icono_rayo_energia,icono,,rayo de energía
+T10,icono_escudo,icono,,escudo
+T10,icono_megafono,icono,,megáfono
+T10,icono_volante,icono,,volante
+T10,icono_pancarta,icono,,pancarta
+T10,icono_petardo,icono,,petardo
+T10,icono_silbato,icono,,silbato
+T10,icono_radio_policia,icono,,radio de policía
+T10,icono_esposas,icono,,esposas
+T10,icono_placa_policia_generica,icono,,placa de policía genérica
+T10,icono_cono,icono,,cono
+T10,icono_llanta,icono,,llanta
+T10,icono_motor,icono,,motor
+T10,icono_gasolina,icono,,gasolina
+T10,icono_caja_herramientas,icono,,caja de herramientas
+T10,icono_paquete,icono,,paquete
+T10,icono_regalo,icono,,regalo
+T10,icono_carta,icono,,carta
+T10,icono_flor_cempasuchil,icono,,flor de cempasúchil
+T10,icono_veladora,icono,,veladora
+T10,icono_calavera_azucar,icono,,calavera de azúcar
+T10,icono_papel_picado,icono,,papel picado
+T10,icono_pinata,icono,,piñata
+T11,cielo_manana_despejada,cielo,,mañana despejada
+T11,cielo_mediodia_nubes_altas,cielo,,mediodía con nubes altas
+T11,cielo_tarde_dorada,cielo,,tarde dorada
+T11,cielo_atardecer_rosa_naranja,cielo,,atardecer rosa y naranja
+T11,cielo_noche_urbana_resplandor,cielo,,noche urbana con resplandor
+T11,cielo_noche_luna,cielo,,noche con luna
+T11,cielo_amanecer_neblina,cielo,,amanecer con neblina
+T11,cielo_nublado_temporada_lluvias,cielo,,nublado de temporada de lluvias
+T11,cielo_tormenta,cielo,,tormenta
+T11,cielo_tarde_esmog,cielo,,tarde con esmog
+T11,cielo_dia_popocatepetl_iztaccihuatl_al_fondo,cielo,,día con el Popocatépetl y el Iztaccíhuatl al fondo
+T11,cielo_perfil_lejano_ciudad_noche,cielo,,perfil lejano de la ciudad de noche
+T12,motor_sedan_viejo_ralenti,audio_bucle_3s,,motor sedán viejo ralentí
+T12,motor_sedan_viejo_marcha_media,audio_bucle_3s,,motor sedán viejo marcha media
+T12,motor_sedan_viejo_marcha_alta,audio_bucle_3s,,motor sedán viejo marcha alta
+T12,motor_compacto_enfriado_por_aire,audio_bucle_3s,,motor compacto enfriado por aire ralentí
+T12,motor_compacto_enfriado_por_aire_2,audio_bucle_3s,,motor compacto enfriado por aire marcha media
+T12,motor_compacto_enfriado_por_aire_3,audio_bucle_3s,,motor compacto enfriado por aire marcha alta
+T12,motor_camioneta_ralenti,audio_bucle_3s,,motor camioneta ralentí
+T12,motor_camioneta_marcha_media,audio_bucle_3s,,motor camioneta marcha media
+T12,motor_camioneta_marcha_alta,audio_bucle_3s,,motor camioneta marcha alta
+T12,motor_microbus_ralenti,audio_bucle_3s,,motor microbús ralentí
+T12,motor_microbus_marcha_media,audio_bucle_3s,,motor microbús marcha media
+T12,motor_microbus_marcha_alta,audio_bucle_3s,,motor microbús marcha alta
+T12,motor_camion_carga_ralenti,audio_bucle_3s,,motor camión de carga ralentí
+T12,motor_camion_carga_marcha_media,audio_bucle_3s,,motor camión de carga marcha media
+T12,motor_camion_carga_marcha_alta,audio_bucle_3s,,motor camión de carga marcha alta
+T12,motor_motocicleta_ralenti,audio_bucle_3s,,motor motocicleta ralentí
+T12,motor_motocicleta_marcha_media,audio_bucle_3s,,motor motocicleta marcha media
+T12,motor_motocicleta_marcha_alta,audio_bucle_3s,,motor motocicleta marcha alta
+T12,motor_deportivo_ralenti,audio_bucle_3s,,motor deportivo ralentí
+T12,motor_deportivo_marcha_media,audio_bucle_3s,,motor deportivo marcha media
+T12,motor_deportivo_marcha_alta,audio_bucle_3s,,motor deportivo marcha alta
+T12,motor_patrulla_ralenti,audio_bucle_3s,,motor patrulla ralentí
+T12,motor_patrulla_marcha_media,audio_bucle_3s,,motor patrulla marcha media
+T12,motor_patrulla_marcha_alta,audio_bucle_3s,,motor patrulla marcha alta
+T12,motor_autobus_ralenti,audio_bucle_3s,,motor autobús ralentí
+T12,motor_autobus_marcha_media,audio_bucle_3s,,motor autobús marcha media
+T12,motor_autobus_marcha_alta,audio_bucle_3s,,motor autobús marcha alta
+T12,motor_taxi_ralenti,audio_bucle_3s,,motor taxi ralentí
+T12,motor_taxi_marcha_media,audio_bucle_3s,,motor taxi marcha media
+T12,motor_taxi_marcha_alta,audio_bucle_3s,,motor taxi marcha alta
+T12,motor_sedan_viejo_arranque,audio_corto,,motor sedán viejo arranque
+T12,motor_sedan_viejo_apagado,audio_corto,,motor sedán viejo apagado
+T12,motor_compacto_enfriado_por_aire_4,audio_corto,,motor compacto enfriado por aire arranque
+T12,motor_compacto_enfriado_por_aire_5,audio_corto,,motor compacto enfriado por aire apagado
+T12,motor_camioneta_arranque,audio_corto,,motor camioneta arranque
+T12,motor_camioneta_apagado,audio_corto,,motor camioneta apagado
+T12,motor_microbus_arranque,audio_corto,,motor microbús arranque
+T12,motor_microbus_apagado,audio_corto,,motor microbús apagado
+T12,motor_camion_carga_arranque,audio_corto,,motor camión de carga arranque
+T12,motor_camion_carga_apagado,audio_corto,,motor camión de carga apagado
+T12,motor_motocicleta_arranque,audio_corto,,motor motocicleta arranque
+T12,motor_motocicleta_apagado,audio_corto,,motor motocicleta apagado
+T12,motor_deportivo_arranque,audio_corto,,motor deportivo arranque
+T12,motor_deportivo_apagado,audio_corto,,motor deportivo apagado
+T12,motor_patrulla_arranque,audio_corto,,motor patrulla arranque
+T12,motor_patrulla_apagado,audio_corto,,motor patrulla apagado
+T12,motor_autobus_arranque,audio_corto,,motor autobús arranque
+T12,motor_autobus_apagado,audio_corto,,motor autobús apagado
+T12,motor_taxi_arranque,audio_corto,,motor taxi arranque
+T12,motor_taxi_apagado,audio_corto,,motor taxi apagado
+T12,paso_caminando_concreto_1,audio_corto,,paso caminando concreto 1
+T12,paso_caminando_concreto_2,audio_corto,,paso caminando concreto 2
+T12,paso_caminando_concreto_3,audio_corto,,paso caminando concreto 3
+T12,paso_caminando_concreto_4,audio_corto,,paso caminando concreto 4
+T12,paso_corriendo_concreto_1,audio_corto,,paso corriendo concreto 1
+T12,paso_corriendo_concreto_2,audio_corto,,paso corriendo concreto 2
+T12,paso_corriendo_concreto_3,audio_corto,,paso corriendo concreto 3
+T12,paso_corriendo_concreto_4,audio_corto,,paso corriendo concreto 4
+T12,paso_caminando_pasto_1,audio_corto,,paso caminando pasto 1
+T12,paso_caminando_pasto_2,audio_corto,,paso caminando pasto 2
+T12,paso_caminando_pasto_3,audio_corto,,paso caminando pasto 3
+T12,paso_caminando_pasto_4,audio_corto,,paso caminando pasto 4
+T12,paso_corriendo_pasto_1,audio_corto,,paso corriendo pasto 1
+T12,paso_corriendo_pasto_2,audio_corto,,paso corriendo pasto 2
+T12,paso_corriendo_pasto_3,audio_corto,,paso corriendo pasto 3
+T12,paso_corriendo_pasto_4,audio_corto,,paso corriendo pasto 4
+T12,paso_caminando_tierra_1,audio_corto,,paso caminando tierra 1
+T12,paso_caminando_tierra_2,audio_corto,,paso caminando tierra 2
+T12,paso_caminando_tierra_3,audio_corto,,paso caminando tierra 3
+T12,paso_caminando_tierra_4,audio_corto,,paso caminando tierra 4
+T12,paso_corriendo_tierra_1,audio_corto,,paso corriendo tierra 1
+T12,paso_corriendo_tierra_2,audio_corto,,paso corriendo tierra 2
+T12,paso_corriendo_tierra_3,audio_corto,,paso corriendo tierra 3
+T12,paso_corriendo_tierra_4,audio_corto,,paso corriendo tierra 4
+T12,paso_caminando_grava_1,audio_corto,,paso caminando grava 1
+T12,paso_caminando_grava_2,audio_corto,,paso caminando grava 2
+T12,paso_caminando_grava_3,audio_corto,,paso caminando grava 3
+T12,paso_caminando_grava_4,audio_corto,,paso caminando grava 4
+T12,paso_corriendo_grava_1,audio_corto,,paso corriendo grava 1
+T12,paso_corriendo_grava_2,audio_corto,,paso corriendo grava 2
+T12,paso_corriendo_grava_3,audio_corto,,paso corriendo grava 3
+T12,paso_corriendo_grava_4,audio_corto,,paso corriendo grava 4
+T12,paso_caminando_madera_1,audio_corto,,paso caminando madera 1
+T12,paso_caminando_madera_2,audio_corto,,paso caminando madera 2
+T12,paso_caminando_madera_3,audio_corto,,paso caminando madera 3
+T12,paso_caminando_madera_4,audio_corto,,paso caminando madera 4
+T12,paso_corriendo_madera_1,audio_corto,,paso corriendo madera 1
+T12,paso_corriendo_madera_2,audio_corto,,paso corriendo madera 2
+T12,paso_corriendo_madera_3,audio_corto,,paso corriendo madera 3
+T12,paso_corriendo_madera_4,audio_corto,,paso corriendo madera 4
+T12,paso_caminando_loseta_1,audio_corto,,paso caminando loseta 1
+T12,paso_caminando_loseta_2,audio_corto,,paso caminando loseta 2
+T12,paso_caminando_loseta_3,audio_corto,,paso caminando loseta 3
+T12,paso_caminando_loseta_4,audio_corto,,paso caminando loseta 4
+T12,paso_corriendo_loseta_1,audio_corto,,paso corriendo loseta 1
+T12,paso_corriendo_loseta_2,audio_corto,,paso corriendo loseta 2
+T12,paso_corriendo_loseta_3,audio_corto,,paso corriendo loseta 3
+T12,paso_corriendo_loseta_4,audio_corto,,paso corriendo loseta 4
+T12,paso_caminando_metal_1,audio_corto,,paso caminando metal 1
+T12,paso_caminando_metal_2,audio_corto,,paso caminando metal 2
+T12,paso_caminando_metal_3,audio_corto,,paso caminando metal 3
+T12,paso_caminando_metal_4,audio_corto,,paso caminando metal 4
+T12,paso_corriendo_metal_1,audio_corto,,paso corriendo metal 1
+T12,paso_corriendo_metal_2,audio_corto,,paso corriendo metal 2
+T12,paso_corriendo_metal_3,audio_corto,,paso corriendo metal 3
+T12,paso_corriendo_metal_4,audio_corto,,paso corriendo metal 4
+T12,paso_caminando_agua_1,audio_corto,,paso caminando agua 1
+T12,paso_caminando_agua_2,audio_corto,,paso caminando agua 2
+T12,paso_caminando_agua_3,audio_corto,,paso caminando agua 3
+T12,paso_caminando_agua_4,audio_corto,,paso caminando agua 4
+T12,paso_corriendo_agua_1,audio_corto,,paso corriendo agua 1
+T12,paso_corriendo_agua_2,audio_corto,,paso corriendo agua 2
+T12,paso_corriendo_agua_3,audio_corto,,paso corriendo agua 3
+T12,paso_corriendo_agua_4,audio_corto,,paso corriendo agua 4
+T12,claxon_sedan,audio_corto,,claxon sedán
+T12,claxon_compacto,audio_corto,,claxon compacto
+T12,claxon_camion_aire,audio_corto,,claxon camión de aire
+T12,claxon_microbus,audio_corto,,claxon microbús
+T12,claxon_moto,audio_corto,,claxon moto
+T12,claxon_musical_original,audio_corto,,claxon musical original
+T12,derrape_corto,audio_corto,,derrape corto
+T12,derrape_largo,audio_corto,,derrape largo
+T12,derrape_tierra,audio_corto,,derrape en tierra
+T12,frenado_aire,audio_corto,,frenado de aire
+T12,choque_leve,audio_corto,,choque leve
+T12,choque_medio,audio_corto,,choque medio
+T12,choque_fuerte,audio_corto,,choque fuerte
+T12,choque_contra_poste,audio_corto,,choque contra poste
+T12,choque_contra_lamina,audio_corto,,choque contra lámina
+T12,raspon_lamina,audio_corto,,raspón de lámina
+T12,vidrio_roto,audio_corto,,vidrio roto
+T12,faro_roto,audio_corto,,faro roto
+T12,llanta_ponchada,audio_corto,,llanta ponchada
+T12,explosion_lejana,audio_corto,,explosión lejana
+T12,explosion_cercana,audio_corto,,explosión cercana
+T12,puerta_coche_abrir,audio_corto,,puerta de coche abrir
+T12,puerta_coche_cerrar,audio_corto,,puerta de coche cerrar
+T12,puerta_camion,audio_corto,,puerta de camión
+T12,cajuela,audio_corto,,cajuela
+T12,cinturon,audio_corto,,cinturón
+T12,freno_mano,audio_corto,,freno de mano
+T12,cambio_velocidad,audio_corto,,cambio de velocidad
+T12,direccional,audio_corto,,direccional
+T12,limpiaparabrisas,audio_corto,,limpiaparabrisas
+T12,golpe_puno_1,audio_corto,,golpe puño 1
+T12,golpe_puno_2,audio_corto,,golpe puño 2
+T12,golpe_puno_3,audio_corto,,golpe puño 3
+T12,golpe_patada_1,audio_corto,,golpe patada 1
+T12,golpe_patada_2,audio_corto,,golpe patada 2
+T12,golpe_fallado_1,audio_corto,,golpe fallado 1
+T12,golpe_fallado_2,audio_corto,,golpe fallado 2
+T12,caida_cuerpo_1,audio_corto,,caída de cuerpo 1
+T12,caida_cuerpo_2,audio_corto,,caída de cuerpo 2
+T12,salto,audio_corto,,salto
+T12,aterrizaje,audio_corto,,aterrizaje
+T12,empujon,audio_corto,,empujón
+T12,puerta_madera_abrir,audio_corto,,puerta de madera abrir
+T12,puerta_madera_cerrar,audio_corto,,puerta de madera cerrar
+T12,puerta_metalica_abrir,audio_corto,,puerta metálica abrir
+T12,puerta_metalica_cerrar,audio_corto,,puerta metálica cerrar
+T12,reja_oxidada,audio_corto,,reja oxidada
+T12,cortina_metalica_subir,audio_corto,,cortina metálica subir
+T12,cortina_metalica_bajar,audio_corto,,cortina metálica bajar
+T12,porton_electrico,audio_corto,,portón eléctrico
+T12,timbre_casa,audio_corto,,timbre de casa
+T12,tocar_puerta,audio_corto,,tocar puerta
+T12,campana_escolar,audio_corto,,campana escolar
+T12,campana_iglesia,audio_corto,,campana de iglesia
+T12,campana_camion_basura,audio_corto,,campana del camión de basura
+T12,silbato_policia,audio_corto,,silbato de policía
+T12,silbato_camotes_vapor,audio_corto,,silbato de camotes de vapor
+T12,silbato_afilador,audio_corto,,silbato del afilador
+T12,silbato_transito,audio_corto,,silbato de tránsito
+T12,moneda,audio_corto,,moneda
+T12,caja_registradora,audio_corto,,caja registradora
+T12,recoger_objeto,audio_corto,,recoger objeto
+T12,guardar_objeto,audio_corto,,guardar objeto
+T12,abrir_mochila,audio_corto,,abrir mochila
+T12,comer,audio_corto,,comer
+T12,beber,audio_corto,,beber
+T12,abrir_refresco,audio_corto,,abrir refresco
+T12,papel,audio_corto,,papel
+T12,escribir_gis,audio_corto,,escribir con gis
+T12,teclado,audio_corto,,teclado
+T12,clic_camara,audio_corto,,clic de cámara
+T12,notificacion_celular,audio_corto,,notificación de celular
+T12,llamada_celular,audio_corto,,llamada de celular
+T12,error,audio_corto,,error
+T12,confirmar,audio_corto,,confirmar
+T12,mover_menu,audio_corto,,mover menú
+T12,abrir_menu,audio_corto,,abrir menú
+T12,cerrar_menu,audio_corto,,cerrar menú
+T12,mision_nueva,audio_corto,,misión nueva
+T12,objetivo_cumplido,audio_corto,,objetivo cumplido
+T12,sube_nivel_busqueda,audio_corto,,sube nivel de búsqueda
+T12,baja_nivel_busqueda,audio_corto,,baja nivel de búsqueda
+T12,cuenta_regresiva,audio_corto,,cuenta regresiva
+T12,energia_baja,audio_corto,,energía baja
+T12,curacion,audio_corto,,curación
+T12,pelota_futbol,audio_corto,,pelota de futbol
+T12,balon_basquetbol,audio_corto,,balón de basquetbol
+T12,bate,audio_corto,,bate
+T12,aerosol,audio_corto,,aerosol
+T12,martillo,audio_corto,,martillo
+T12,taladro,audio_corto,,taladro
+T12,soldadura,audio_corto,,soldadura
+T12,trueno_1,audio_corto,,trueno 1
+T12,trueno_2,audio_corto,,trueno 2
+T12,trueno_3,audio_corto,,trueno 3
+T12,perro_ladra_1,audio_corto,,perro ladra 1
+T12,perro_ladra_2,audio_corto,,perro ladra 2
+T12,gato,audio_corto,,gato
+T12,gallo,audio_corto,,gallo
+T12,paloma_vuela,audio_corto,,paloma vuela
+T12,zanate,audio_corto,,zanate
+T12,interruptor,audio_corto,,interruptor
+T12,corto_electrico,audio_corto,,corto eléctrico
+T12,transformador_truena,audio_corto,,transformador truena
+T12,elevador_llega,audio_corto,,elevador llega
+T12,torniquete,audio_corto,,torniquete
+T12,puertas_metro,audio_corto,,puertas de metro
+T12,aviso_metro_tono_original,audio_corto,,aviso de metro tono original
+T12,bolsa_plastico,audio_corto,,bolsa de plástico
+T12,bote_basura,audio_corto,,bote de basura
+T12,botella_rueda,audio_corto,,botella rueda
+T12,lata_pateada,audio_corto,,lata pateada
+T12,ambiente_avenida_dia,audio_bucle_12s,,ambiente avenida de día
+T12,ambiente_avenida_noche,audio_bucle_12s,,ambiente avenida de noche
+T12,ambiente_calle_tranquila,audio_bucle_12s,,ambiente calle tranquila
+T12,ambiente_campus_murmullo_lejano_sin,audio_bucle_12s,,ambiente campus con murmullo lejano sin palabras
+T12,ambiente_parque_pajaros,audio_bucle_12s,,ambiente parque con pájaros
+T12,ambiente_mercado_sin_palabras,audio_bucle_12s,,ambiente mercado sin palabras
+T12,ambiente_fonda_platos,audio_bucle_12s,,ambiente fonda con platos
+T12,ambiente_cantina,audio_bucle_12s,,ambiente cantina
+T12,ambiente_salon_clases_vacio,audio_bucle_12s,,ambiente salón de clases vacío
+T12,ambiente_biblioteca,audio_bucle_12s,,ambiente biblioteca
+T12,ambiente_laboratorio_ventilacion,audio_bucle_12s,,ambiente laboratorio con ventilación
+T12,ambiente_cafeteria,audio_bucle_12s,,ambiente cafetería
+T12,ambiente_anden_metro,audio_bucle_12s,,ambiente andén de metro
+T12,ambiente_vagon_movimiento,audio_bucle_12s,,ambiente vagón en movimiento
+T12,ambiente_taller_mecanico,audio_bucle_12s,,ambiente taller mecánico
+T12,ambiente_construccion,audio_bucle_12s,,ambiente construcción
+T12,ambiente_azotea_viento,audio_bucle_12s,,ambiente azotea con viento
+T12,ambiente_noche_grillos,audio_bucle_12s,,ambiente noche con grillos
+T12,ambiente_lluvia_ligera,audio_bucle_12s,,ambiente lluvia ligera
+T12,ambiente_lluvia_fuerte,audio_bucle_12s,,ambiente lluvia fuerte
+T12,ambiente_lluvia_sobre_lamina,audio_bucle_12s,,ambiente lluvia sobre lámina
+T12,ambiente_dentro_coche,audio_bucle_12s,,ambiente dentro del coche
+T12,ambiente_dentro_coche_lluvia,audio_bucle_12s,,ambiente dentro del coche con lluvia
+T12,ambiente_transformador_zumbando,audio_bucle_12s,,ambiente transformador zumbando
+T12,ambiente_refrigerador,audio_bucle_12s,,ambiente refrigerador
+T12,ambiente_fuente_agua,audio_bucle_12s,,ambiente fuente de agua
+T12,ambiente_estadio_lejano,audio_bucle_12s,,ambiente estadio lejano
+T12,ambiente_helicoptero_lejano,audio_bucle_12s,,ambiente helicóptero lejano
+T12,sirena_policia_lejana,audio_bucle_12s,,sirena de policía lejana
+T12,sirena_policia_cercana,audio_bucle_12s,,sirena de policía cercana
+T12,sirena_ambulancia,audio_bucle_12s,,sirena de ambulancia
+T12,alarma_coche,audio_bucle_12s,,alarma de coche
+T12,alarma_sismica_generica_inventada_que,audio_bucle_12s,,alarma sísmica genérica inventada que no imite la oficial
+T12,gas_silbando,audio_bucle_12s,,gas silbando
+T12,fuego,audio_bucle_12s,,fuego
+T12,musica_radio_cumbia_sonidera,audio_musica_40s,,radio cumbia sonidera
+T12,musica_radio_salsa,audio_musica_40s,,radio salsa
+T12,musica_radio_norteno,audio_musica_40s,,radio norteño
+T12,musica_radio_rock_urbano,audio_musica_40s,,radio rock urbano
+T12,musica_radio_electronica,audio_musica_40s,,radio electrónica
+T12,musica_radio_tropical_lenta,audio_musica_40s,,radio tropical lenta
+T12,musica_radio_bolero,audio_musica_40s,,radio bolero
+T12,musica_radio_ska,audio_musica_40s,,radio ska
+T12,musica_tema_persecucion,audio_musica_40s,,tema de persecución
+T12,musica_tema_persecucion_intensa,audio_musica_40s,,tema de persecución intensa
+T12,musica_tema_exploracion_dia,audio_musica_40s,,tema de exploración de día
+T12,musica_tema_exploracion_noche,audio_musica_40s,,tema de exploración de noche
+T12,musica_tema_misterio,audio_musica_40s,,tema de misterio
+T12,musica_tema_victoria,audio_musica_40s,,tema de victoria
+T12,musica_tema_derrota,audio_musica_40s,,tema de derrota
+T12,musica_tema_menu,audio_musica_40s,,tema de menú
