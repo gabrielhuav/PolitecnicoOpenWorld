@@ -20,6 +20,7 @@ interface StreetFighterController {
     val soundEvents: Flow<String>
 
     fun isLowEndDevice(): Boolean
+    fun isLowMemoryDevice(): Boolean
     fun alphaFallbackId(id: SfFighterId): SfFighterId
     fun forcePause()
     fun hasArcadeSession(): Boolean

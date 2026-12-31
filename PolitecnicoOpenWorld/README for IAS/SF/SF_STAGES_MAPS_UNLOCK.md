@@ -2,13 +2,13 @@
 
 > **Estado 2026-07-18h.** Fuente de verdad del código:
 > - Escenarios: `domain/models/streetfighter/SfStageCatalog.kt`
-> - Escalera: `SfArcadeLadder.kt` (18 peleadors dedicados; **no** Lázaro/alpha)
+> - Escalera: `SfArcadeLadder.kt` (24 peleadores, 23 en iOS; **no** Lázaro/alpha ni las 4 transformaciones)
 > - Persistencia: `data/repository/SfArcadeRepository.kt`
 > - Selector: `ui/SfStageSelectOverlay.kt` (solo desbloqueados, salvo Modo Dev)
 
 ---
 
-## 1. Mapas base (16 lugares × 3 luces = 48 fondos)
+## 1. Mapas base (18 lugares × 3 luces = 54 fondos)
 
 | # | Nombre | Día (archivo) |
 |---|--------|----------------|
@@ -28,11 +28,13 @@
 | 14 | Facultad de Medicina | `fondo_facultad_medicina_anim.webp` |
 | 15 | Pirámide del Sol | `fondo_piramidesol_anim.webp` |
 | 16 | Zócalo | `fondo_zocalo_anim.webp` |
+| 17 | Biblioteca Nacional IPN | `fondo_biblioteca_ipn_anim.webp` |
+| 18 | Escuela Superior de Medicina IPN | `fondo_esm_anim.webp` |
 
 Variantes: `_noche_1_anim` = noche · `_noche_2_anim` = apocalipsis.
 
 **Arcade:** Fácil → día · Medio → noche · Difícil → apocalipsis  
-(`SfStageCatalog.lightingForArcadeDifficulty` + `mapForRival`).
+(`SfStageCatalog.lightingForArcadeDifficulty`); el lugar sale al azar, sin repetir hasta agotar los 18 (`randomMapSequence`, desde 2026-12-03).
 
 ---
 
@@ -59,11 +61,14 @@ Solo peleadors **dedicados del arcade** (`ALL_PARTICIPANTS`).
 | POLICIA_CDMX_HOMBRE | FES Acatlán |
 | POLICIA_CDMX (mujer) | UAM Cuajimalpa |
 | POLICIA_GRANADERO_HOMBRE | Zócalo |
-| POLICIA_GRANADERO_MUJER | CU UNAM *(comparte con Paparazzi 1)* |
+| POLICIA_GRANADERO_MUJER | Biblioteca Nacional IPN |
 | LA_PRESIDENTA | Zócalo *(comparte con Granadero H)* |
+| LA_PLANCHADA | Escuela Superior de Medicina IPN |
+| ALEXIS_SYNTAXIS, MILITAR_FUTURISTA, ESPIA_ASIATICA | CU UNAM *(comparten con Paparazzi 1)* |
+| TITAN_BIENESTAR, CUAUHTLI | Mictlán *(comparten con Yoalli)* |
 
-**Compartidos:** CU UNAM (2), Zócalo (2). El resto 1:1.  
-**Los 16 mapas tienen al menos un hogar.**
+**Compartidos:** CU UNAM (4), Mictlán (3), Zócalo (2). El resto 1:1.  
+**Los 18 mapas tienen al menos un hogar.**
 
 ### NO arcade / incompletos (no asignar mapa “oficial”)
 
@@ -90,31 +95,34 @@ Solo peleadors **dedicados del arcade** (`ALL_PARTICIPANTS`).
 1. Al **desbloquear peleadór** (`unlockFighter`) → se desbloquean **día+noche+apocalipsis** de su `homeStage`.
 2. Al ganar pelea arcade → `unlockFighter(rival)` + `unlockMap(mapFile de la pelea)`.
 3. Lectura de `unlockedMaps()` **migra** peleadors viejos → sus mapas (lazy).
-4. Starters: ESCOMBOY/ESCOMGIRL/ROBOT + mapas ESCOM (familia completa).
+4. Starters: en Android ESCOMBOY/ESCOMGIRL/ROBOT/ALEXIS_SYNTAXIS con sus mapas hogar + ESCOM; en iOS se puede elegir a todos desde el inicio, pero de mapas solo ESCOM (familia completa).
 
 ### Dónde se usan los mapas desbloqueados
 
 | Modo | Selector de mapa |
 |------|------------------|
-| Arcade | Automático (hogar del **rival** + luz por dificultad). No eliges mapa. |
-| Práctica | Sí: solo desbloqueados (🔒 resto). Azar = solo desbloqueados. |
-| IA vs IA | Azar entre desbloqueados (sin paso de mapa). |
-| Multiplayer host (Render WS / BT / LAN) | Sí: solo desbloqueados; azar filtrado. |
+| Arcade | Automático (escenario al azar, sin repetir hasta agotar los 18, + luz por dificultad). No eliges mapa. |
+| Práctica | Sí: solo desbloqueados (🔒 resto). Azar = entre todos los fondos. |
+| IA vs IA | Azar entre los 18 mapas base, con luz al azar (sin paso de mapa). |
+| 3 golpes y a dormir | Azar entre los 18 mapas base, con luz al azar; fijo toda la serie. |
+| Examen Extraordinario | Azar entre todos los fondos. |
+| Bonus suelto | Azar entre desbloqueados (todos en Modo Dev). |
+| Multiplayer host (Render WS / LAN; BT solo en Android) | Sí: solo desbloqueados; azar filtrado. |
 | Modo Desarrollador | Todos (`unlockedMaps = null`). |
 
 ---
 
-## 4. Escalera arcade (15 peleas)
+## 4. Escalera arcade (21 peleas; 20 en iOS, sin el paramédico)
 
 Ver `SfArcadeLadder.build`:
 
 1 Paramédico CR · 2–4 {Pap1, Pap5, Tienda} · 5–6 {Rey, Prankedy} · 7–10 policías ·  
-11–12 {Charro, Llorona} · 13 Tzitzímime · **14 La Presidenta · 15 Yoalli Ehécatl (FINAL)**.
+11–13 {Charro, Llorona, Planchada} · 14–18 Alexis, Titán, Militar, Espía, Cuauhtli · 19 Tzitzímime · **20 La Presidenta · 21 Yoalli Ehécatl (FINAL)**. En iOS falta la 1 y todas se recorren un lugar.
 
 > 🆕 (2026-07-25) Orden de los 2 jefes finales INVERTIDO (antes 14 Yoalli · 15 Presidenta). El
 > jefe FINAL es Yoalli, que a ≤1/4 de vida se **metamorfosea en La Presidenta** (segunda vida).
 
-Flujo UI: **peleador → Fácil/Medio/Difícil** (`ArcadeDifficultyOverlay`) → pelea.
+Flujo UI: **Titulación → «Otros modos» → ARCADE → peleador → Fácil/Medio/Difícil** (`ArcadeDifficultyOverlay`) → pelea.
 
 ---
 
@@ -129,10 +137,10 @@ escalera arcade ni los mapas que se desbloquean al ganar una pelea.
 | Planetario IPN | `fondo_planetario_anim.webp` | `fondo_planetario_noche_1_anim.webp` | `fondo_planetario_noche_2_anim.webp` |
 | CET 1 Walter Cross Buchanan | `fondo_cet1_anim.webp` | `fondo_cet1_noche_1_anim.webp` | `fondo_cet1_noche_2_anim.webp` |
 
-- Sin Modo Desarrollador, permanecen bloqueados en el selector y quedan fuera de la
-  selección aleatoria filtrada por `unlockedMaps()`.
+- Sin Modo Desarrollador, permanecen bloqueados en el selector, pero «Al azar» en Práctica y el
+  Examen Extraordinario sí pueden sacarlos: sortean entre todos los fondos.
 - Con Modo Desarrollador activo, el selector compartido recibe `unlockedMaps = null`
-  y permite elegir las tres variantes, tanto en Android como en iOS.
+  y permite elegir las tres variantes. En iOS ese modo solo existe en builds Debug, no en TestFlight ni en la App Store.
 - Cada variante incluye atlas WebP de 480×270 por cuadro, 28 cuadros en cuadrícula
   4×7 (1920×1890, por debajo del límite de 2048), JSON a 6 fps y miniatura
   `*_anim_thumb.webp`. El movimiento de cámara está embebido en el atlas con vuelta

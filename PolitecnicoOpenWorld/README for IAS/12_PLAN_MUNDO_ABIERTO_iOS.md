@@ -68,13 +68,13 @@ más grande**, y encima trae dos bloqueadores que SF no tenía: **osmdroid** y *
 
 ### ✅ Fase 1 — Paridad de menús (HECHA, verificada en simulador 07-30)
 
-Los dos menús pintan lo mismo. En iOS, MUNDO LIBRE / MODO HISTORIA / MULTIJUGADOR salen marcados
+Con el interruptor encendido, los dos menús pintan lo mismo: en iOS, MUNDO LIBRE / MODO HISTORIA / MULTIJUGADOR salen marcados
 **EN OBRAS** y, al pulsarlos, **avisan en vez de navegar**.
 
 - Catálogo: `PowModos.kt` → `modosEnObrasDe()`, `enObras()`, `sePinta()`.
 - UI: `MainMenuBotonDeModo.kt` (el botón sabe si su modo está en obras).
-- **Se apaga entero con `MODOS_EN_OBRAS_VISIBLES = false`.** ⚠️ Hay que hacerlo **antes de firmar
-  para la App Store**: Apple rechaza funciones anunciadas que no funcionan (Guideline 2.1).
+- **Apagado en el repo desde el 2026-11-21** (`MODOS_EN_OBRAS_VISIBLES = false`): iOS ya no los pinta. ⚠️ No encenderlo
+  en una build firmada: Apple rechaza funciones anunciadas que no funcionan (Guideline 2.1).
 - 7 tests nuevos lo fijan, incluido uno que comprueba el propio interruptor.
 
 ⚠️ **`disponible()` NO cambió.** Sigue respondiendo "¿se puede jugar?", que es lo que consultan

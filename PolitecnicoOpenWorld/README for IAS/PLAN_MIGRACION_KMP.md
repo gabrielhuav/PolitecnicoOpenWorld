@@ -36,7 +36,7 @@
 
 | # | Decisión | Elegido |
 |---|---|---|
-| 1 | Mac / cuenta Apple | **Mac SÍ, cuenta Developer NO** → se puede compilar y probar en simulador y dispositivo propio; TestFlight/App Store quedan para cuando haya cuenta. |
+| 1 | Mac / cuenta Apple | **Mac SÍ, cuenta Developer NO** en esa fecha; **activa desde el 2026-11-28** y la app publicada en la App Store desde el 2026-11-30. |
 | 2 | Alcance iOS | **El juego ENTERO**, mundo abierto incluido. |
 | 3 | Mapa | **Opción A**: reutilizar el mapa web (Leaflet en `WKWebView`); osmdroid y Google nativo pasan a extras solo-Android. |
 | 4 | Fase 1 | **Adelante, SIN subir Kotlin** (sigue en 2.2.10). |
@@ -118,7 +118,7 @@ El resto de números salen de `grep`/`find`/`wc` sobre `app/src/main`, y de
 |---|---:|
 | Archivos `.kt` en `app/src/main` | **250** |
 | Líneas | **61,345** |
-| Archivos de test | 19 (**131 tests**) — *foto del ANTES, Fase 0. Hoy son 319 (125 + 194).* |
+| Archivos de test | 19 (**131 tests**) — *foto del ANTES, Fase 0. Hoy son 731 (167 + 564) y 14 más solo de iOS.* |
 | Módulos Gradle | **1** (`:app`) |
 | Assets | **358 MB** |
 
@@ -453,7 +453,7 @@ Regla del repo: *si un doc contradice al código, manda el código.*
 
 ## 11. Lo que queda por decidir (las 4 grandes ya están resueltas arriba)
 
-Estas **no bloquean** las fases 1–4, pero hay que contestarlas antes de la Fase 5:
+**Las cuatro están resueltas (2026-12):** 1) Bluetooth, solo Android; 2) iOS entra a salas Wi-Fi por IP, sin descubrimiento; 3) no aplica, iOS no tiene cuentas; 4) cuenta activa desde el 2026-11-28. Quedan como registro:
 
 1. **¿Bluetooth en iOS?** → Mi propuesta: se queda **solo-Android**; iOS juega en local por
    **LAN/online**. (Multipeer Connectivity **no** resuelve iPhone↔Android — §5.1.) **Sin confirmar.**

@@ -5,11 +5,12 @@
 > que **todo sea gratis de por vida**. El análisis de abajo sigue siendo válido como comparativa,
 > pero su recomendación (opción B, Workers+DO) quedó **descartada por el dueño**. Lo implementado:
 >
-> - `SfWebRtcClient` — DataChannel de WebRTC que implementa `SfNetTransport` **decorando** al
+> - `SfWebRtcClient` (**solo entre dos Android**; con un iPhone todo va por el relay) — DataChannel de WebRTC que
+>   implementa `SfNetTransport` **decorando** al
 >   relay: el camino caliente (`PLAYER_STATE`/`PLAYER_DAMAGE`/`PLAYER_READY`) va DIRECTO y el
 >   plano de control (salas, selección, revancha, `ROUND_ENDED`/`MATCH_ENDED`) sigue por el relay,
 >   porque el server los AGREGA o los DIFUNDE y moverlos lo dejaría ciego.
-> - `MultiplayerSF/server.js` — 3 casos nuevos (`SIGNAL_OFFER`/`SIGNAL_ANSWER`/`SIGNAL_ICE`) que
+> - `MultiplayerSF/server.js` — 4 casos nuevos (`SIGNAL_READY`/`SIGNAL_OFFER`/`SIGNAL_ANSWER`/`SIGNAL_ICE`) que
 >   reenvían ciego al otro de la sala. **Requiere redeploy en Render.**
 > - **Sin TURN**: cuando el hole punching falla (~20-30%, NAT simétrico), el respaldo es el relay
 >   que ya existía → gratis de por vida, sin servicio de pago.

@@ -33,7 +33,7 @@ No modificar `hurtScale` para compensar arte incorrecto.
 
 ## Por dónde empezar
 
-**Bonus stages (2026-12-01):** rondas de bonificación entre peleas del arcade (hoy la Impresora). Diseño, reglas, archivos y arte en [BONUS_STAGES.md](BONUS_STAGES.md).
+**Bonus stages (2026-12-01):** rondas de bonificación entre peleas del arcade (Impresora, Piñata, Costal y Lluvia de exámenes). Diseño, reglas, archivos y arte en [BONUS_STAGES.md](BONUS_STAGES.md).
 
 **CI de peleadores (2026-11-04):** [Tutorial de recortes, QA y GitHub Actions](CI_CD_agregar_peleador.md).
 Las recetas versionadas viven en `tools/sf_fighters/`; el workflow exige reconstrucción
@@ -56,7 +56,7 @@ reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparac
 | `DISENO_ARCADE_SF_POW.md` | **El doc central.** Roster, escalera del arcade, moveset 3rd Strike, combos, tutorial, fatality, y el registro de cambios por fecha. |
 | `SF_STAGES_MAPS_UNLOCK.md` | Escenarios y cómo se desbloquean. |
 | `AUDIT_SF_MULTIPLAYER.md` | Auditoría del 1v1 en red (WS y BT/LAN). Barrera "ambos listos" + endurecimiento LAN (2026-07-25). |
-| `DISENO_MATCHMAKING_P2P.md` | 🆕 Diseño (2026-07-25): Render→matchmaking + host real. Recomienda Cloudflare Workers/DO; descarta el túnel en el teléfono (Play). |
+| `DISENO_MATCHMAKING_P2P.md` | Implementado (2026-07-26): WebRTC directo entre dos Android, con el relay de Render como respaldo; si hay un iPhone, todo va por el relay. El dueño descartó Cloudflare Workers/DO. |
 
 ### Assets gráficos (sprites)
 
@@ -78,7 +78,7 @@ reproducible para atlas modificados. Alexis / PR #158 incluye fuentes de reparac
 
 | Archivo | Contenido |
 |---|---|
-| `PIPELINE_agregar_movimientos_y_personajes.md` | 🆕 (2026-08-30) **Receta reutilizable** para agregar un movimiento nuevo a los 18 peleadores o un peleador nuevo (19º): fases, reparto Claude/IA de imagen/dueño, gotchas ya conocidos. |
+| `PIPELINE_agregar_movimientos_y_personajes.md` | 🆕 (2026-08-30) **Receta reutilizable** para agregar un movimiento nuevo a los peleadores existentes o un peleador nuevo: fases, reparto Claude/IA de imagen/dueño, gotchas ya conocidos. |
 | `PROMPT_SOL56_TANDAS_NUEVAS.md` | Tandas de hojas nuevas (hojas 20-29, moveset 3rd Strike). |
 | `PROMPT_hoja30_contraataque_derribo.md` | ✅ (2026-08-29/30) Prompt de la hoja 30: Contraataque + Derribo con Poder. 18/18 completos: motor, arte (4 rondas de corrección) y pipeline. |
 
@@ -240,6 +240,6 @@ al pasar de una animación a otra.
     más cercano es el fragmento y no dos poses reales** — fusionar dos poses reales por error las
     convierte en un cuadro Frankenstein con dos personajes encimados.
 
-**3 golpes y a dormir:** nuevo modo de equipos 3 contra 3, selección manual o aleatoria, con los sprites originales. New offline 3-vs-3 team mode with manual/random selection and original sprites. Ver `TRES_GOLPES_Y_A_DORMIR.md`.
+**3 golpes y a dormir:** equipos 3 contra 3, selección manual o aleatoria. Desde la 1.0.2 de iOS es lo primero que se abre al entrar a Titulación (también en Android); «Otros modos» lleva al menú de modos, donde está ARCADE. Offline 3-vs-3 team mode; since iOS 1.0.2 it is the entry screen (also on Android) and "Other modes" opens the mode menu. Ver `TRES_GOLPES_Y_A_DORMIR.md`.
 
 **Peleadores v2 y transformaciones:** Titán, Espía, Militar y Cuauhtli con Alebrije, CEO, Infección y Mictlán; importador, color, súper R2 y selector ilustrado. Ver `PELEADORES_V2.md`.

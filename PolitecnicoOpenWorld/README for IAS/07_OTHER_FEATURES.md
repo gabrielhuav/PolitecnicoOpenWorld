@@ -9,8 +9,8 @@
 > (envuelve el `MainMenuViewModel` de Hilt que se describe abajo) o `IosMainMenuController`.
 >
 > Consecuencias que hay que tener presentes al editar esta sección:
-> - Lo que sigue (warm-up de servidores, multijugador, `BuildConfig.VERSION_NAME`) es **el lado
->   Android**. En iOS esos métodos del controller no hacen nada, a propósito.
+> - Lo que sigue (warm-up de servidores, multijugador del MUNDO ABIERTO, `BuildConfig.VERSION_NAME`) es **el lado
+>   Android**. En iOS esos métodos del controller no hacen nada, a propósito. El multijugador de Titulación sí está en iOS.
 > - **Los botones que se pintan los decide `PowModo.disponible()`**, no la pantalla: en iOS solo
 >   salen AJUSTES, COLECCIONABLES y TITULACIÓN POR COMBATE.
 > - **La insignia PREALPHA/BETA y el número de versión NO se pintan en iOS** (`mostrarInsignias =
@@ -39,39 +39,47 @@ Menú principal; título ligado a `BuildConfig.VERSION_NAME` con auto-shrink que
 defecto) y `menu_load_game` es **"MODO HISTORIA"** (antes deshabilitado; ahora navega a `story_mode` vía
 `onNavigateToStory`).
 **🆕 Botón "TITULACIÓN POR COMBATE" (`menu_street_fighter`, 2026-07-09 · PÚBLICO desde 2026-07-15):**
-SIEMPRE visible (el gate por Modo Desarrollador se INVIRTIÓ: ahora el dev mode solo desbloquea a
-RYU/KEN dentro del selector, ver §GATE INVERTIDO abajo); navega a la ruta `street_fighter`
+SIEMPRE visible (el Modo Desarrollador desbloquea todos los peleadores y mapas y añade Autojuego/Showcase; en iOS
+solo existe en builds Debug); desde la 1.0.2 de iOS abre «3 golpes y a dormir», también en Android; navega a la ruta `street_fighter`
 (callback `onNavigateToStreetFighter` con default `{}`).
 
 ---
 
-## 🥊 TITULACIÓN POR COMBATE — modo de pelea 1v1 (`features/streetfighter/`) — 🆕 2026-07-09 · PÚBLICO desde 2026-07-15 (RYU/KEN dev-only)
+## 🥊 TITULACIÓN POR COMBATE — modo de pelea 1v1 y 3 vs 3 (`features/streetfighter/`, en `:shared` para Android e iOS) — 🆕 2026-07-09 · PÚBLICO desde 2026-07-15 (RYU/KEN ya no existen)
 
 > **NOMBRES:** en UI/UX el modo se llama **"TITULACIÓN POR COMBATE"** (strings `menu_street_fighter`
 > ES+EN); en CÓDIGO se conserva el nombre técnico (paquete `features/streetfighter/`, ruta
 > `street_fighter`, clases `Sf*`/`StreetFighter*`) — NO renombrar el código. Los docs usan el
 > nombre de UI; "Street Fighter" a secas se refiere al CLON original del que se portó el motor.
 
-**ES:** Port FIEL del clon JS `StreetFighter-main/` (hermano del repo): pelea 1v1 clásica **Ryu
-(jugador) vs Ken (CPU)** con los **sprites, escenario, HUD y sonidos originales**. Los assets viven en
+> **Estado actual (1.0.2 de iOS, 2026-12-30).** Al entrar se abre **3 golpes y a dormir** (3 contra 3), en iOS y Android.
+> «Otros modos» lleva al menú: ARCADE, 3 golpes y a dormir, Práctica, IA vs IA, Combos y tutorial, Récords, Examen
+> Extraordinario, Bonus y Multijugador. **Multijugador:** Android, por internet (Render, con WebRTC directo entre dos
+> Android), Wi-Fi y Bluetooth; iOS, por internet (siempre por Render) y Wi-Fi escribiendo la IP del anfitrión. Los dos
+> juegan entre sí. **Salir de una pelea:** Pausa → Continuar, Movimientos, Reiniciar, «Cambiar equipos» y Salir al menú;
+> la ✕ pregunta antes. Si quedó un Arcade a medias, al entrar sale encima el diálogo para continuarlo, y tocar fuera lo
+> descarta. **Memoria y cierres en iPhone:** `09` §14.
+
+**ES:** Nació (2026-07-09) como port del clon JS `StreetFighter-main/` (hermano del repo, Ryu vs Ken); hoy los
+peleadores, escenarios y HUD son de POW (24 peleadores, 23 en iOS; Ryu y Ken ya no existen) y la música es la de Prankedy. Los assets viven en
 **`app/src/main/assets/STREETFIGHTER/`** (`IMAGES/` 7 png, `SOUNDS/` 12 ogg, `DATA/` ryu.json+ken.json).
 Los JSON se generaron **automáticamente desde Ryu.js/Ken.js** (77/78 frames con recorte+origen+pushbox+
 hurtbox+hitbox POR FRAME y las 30 animaciones con sus frame-delays); regenerables con el conversor
 **`tools/convert_streetfighter_frames.py`** (parsea el JS con ast; ajusta las rutas si mueves los repos). *(La 1ª iteración fue un port del
 fork StreetFighter-Maths con quiz; se descartó — el tombstone `SfMathQuiz.kt` se BORRÓ el 2026-07-16.)*
-**EN:** Faithful port of the sibling `StreetFighter-main/` JS clone: classic Ryu vs Ken (CPU) with the
-original sprites/stage/HUD/sounds; per-frame boxes and all 30 animations converted to JSON from the JS.
+**EN:** Started (2026-07-09) as a port of the sibling `StreetFighter-main/` JS clone (Ryu vs Ken); today the
+fighters, stages and HUD are POW's own (24 fighters, 23 on iOS; Ryu and Ken are gone) and the music is Prankedy's. Per-frame boxes and animations live in JSON.
 
 | Tema / Concern | Archivo / File |
 |---|---|
 | Modelos puros (constantes, enums de estados 1:1 con el JS, SfBox, snapshots, SfInput) | `domain/models/streetfighter/SfModels.kt` |
 | Carga del frame data JSON (Gson, cache estático; 🆕 remap a rejilla runtime para compartidos) | `features/streetfighter/data/SfFrameCatalog.kt` |
 | 🆕 HOJAS COMPARTIDAS con el mundo (armado runtime desde SPRITES/*, normaliza lienzos heterogéneos, LRU 3) | `features/streetfighter/data/SfSharedSheets.kt` |
-| 🆕 Transporte común del multijugador (interfaz; WS online / BT / LAN local) | `features/streetfighter/data/SfNetTransport.kt`, `SfMatchClient.kt`, `SfStreamPeer.kt` (base de stream), `SfBtClient.kt`, `SfLanClient.kt` |
+| 🆕 Transporte común del multijugador (interfaz; WS online y LAN local en las dos plataformas; BT, descubrimiento LAN y WebRTC solo en Android) | `features/streetfighter/data/`: común `SfNetTransport.kt`, `SfMatchClient.kt`, `SfLocalPeer.kt`; iOS `IosSfLanClient.kt` (TCP 47645, por IP del anfitrión); Android `SfStreamPeer.kt`, `SfBtClient.kt`, `SfLanClient.kt`, `SfLanDiscovery.kt`, `SfWebRtcClient.kt` |
 | 🆕 TEMA intercambiable (escenario/HUD/sombra/splashes/proyectil/sonidos como DATOS; hoy `SF_CLASSIC_THEME`) | `features/streetfighter/data/SfTheme.kt` |
 | Estado UI (peleadores, fireballs, splashes, cámara, timer, fin de pelea) | `features/streetfighter/viewmodel/StreetFighterState.kt` |
-| VM `@HiltViewModel` (port de Fighter.js/BattleScene.js/Fireball.js: máquina de 30 estados, animación por frame-delays, cajas por frame, hit-freeze 15 frames, hadouken ↓↘→+P, IA CPU con 3 dificultades 🆕, timer 99, sonidos por SharedFlow) | `features/streetfighter/viewmodel/StreetFighterViewModel.kt` |
-| View (Canvas: sprite sheets con flip por ancla, escenario de Ken con parallax/bandera/barco, sombras, HUD de hud.png, winnerText; SoundPool + tema de Ken en loop; joystick POW + 6 botones) | `features/streetfighter/ui/StreetFighterScreen.kt` |
+| VM (común en `:shared`, sin Hilt; en Android lo extiende `AndroidStreetFighterViewModel`, que sí es `@HiltViewModel`; port de Fighter.js/BattleScene.js/Fireball.js: máquina de 30 estados, animación por frame-delays, cajas por frame, hit-freeze 15 frames, hadouken ↓↘→+P, IA CPU con 4 dificultades (Básica, Normal, Avanzada y Pesadilla), timer 99, sonidos por SharedFlow) | `features/streetfighter/viewmodel/StreetFighterViewModel.kt` |
+| View (Canvas: sprite sheets con flip por ancla, escenarios de POW con parallax, sombras, HUD de sf_hud_pow.webp; efectos de sonido con `PowAudio` y música de Prankedy en loop; joystick POW + 6 botones) | `features/streetfighter/ui/StreetFighterScreen.kt` |
 
 - **Reloj de juego VIRTUAL:** `gameNow` solo avanza si no hay pausa/diálogo → los timers absolutos
   (animaciones, timer, hit-freeze) NO se desplazan al pausar. `requestAnimationFrame` → coroutine 16 ms.
@@ -856,11 +864,11 @@ elegida. A diferencia de `updateInitialLocation` (gateada por `isLoadingLocation
 > `shared/commonMain` tras `SettingsController`. `SettingsSections.kt` (742 líneas) ya no existe:
 > `settings/ui/` son **11 ficheros, 1338 líneas, el mayor de 331** (medido 07-30).
 >
-> - **En iOS solo aparecen Interfaz y Audio.** Mapa/Controles/Gameplay se gatean con
+> - **En iOS solo aparecen Interfaz, Audio y Privacidad** (enlace a la política, Guideline 5.1.1(i)). Mapa/Controles/Gameplay se gatean con
 >   `PowModo.MUNDO_LIBRE.disponible()`; la sección Cuenta entra por un *slot* (`accountContent`)
 >   que en iOS va a `null` porque allí no hay Google Sign-In.
 > - **La clave `DEVELOPER_MODE` es la MISMA en las dos plataformas** y la comparte con el selector
->   de peleadores. No escribas lógica de desbloqueo nueva: ya está conectada.
+>   de peleadores. En iOS solo cuenta en builds Debug: en TestFlight y la App Store no hay interruptor y se ignora. No escribas lógica de desbloqueo nueva: ya está conectada.
 > - ⚠️ **Cambiar el idioma no es igual en las dos.** Android hace `activity.recreate()`; iOS **no
 >   tiene eso**, y Compose Resources no expone API de locale. Se escribe `AppleLanguages` en
 >   `NSUserDefaults` y se rehace el árbol de Compose. Ambas entran por el mismo callback
@@ -935,7 +943,7 @@ fields and **only apply on SAVE**; leaving discards.
 > sesión con Google (Firebase Auth), mostrar la sesión actual, cerrar sesión y **"Eliminar mi cuenta y
 > datos"** (con diálogo de confirmación). Recibe `authManager` + `onAccountDeleted` desde `MainActivity`.
 > El borrado elimina la cuenta en Firebase (`AuthManager.deleteAccount`) y los datos locales (slots de
-> `SaveGameRepository` + `CampaignRepository`). El multijugador exige sesión; el juego local no. Ver 09.
+> `SaveGameRepository` + `CampaignRepository`). El multijugador del mundo abierto exige sesión; el juego local y el multijugador de Titulación, no. Ver 09.
 
 ### `ui/SettingsScreen.kt` (+ `ui/SettingsSections.kt`)
 **2026-06-23 (E):** las 7 secciones (`GameplaySettings`/`MapProviderSetting`/`ControlsSettingsConfig`/`LanguageSetting`/

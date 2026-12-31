@@ -1,6 +1,6 @@
 # Titán del Bienestar
 
-El nuevo diseño de Catrina conserva el identificador `TITAN_BIENESTAR` y tiene Mictlán como escenario asociado. Está disponible desde una partida nueva.
+El nuevo diseño de Catrina conserva el identificador `TITAN_BIENESTAR` y tiene Mictlán como escenario asociado. En iOS está disponible desde el inicio; en Android se desbloquea al vencerlo en el Arcade (pelea 15).
 
 Desde la raíz del repositorio, ejecutar `python PolitecnicoOpenWorld/tools/import_titan_bienestar.py` para regenerar el atlas WebP y los datos del personaje a partir de las hojas de `newSFAssets/TitanBienestar/`. El importador usa Pillow y NumPy. `combat.json` conserva las cajas y tiempos base del personaje.
 

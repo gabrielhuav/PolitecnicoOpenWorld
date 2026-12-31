@@ -2,53 +2,68 @@ package ovh.gabrielhuav.pow.platform.imagen
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
 import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.impl.use
 import kotlin.math.max
 
 /**
- * En iOS decodifica y escala en UN paso de Skia, y el buffer grande queda del lado NATIVO.
+ * En iOS decodifica **directo al bitmap destino**, ya a la medida pedida.
  *
- * ⚠️ SIGUE SIN SER EL `inSampleSize` DE ANDROID, y conviene no venderlo como tal. Skiko no expone
- * decodificación submuestreada: su `Codec` de Kotlin solo tiene `readPixels`, sin sample size.
- * (`getScaledDimensions` SÍ aparece al buscar cadenas en el klib, pero es el símbolo C++ de
- * `SkCodecImageGenerator` dentro de Skia, no API que se pueda llamar desde Kotlin.) Así que el mapa
- * de bits completo SE MATERIALIZA igual — y sí sería evitable en teoría, porque los atlas son WebP
- * (no PNG) y el códec WebP de Skia sí sabe escalar al decodificar; lo que falta es la costura de
- * Skiko. Lo que cambia respecto a la versión anterior (`decodificar()` + [PowImagen.escalar]) es
- * DE QUIÉN es ese buffer y CUÁNTO vive:
+ * El códec WebP de Skia sabe escalar mientras decodifica: basta con pasarle un destino más chico
+ * (`SkCodec` lo llama "a request to scale"). Hasta 2026-12-30 esto se hacía en dos pasos
+ * (`Image.makeFromEncoded` + `scalePixels`), que decodificaba el atlas COMPLETO en un buffer aparte
+ * y luego lo copiaba al destino: con un atlas de 2560×6656 eran 65 MB de más en el peor momento, el
+ * de cargar la pelea. En un iPhone de 2-3 GB ese pico es justo lo que hace que iOS cierre la app.
  *
- * - Antes: el atlas completo se convertía en un `ImageBitmap` administrado por el GC de
- *   Kotlin/Native. Se volvía basura enseguida, pero su liberación esperaba a una pasada del
- *   recolector; con atlas de 2560×7168 (~73 MB) y dos peleadores en pantalla, esa espera es
- *   justo el momento de mayor presión de memoria.
- * - Ahora: el buffer completo lo posee la [Image] de Skia y se libera en su `close()`, de forma
- *   DETERMINISTA, apenas termina el escalado. Solo queda retenido el bitmap ya reducido.
- *
- * Si algún día hace falta bajar también el PICO (no solo su duración), no hay otra llamada de Skiko
- * que lo consiga: o se generan los atlas ya mipmapeados, o se baja a la API C de Skia por cinterop.
+ * Los formatos cuyo códec no sabe escalar (PNG, o JPEG a medidas que no soporta) caen al camino de
+ * dos pasos: mismo resultado, con el pico de siempre. Todos los atlas del juego son WebP.
  */
 actual fun decodificarReducido(bytes: ByteArray, reduccion: Int): ImageBitmap {
     val factor = reduccion.coerceAtLeast(1)
-    val codificada = Image.makeFromEncoded(bytes)
-    // `factor == 1` NO se atiende aparte a propósito: `scalePixels` a la misma medida es una copia
-    // directa, así que hay un solo camino que probar y la `Image` se cierra siempre igual.
-    val ancho = max(1, codificada.width / factor)
-    val alto = max(1, codificada.height / factor)
-    val destino = Bitmap()
-    // N32 con alfa (`opaque = false`, el valor por omisión): equivale al ARGB_8888 de Android, que
-    // es obligatorio aquí porque los sprites recortan por transparencia.
-    destino.allocN32Pixels(ancho, alto)
-    val pixeles = destino.peekPixels()
-        ?: error("Skia no entregó el pixmap destino de ${ancho}x$alto")
-    // Bilineal, el mismo filtrado que usaba `PowImagen.escalar` (FilterQuality.Low).
-    val escalado = codificada.scalePixels(pixeles, SamplingMode.LINEAR, false)
-    // Cerrar ANTES de comprobar el resultado: si el escalado falló, el buffer grande igual se libera.
-    codificada.close()
-    check(escalado) { "Skia no pudo escalar la imagen a ${ancho}x$alto (reducción $factor)" }
+    val destino = decodificarDirecto(bytes, factor) ?: decodificarYEscalar(bytes, factor)
+    // Inmutable = Compose comparte los píxeles al dibujar en vez de copiarlos (ver [fijarImagen]).
     destino.setImmutable()
     return destino.asComposeImageBitmap()
+}
+
+/** Null si el formato no permite escalar al decodificar o si el códec falla. */
+private fun decodificarDirecto(bytes: ByteArray, factor: Int): Bitmap? = runCatching {
+    Data.makeFromBytes(bytes).use { datos ->
+        Codec.makeFromData(datos).use { codec ->
+            val destino = nuevoDestino(codec.imageInfo.width, codec.imageInfo.height, factor)
+            try {
+                codec.readPixels(destino)
+                destino
+            } catch (e: Throwable) {
+                // Sin esto, el buffer a medio llenar esperaría al recolector.
+                destino.close()
+                throw e
+            }
+        }
+    }
+}.getOrNull()
+
+private fun decodificarYEscalar(bytes: ByteArray, factor: Int): Bitmap =
+    Image.makeFromEncoded(bytes).use { codificada ->
+        val destino = nuevoDestino(codificada.width, codificada.height, factor)
+        val pixeles = destino.peekPixels()
+            ?: error("Skia no entregó el pixmap destino de ${destino.width}x${destino.height}")
+        // Bilineal, el mismo filtrado que usa `PowImagen.escalar` (FilterQuality.Low).
+        check(codificada.scalePixels(pixeles, SamplingMode.LINEAR, false)) {
+            "Skia no pudo escalar la imagen a ${destino.width}x${destino.height} (reducción $factor)"
+        }
+        destino
+    }
+
+private fun nuevoDestino(ancho: Int, alto: Int, factor: Int) = Bitmap().apply {
+    // N32 con alfa (`opaque = false`, el valor por omisión): equivale al ARGB_8888 de Android, que
+    // es obligatorio aquí porque los sprites recortan por transparencia.
+    allocN32Pixels(max(1, ancho / factor), max(1, alto / factor))
 }
 
 actual fun decodificarAtlasGpu(bytes: ByteArray, reduccion: Int): ImageBitmap =
@@ -57,3 +72,17 @@ actual fun decodificarAtlasGpu(bytes: ByteArray, reduccion: Int): ImageBitmap =
 actual fun subirAGpu(imagen: ImageBitmap, liberarOriginal: Boolean): ImageBitmap = imagen
 
 actual fun minimumAtlasSampleSize(): Int = 1
+
+/**
+ * Skia guarda las texturas en una caché con tope de 256 MB (el valor por omisión, y Compose no deja
+ * cambiarlo), y en ese tope cuentan también los buffers con los que las sube. Medido el 2026-12-30:
+ * con los atlas enteros, ~80 % del hilo de dibujo era volver a subirlos en cada cuadro.
+ */
+actual val recortarAtlas: Boolean = true
+
+actual fun fijarImagen(imagen: ImageBitmap): ImageBitmap = imagen.also { it.asSkiaBitmap().setImmutable() }
+
+actual fun liberarImagen(imagen: ImageBitmap) {
+    val bitmap = imagen.asSkiaBitmap()
+    if (!bitmap.isClosed) bitmap.close()
+}

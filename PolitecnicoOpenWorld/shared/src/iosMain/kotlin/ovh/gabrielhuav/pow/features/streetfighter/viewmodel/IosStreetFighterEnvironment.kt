@@ -3,11 +3,14 @@ package ovh.gabrielhuav.pow.features.streetfighter.viewmodel
 import kotlinx.serialization.encodeToString
 import ovh.gabrielhuav.pow.data.json.PowJson
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfArcadeLadder
+import ovh.gabrielhuav.pow.domain.platform.binarioDebugDeIos
 import ovh.gabrielhuav.pow.domain.platform.idiomaDelJuego
 import ovh.gabrielhuav.pow.domain.platform.modoDesarrolladorDisponible
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterId
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfStageCatalog
+import ovh.gabrielhuav.pow.features.streetfighter.ui.esMemoriaJusta
 import platform.Foundation.NSLocale
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.preferredLanguages
 
@@ -21,6 +24,14 @@ class IosStreetFighterEnvironment : StreetFighterEnvironment {
     override val showHitboxes: Boolean get() = defaults.boolForKey("SHOW_HITBOXES")
     override val showSfFps: Boolean get() = defaults.boolForKey("SHOW_SF_FPS")
     override val showVoiceSubtitles: Boolean get() = defaults.boolForKey("SHOW_VOICE_SUBTITLES")
+
+    // 🍏 iPhones de 2-3 GB (8, X, XR y SE de 2.ª). `lowEndDevice` se queda en false a propósito: también
+    // baja la pelea a 30 fps y quita resolución a todo, y estos teléfonos van sobrados de procesador.
+    // El simulador dice tener la RAM de la Mac: para probar este perfil en un Debug, lanzar la app
+    // con `-SF_MEMORIA_JUSTA YES`.
+    override val lowMemoryDevice: Boolean =
+        esMemoriaJusta(NSProcessInfo.processInfo.physicalMemory.toLong()) ||
+            (binarioDebugDeIos && defaults.boolForKey("SF_MEMORIA_JUSTA"))
 
     // 🍏 Sin esto valía siempre "es" (el valor por defecto de la interfaz): combos, tutorial,
     // remates y subtítulos salían en español con la app en inglés. Ver `idiomaDelJuego()`.

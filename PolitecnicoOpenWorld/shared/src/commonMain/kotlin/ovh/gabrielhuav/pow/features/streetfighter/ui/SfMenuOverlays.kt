@@ -717,9 +717,9 @@ fun ArcadeResultOverlay(
                         color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PowButton(text = stringResource(Res.string.sf_arcade_retry), onClick = onRetry)
-                        PowButton(text = stringResource(Res.string.sf_arcade_quit), onClick = onExit)
+                    Row(modifier = Modifier.width(420.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PowButton(text = stringResource(Res.string.sf_arcade_retry), onClick = onRetry, modifier = Modifier.weight(1f))
+                        PowButton(text = stringResource(Res.string.sf_arcade_quit), onClick = onExit, modifier = Modifier.weight(1f))
                     }
                 }
                 else -> { // WON
@@ -733,9 +733,9 @@ fun ArcadeResultOverlay(
                         color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PowButton(text = stringResource(Res.string.sf_arcade_continue), onClick = onContinue)
-                        PowButton(text = stringResource(Res.string.sf_arcade_quit), onClick = onExit)
+                    Row(modifier = Modifier.width(420.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PowButton(text = stringResource(Res.string.sf_arcade_continue), onClick = onContinue, modifier = Modifier.weight(1f))
+                        PowButton(text = stringResource(Res.string.sf_arcade_quit), onClick = onExit, modifier = Modifier.weight(1f))
                     }
                 }
             }

@@ -1,5 +1,18 @@
 # AUDIT · Multijugador 1v1 del modo pelea "TITULACIÓN POR COMBATE" (2026-07-11)
 
+> **📌 LO QUE MANDA HOY (2026-12-30).** Lo de abajo es el historial de Android; muchas partes son anteriores a iOS.
+>
+> | | Android | iOS (desde la 1.0.1) |
+> |---|---|---|
+> | Internet | Relay de Render; entre dos Android, WebRTC directo | Relay de Render, siempre |
+> | Wi-Fi (TCP 47645) | Por IP o con búsqueda automática (UDP 47646) | Escribiendo la IP del anfitrión |
+> | Bluetooth | Sí | No |
+>
+> Android e iOS juegan entre sí. **Los avisos de red viajan en español** y se traducen al mostrarse, comparando el
+> texto exacto (`SfAvisoDeRed.kt`): si cambias o agregas uno en `server.js`, `SfMatchClient` o `IosSfLanClient`,
+> agrégalo ahí o saldrá en español con la app en inglés. **La dirección de Render va dentro del build de iOS**
+> (`IosStreetFighterEnvironment.kt`): mudar el servidor dejaría sin internet a las versiones ya instaladas.
+
 > **🆕 2026-07-26d (Opus 4.8) — LAN funciona ✅ + AUTODESCUBRIMIENTO (punto ④, dueño):** con el fix
 > del hilo (26c) el Wi-Fi 1v1 ya conecta y arranca. Nuevo: **`SfLanDiscovery`** — el ANFITRIÓN emite
 > una baliza por **UDP broadcast** (`255.255.255.255:47646`, cada 1.5 s) y el INVITADO la escucha
@@ -117,13 +130,13 @@
 > handshake/reintentos/encendido de BT, gate Ryu/Ken) está **implementado, COMPILADO y
 > probado por el dueño** (BT mejorado el 2026-07-16). Los banners de abajo son REGISTRO, no
 > tareas. **Pendientes REALES:** ~~(1) deploy de `MultiplayerSF/` en Render~~ **✅ HECHO 2026-07-18
-> (ver banner arriba)**; falta la prueba online en 2 dispositivos con el servicio ya vivo. La
+> (ver banner arriba)**; la prueba online en 2 dispositivos se hizo en diciembre de 2026 (iPhone 15 físico de anfitrión contra un Pixel 9 emulado, por Render y por Wi-Fi); falta un iPhone físico como invitado por Wi-Fi. La
 > `SF_SERVER_URL` YA está en gradle (`wss://politecnicoopenworld-2.onrender.com`, debug+release); (2) del §4
 > quedan reconexión a sala, espectadores y anti-cheat (conscientes, no bloquean) — interpolación,
 > sincronía del timer, fireball-vs-fireball y roll-up del HUD ✅ SESIÓN 4; (3) **🆕 reportados
 > por el dueño el 2026-07-16 (diseño de fix en `PENDIENTES_SF_2026-07-16.md`):** STUN-LOCK
 > online/BT (machacar un botón mata sin defensa), sincronización imperfecta de la REVANCHA, y
-> SERVIDOR LOCAL con autodescubrimiento (sala visible sola + código, sin teclear IP).
+> SERVIDOR LOCAL con autodescubrimiento (✅ hecho el 2026-07-26, solo en Android; en iOS se teclea la IP del anfitrión).
 
 > **🆕 SESIÓN 2 (mismo día) — mejoras hechas y PENDIENTES para QWEN/CODEX:**
 >
@@ -244,7 +257,7 @@
 >   rellena solo, sin tocar resets). `drawHud` pinta las barras con `displayHp*`.
 
 > Servidor base generado por QWEN (interrumpido), **auditado y corregido**; cliente Kotlin
-> implementado desde cero por la IA principal. NADA compilado aún (Rebuild pendiente).
+> implementado desde cero por la IA principal. Ya está compilado y publicado (Android y, desde la 1.0.1, iOS).
 
 ## 1. Archivos
 
@@ -252,14 +265,14 @@
 |---|---|
 | `MultiplayerSF/server.js` (~330 líneas) | Relay puro 1v1: salas de 4 letras, selección, countdown, estado, daño, fin, revancha. **Fixes sobre lo de QWEN:** PLAYER_DAMAGE ahora va SIEMPRE al rival del emisor (antes comparaba un `targetId` inexistente), JOIN rechaza salas sin anfitrión, revancha requiere a LOS DOS (`rematch1/2` + `REMATCH_REQUESTED`), cualquier mensaje en sala refresca `lastActivityMs` (una pelea >5 min ya no expira) |
 | `MultiplayerSF/{package.json, Dockerfile, docker-compose.yml, auth.js}` | Patrón de MultiplayerInteriores; `auth.js` modo suave (`AUTH_REQUIRED`), `GET /status` para warmup |
-| `app/build.gradle.kts` | `BuildConfig.SF_SERVER_URL` (debug+release) → **ajustar al nombre real del servicio tras el 1er deploy** |
-| `features/streetfighter/data/SfMatchClient.kt` (NUEVO) | WebSocket OkHttp (ping 20 s + HEARTBEAT 45 s), `SfNetMsg` laxo (Gson), helpers de envío y `warmupBlocking()` (GET /status con reintentos ≤90 s para despertar el free tier). 🆕 SESIÓN 3b: implementa `SfNetTransport` + `requestJoin`/`respondJoin` |
+| `app/build.gradle.kts` (Android: `BuildConfig.SF_SERVER_URL`, debug+release) y `IosStreetFighterEnvironment.kt` (iOS: `serverUrl`, en `shared/src/iosMain`) | URL viva del servicio: `wss://politecnicoopenworld-2.onrender.com`. **Si cambia, se cambia en los dos** |
+| `features/streetfighter/data/SfMatchClient.kt` (`:shared`, Android e iOS) | WebSocket de Ktor (ping 20 s + HEARTBEAT 45 s), `SfNetMsg` con kotlinx.serialization (todos los campos con default), helpers de envío y `warmup()` (GET /status con reintentos ≤90 s para despertar el free tier). 🆕 SESIÓN 3b: implementa `SfNetTransport` + `requestJoin`/`respondJoin` |
 | 🆕 `features/streetfighter/data/SfNetTransport.kt` (SESIÓN 3b) | Interfaz común del transporte (Listener + senders); el VM solo habla con ella |
 | 🆕 `features/streetfighter/data/SfBtClient.kt` (SESIÓN 3b) | Multijugador LOCAL por Bluetooth RFCOMM (UUID fijo, JSON por líneas); el HOST genera localmente los mensajes del relay; `startScan/stopScan` (emparejados + discovery). Sin foreground service |
 | 🆕 `app/src/main/AndroidManifest.xml` (SESIÓN 3b) | Permisos BT: legacy con `maxSdkVersion=30` + CONNECT/ADVERTISE/SCAN (`neverForLocation`) |
 | `viewmodel/StreetFighterState.kt` | `SfOnlineStatus` (OFF/CONNECTING/WAITING_OPPONENT/SELECTING/WAITING_MAP/COUNTDOWN/FIGHTING/OPPONENT_LEFT) + campos `roomCode/isHost/onlineCountdown/onlineError/onlineMapFile/opponentWantsRematch` + 🆕 `activeRooms: List<SfRoomSummary>` y `queueCount: Int?` (resumen LIST_ROOMS; null = sin datos) |
 | `viewmodel/StreetFighterViewModel.kt` | Integración online: ver §3 |
-| `ui/StreetFighterScreen.kt` | Botón 🌐 en el selector, `OnlineMenuOverlay` (crear/unir con código), `OnlineInfoOverlay` (conectando/esperando), countdown gigante, mapa del anfitrión por red, menú de fin online (revancha bilateral + salir de sala) |
+| `ui/StreetFighterScreen.kt`, `ui/SfMenuOverlays.kt` y `ui/SfOnlineOverlays.kt` | Botón MULTIJUGADOR en el menú de modos (SfMenuOverlays), `OnlineMenuOverlay` (crear/unir con código) y `OnlineInfoOverlay` (conectando/esperando) en SfOnlineOverlays; en la Screen, countdown gigante, mapa del anfitrión por red, menú de fin online (revancha bilateral + salir de sala) |
 | `strings.xml` ES+EN | 15 strings `sf_mp_*` (paridad) |
 
 ## 2. Protocolo (C→S / S→C)
@@ -283,11 +296,12 @@
 | 🆕 RESPOND_JOIN | host→S | `accept`: true = mete al pendiente (ROOM_JOINED/OPPONENT_JOINED) |
 | 🆕 JOIN_REJECTED / JOIN_REQUEST_CANCELLED | S→C / S→host | `message` (soft-reject; el invitado re-encola) / el solicitante se fue |
 
-> **Bluetooth (SfBtClient) y 🆕 Servidor LAN (SfLanClient, 2026-07-16):** mismos mensajes SIN
-> server — la base común `SfStreamPeer` (host agrega SELECT_CHARACTER/REQUEST_REMATCH del
+> **Bluetooth (`SfBtClient`, solo Android) y Servidor LAN (`SfLanClient` en Android, `IosSfLanClient` en iOS):** mismos
+> mensajes SIN server — la base común `SfLocalPeer`, que en Android llega por `SfStreamPeer` (host agrega SELECT_CHARACTER/REQUEST_REMATCH del
 > invitado y emite CHARACTERS_SELECTED/MAP_SELECTED/FIGHT_START/REMATCH_ACCEPTED/ROUND_ENDED;
 > PLAYER_STATE entrante → OPPONENT_STATE; handshake HELLO→WELCOME; heartbeat). LAN = TCP en
-> puerto fijo 47645, unirse por IP del host (se muestra en su pantalla); cero permisos nuevos.
+> puerto fijo 47645, unirse por IP del host (se muestra en su pantalla). iOS declara el permiso de red local; Android,
+> CHANGE_WIFI_MULTICAST_STATE y WAKE_LOCK, que no se le preguntan al jugador.
 
 ## 3. Decisiones (qué es autoritativo y por qué)
 
@@ -300,9 +314,9 @@
 - **Anfitrión = p1**, pelea a la IZQUIERDA y elige el mapa. Fin de pelea: quien muere manda
   `MATCH_ENDED` (con adelanto local si el snapshot del rival trae hp≤0, guard `onlineEndSent`);
   timeout: ambos lo calculan, el guard evita doble envío y `endFromNet` reconcilia.
-- **Threading**: mensajes llegan en el hilo de OkHttp → se relanzan a Main (serializados con
-  el tick); `remoteSnapshot` es `@Volatile` y el daño entrante va en `ConcurrentLinkedQueue`.
-- **Free tier**: `warmupBlocking` (≤90 s de GET /status) antes de conectar, ping WS 20 s,
+- **Threading**: mensajes llegan en corrutinas de Ktor → `makeNetListener` los relanza a Main (serializados con
+  el tick); por eso `remoteSnapshot` es un `var` normal y el daño entrante va en un `ArrayDeque`.
+- **Free tier**: `warmup` (≤90 s de GET /status) antes de conectar, ping WS 20 s,
   HEARTBEAT 45 s para que la sala no expire en las antesalas.
 
 ## 4. NO implementado (consciente)
@@ -322,7 +336,7 @@ SESIÓN 4 — ver banner. El matchmaking existe desde la SESIÓN 2: sala públic
    los otros 2 servers; **NO** poner `AUTH_REQUIRED` (el cliente SF no manda token → modo suave
    obligatorio, ver banner arriba). `PORT` lo inyecta Render. URL viva:
    `wss://politecnicoopenworld-2.onrender.com` (ya cableada en `app/build.gradle.kts` debug+release).
-3. **2 dispositivos:** A: modo pelea → 🌐 MULTIJUGADOR → CREAR SALA (espera ~1 min si el
+3. **2 dispositivos:** A: TITULACIÓN POR COMBATE → «↕ Otros modos» → MULTIJUGADOR → CREAR SALA (espera ~1 min si el
    server dormía) → comparte el código. B: UNIRSE + código. Ambos eligen peleador; A elige
    mapa; 3-2-1; pelear. Verificar: golpes/bloqueo/proyectiles en ambos lados, KO → ganador
    correcto en ambos, revancha (la piden los 2), salir a media pelea → el otro gana por

@@ -14,7 +14,8 @@ cd MultiplayerInteriores && docker compose up -d   # host :8081 → contenedor :
 cd MultiplayerSF     && docker compose up -d   # host :8082 → contenedor :8080 (modo pelea)
 ```
 URLs inyectadas / injected: `BuildConfig.MULTIPLAYER_SERVER_URL`, `BuildConfig.INTERIORS_SERVER_URL`,
-`BuildConfig.SF_SERVER_URL` (⚠️ placeholder hasta el 1er deploy en Render / placeholder until 1st deploy).
+`BuildConfig.SF_SERVER_URL` (viva / live: `wss://politecnicoopenworld-2.onrender.com`; en iOS está fija en
+`IosStreetFighterEnvironment.kt`).
 
 > **🆕 AUTENTICACIÓN (Firebase) en los TRES servidores (`auth.js`):** cada servidor tiene un módulo
 > **`auth.js`** (`initFirebaseAuth`, `verifyClient`) que verifica el **ID token de Firebase** que el
@@ -28,7 +29,8 @@ URLs inyectadas / injected: `BuildConfig.MULTIPLAYER_SERVER_URL`, `BuildConfig.I
 > `wss.on('connection', (ws, req) =>` lo usa como **`ws.sessionId = ws.firebaseUid || uuidv4()`** (el UID
 > de Firebase reemplaza al device id como identidad del jugador). Dependencia nueva: `firebase-admin` en
 > ambos `package.json`. **El cliente** adjunta el token vía `WebSocketManager` leyéndolo de
-> `AuthSession.idToken` (lo publica `AuthManager` tras el login con Google).
+> `AuthSession.idToken` (lo publica `AuthManager` tras el login con Google). ⚠️ El de peleas (`SfMatchClient`, Android
+> e iOS) NO manda token: `MultiplayerSF` se queda SIN `AUTH_REQUIRED=true`.
 
 > **🆕 Detección de modo (3 modos) / mode detection:** el servidor debe distinguir **mapa global**,
 > **interiores** y **modo zombies**. Señales del cliente: el **mundo abierto** manda `JOIN_INSTANCE`
@@ -223,24 +225,25 @@ resumen de partidas `LIST_ROOMS` → `ROOMS_LIST{rooms:[{code,players,phase}], q
 personaje/mapa, countdown 3-2-1, `PLAYER_STATE`/`PLAYER_DAMAGE` (siempre al rival del emisor),
 `MATCH_ENDED`, revancha BILATERAL y victoria por abandono. Salas expiran a 5 min sin actividad
 (cualquier mensaje en sala refresca `lastActivityMs`). 🆕 (2026-07-15) el cliente en LISTA DE ESPERA
-re-pide `LIST_ROOMS` cada 5 s y pinta las salas en `waiting` como **tarjetas tocables** (unirse directo:
-`CANCEL_QUEUE` + `JOIN_ROOM`); el server saca al ws de la cola en `JOIN_ROOM`/`CREATE_ROOM` y el
+re-pide `LIST_ROOMS` cada 5 s y pinta las salas en `waiting` como **tarjetas tocables** (tocar una pide permiso al
+anfitrión con `REQUEST_JOIN`, ver abajo); el server saca al ws de la cola en `JOIN_ROOM`/`CREATE_ROOM` y el
 matchmaker poda de la cola a quien ya está en sala (`!wsToRoom.has(w)`) para no emparejar doble.
-Cliente Kotlin: `features/streetfighter/data/SfMatchClient.kt` (OkHttp WS, ping 20 s, HEARTBEAT 45 s,
-`warmupBlocking` ≤90 s).
+Cliente Kotlin, el mismo en Android e iOS (`:shared`): `features/streetfighter/data/SfMatchClient.kt` (WebSocket de
+Ktor, ping 20 s, HEARTBEAT 45 s, `warmup` ≤90 s).
 🆕 (2026-07-15b) **Lobby con APROBACIÓN (estilo AoE2):** tocar una sala de la lista SOLICITA unirse:
 `REQUEST_JOIN{code}` → `JOIN_REQUESTED` al host → `RESPOND_JOIN{accept}` → aceptar reusa
 `ROOM_JOINED`/`OPPONENT_JOINED`; rechazo/lleno = `JOIN_REJECTED{message}` (soft; el invitado re-encola
 con `QUICK_MATCH`) y `JOIN_REQUEST_CANCELLED` si el solicitante se desconecta (`room.pendingJoin`,
-UNA solicitud a la vez). Unirse por CÓDIGO sigue directo. 🆕 Además existe un transporte
+UNA solicitud a la vez). Unirse por CÓDIGO sigue directo. 🆕 Además existe, solo en Android, un transporte
 **BLUETOOTH local SIN servidor** (`SfBtClient` vía la interfaz común `SfNetTransport`): mismos
 mensajes JSON sobre RFCOMM; el HOST genera localmente lo que aquí manda el relay. Ver
 `AUDIT_SF_MULTIPLAYER.md` (banner "SESIÓN 3b").
 🆕 (2026-07-16) **RONDAS mejor-de-3:** mensaje nuevo **`ROUND_ENDED{winner}`** (relay puro a
 AMBOS, NO toca la fase — la pelea sigue); `MATCH_ENDED` queda solo para el combate decidido
-(2 rondas). ⚠️ Requiere redeploy. Y **tercer transporte local: Servidor LAN** (`SfLanClient`,
-TCP puerto fijo 47645, unirse por IP del host, cero permisos nuevos) — junto con BT comparten
-la base `SfStreamPeer` (mismos mensajes JSON sin server).
+(2 rondas). ⚠️ Requiere redeploy. Y **tercer transporte local: Servidor LAN** (`SfLanClient` en
+Android, `IosSfLanClient` en iOS desde la 1.0.1; TCP puerto fijo 47645, unirse por IP del host; iOS declara el
+permiso de red local). Solo Android encuentra salas por su cuenta (`SfLanDiscovery`, UDP 47646). El protocolo común
+de BT y LAN está en `SfLocalPeer` (en Android, a través de `SfStreamPeer`; mismos mensajes JSON sin server).
 🆕 (2026-07-16b, SESIÓN 4) **BUGFIX crítico del relay:** el reenvío de `PLAYER_STATE` era
 `{ type: 'OPPONENT_STATE', ...msg }` — el spread DESPUÉS del type lo sobrescribía con
 'PLAYER_STATE' y el cliente ignoraba el snapshot (rival CONGELADO en online; BT/LAN no lo
@@ -250,14 +253,15 @@ ganó el campo opcional `timer` (sincronía del reloj: solo lo manda el HOST; pa
 spread sin tocar el server). Sale en el 1er deploy.
 **EN:** 🆕 AoE2-style approval lobby (`REQUEST_JOIN`/`RESPOND_JOIN`/`JOIN_REJECTED`, one pending
 request per room; code join stays direct), serverless local **Bluetooth transport**
-(`SfBtClient`) and 🆕 **LAN server transport** (`SfLanClient`, fixed TCP port 47645, join by the
-host's IP) — both extend the shared `SfStreamPeer` base (same JSON messages over a stream).
+(`SfBtClient`, Android only) and 🆕 **LAN server transport** (`SfLanClient` on Android, `IosSfLanClient` on iOS; fixed
+TCP port 47645, join by the host's IP; only Android auto-discovers LAN rooms) — both share the `SfLocalPeer` protocol
+base (same JSON messages over a stream).
 🆕 Best-of-3 **rounds**: new `ROUND_ENDED` relay message (doesn't touch room phase); redeploy needed.
 **EN:** Pure-relay 1v1 fight-mode server (3rd server, same Docker/auth/warmup pattern); it does NOT
 simulate the fight (each client simulates its own fighter; the RECEIVER applies incoming damage). Full
 protocol + free Render deploy: `AUDIT_SF_MULTIPLAYER.md`. 4-letter code rooms + public queue
 (quick match) + room list; 🆕 the waiting-list client polls `LIST_ROOMS` every 5 s and shows `waiting`
-rooms as tappable cards (direct join); the server dequeues on `JOIN_ROOM`/`CREATE_ROOM` and skips
+rooms as tappable cards (tapping one asks the host to approve); the server dequeues on `JOIN_ROOM`/`CREATE_ROOM` and skips
 queued players already in a room. Kotlin client: `SfMatchClient.kt`.
 
 ---
@@ -269,6 +273,8 @@ Dos disparadores:
 - **PR MERGEADO a `main`** → build **AAB firmado** (`:app:bundleRelease`) → subida a **PRUEBA CERRADA** de Play
   Store (track `alpha`) con la action `r0adkll/upload-google-play`. (Antes era "al aprobar"; se cambió a "al mergear":
   así solo llega a testers el código que SÍ entró a `main`, no un PR aprobado pero sin mergear.)
+  Con la etiqueta **`manual-play-upload`** en el PR (ponla ANTES de unir), el AAB queda solo como artefacto: no se sube
+  a Play ni cambia `versionName`. `iOS` e `iOS-Release` solo clasifican; ningún workflow las lee.
 
 La firma de release vive en `app/build.gradle.kts` (`signingConfigs.release`) y lee keystore + credenciales de
 **variables de entorno** (en CI = GitHub Secrets). Si las env NO están (build local), el release queda sin firmar y

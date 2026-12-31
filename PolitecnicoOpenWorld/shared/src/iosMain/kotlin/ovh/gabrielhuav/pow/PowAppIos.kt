@@ -2,12 +2,15 @@ package ovh.gabrielhuav.pow
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import ovh.gabrielhuav.pow.data.repository.CollectibleRepository
 import ovh.gabrielhuav.pow.data.repository.iosSettingsRepository
 import ovh.gabrielhuav.pow.data.cache.RoadNetworkCache
@@ -26,6 +29,7 @@ import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreenCommon
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.IosStreetFighterEnvironment
 import ovh.gabrielhuav.pow.features.streetfighter.viewmodel.StreetFighterViewModel
 import ovh.gabrielhuav.pow.platform.log.instalarRegistroDeFallosIos
+import ovh.gabrielhuav.pow.platform.memoria.instalarAvisoDeMemoriaIos
 import ovh.gabrielhuav.pow.platform.orientacion.ForzarHorizontal
 import platform.UIKit.UIViewController
 
@@ -53,6 +57,7 @@ fun crearAppIos(): UIViewController {
     // Antes que nada: si una excepción de Kotlin cierra la app, que el registro del sistema diga
     // cuál fue (marca POW-CRASH) y el informe de fallo traiga su pila. Ver FallosIos.kt.
     instalarRegistroDeFallosIos()
+    instalarAvisoDeMemoriaIos()
     return ComposeUIViewController { PowAppIos() }
 }
 
@@ -71,6 +76,15 @@ private fun PowAppIos() {
 @Composable
 private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
     var pantalla by remember { mutableStateOf(Pantalla.MENU) }
+
+    // 🧪 Solo en Debug y si se pide al lanzar la app: ver AutojuegoDePrueba.kt.
+    val autojuego = remember { AutojuegoDePrueba.siSePidio() }
+    if (autojuego != null && pantalla == Pantalla.MENU) {
+        LaunchedEffect(Unit) {
+            delay(3.seconds)
+            pantalla = Pantalla.PELEA
+        }
+    }
 
     // ── Dependencias, creadas UNA vez y compartidas por toda la sesión ──────────────────────────
     // Mismo `NSUserDefaults` que `IosStreetFighterEnvironment`: por eso el Modo Desarrollador que se
@@ -139,6 +153,12 @@ private fun ContenidoApp(alCambiarIdioma: () -> Unit) {
             // Al volver al menú se libera la orientación mediante el efecto de esta costura.
             ForzarHorizontal()
             val motor = recordarMotorDePeleaIos()
+            if (autojuego != null) {
+                LaunchedEffect(motor) {
+                    autojuego.visitar(motor)
+                    pantalla = Pantalla.MENU
+                }
+            }
             StreetFighterScreenCommon(
                 onExitToMap = { pantalla = Pantalla.MENU },
                 controller = remember(motor) { StreetFighterGameController(motor) },

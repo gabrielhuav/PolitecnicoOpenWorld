@@ -1,0 +1,189 @@
+name: iOS Quality Gate
+
+# Gate de CALIDAD de iOS. `pr-quality-gate.yml` corre en Linux y NO compila iOS; esto lo cubre:
+#   1) ios-tests: los tests de :shared en un simulador (con el Skia y las imagenes de verdad) y POW.app armada
+#   2) ios-humo:  esa misma POW.app PELEA SOLA varios minutos y no se puede cerrar, en el iOS MINIMO que
+#                 promete la App Store (16) y en uno mas nuevo, con el perfil de los iPhone de 2-3 GB
+# De que se cerraba la app en iPhone y que cubre cada prueba: README for IAS/09 §14.
+#
+# Corre tambien al llegar a main porque es la unica forma de tener cache de macOS: lo que guarda un PR
+# solo lo ve ese PR, y setup-gradle solo escribe desde la rama por defecto.
+# ⚠️ NO compila Release (pide 6 GB de heap y el runner tiene 7 de RAM): eso se prueba en la Mac al subir.
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths: &rutas_ios
+      - 'PolitecnicoOpenWorld/shared/**'
+      - 'PolitecnicoOpenWorld/iosApp/**'
+      - 'PolitecnicoOpenWorld/app/src/main/assets/STREETFIGHTER/**'
+      - 'PolitecnicoOpenWorld/gradle/**'
+      - 'PolitecnicoOpenWorld/gradle.properties'
+      - 'PolitecnicoOpenWorld/*.gradle.kts'
+      - 'PolitecnicoOpenWorld/tools/ios_humo.sh'
+      - '.github/workflows/ios-quality-gate.yml'
+  push:
+    branches:
+      - main
+    paths: *rutas_ios
+  workflow_dispatch:
+
+concurrency:
+  group: ios-quality-${{ github.event.pull_request.number || github.ref }}
+  # En main NO se cancela: esa corrida es la que deja lista la cache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # El Xcode por defecto de macos-15 es el 16.4 y Compose 1.11.1 no enlaza con el: usa UIViewLayoutRegion,
+  # que es del SDK de iOS 26. El 26.3 es el mas nuevo de esta imagen y todavia simula iOS 16.
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  # ── 1) Tests de Kotlin en el simulador + app de prueba (GATE DURO) ────────────────────────────
+  ios-tests:
+    # Clavado a proposito: `macos-latest` cambia solo, y macos-15 es la imagen con el iOS mas viejo.
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      # El runner tiene 7 GB. Debug enlaza con 2 GB de heap; con 6 GB la maquina se pone a paginar.
+      HEAP: '-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8'
+    defaults:
+      run:
+        working-directory: ./PolitecnicoOpenWorld
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # El arbol completo pesa ~3 GB por el arte; a iOS le basta el proyecto (~620 MB).
+          sparse-checkout: PolitecnicoOpenWorld
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: "21"
+          distribution: "temurin"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # El numero y no `wrapper`: con `wrapper` esta accion no instala nada y se usaria el Gradle de la
+          # imagen. Tiene que ser el mismo de gradle/wrapper/gradle-wrapper.properties.
+          gradle-version: "9.5.0"
+      # setup-gradle NO guarda ~/.konan (el compilador nativo de Kotlin).
+      - name: Restaurar ~/.konan
+        id: konan
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-xcode26.3-${{ hashFiles('PolitecnicoOpenWorld/gradle/libs.versions.toml') }}
+      - name: Create secrets.properties (marcador; iOS no usa Maps)
+        run: echo "MAPS_API_KEY=DEFAULT_API_KEY" > secrets.properties
+      # Sin --device, Gradle elegiria el iOS mas NUEVO de la imagen. No hace falta encenderlo: Kotlin
+      # corre los tests con `simctl spawn --standalone`, y si el proceso se muere la tarea falla.
+      - name: Tests de :shared en iOS 18.5
+        run: |
+          SIM=$(xcrun simctl list devices available -j | jq -er \
+            'first(.devices["com.apple.CoreSimulator.SimRuntime.iOS-18-5"][] | select(.name == "iPhone SE (3rd generation)") | .udid)')
+          gradle :shared:iosSimulatorArm64Test --device "$SIM" "$HEAP" --stacktrace
+      # Que el gate no salga en verde sin haber corrido los tests. Subir MINIMO cuando crezca la suite.
+      - name: Contar los tests ejecutados
+        env:
+          MINIMO: 570
+        run: |
+          N=$(cat shared/build/test-results/iosSimulatorArm64Test/*.xml \
+            | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)".*/\1/p' | awk '{s+=$1} END {print s+0}')
+          echo "Tests de iOS ejecutados: $N (minimo $MINIMO)"
+          if [ "$N" -lt "$MINIMO" ]; then echo "::error::solo corrieron $N tests de iOS"; exit 1; fi
+      - name: Framework Debug de Kotlin
+        run: |
+          gradle :shared:linkDebugFrameworkIosSimulatorArm64 "$HEAP" --stacktrace
+          gradle --stop
+      # El esquema `POW` lo genera Xcode solo: el proyecto no versiona ninguno.
+      - name: Armar POW.app para el simulador
+        run: |
+          xcodebuild build -project iosApp/POW.xcodeproj -scheme POW -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+          # tar y no la carpeta: el zip de los artefactos pierde el permiso de ejecucion.
+          tar -C build/ios/Build/Products/Debug-iphonesimulator -cf "$RUNNER_TEMP/POW.app.tar" POW.app
+      - name: Guardar ~/.konan (solo desde main)
+        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: pow-app-simulador
+          path: ${{ runner.temp }}/POW.app.tar
+          retention-days: 3
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-report
+          path: PolitecnicoOpenWorld/shared/build/reports/tests/iosSimulatorArm64Test
+          if-no-files-found: ignore
+
+  # ── 2) La app de verdad peleando sola en iPhones viejos (GATE DURO) ───────────────────────────
+  ios-humo:
+    name: ios-humo (iOS ${{ matrix.ios }}, ${{ matrix.modelo }})
+    needs: ios-tests
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ios: '16.4'         # el minimo que promete la tienda; no viene en la imagen y se descarga
+            modelo: iPhone-8
+          - ios: '18.5'         # el tope del XR
+            modelo: iPhone-XR
+    env:
+      IOS: ${{ matrix.ios }}
+      MODELO: ${{ matrix.modelo }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: PolitecnicoOpenWorld/tools
+      - name: Download app
+        uses: actions/download-artifact@v8
+        with:
+          name: pow-app-simulador
+      # Aparte y con su propio limite: aqui es donde falla la infraestructura, no POW.
+      - name: Preparar el simulador
+        timeout-minutes: 25
+        run: |
+          xcrun simctl list > /dev/null   # la primera llamada es lenta y, sin ella, la descarga puede fallar
+          xcrun simctl list runtimes available | grep -F "iOS $IOS " \
+            || xcodebuild -downloadPlatform iOS -buildVersion "$IOS"
+          SIM=$(xcrun simctl create pow-humo "com.apple.CoreSimulator.SimDeviceType.$MODELO" \
+            "com.apple.CoreSimulator.SimRuntime.iOS-${IOS/./-}")
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          # Se reintenta SOLO el arranque del simulador; un cierre de POW no se reintenta nunca.
+          for intento in 1 2; do
+            if perl -e 'alarm shift; exec @ARGV' 420 xcrun simctl bootstatus "$SIM" -b; then exit 0; fi
+            echo "::warning::el simulador no arranco (intento $intento)"
+            xcrun simctl shutdown "$SIM" || true
+          done
+          exit 1
+      - name: POW peleando sola
+        timeout-minutes: 18
+        run: |
+          tar -xf POW.app.tar
+          bash PolitecnicoOpenWorld/tools/ios_humo.sh "$SIM" POW.app humo
+      - name: Upload evidencia
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-humo-${{ matrix.ios }}
+          path: humo
+          if-no-files-found: ignore

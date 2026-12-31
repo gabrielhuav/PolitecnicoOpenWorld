@@ -16,7 +16,7 @@ campus hosts a **zombie survival minigame** with interiors and melee/ranged comb
 
 > 🍏 **Ya no es "un juego Android".** Desde 2026-07-30 el modo pelea (con menú, Ajustes y
 > Coleccionables) **corre también en iOS**, desde el mismo código Kotlin. El mundo abierto sigue
-> siendo solo-Android y es trabajo futuro. Qué corre dónde: `00_INDEX.md` → "Qué corre en cada
+> siendo exclusivo de Android por decisión del dueño (2026-11-21); la app de iOS está en la App Store desde el 2026-11-30. Qué corre dónde: `00_INDEX.md` → "Qué corre en cada
 > plataforma". Dónde tocar cada cosa: **`11_SEPARACION_IOS_ANDROID.md`**.
 
 ## Los módulos y los proyectos hermanos
@@ -95,7 +95,7 @@ app/src/main/java/ovh/gabrielhuav/pow/
 │   │   ├── escom/         → ver 06  (interiores simples ESCOM + metro; antes features/interior/)
 │   │   ├── zombies/       → ver 05  (capa de zombis; antes features/zombie_minigame/)
 │   │   └── shinecto/      → ver 07  (easter egg; antes features/shinecto/)
-│   ├── streetfighter/    → ver 07  (🆕 STREET FIGHTER: minijuego 1v1 dev-gated; ui + viewmodel + data; modelos puros en domain/models/streetfighter/; assets en assets/STREETFIGHTER/)
+│   ├── streetfighter/    → ver 07  (🆕 Titulación por Combate, visible para todos; aquí solo lo de Android (Hilt, BT, descubrimiento LAN), el modo vive en :shared; assets en assets/STREETFIGHTER/)
 │   └── settings/         → ver 07
 ├── ui/theme/            # Tema Material 3 (Color.kt, Theme.kt, Type.kt)
 └── MainActivity.kt      # Single-Activity + Compose NavHost
@@ -121,7 +121,7 @@ app/src/main/java/ovh/gabrielhuav/pow/
 | `metro_station_interior/{stationName}?spawnX={spawnX}&spawnY={spawnY}` | `MetroStationInteriorScreen` (`interiores.escom.ui`, ruta parametrizada) |
 | `interiores_zombies?startRoom={startRoom}` | `ZombieGameScreen` (motor de Interiores; `startRoom` = sala inicial, default `lobby_campus`; la puerta FES pasa `fes_interior`) |
 | `shinecto_interior` | `ShineCTOScreen` (`interiores.shinecto.ui`, easter egg) |
-| `street_fighter` | 🆕 `StreetFighterScreen` (`features/streetfighter/`): minijuego **STREET FIGHTER** (port fiel del clon JS StreetFighter-main: Ryu vs Ken CPU, sprites/sonidos originales en `assets/STREETFIGHTER/`). Botón del menú principal visible SOLO con Modo Desarrollador. Landscape (no está en `portraitRoutes`). Ver 07 |
+| `street_fighter` | 🆕 `StreetFighterScreen` (`features/streetfighter/`): modo **Titulación por Combate** (peleadores propios de POW en `assets/STREETFIGHTER/`; Ryu y Ken se eliminaron). Botón del menú principal siempre visible, en Android e iOS; abre "3 golpes y a dormir". Landscape (no está en `portraitRoutes`). Ver 07 |
 
 **MainActivity** también: configura osmdroid (`configureOsmdroid`), pide permisos y obtiene la
 ubicación con Fused Location Provider (`checkPermissionsAndFetchLocation`, `fetchCurrentLocation`),
@@ -158,14 +158,16 @@ permissions + Fused Location, and frees sprite caches on `onTrimMemory` (see 09)
 - **URLs de servidor / Server URLs** inyectadas vía Gradle → `BuildConfig.MULTIPLAYER_SERVER_URL`
   (open world), `BuildConfig.INTERIORS_SERVER_URL` (zombi) y `BuildConfig.SF_SERVER_URL` (modo
   pelea). Versión en menú: `BuildConfig.VERSION_NAME`.
-- **🆕 Assets por VARIANTE (2026-07-15):** `app/src/debug/assets/STREETFIGHTER/` lleva los
-  assets del clon SF (Ryu/Ken) SOLO en builds debug (cable); el bundle de Play (release) no
-  los incluye — copyright. Reglas y cierres en 09 §12 y 07 §STREET FIGHTER. / Debug-only
-  source-set assets for the SF clone (Ryu/Ken); release/Play ships without them.
-- **Servidores (separados, ambos escuchan en contenedor `:8080`, `GET /status`, `WS /`):**
+- **🆕 Assets por VARIANTE (2026-07-15):** los assets del clon SF (Ryu/Ken) se BORRARON del
+  repo el 2026-07-26 y `app/src/debug/` solo trae el manifiesto: ninguna build los incluye — copyright.
+  Ver 09 §12. / The SF clone assets (Ryu/Ken) were deleted; no build ships them.
+- **Servidores (separados, los tres escuchan en contenedor `:8080`, `GET /status`, `WS /`):**
   - Open world: `cd Multiplayer && docker compose up -d` (host `:8080`).
   - Zombi: `cd MultiplayerInteriores && docker compose up -d` (host `:8081` → contenedor `:8080`).
+  - Peleas (Android e iOS): `cd MultiplayerSF && docker compose up -d` (host `:8082` → contenedor `:8080`).
 - Los `server.js` son Node puro (sin build); validar con `node --check server.js`.
+- **iOS:** compilar, `iosApp/README.md`; archivar y enviar a Apple, `TRASPASO_CHATGPT_APPSTORE.md`; versión,
+  `iosApp/POW.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`).
 
 ## Nota para IA / Note for AI agents
 

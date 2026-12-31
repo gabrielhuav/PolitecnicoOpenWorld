@@ -2,6 +2,7 @@ package ovh.gabrielhuav.pow.platform.assets
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
@@ -31,10 +32,12 @@ class AssetsDeBundle(
 
     private fun rutaAbsoluta(ruta: String) = "$base/${ruta.trimStart('/')}"
 
-    override fun bytes(ruta: String): ByteArray {
+    // `autoreleasepool`: ya copiados los bytes, el NSData se suelta aquí mismo. Sin él se quedaba vivo
+    // hasta que el hilo terminara su tarea, o sea durante toda la decodificación del atlas (13 MB más).
+    override fun bytes(ruta: String): ByteArray = autoreleasepool {
         val data: NSData = NSData.dataWithContentsOfFile(rutaAbsoluta(ruta))
             ?: throw PowAssetNoEncontrado(ruta)
-        return data.aByteArray()
+        data.aByteArray()
     }
 
     override fun listar(dir: String): List<String> =

@@ -5,11 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -21,7 +20,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,7 +48,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 // 🍏 Accesores compatibles de `:shared` en vez de `org.json` (de la JVM, no existe en iOS).
 import ovh.gabrielhuav.pow.data.json.getDouble
@@ -116,11 +119,12 @@ fun SfStageSelectOverlay(
 
     // Solo el focused anima (y solo si es _anim y NO lowEnd). Se descarga al cambiar de focus.
     val focusedFile = (focus as? StageFocus.Map)?.file
-    val animPreview = remember(focusedFile, lowEnd) {
+    // En segundo plano: decodificar el atlas aquí congelaba la pantalla en cada toque. Mientras llega se
+    // ve la miniatura. El `remember` de fuera evita enseñar un instante la animación del mapa anterior.
+    var animPreview by remember(focusedFile, lowEnd) { mutableStateOf<StageAnimPreview?>(null) }
+    LaunchedEffect(focusedFile, lowEnd) {
         if (!lowEnd && focusedFile != null && focusedFile.endsWith("_anim.webp")) {
-            loadStageAnimPreview(theme.imagesDir, focusedFile)
-        } else {
-            null
+            animPreview = withContext(Dispatchers.Default) { loadStageAnimPreview(theme.imagesDir, focusedFile) }
         }
     }
     val powMenuBg = remember { Brush.verticalGradient(listOf(Color(0xFF3B0D1B), Color(0xFF0D0D11))) }
@@ -149,18 +153,17 @@ fun SfStageSelectOverlay(
                 fontSize = 11.sp,
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+            // Solo se cargan las tarjetas que se ven: con un Row normal se decodificaban las ~60 al abrir.
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                theme.fullBackgrounds.forEach { bg ->
+                items(theme.fullBackgrounds, key = { it.file }) { bg ->
                     val locked = unlockedMaps != null && bg.file !in unlockedMaps
                     val selected = focus is StageFocus.Map && (focus as StageFocus.Map).file == bg.file
                     // Estática SIEMPRE (thumb dedicada); la animación se superpone solo si selected
-                    val staticThumb = remember(bg.file) {
-                        loadStageStaticThumb(theme.imagesDir, bg.file)
+                    val staticThumb by produceState<ImageBitmap?>(null, bg.file) {
+                        value = withContext(Dispatchers.Default) { loadStageStaticThumb(theme.imagesDir, bg.file) }
                     }
                     StageCard(
                         name = bg.name,
@@ -174,16 +177,17 @@ fun SfStageSelectOverlay(
                         },
                     )
                 }
-                val randomSelected = focus is StageFocus.Random
-                StageCard(
-                    name = stringResource(Res.string.sf_random),
-                    staticThumb = null,
-                    animPreview = null,
-                    selected = randomSelected,
-                    locked = false,
-                    emoji = "🎲",
-                    onClick = { focus = StageFocus.Random },
-                )
+                item {
+                    StageCard(
+                        name = stringResource(Res.string.sf_random),
+                        staticThumb = null,
+                        animPreview = null,
+                        selected = focus is StageFocus.Random,
+                        locked = false,
+                        emoji = "🎲",
+                        onClick = { focus = StageFocus.Random },
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(14.dp))
             // Confirmar solo con focus válido

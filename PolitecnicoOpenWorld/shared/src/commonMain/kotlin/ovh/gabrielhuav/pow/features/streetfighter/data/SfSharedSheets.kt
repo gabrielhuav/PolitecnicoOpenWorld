@@ -98,6 +98,13 @@ object SfSharedSheets {
         buildSharedSheet(set).also { guardar(id, it) }
     }
 
+    /** Suelta la hoja armada de [id]. Se puede volver a pedir: solo costará armarla otra vez. */
+    fun olvidar(id: SfFighterId) = cerrojo.ejecutar {
+        cache.remove(id)
+        usoReciente.remove(id)
+        Unit
+    }
+
     /** Idle completo para el selector, recortado, orientado y normalizado a la misma altura. */
     fun previewFramesFor(set: SfSharedSet): List<ImageBitmap> = runCatching {
         normalizeAnim(loadAnim(set, "Idle"))
