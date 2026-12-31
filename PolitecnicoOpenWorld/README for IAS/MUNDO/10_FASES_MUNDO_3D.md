@@ -97,9 +97,15 @@ pared y X para entrar. Las calcula `tools/mundo3d/puertas.mjs` (también al horn
 cabecera del `.p3d`. El interior es el generado de siempre (planta por tamaño del edificio), **no** los salones reales; los muebles solo
 dan cosas en supervivencia. Sin puerta: Edificio A (en obra) y cafetería de la ESCOM (sin paso a pie). Las casas de la ciudad, no.
 
+## Coches estacionados (2026-12-31)
+Los `cajones` de los campus no los leía nadie. `NpcAiManagerCajones3d.kt` pone hasta 16 (9 en BAJA) cerca del jugador; el que te llevas
+no reaparece hasta alejarte 190 m. Probado en el Xiaomi: subirse con Y, acelerar, girar con la palanca (96 km/h, 41–45 fps), bajarse.
+El mundo abierto está fijo en horizontal a propósito (`AppNavGraph.kt`): no hay vertical que probar.
+
 ## Sin probar en teléfono
-Entrar y salir de un edificio sí se probó en los dos campus (13:22). Falta: Prankedy al lado (ya no encima), vertical, manejar con el dedo, subirse a un coche, atropellar gente, letreros de Metro, cambiar de
-estilo desde Ajustes, la compilación de tienda y las apps de Salones.
+Atropellar rápido a una persona (a 17–32 km/h esquivan; `--es atropellar 7` apunta a la más cercana), Prankedy al lado, letreros de
+Metro, cambiar de estilo desde Ajustes, la compilación de tienda y las apps de Salones.
+⚠️ `assembleDebug` a secas sale con el id de la Play Store: para el teléfono usar siempre la copia `.prueba`.
 
 ## Decisiones del dueño pendientes
 0. ¿Cómo se pone un destino en 3D? (sugerencia: tocar el minimapa)

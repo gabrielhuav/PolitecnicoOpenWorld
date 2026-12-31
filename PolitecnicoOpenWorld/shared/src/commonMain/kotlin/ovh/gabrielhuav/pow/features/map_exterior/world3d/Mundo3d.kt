@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
+import ovh.gabrielhuav.pow.domain.models.ai.Cajon3d
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CampusFootprint
 import ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon
@@ -112,6 +113,11 @@ class Mundo3d(
     fun suelo(x: Float, z: Float): Float {
         for (c in campus) if (dentroPoligono(c.perimetro, x, z)) return c.paquete.alturaEn(x - c.dx, z - c.dz) ?: CiudadPlan.ALTO_ACERA
         return if (plan.rejilla.borde(x, z) < 0f) 0.02f else CiudadPlan.ALTO_ACERA
+    }
+
+    /** Cajones de estacionamiento de los campus. En el paquete yaw 0 = sur; `rotationAngle` va 90° atrás del rumbo de brújula. */
+    val cajones: List<Cajon3d> = campus.flatMap { c ->
+        c.paquete.cabecera.cajones.map { Cajon3d(GeoPoint(proy.lat(it.z + c.dz), proy.lon(it.x + c.dx)), (450f - it.yaw) % 360f) }
     }
 
     /** Edificios de los campus a los que se puede entrar. */

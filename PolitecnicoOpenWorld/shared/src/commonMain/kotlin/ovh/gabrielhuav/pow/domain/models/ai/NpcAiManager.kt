@@ -200,6 +200,9 @@ class NpcAiManager {
     /** Grados desde el centro de la calle hasta la mitad de su banqueta, por id de vía; `null` = los peatones van por el centro. */
     @Volatile var banquetaDe: ((Long) -> Double)? = null
     private val en3d get() = densidad3d > 0f
+    /** Estacionamientos del campus 3D cargado; `null` en los demás mapas. Al cambiarlo se quitan los coches del anterior. */
+    @Volatile var cajones3d: Cajones3d? = null
+    private var cajonesPuestos: Cajones3d? = null
     // Peatones del campus: tope PROPIO (están excluidos de los cupos de arriba; sin él se acumulaban sin límite).
     private val maxCampusPeds get() = campusPedestrianCap(popFactor)
 
@@ -633,6 +636,18 @@ class NpcAiManager {
                         parkedHere.forEach { pendingDespawns.add(it.id) }
                     }
                 }
+            }
+
+            val cajones = cajones3d
+            if (cajones !== cajonesPuestos) {
+                cajonesPuestos = cajones
+                val viejos = serverNpcs.filter { it.id.startsWith(PREFIJO_CAJON) }
+                serverNpcs.removeAll(viejos); viejos.forEach { pendingDespawns.add(it.id) }
+            }
+            if (cajones != null) {
+                val (nuevos, fuera) = cajones.actualizar(playerLocation, serverNpcs.toList(), densidad3d, aLaVista)
+                if (fuera.isNotEmpty()) { serverNpcs.removeAll { it.id in fuera }; pendingDespawns.addAll(fuera) }
+                serverNpcs.addAll(nuevos)
             }
 
             val nowSpawn = ahoraMs()

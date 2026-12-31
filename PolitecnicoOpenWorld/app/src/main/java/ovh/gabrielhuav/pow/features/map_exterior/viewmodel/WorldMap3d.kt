@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ovh.gabrielhuav.pow.domain.models.ai.Cajones3d
 import ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
@@ -151,6 +152,7 @@ private fun WorldMapViewModel.poblar3d(mundo: Mundo3d?) {
     if (mundo === estado3d.poblado && motor3d.calidad == estado3d.calidad) return
     estado3d.poblado = mundo; estado3d.calidad = motor3d.calidad
     npcAiManager.densidad3d = if (mundo == null) 0f else if (motor3d.calidad == Calidad3d.BAJA) 0.6f else 1f
+    npcAiManager.cajones3d = mundo?.takeIf { it.cajones.isNotEmpty() }?.let { Cajones3d(it.cajones) }
     npcAiManager.banquetaDe = mundo?.let { m -> { id -> m.banquetaDe(id) } }
     npcAiManager.aLaVista = mundo?.let { m -> { lat, lon -> motor3d.camara.veria(m.proy.x(lon), m.proy.z(lat), DISTANCIA_APARECER) } }
 }

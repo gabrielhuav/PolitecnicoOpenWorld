@@ -191,6 +191,17 @@ private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String 
             it.copy(isDriving = modelo != null, currentVehicleModel = modelo ?: it.currentVehicleModel, currentVehicleColor = 0xFFC62828.toInt(), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false)
         }
     }
+    // atropellar=<metros>: sube al jugador a un coche a esa distancia de la persona más cercana, apuntándole.
+    extras["atropellar"]?.toDoubleOrNull()?.let { m ->
+        val yo = _uiState.value.currentLocation ?: return "sin ubicación"
+        val gente = remoteEntities.values.filter { it.type == NpcType.PERSON && it.health > 0f }.minByOrNull { it.location.distanceMetersTo(yo) } ?: return "no hay nadie"
+        motor.camara.mirarA(0f)
+        _uiState.update {
+            it.copy(currentLocation = gente.location.offsetMeters(north = -m, east = 0.0), isDriving = true, currentVehicleModel = CarModel.SEDAN, vehicleRotation = 0f, vehicleSpeed = MAX_SPEED / 20)
+        }
+        return "atropellar a ${gente.id} a $m m, vida ${gente.health}"
+    }
+    extras["persona"]?.let { id -> return "persona $id vida ${remoteEntities[id]?.health}" }
     extras["estrellas"]?.toIntOrNull()?.let { wantedManager.setWantedLevel(it.coerceIn(0, 5)) }
     val aqui = _uiState.value.currentLocation
     val px = aqui?.let { mundo.proy.x(it.longitude) }; val pz = aqui?.let { mundo.proy.z(it.latitude) }
