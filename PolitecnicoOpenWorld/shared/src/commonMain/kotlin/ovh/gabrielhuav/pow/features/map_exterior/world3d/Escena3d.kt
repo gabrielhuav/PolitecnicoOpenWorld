@@ -419,7 +419,11 @@ class Escena3d {
         val l = e.prankedyLocation
         if (l == null || !e.prankedyVisible) { companero.nuevo = true; return }
         val a = companero
-        a.muestra(l.latitude, l.longitude, mundo.proy.x(l.longitude), mundo.proy.z(l.latitude))
+        var x = mundo.proy.x(l.longitude); var z = mundo.proy.z(l.latitude)
+        // Al cargar o teletransportarse aparece en el mismo punto que el jugador: se le dibuja a un lado.
+        val dx = x - jugador.x; val dz = z - jugador.z
+        if (dx * dx + dz * dz < JUNTOS * JUNTOS) { x = jugador.x + cos(jugador.rumbo) * JUNTOS; z = jugador.z + sin(jugador.rumbo) * JUNTOS }
+        a.muestra(l.latitude, l.longitude, x, z)
         a.mover(dt, 0.14f)
         val v = sqrt(a.vx * a.vx + a.vz * a.vz)
         a.velocidad = v; a.modelo = "prankedy"; a.fase += v * dt * PASO
@@ -435,6 +439,7 @@ class Escena3d {
         /** Radianes de paso por metro recorrido (un ciclo completo = dos pasos ≈ 1.6 m). */
         private const val PASO = 3.9f
         private const val SEGUNDOS_TICK = 0.033
+        private const val JUNTOS = 0.9f
         const val DURACION_SALTO = 0.62f
         private const val TOPE_VECINOS = 24
         private const val TOPE_RESTOS = 14

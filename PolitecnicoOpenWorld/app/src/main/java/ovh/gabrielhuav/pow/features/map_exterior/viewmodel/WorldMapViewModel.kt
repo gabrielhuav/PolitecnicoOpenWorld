@@ -1102,8 +1102,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // El objetivo de la ESCOM apunta a la PUERTA real (landmark) más cercana.
                         if (isCampaignEscortActive() || isMission1ChaseActive()) syncObjectiveToEscomDoor(location)
                         // Las misiones y la policía esperan a que se quite la pantalla de carga: antes un granadero de la
-                        // M3 te descubría mientras cargaba.
-                        if (!mundoListo) mission3DetectSinceMs = 0L
+                        // M3 te descubría mientras cargaba. Si la partida se guardó junto a él, hay unos segundos para esconderse.
+                        if (!mundoListo) mission3DetectSinceMs = System.currentTimeMillis() + GRACIA_SIGILO_MS
                         when {
                             // MISIÓN 1: escolta (2 a pie, te siguen a distancia).
                             isCampaignEscortActive() -> {

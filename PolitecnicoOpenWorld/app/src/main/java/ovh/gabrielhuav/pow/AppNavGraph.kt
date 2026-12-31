@@ -271,8 +271,9 @@ fun AppNavGraph(
                                     // MUNDO LIBRE (sin campaña): no es una sesión de Modo Historia,
                                     // así que NO se auto-guarda al salir.
                                     // En 3D el mundo libre siempre empieza en la UAM Azc: si se viene de la campaña, se regresa.
-                                    if (worldMapViewModel.inCampaign) worldMapViewModel.volverAlInicio3d()
+                                    val veniaDeCampania = worldMapViewModel.inCampaign
                                     worldMapViewModel.inCampaign = false
+                                    if (veniaDeCampania) worldMapViewModel.volverAlInicio3d()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     // MUNDO LIBRE no tiene objetivo de campaña: lo limpiamos para que
                                     // el cuadro de OBJETIVO no quede colgado del Modo Historia.

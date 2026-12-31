@@ -200,7 +200,7 @@ private fun WorldMapViewModel.tickM3Infiltrate(playerLoc: GeoPoint, now: Long) {
         if (now - mission3DetectSinceMs > Mission3.DETECT_MS) {
             android.util.Log.d("POW_DBG", "MISIÓN 3: DETECTADO por el cordón → misión fallida")
             mission3Npcs.clear()
-            _uiState.update { it.copy(showMissionFailed = true) }
+            _uiState.update { it.copy(showMissionFailed = true, interactionPrompt = null) }
             return
         }
     } else {

@@ -113,7 +113,9 @@ fun WorldMapOverlays(
         // baja para quedar DEBAJO del widget — antes se encimaban (p. ej. "🧪 TP al checkpoint").
         // t31: aviso pequeño pegado al borde superior (debajo del widget de objetivo si lo hay), no una franja a media pantalla.
         // Con supervivencia, la fila de moodles ocupa los primeros ~84 dp del centro (medido en el Motorola, 280 dpi): el aviso baja como con un objetivo.
-        val promptTop = if (uiState.currentObjective != null || uiState.survivalMode) 84.dp else 36.dp
+        val promptTop = if (uiState.mapProvider == ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider.WORLD_3D && uiState.currentObjective != null) {
+            ovh.gabrielhuav.pow.features.map_exterior.world3d.altoObjetivo3d() + 94.dp // el objetivo mide ~90 dp
+        } else if (uiState.currentObjective != null || uiState.survivalMode) 84.dp else 36.dp
         Box(modifier = Modifier.fillMaxSize().padding(top = promptTop), contentAlignment = Alignment.TopCenter) {
             Text(text = promptText, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp).background(color = Color(0xFF3B0D1B).copy(alpha = 0.85f), shape = RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 6.dp))
         }

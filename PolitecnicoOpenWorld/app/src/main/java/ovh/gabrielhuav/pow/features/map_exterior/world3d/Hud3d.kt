@@ -98,6 +98,7 @@ private const val ANCHO_HOLGADO = 800
 @Composable
 internal fun BoxScope.Hud3d(motor: Motor3d, uiState: WorldMapState, vida: Float, lugar: String, marcadores: List<Marcador3d>) {
     PantallaCompleta()
+    if (uiState.showMissionFailed) return // el aviso ocupa la pantalla
     val vertical = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     Row(Modifier.align(Alignment.TopStart).padding(top = ORILLA, start = ORILLA), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Minimapa3d(motor, uiState, vida, marcadores)

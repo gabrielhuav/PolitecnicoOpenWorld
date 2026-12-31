@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
@@ -93,6 +94,9 @@ private fun metros(a: GeoPoint, lat: Double, lon: Double): Double {
     val dx = (a.longitude - lon) * METROS_POR_GRADO * cos(Math.toRadians(lat))
     return kotlin.math.sqrt(dx * dx + dy * dy)
 }
+
+/** Tras una carga, lo que se tarda de más en que un granadero descubra al jugador. */
+internal const val GRACIA_SIGILO_MS = 6000L
 
 /** ¿Ya terminó de cargar el mundo (calles, mapa y gente)? Hasta entonces nada persigue ni descubre al jugador. */
 internal val WorldMapViewModel.mundoListo: Boolean
@@ -307,6 +311,11 @@ private fun WorldMapViewModel.debeBajarseCercaDeEscom(location: GeoPoint): Boole
 /** Mundo libre en 3D: después de una campaña se vuelve a empezar en la UAM Azcapotzalco. */
 fun WorldMapViewModel.volverAlInicio3d() {
     if (!en3d) return
+    if (!inCampaign && prankedyManager.phase == PrankedyPhase.HIRED) {
+        // El acompañante es de la campaña: no se queda en el mundo libre.
+        prankedyManager.deactivate()
+        _uiState.update { it.copy(prankedyEnabled = false, prankedyLocation = null, prankedyVisible = false, prankedyPhase = prankedyManager.phase) }
+    }
     _uiState.update { it.copy(isDriving = false, vehicleSpeed = 0.0) }
     teleportTo(Inicio3d.LAT, Inicio3d.LON)
     estado3d.aparecio = false
