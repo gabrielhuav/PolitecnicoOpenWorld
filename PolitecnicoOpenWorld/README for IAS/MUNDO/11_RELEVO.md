@@ -67,9 +67,15 @@
    - `T02` (locales) y `T03` (casas, pisos altos y muros) **ya tienen lugar**: 128 de ellas van en una segunda textura, `WORLD3D/fachadas.webp`
      (lista `fachadas` de `celdas.json`), y la ciudad ya las usa (`CiudadMallas.kt`: `NEGOCIOS`, `PINTADAS`, `PISOS_EDIFICIO`, `BARDAS`…). El mismo
      `--importar` las mete conforme lleguen; la que falta se ve como una fachada vieja, no como un hueco. Las 128 ya están.
-   - `T04` a `T07` y `T09` a `T11` todavía no tienen lugar: haría falta otra textura igual (`Celda.esFachada` y `Capa.FACHADA` son el ejemplo).
-     Los `.p3d` horneados solo apuntan a la primera, así que no hay que rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada
-     hoja en `MARCAS`.
+   - `T04` (materiales), `T06` (objetos de calle) y `T07` (plantas) **ya tienen lugar**: 128 piezas de exterior en la tercera textura,
+     `WORLD3D/objetos.webp` (lista `objetos` de `celdas.json`), y 86 modelos en `objetos.p3d` (`kit_arte.mjs`). Las reparte `ArteCiudad.kt`; ver
+     «Variedad de la ciudad» en el 09. Nada de eso se pone dentro de un campus (los pisos se cortan en su perímetro). Un piso nuevo que se encime con otro necesita su altura: «Alturas», en el 09.
+     Sin usar, para los interiores: de `T04` los pisos y muros de adentro (alfombras, azulejos, duela, granito, losetas, mosaicos, plafones,
+     tablarroca…), de `T06` las puertas, el cajero, la rockola, las vitrinas. Sin usar por falta de espacio o porque solo sirven de frente: triciclos,
+     parada de autobús, juegos infantiles, caseta, andamio, escenario, arbusto seco, biznaga, helecho, hiedra, nochebuena, cempasúchil.
+   - `T05` y `T09` a `T11` todavía no tienen lugar. Otra textura igual cuesta 42,7 MiB de tarjeta gráfica en ALTA: la de interiores debe
+     **reemplazar** a fachadas y objetos mientras se está adentro, no sumarse. Los `.p3d` de los campus solo apuntan a la primera, así que no hay que
+     rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada hoja en `MARCAS`.
 2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.
 3. **Sonido** (`T12`): los archivos nuevos entran como OGG mono en `assets/AUDIO/MUNDO3D/`; ver «Sonido» en el 09.
 4. **Gente nueva** (`T08`): `gente.py` y `gente.mjs` arman personajes desde las hojas de GPT. Está a medias; falta conectarlos en Kotlin.

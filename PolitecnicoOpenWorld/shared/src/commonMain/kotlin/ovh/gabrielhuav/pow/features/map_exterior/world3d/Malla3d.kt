@@ -147,7 +147,7 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         val i1 = vertice(bx, by, bz, w, pu + u1 * ku, pv + v1 * kv, rb, gb, bb, farol)
         val i2 = vertice(cx, cy, cz, w, pu + u1 * ku, pv + v0 * kv, ra, ga, ba, farol)
         val i3 = vertice(dx, dy, dz, w, pu + u0 * ku, pv + v0 * kv, ra, ga, ba, farol)
-        val destino = if (celda.esFachada) Capa.FACHADA else capa
+        val destino = Capa.con(capa, celda.textura)
         triangulo(destino, i0, i1, i2); triangulo(destino, i0, i2, i3)
     }
 
@@ -197,16 +197,26 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         }
     }
 
-    /** Polígono plano hacia arriba con textura repetida cada [metros] (cada triángulo se parte en una rejilla). */
-    fun piso(capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int, metros: Float) {
+    /** Pedazo de piso convexo ya recortado: x, z, u, v por vértice, con u y v en fracción de la celda. */
+    fun retazo(capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int) {
+        val n = p.size / 4; val base = nVertices
+        val ku = celda.lado / AtlasPs1.ANCHO; val kv = celda.lado / AtlasPs1.ALTO; val l = LuzPs1.ARRIBA
+        val r = (((rgb shr 16) and 255) * l).toInt(); val g = (((rgb shr 8) and 255) * l).toInt(); val b = ((rgb and 255) * l).toInt()
+        for (i in 0 until n) vertice(p[i * 4], y, p[i * 4 + 1], 0, celda.u0 + p[i * 4 + 2] * ku, celda.v0 + p[i * 4 + 3] * kv, r, g, b)
+        val destino = Capa.con(capa, celda.textura)
+        for (i in 1 until n - 1) triangulo(destino, base, base + i, base + i + 1)
+    }
+
+    /** Polígono plano hacia arriba con textura repetida cada [metros] (cada triángulo se parte en una rejilla), sin lo que tapan los [huecos]. */
+    fun piso(capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int, metros: Float, huecos: List<FloatArray> = emptyList()) {
         val idx = triangular(p)
         for (t in idx.indices step 3) {
             val a = idx[t]; val b = idx[t + 1]; val c = idx[t + 2]
-            pisoTriangulo(capa, celda, floatArrayOf(p[a * 2], p[a * 2 + 1], p[b * 2], p[b * 2 + 1], p[c * 2], p[c * 2 + 1]), y, rgb, metros)
+            pisoTriangulo(capa, celda, floatArrayOf(p[a * 2], p[a * 2 + 1], p[b * 2], p[b * 2 + 1], p[c * 2], p[c * 2 + 1]), y, rgb, metros, huecos)
         }
     }
 
-    private fun pisoTriangulo(capa: Int, celda: Celda, t: FloatArray, y: Float, rgb: Int, m: Float) {
+    private fun pisoTriangulo(capa: Int, celda: Celda, t: FloatArray, y: Float, rgb: Int, m: Float, huecos: List<FloatArray>) {
         val x0 = minOf(t[0], t[2], t[4]); val x1 = maxOf(t[0], t[2], t[4])
         val z0 = minOf(t[1], t[3], t[5]); val z1 = maxOf(t[1], t[3], t[5])
         var i = kotlin.math.floor(x0 / m).toInt()
@@ -216,7 +226,7 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
                 var q = t
                 q = recortar(q, 0, i * m, true); q = recortar(q, 0, (i + 1) * m, false)
                 q = recortar(q, 1, j * m, true); q = recortar(q, 1, (j + 1) * m, false)
-                if (q.size >= 6) abanico(capa, celda, q, y, rgb, i * m, j * m, m)
+                if (q.size >= 6) for (r in CorteSuelo.restar(q, 2, huecos)) abanico(capa, celda, r, y, rgb, i * m, j * m, m)
                 j++
             }
             i++
@@ -252,10 +262,14 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
             val u = ((p[i * 2] - x0) / m).coerceIn(0f, 1f); val v = ((p[i * 2 + 1] - z0) / m).coerceIn(0f, 1f)
             vertice(p[i * 2], y, p[i * 2 + 1], 0, pu + u * ku, pv + v * kv, r, g, b)
         }
-        for (i in 1 until n - 1) triangulo(capa, base, base + i, base + i + 1)
+        val destino = Capa.con(capa, celda.textura)
+        for (i in 1 until n - 1) triangulo(destino, base, base + i, base + i + 1)
     }
 
-    /** Copia un modelo del kit ya girado y colocado. [rumbo] = hacia dónde mira su frente. [capaDe] permite mandarlo a DETALLE. */
+    /**
+     * Copia un modelo ya girado y colocado. [rumbo] = hacia dónde mira su frente. [detalle] = solo se dibuja de cerca (los del
+     * kit dejan sus recortes a la vista; los de la tercera textura se van completos).
+     */
     fun modelo(m: Modelo3d, x: Float, y: Float, z: Float, rumbo: Float, k: Float = 1f, tinte: Int = 0xFFFFFF, detalle: Boolean = false) {
         if (nVertices + m.nVertices > 65_000) return
         val c = -cos(rumbo) * k; val s = sin(rumbo) * k
@@ -270,7 +284,7 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
             )
         }
         for (cp in 0 until minOf(m.capas.size / 2, Capa.TOTAL)) {
-            val destino = if (detalle && cp == Capa.SOLIDO) Capa.DETALLE else cp
+            val destino = Capa.con(if (detalle && (cp == Capa.SOLIDO || m.textura == 2)) Capa.DETALLE else cp, m.textura)
             val ini = m.capas[cp * 2]
             val l = capas[destino]
             for (j in ini until ini + m.capas[cp * 2 + 1]) l.add(base + m.indices[j])

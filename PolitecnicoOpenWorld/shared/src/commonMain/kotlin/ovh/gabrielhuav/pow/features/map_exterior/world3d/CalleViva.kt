@@ -131,6 +131,8 @@ class Bultos3d {
         private fun celda(v: Float): Int = floor(v / CELDA).toInt()
 
         private val TRONCO = floatArrayOf(0f, 0f, 0.24f)
+        private val PUESTO = floatArrayOf(-0.54f, 0f, 0.6f, 0.54f, 0f, 0.6f)
+        private val CARRITO = floatArrayOf(-0.42f, 0f, 0.46f, 0.42f, 0f, 0.46f)
         private val NINGUNO = emptyArray<Bulto3d>()
         /** Lo que un coche tumba al pasar, con cuánto lo frena (fracción de velocidad que conserva). Lo demás lo detiene. */
         val DERRIBABLES: Map<String, Float> = mapOf(
@@ -138,6 +140,11 @@ class Bultos3d {
             "bulto_basura" to 0.98f, "senal_alto" to 0.96f, "senal_no_estacionar" to 0.96f, "senal_flecha" to 0.96f, "placa_calle" to 0.96f,
             "cono" to 0.99f, "globero" to 0.98f, "organillo" to 0.95f, "bici" to 0.95f, "moto" to 0.90f, "triciclo" to 0.90f,
             "puesto_tacos" to 0.72f, "puesto_elotes" to 0.80f, "puesto_tamales" to 0.80f, "carrito_helados" to 0.82f, "puesto_tianguis" to 0.80f,
+            "puesto_tacos_rojo" to 0.72f, "puesto_tacos_blanco" to 0.72f, "puesto_tortas" to 0.72f, "puesto_jugos" to 0.76f, "puesto_dulces" to 0.80f,
+            "puesto_flores" to 0.80f, "puesto_frutas" to 0.76f, "puesto_ropa" to 0.84f, "puesto_juguetes" to 0.80f, "puesto_mascaras" to 0.84f, "puesto_fundas" to 0.80f,
+            "carrito_elotes" to 0.82f, "carrito_camotes" to 0.76f, "carrito_hot_dogs" to 0.80f, "carrito_paletas" to 0.84f,
+            "bote_gris" to 0.97f, "bote_naranja" to 0.95f, "contenedor_reciclaje" to 0.94f, "bolsas_basura" to 0.98f, "cajas_carton" to 0.98f, "costales" to 0.88f,
+            "tambo_azul" to 0.95f, "trafitambo" to 0.98f, "barrera_obra" to 0.96f, "telefono_verde" to 0.92f, "buzon" to 0.90f, "parquimetro" to 0.92f, "macetas_geranio" to 0.95f,
         )
         /** Círculos de cada modelo: izquierda, frente, radio. */
         private val FORMAS: Map<String, FloatArray> = mapOf(
@@ -161,18 +168,40 @@ class Bultos3d {
             "senal_flecha" to floatArrayOf(0f, 0f, 0.07f), "placa_calle" to floatArrayOf(0f, 0f, 0.07f),
             "coche_tapado" to floatArrayOf(0f, -1.25f, 0.85f, 0f, 0f, 0.85f, 0f, 1.25f, 0.85f),
             "mototaxi" to floatArrayOf(0f, -0.65f, 0.62f, 0f, 0.6f, 0.62f), "triciclo" to floatArrayOf(0f, 0f, 0.6f),
+            // Los de objetos.p3d: CiudadRealTest los compara contra lo que se dibuja a la altura de una persona.
+            "puesto_tacos_rojo" to PUESTO, "puesto_tacos_blanco" to PUESTO, "puesto_tortas" to PUESTO, "puesto_jugos" to PUESTO, "puesto_dulces" to PUESTO,
+            "puesto_flores" to PUESTO, "puesto_fundas" to PUESTO, "puesto_juguetes" to PUESTO, "puesto_mascaras" to PUESTO, "puesto_periodicos_cerrado" to PUESTO,
+            "puesto_frutas" to floatArrayOf(-0.62f, 0f, 0.63f, 0.62f, 0f, 0.63f), "puesto_ropa" to floatArrayOf(-0.76f, 0f, 0.6f, 0.76f, 0f, 0.6f),
+            "carrito_elotes" to CARRITO, "carrito_camotes" to CARRITO, "carrito_hot_dogs" to CARRITO, "carrito_paletas" to floatArrayOf(-0.28f, 0f, 0.42f, 0.28f, 0f, 0.42f),
+            "bote_gris" to floatArrayOf(0f, 0f, 0.29f), "bote_naranja" to floatArrayOf(0f, 0f, 0.36f), "contenedor_reciclaje" to floatArrayOf(-0.12f, 0f, 0.37f, 0.12f, 0f, 0.37f),
+            "contenedor_verde" to floatArrayOf(-0.34f, 0f, 0.48f, 0.34f, 0f, 0.48f), "bolsas_basura" to floatArrayOf(0f, 0f, 0.48f),
+            "cajas_carton" to floatArrayOf(-0.22f, 0f, 0.26f, 0.22f, 0f, 0.26f), "costales" to floatArrayOf(-0.22f, 0f, 0.26f, 0.22f, 0f, 0.26f),
+            "tambo_azul" to floatArrayOf(0f, 0f, 0.3f), "trafitambo" to floatArrayOf(0f, 0f, 0.3f), "barrera_obra" to floatArrayOf(-0.36f, 0f, 0.27f, 0f, 0f, 0.27f, 0.36f, 0f, 0.27f),
+            "ladrillos" to floatArrayOf(-0.22f, 0f, 0.3f, 0.22f, 0f, 0.3f), "telefono_verde" to floatArrayOf(0f, 0f, 0.28f), "buzon" to floatArrayOf(0f, 0f, 0.28f), "parquimetro" to floatArrayOf(0f, 0f, 0.25f),
+            "maceton" to floatArrayOf(-0.12f, 0f, 0.42f, 0.12f, 0f, 0.42f), "macetas_geranio" to floatArrayOf(-0.58f, 0.02f, 0.3f, 0.02f, -0.04f, 0.33f, 0.62f, 0.03f, 0.27f), "tocon" to floatArrayOf(0f, 0f, 0.44f),
+            "banca_herreria" to floatArrayOf(-0.48f, 0f, 0.34f, 0.48f, 0f, 0.34f), "bafles_grandes" to floatArrayOf(-1.12f, 0f, 0.5f, -0.37f, 0f, 0.5f, 0.37f, 0f, 0.5f, 1.12f, 0f, 0.5f),
+            "organo" to floatArrayOf(0f, 0f, 0.35f),
+            "arbol_ahuehuete" to floatArrayOf(0f, 0f, 1.63f), "arbol_laurel" to floatArrayOf(0f, 0f, 1.03f), "arbol_hule" to floatArrayOf(0f, 0f, 0.94f), "arbol_palma_canaria" to floatArrayOf(0f, 0f, 0.53f),
+            "arbol_cedro" to floatArrayOf(0f, 0f, 0.52f), "arbol_sauce" to floatArrayOf(0f, 0f, 0.52f), "arbol_jacaranda_flor" to floatArrayOf(0f, 0f, 0.49f), "arbol_pino" to floatArrayOf(0f, 0f, 0.49f),
+            "arbol_eucalipto_alto" to floatArrayOf(0f, 0f, 0.41f), "arbol_jacaranda_verde" to floatArrayOf(0f, 0f, 0.39f), "arbol_pirul_grande" to floatArrayOf(0f, 0f, 0.37f), "arbol_washingtonia" to floatArrayOf(0f, 0f, 0.34f),
+            "arbol_colorin_flor" to floatArrayOf(0f, 0f, 0.31f), "arbol_yuca" to floatArrayOf(0f, 0f, 0.3f),
         )
 
         private val MARCHANTES = listOf("senora", "vendedor", "abuelo", "senora", "vendedor")
         private val CLIENTES = listOf("obrero", "estudiante", "senora", "lentes", "alumno_rojo", "trenzas", "atleta", "abuelo", "profesor")
         private val SENTADOS = listOf("abuelo", "senora", "lentes", "trenzas", "obrero", "darketa", "profesora")
+        /** El taquero va junto al trompo; detrás del mostrador no cabe. */
+        private val TAQUERIA = listOf(Oficio(-1.45f, 0.05f, -90f, Pose3d.ATENDER, listOf("taquero")), Oficio(0.35f, 1.12f, 180f, Pose3d.ATENDER, CLIENTES, 0.6f))
+        private val PUESTERO = listOf(Oficio(-1.45f, 0.05f, -90f, Pose3d.ATENDER, MARCHANTES), Oficio(0.35f, 1.15f, 180f, Pose3d.QUIETO, CLIENTES, 0.35f))
+        private val CARRITERO = listOf(Oficio(1.32f, 0f, 90f, Pose3d.ATENDER, MARCHANTES))
+        private val LLAMADA = listOf(Oficio(0f, 0.55f, 180f, Pose3d.TELEFONO, CLIENTES, 0.25f))
+        private val DESCANSO = listOf(Oficio(-0.42f, 0.02f, 0f, Pose3d.SENTADO, SENTADOS, 0.45f, -0.36f), Oficio(0.42f, 0.02f, 0f, Pose3d.SENTADO, SENTADOS, 0.35f, -0.36f))
         /** Quién acompaña a cada puesto. Los de `seguido` menor a 1 no siempre están; los que quedan a más de [HOLGURA] del puesto piden banqueta ancha. */
         internal val OFICIOS: Map<String, List<Oficio>> = mapOf(
-            // El taquero va junto al trompo; detrás del mostrador no cabe.
-            "puesto_tacos" to listOf(
-                Oficio(-1.45f, 0.05f, -90f, Pose3d.ATENDER, listOf("taquero")),
-                Oficio(0.35f, 1.12f, 180f, Pose3d.ATENDER, CLIENTES, 0.6f),
-            ),
+            "puesto_tacos" to TAQUERIA, "puesto_tacos_rojo" to TAQUERIA, "puesto_tacos_blanco" to TAQUERIA, "puesto_tortas" to TAQUERIA,
+            "puesto_jugos" to PUESTERO, "puesto_dulces" to PUESTERO, "puesto_flores" to PUESTERO, "puesto_juguetes" to PUESTERO, "puesto_mascaras" to PUESTERO,
+            "puesto_fundas" to PUESTERO, "puesto_frutas" to PUESTERO, "puesto_ropa" to listOf(Oficio(-1.65f, 0.1f, -90f, Pose3d.ATENDER, MARCHANTES), Oficio(0.5f, 1.2f, 180f, Pose3d.QUIETO, CLIENTES, 0.4f)),
+            "carrito_elotes" to CARRITERO, "carrito_camotes" to CARRITERO, "carrito_hot_dogs" to CARRITERO, "carrito_paletas" to listOf(Oficio(-1.12f, 0f, -90f, Pose3d.ATENDER, MARCHANTES)),
             "puesto_elotes" to listOf(Oficio(1.32f, 0f, 90f, Pose3d.ATENDER, MARCHANTES)),
             "puesto_tamales" to listOf(Oficio(-0.25f, -0.62f, 0f, Pose3d.ATENDER, MARCHANTES)),
             "carrito_helados" to listOf(Oficio(-1.55f, 0f, -90f, Pose3d.ATENDER, MARCHANTES)),
@@ -183,11 +212,9 @@ class Bultos3d {
             "parabus" to listOf(
                 Oficio(0.75f, 0.35f, 0f, Pose3d.QUIETO, CLIENTES, 0.6f), Oficio(-1.1f, 0.5f, 12f, Pose3d.TELEFONO, CLIENTES, 0.5f),
             ),
-            "telefono" to listOf(Oficio(0f, 0.55f, 180f, Pose3d.TELEFONO, CLIENTES, 0.25f)),
+            "telefono" to LLAMADA, "telefono_verde" to LLAMADA,
             // La cadera de los personajes está a 0.88 m y el asiento a 0.45.
-            "banca" to listOf(
-                Oficio(-0.42f, 0.02f, 0f, Pose3d.SENTADO, SENTADOS, 0.45f, -0.36f), Oficio(0.42f, 0.02f, 0f, Pose3d.SENTADO, SENTADOS, 0.35f, -0.36f),
-            ),
+            "banca" to DESCANSO, "banca_herreria" to DESCANSO,
             "mesa_plastico" to listOf(Oficio(0f, 0.72f, 180f, Pose3d.SENTADO, CLIENTES, 0.7f, -0.36f), Oficio(0f, -0.72f, 0f, Pose3d.SENTADO, CLIENTES, 0.5f, -0.36f)),
         )
         const val HOLGURA = 0.9f

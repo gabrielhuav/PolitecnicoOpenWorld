@@ -56,14 +56,48 @@ enum class Celda {
     muro_mural_maiz_volcanes, muro_mural_catrina, muro_mural_estudiantes, muro_mural_metro_naranja,
     muro_escuela_primaria_publica, muro_clinica_barrio, muro_mercado_publico_arcos, muro_unidad_habitacional_planta_baja,
     muro_unidad_habitacional_piso_tipo, muro_entrada_vecindad, muro_edificio_aulas_escaleras, muro_biblioteca_vidrio_concreto,
-    muro_parque_juegos_barda, muro_plaza_comercial_chica, muro_cine_viejo_barrio, muro_hotel_paso;
+    muro_parque_juegos_barda, muro_plaza_comercial_chica, muro_cine_viejo_barrio, muro_hotel_paso,
+    piso_banqueta_concreto_lavado, piso_banqueta_rota_raices, piso_adoquin_hexagonal_gris, piso_adoquin_hexagonal_rojo,
+    piso_adoquin_espiga_amarillo, piso_empedrado_rio, piso_piedra_laja, piso_loseta_podotactil_amarilla,
+    piso_asfalto_bacheo, piso_asfalto_recien_puesto, piso_carretera_concreto, piso_grava,
+    piso_tezontle_triturado, piso_tierra_hojas, piso_tierra_seca_agrietada, piso_pasto_seco,
+    piso_pasto_alto, piso_pasto_flores, piso_cancha_concreto_verde, piso_cancha_futbol_sintetica,
+    piso_impermeabilizante_rojo, piso_impermeabilizante_blanco, piso_azotea_concreto_grietas, piso_teja_barro,
+    piso_lamina_galvanizada, piso_lamina_oxidada, piso_concreto_manchado_humedad, piso_concreto_aparente_cimbra,
+    piso_aplanado_amarillo, piso_aplanado_descarapelado_azul, piso_aplanado_descarapelado_rosa, piso_aplanado_rugoso_blanco,
+    piso_block_enjarre_medias, piso_tabique_rojo_limpio, piso_tabique_pintado_blanco, piso_piedra_braza,
+    piso_cantera_gris, piso_cantera_rosa, obj_cortina_metalica_cerrada, obj_cortina_metalica_grafiti,
+    obj_porton_cochera, obj_registro_electrico, obj_tinaco_negro, obj_tinaco_gris,
+    obj_tambo_azul_agua, obj_tanque_estacionario, obj_cilindro_gas, obj_bocina_sonidera_grande,
+    obj_puesto_dulces, obj_puesto_flores, obj_puesto_frutas, obj_puesto_fundas_celular,
+    obj_puesto_jugos, obj_puesto_juguetes, obj_puesto_lucha_libre_mascaras, obj_puesto_periodicos_cerrado,
+    obj_puesto_ropa, obj_puesto_tacos_lamina_blanca, obj_puesto_tacos_lamina_roja, obj_puesto_tortas,
+    obj_carrito_camotes, obj_carrito_elotes, obj_carrito_helados, obj_carrito_hot_dogs,
+    obj_bote_basura_gris, obj_bote_basura_naranja, obj_contenedor_verde, obj_contenedor_reciclaje,
+    obj_bolsas_basura, obj_caseta_telefonica, obj_buzon, obj_parquimetro,
+    obj_banca_herreria, obj_trafitambo, obj_barrera_obra, obj_monton_ladrillos,
+    obj_maquina_refrescos, obj_refrigerador_refrescos_genericos, obj_llantas_apiladas, obj_cajas_refresco_apiladas,
+    obj_garrafones_apilados, obj_huacales_vacios, obj_costales, obj_cajas_carton,
+    planta_maceton_concreto, planta_maceta_barro_geranio, planta_arbusto_redondo, planta_arrayan_recortado,
+    planta_bugambilia_blanca, planta_bugambilia_magenta, planta_bugambilia_naranja, planta_rosal,
+    planta_hortensia, planta_lavanda, planta_agapando, planta_maguey_grande,
+    planta_nopal_tunas, planta_organo, planta_pasto_alto_seco, planta_maleza_banqueta,
+    planta_tronco_cortado, planta_aguacate, planta_ahuehuete, planta_alamo,
+    planta_casuarina, planta_cedro, planta_cipres, planta_colorin_flor,
+    planta_eucalipto_alto, planta_ficus_alto, planta_ficus_podado_redondo, planta_fresno_joven,
+    planta_hule_grande, planta_jacaranda_flor, planta_jacaranda_sin_flor, planta_laurel_india,
+    planta_liquidambar_otono, planta_naranjo, planta_nispero, planta_palma_yuca,
+    planta_palmera_canaria, planta_palmera_washingtonia, planta_pino, planta_pirul_grande,
+    planta_platano, planta_sauce_lloron, planta_tepozan, planta_trueno_podado;
 
     /** Esquina de la celda en el atlas, 0..1, metida medio texel para que nunca sangre la vecina. */
     val u0: Float get() = (px + 0.5f) / AtlasPs1.ANCHO
     val v0: Float get() = (py + 0.5f) / AtlasPs1.ALTO
     val lado: Float get() = AtlasPs1.CELDA - 1f
+    /** En cuál de las tres texturas vive: 0 atlas, 1 fachadas, 2 objetos. */
+    val textura: Int get() = ordinal / AtlasPs1.CELDAS
     /** Vive en la segunda textura: su malla va siempre en [Capa.FACHADA]. */
-    val esFachada: Boolean get() = ordinal >= AtlasPs1.CELDAS
+    val esFachada: Boolean get() = textura == 1
     private val px: Int get() = ((ordinal shr 4) % 4) * 4 * AtlasPs1.CELDA + (ordinal and 3) * AtlasPs1.CELDA
     private val py: Int get() = (((ordinal shr 4) shr 2) % 2) * 4 * AtlasPs1.CELDA + ((ordinal and 15) shr 2) * AtlasPs1.CELDA
 }
@@ -77,6 +111,8 @@ object AtlasPs1 {
     const val RUTA = "WORLD3D/atlas.webp"
     /** Fachadas de la ciudad. Va aparte para no tocar las coordenadas de los paquetes ya horneados. */
     const val RUTA_FACHADAS = "WORLD3D/fachadas.webp"
+    /** Árboles, puestos, pisos y techos de la calle. También aparte, y con su propio paquete de modelos (objetos.p3d). */
+    const val RUTA_OBJETOS = "WORLD3D/objetos.webp"
     const val RUTA_CIELO = "WORLD3D/cielo.webp"
     const val RUTA_PERSONAJES = "WORLD3D/personajes.webp"
 }
@@ -95,7 +131,23 @@ object Capa {
     const val LEJOS = 6
     /** Muros sólidos con la segunda textura. */
     const val FACHADA = 7
-    const val TOTAL = 8
+    /** Lo sólido de la tercera textura: pisos, techos, muros y troncos. */
+    const val OBJETO = 8
+    /** Lo recortado de la tercera textura que se ve de lejos: copas de los árboles. */
+    const val HOJAS = 9
+    /**
+     * Lo de la tercera textura que solo se dibuja de cerca: puestos, botes, macetas y marcas del piso. Va pegada a [HOJAS]
+     * en los índices: de cerca las dos salen en una sola llamada.
+     */
+    const val OBJETO_CERCA = 10
+    const val TOTAL = 11
+
+    /** Capa que le toca a lo que se pidió en [capa] con una celda de la textura [textura]: cada capa se dibuja con una sola. */
+    fun con(capa: Int, textura: Int): Int = when (textura) {
+        0 -> capa
+        1 -> FACHADA
+        else -> when (capa) { RECORTE, HOJAS -> HOJAS; DETALLE, MARCAS, OBJETO_CERCA -> OBJETO_CERCA; else -> OBJETO }
+    }
 }
 
 /** Significado de `w` en las mallas estáticas. */

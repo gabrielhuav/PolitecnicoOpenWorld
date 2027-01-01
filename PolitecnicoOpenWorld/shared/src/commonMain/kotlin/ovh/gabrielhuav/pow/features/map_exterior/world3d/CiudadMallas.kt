@@ -28,18 +28,36 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         return m.lista()
     }
 
-    /** Suelo de fondo: tapa lo que no cubren calles, lotes ni parques. */
+    /** Suelo de fondo: tapa lo que no cubren calles, lotes ni parques. Bajo la orilla de un campus sigue un poco, más hondo que su suelo, para que no se vea el cielo por la rendija. */
     private fun terreno(m: Malla3d, ix: Int, iz: Int, x0: Float, z0: Float) {
-        val v = Azar(RejillaCalles.clave(ix shr 1, iz shr 1)).f()
-        val c = if (v < 0.30f) Celda.tierra else if (v < 0.52f) Celda.pasto else Celda.uam_azotea
+        val clave = RejillaCalles.clave(ix shr 1, iz shr 1)
+        val v = Azar(clave).f()
+        val c = if (v < 0.30f) ArteCiudad.terrenoTierra(clave) else if (v < 0.52f) ArteCiudad.terrenoPasto(clave) else ArteCiudad.terrenoFirme(clave)
         val rgb = if (v < 0.30f) 0xE6D9C4 else if (v < 0.52f) 0xD8D2B0 else 0xCFC9BE
         val l = LuzPs1.ARRIBA
         for (i in 0 until LOSETAS) for (j in 0 until LOSETAS) {
             val a = x0 + i * LOSETA; val b = z0 + j * LOSETA
-            if (plan.excluido(a + 1f, b + 1f) && plan.excluido(a + LOSETA - 1f, b + LOSETA - 1f) &&
-                plan.excluido(a + 1f, b + LOSETA - 1f) && plan.excluido(a + LOSETA - 1f, b + 1f)) continue
-            m.cuad(Capa.SUELO, c, a, -0.04f, b + LOSETA, a + LOSETA, -0.04f, b + LOSETA, a + LOSETA, -0.04f, b, a, -0.04f, b, rgb, l)
+            cuadPiso(m, Capa.SUELO, c, floatArrayOf(a, b + LOSETA, 0f, 1f, a + LOSETA, b + LOSETA, 1f, 1f, a + LOSETA, b, 1f, 0f, a, b, 0f, 0f), -0.04f, rgb, plan.predios)
+            if (enOrilla(a, b)) m.cuad(Capa.SUELO, Celda.pasto, a, BAJO_CAMPUS, b + LOSETA, a + LOSETA, BAJO_CAMPUS, b + LOSETA, a + LOSETA, BAJO_CAMPUS, b, a, BAJO_CAMPUS, b, 0xD8D2B0, l)
         }
+        // El canto del terreno visto desde el campus.
+        for (o in plan.orillas) {
+            val n = max(1, (sqrt((o[2] - o[0]) * (o[2] - o[0]) + (o[3] - o[1]) * (o[3] - o[1])) / LOSETA).toInt())
+            for (k in 0 until n) {
+                val ax = o[0] + (o[2] - o[0]) * k / n; val z = o[1] + (o[3] - o[1]) * k / n; val bx = o[0] + (o[2] - o[0]) * (k + 1) / n; val zb = o[1] + (o[3] - o[1]) * (k + 1) / n
+                if (CiudadPlan.indice((ax + bx) / 2f) == ix && CiudadPlan.indice((z + zb) / 2f) == iz) m.pared(Capa.SUELO, Celda.concreto, ax, z, bx, zb, BAJO_CAMPUS, -0.04f, 0xB8B0A0, 0, 0f, 0f, 1f, 0.1f)
+            }
+        }
+    }
+
+    /** ¿La orilla de un campus pasa por esta loseta o a menos de [RENDIJA] metros? */
+    private fun enOrilla(x: Float, z: Float): Boolean = plan.orillas.any { o ->
+        CorteSuelo.tramosFuera(o[0], o[1], o[2], o[3], listOf(floatArrayOf(x - RENDIJA, z - RENDIJA, x + LOSETA + RENDIJA, z - RENDIJA, x + LOSETA + RENDIJA, z + LOSETA + RENDIJA, x - RENDIJA, z + LOSETA + RENDIJA))) != ENTERO
+    }
+
+    /** Cuadro plano (x, z, u, v por esquina) sin lo que tapan los [huecos]. */
+    private fun cuadPiso(m: Malla3d, capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int, huecos: List<FloatArray>) {
+        for (r in CorteSuelo.restar(p, 4, huecos)) m.retazo(capa, celda, r, y, rgb)
     }
 
     // ── Calles ──────────────────────────────────────────────────────────────
@@ -53,13 +71,23 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         a[o] = ax + (bx - ax) * f; a[o + 1] = az + (bz - az) * f
     }
 
-    private fun franja(m: Malla3d, capa: Int, celda: Celda, c: Calle3d, i: Int, f0: Float, f1: Float, d0: Float, d1: Float, y: Float, rgb: Int, u0: Float, v0: Float, u1: Float, v1: Float) {
+    private fun franja(m: Malla3d, capa: Int, celda: Celda, c: Calle3d, i: Int, f0: Float, f1: Float, d0: Float, d1: Float, y: Float, rgb: Int, u0: Float, v0: Float, u1: Float, v1: Float, huecos: List<FloatArray> = plan.predios) {
         // d0 (izquierda) y d1 (derecha) vistos en el sentido de la calle; el frente del cuadro mira hacia arriba.
         punto(c, i, f0, d0, 0); val ax = a[0]; val az = a[1]
         punto(c, i, f0, d1, 0); val bx = a[0]; val bz = a[1]
         punto(c, i, f1, d1, 0); val cx = a[0]; val cz = a[1]
         punto(c, i, f1, d0, 0)
-        m.cuad(capa, celda, ax, y, az, bx, y, bz, cx, y, cz, a[0], y, a[1], rgb, LuzPs1.ARRIBA, 0, u0, v0, u1, v1)
+        cuadPiso(m, capa, celda, floatArrayOf(ax, az, u0, v1, bx, bz, u1, v1, cx, cz, u1, v0, a[0], a[1], u0, v0), y, rgb, huecos)
+    }
+
+    /** Lo que una banqueta o un andador no pisa: los campus y el arroyo de las otras calles. Se llena para cada pieza. */
+    private val huecos = ArrayList<FloatArray>()
+
+    private fun huecosDe(c: Calle3d, ci: Int, i: Int, f: Float, d: Float): List<FloatArray> {
+        huecos.clear(); huecos.addAll(plan.predios)
+        punto(c, i, f, d, 2)
+        plan.rejilla.arroyosCerca(a[2], a[3], ALCANCE_PIEZA, ci, huecos)
+        return huecos
     }
 
     private fun tramo(m: Malla3d, ci: Int, i: Int, k: Int) {
@@ -67,16 +95,14 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         val n = CiudadPlan.piezas(c.p[i * 2], c.p[i * 2 + 1], c.p[i * 2 + 2], c.p[i * 2 + 3])
         val f0 = k / n.toFloat(); val f1 = (k + 1) / n.toFloat()
         val par = (k + i) and 1
-        // Cada calle va unos milímetros más alta o más baja que las demás: así dos arroyos encimados no parpadean.
-        val y = 0.004f * (abs((c.id % 7).toInt()) + if (c.tipo == TipoCalle.AVENIDA) 7 else 0) * 0.5f
         if (c.tipo == TipoCalle.PEATONAL) {
-            franja(m, Capa.SUELO, Celda.adoquin_gris, c, i, f0, f1, -c.mitad, c.mitad, CiudadPlan.ALTO_ACERA + 0.01f + y * 0.3f, 0xE8DCCB, 0f, par * 0.5f, 1f, par * 0.5f + 0.5f)
+            franja(m, Capa.SUELO, plan.suelos.acera(ci), c, i, f0, f1, -c.mitad, c.mitad, plan.suelos.altoAcera(ci), 0xE8DCCB, 0f, par * 0.5f, 1f, par * 0.5f + 0.5f, huecosDe(c, ci, i, (f0 + f1) / 2f, 0f))
             return
         }
         // Un poco azulado: la luz de la tarde ya es cálida y con un gris neutro el asfalto parecía tierra.
-        val gris = if (c.tipo == TipoCalle.AVENIDA) 0xC6CAD6 else 0xDADDE6
-        franja(m, Capa.SUELO, Celda.asfalto, c, i, f0, f1, -c.mitad, 0f, y, gris, 0f, par * 0.5f, 0.5f, par * 0.5f + 0.5f)
-        franja(m, Capa.SUELO, Celda.asfalto, c, i, f0, f1, 0f, c.mitad, y, gris, 0.5f, par * 0.5f, 1f, par * 0.5f + 0.5f)
+        val piso = plan.suelos.arroyo(ci); val y = plan.suelos.altoArroyo(ci)
+        franja(m, Capa.SUELO, piso.celda, c, i, f0, f1, -c.mitad, 0f, y, piso.rgb, 0f, par * 0.5f, 0.5f, par * 0.5f + 0.5f)
+        franja(m, Capa.SUELO, piso.celda, c, i, f0, f1, 0f, c.mitad, y, piso.rgb, 0.5f, par * 0.5f, 1f, par * 0.5f + 0.5f)
         val largo = (c.largo[i + 1] - c.largo[i]) / n
         if (c.tipo != TipoCalle.SERVICIO && par == 0) {
             punto(c, i, (f0 + f1) / 2f, 0f, 0)
@@ -95,6 +121,13 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         return plan.rejilla.borde(a[2], a[3], ci) > 0f
     }
 
+    /** ¿Ninguna otra banqueta llega a la orilla [d] de esta pieza? Ni la de la misma calle donde dobla. */
+    private fun sola(c: Calle3d, ci: Int, i: Int, f0: Float, f1: Float, d: Float): Boolean {
+        if (f0 <= 0f || f1 >= 1f) return false
+        for (k in 0..2) { punto(c, i, f0 + (f1 - f0) * k / 2f, d, 2); if (plan.rejilla.borde(a[2], a[3], ci) < SIN_VECINAS) return false }
+        return true
+    }
+
     private fun banqueta(m: Malla3d, c: Calle3d, ci: Int, i: Int, k: Int, f0: Float, f1: Float, lado: Int, largo: Float, par: Int) {
         val dm = lado * (c.mitad + c.acera * 0.4f)
         val a0 = libre(c, ci, i, f0, dm); val a1 = libre(c, ci, i, f1, dm)
@@ -107,20 +140,24 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             if (a0) g1 = lo else g0 = hi
         }
         if ((g1 - g0) * largo < 0.02f * (f1 - f0)) return
-        val y = CiudadPlan.ALTO_ACERA + 0.0015f * abs((c.id % 5).toInt())
+        val y = plan.suelos.altoAcera(ci)
         val d0 = lado * c.mitad; val d1 = lado * (c.mitad + c.acera)
         val vieja = Azar(c.id * 7 + i * 13L + k * 3L + lado)
-        val rgb = if (vieja.prob(0.2f)) 0xD9D0C2 else 0xF2EADF
+        val gastada = vieja.f()
+        val rgb = if (gastada < 0.2f) 0xD9D0C2 else 0xF2EADF
+        val losa = plan.suelos.acera(ci).let { if (gastada < 0.07f && sola(c, ci, i, f0, f1, d1)) ArteCiudad.rota(it) else it }
         val v = par * 0.5f
-        if (lado > 0) franja(m, Capa.SUELO, Celda.banqueta, c, i, g0, g1, d0, d1, y, rgb, 0f, v, c.acera / 4f, v + 0.5f)
-        else franja(m, Capa.SUELO, Celda.banqueta, c, i, g0, g1, d1, d0, y, rgb, 0f, v, c.acera / 4f, v + 0.5f)
+        val sin = huecosDe(c, ci, i, (g0 + g1) / 2f, (d0 + d1) / 2f)
+        if (lado > 0) franja(m, Capa.SUELO, losa, c, i, g0, g1, d0, d1, y, rgb, 0f, v, c.acera / 4f, v + 0.5f, sin)
+        else franja(m, Capa.SUELO, losa, c, i, g0, g1, d1, d0, y, rgb, 0f, v, c.acera / 4f, v + 0.5f, sin)
         // Guarnición: amarilla en las esquinas y a ratos; el resto, concreto.
         val amarilla = a0 != a1 || Azar(c.id + i * 5L + k / 3 + lado * 11L).prob(0.42f)
         val cel = if (amarilla) Celda.guarnicion else Celda.concreto
         punto(c, i, if (lado > 0) g0 else g1, d0, 0); val px = a[0]; val pz = a[1]
         punto(c, i, if (lado > 0) g1 else g0, d0, 0)
         // Vista desde el arroyo: en el lado derecho la calle avanza hacia la derecha… el muro mira a la calle.
-        m.pared(Capa.SUELO, cel, a[0], a[1], px, pz, -0.02f, y, if (amarilla) 0xFFFFFF else 0xD8D0C4, 0, 0f, 0f, 1f, 0.45f)
+        val dx = px - a[0]; val dz = pz - a[1]; val t = CorteSuelo.tramosFuera(a[0], a[1], px, pz, sin)
+        for (q in t.indices step 2) m.pared(Capa.SUELO, cel, a[0] + dx * t[q], a[1] + dz * t[q], a[0] + dx * t[q + 1], a[1] + dz * t[q + 1], -0.02f, y, if (amarilla) 0xFFFFFF else 0xD8D0C4, 0, t[q], 0f, t[q + 1], 0.45f)
     }
 
     private fun cruce(m: Malla3d, c: FloatArray) {
@@ -130,7 +167,8 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val t = (i + 0.5f) * 0.7853982f
             p[i * 2] = c[0] + kotlin.math.cos(t) * r * 1.08f; p[i * 2 + 1] = c[1] + kotlin.math.sin(t) * r * 1.08f
         }
-        m.piso(Capa.SUELO, Celda.asfalto, p, 0.034f, 0xD0D3DC, 8f)
+        val piso = plan.suelos.arroyo(c[3].toInt())
+        m.piso(Capa.SUELO, piso.celda, p, SuelosCiudad.ALTO_CRUCE, piso.rgb, 8f, plan.predios)
     }
 
     private fun pinta(m: Malla3d, p: Pinta3d) {
@@ -141,7 +179,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         val bx = p.x + lx * a2 - p.dx * l2; val bz = p.z + lz * a2 - p.dz * l2
         val cx = p.x + lx * a2 + p.dx * l2; val cz = p.z + lz * a2 + p.dz * l2
         val dx = p.x - lx * a2 + p.dx * l2; val dz = p.z - lz * a2 + p.dz * l2
-        m.cuad(Capa.MARCAS, p.celda, ax, y, az, bx, y, bz, cx, y, cz, dx, y, dz, 0xF4F0E6, LuzPs1.ARRIBA)
+        cuadPiso(m, Capa.MARCAS, p.celda, floatArrayOf(ax, az, 0f, 1f, bx, bz, 1f, 1f, cx, cz, 1f, 0f, dx, dz, 0f, 0f), y, 0xF4F0E6, plan.predios)
     }
 
     private fun cable(m: Malla3d, c: Cable3d) {
@@ -183,7 +221,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val abajo = when {
                 i == negocioEn && edificio -> Celda.entrada_deptos
                 l.uso == UsoLote.NEGOCIO && (i == negocioEn || az.prob(0.35f)) -> az.de(NEGOCIOS)
-                edificio -> if (az.prob(0.4f)) az.de(NEGOCIOS) else Celda.cortina_grafiti
+                edificio -> if (az.prob(0.4f)) az.de(NEGOCIOS) else ArteCiudad.cortina(l.semilla, i)
                 else -> pintada?.abajo ?: az.de(BAJOS_CASA)
             }
             m.pared(Capa.SOLIDO, abajo, ax, azz, bx, bz, CiudadPlan.ALTO_ACERA - 0.02f, CiudadPlan.ALTO_ACERA + Lote.ALTO_PISO, 0xFFFFFF, Marca3d.VENTANA, luzAbajo = 0.86f)
@@ -195,8 +233,8 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             sacan(m, abajo, l, ax, azz, bx, bz, az)
         }
         // Costados y fondo: aplanado pintado, tabique o block. Lo que ya tapa la casa de junto no se dibuja.
-        val muro = if (pintada != null && az.prob(0.6f)) Celda.muro_blanco else az.de(MUROS)
-        val tinte = if (muro == Celda.muro_blanco) color else 0xF0E8DC
+        val muro = if (pintada != null && az.prob(0.6f)) Celda.muro_blanco else az.de(ArteCiudad.MUROS)
+        val tinte = if (muro in ArteCiudad.SE_PINTAN) color else 0xF0E8DC
         val mu = if (l.interior) 8f else 4f; val mv = if (l.interior) 6f else 3f
         m.paredRepetida(Capa.SOLIDO, muro, e[2], e[3], e[4], e[5], desde(l.tapaDer, y0), h, tinte, mu, mv, 0.82f)
         m.paredRepetida(Capa.SOLIDO, muro, e[6], e[7], e[0], e[1], desde(l.tapaIzq, y0), h, tinte, mu, mv, 0.82f)
@@ -212,8 +250,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
     private fun desde(tapa: Float, y0: Float): Float = if (tapa > 0f) tapa + CiudadPlan.ALTO_ACERA - 0.02f else y0
 
     private fun azotea(m: Malla3d, l: Lote, e: FloatArray, h: Float, color: Int, az: Azar) {
-        val celda = if (az.prob(0.62f)) Celda.azotea_roja else Celda.uam_azotea
-        m.piso(Capa.SOLIDO, celda, e, h, 0xFFFFFF, 6f)
+        m.piso(Capa.SOLIDO, ArteCiudad.azotea(az.prob(0.62f), l.semilla), e, h, 0xFFFFFF, 6f)
         // Pretil del frente: se ve desde la calle y tapa la azotea.
         val alto = az.entre(0.45f, 1.0f)
         m.paredRepetida(Capa.SOLIDO, Celda.muro_blanco, e[0], e[1], e[2], e[3], h, h + alto, color, 4f, 3f)
@@ -226,9 +263,9 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         for (i in 0 until n) {
             val f = az.entre(-0.34f, 0.34f) * l.ancho; val d = az.entre(0.25f, 0.8f) * l.fondo
             val x = l.cx + l.ux * f - l.nx * d; val z = l.cz + l.uz * f - l.nz * d
-            val pieza = if (i == 0) "tinaco" else az.de(AZOTEA)
+            val pieza = ArteCiudad.variante(if (i == 0) "tinaco" else az.de(AZOTEA), l.semilla + i)
             kit(pieza)?.let { m.modelo(it, x, h, z, rumbo, 1f, 0xFFFFFF, detalle = pieza != "cuarto_azotea") }
-            if (pieza == "tinaco") m.prisma(Capa.LEJOS, Celda.tinaco, x, z, h, h + 1.5f, 0.5f, 0xFFFFFF, tapa = true)
+            TINACOS[pieza]?.let { m.prisma(Capa.LEJOS, Celda.tinaco, x, z, h, h + 1.5f, 0.5f, it, tapa = true) }
         }
     }
 
@@ -252,7 +289,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val x = ax + (bx - ax) * f; val z = z0 + (z1 - z0) * f
             // Las mesas solo caben en las banquetas anchas: en las demás la gente tendría que atravesarlas.
             if (mesa && plan.rejilla.cerca(x, z, 2.7f)) return@forEachIndexed
-            kit(pieza)?.let { m.modelo(it, x + l.nx * sale, CiudadPlan.ALTO_ACERA, z + l.nz * sale, rumbo, if (mesa) 0.8f else 1f, detalle = true) }
+            kit(ArteCiudad.variante(pieza, l.semilla + (x * 4f).toLong()))?.let { m.modelo(it, x + l.nx * sale, CiudadPlan.ALTO_ACERA, z + l.nz * sale, rumbo, if (mesa) 0.8f else 1f, detalle = true) }
         }
     }
 
@@ -278,21 +315,24 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             m.pared(Capa.SOLIDO, frente, e[0] + (e[2] - e[0]) * f0, e[1] + (e[3] - e[1]) * f0, e[0] + (e[2] - e[0]) * f1, e[1] + (e[3] - e[1]) * f1, -0.04f, h, 0xFFFFFF, luzAbajo = 0.85f)
         }
         val bx = l.nx * 0.2f; val bz = l.nz * 0.2f
-        m.paredRepetida(Capa.SOLIDO, Celda.block, e[2] - bx, e[3] - bz, e[0] - bx, e[1] - bz, -0.04f, h, 0xE8E0D4, 4f, 3f)
+        val lado = ArteCiudad.costadoDeBarda(l.semilla)
+        m.paredRepetida(Capa.SOLIDO, lado, e[2] - bx, e[3] - bz, e[0] - bx, e[1] - bz, -0.04f, h, 0xE8E0D4, 4f, 3f)
         m.cuad(Capa.SOLIDO, Celda.concreto, e[0], h, e[1], e[2], h, e[3], e[2] - bx, h, e[3] - bz, e[0] - bx, h, e[1] - bz, 0xD8D0C4, LuzPs1.ARRIBA)
-        m.paredRepetida(Capa.SOLIDO, Celda.block, e[2], e[3], e[4], e[5], -0.04f, h, 0xE8E0D4)
-        m.paredRepetida(Capa.SOLIDO, Celda.block, e[4], e[5], e[6], e[7], -0.04f, h, 0xE8E0D4)
-        m.paredRepetida(Capa.SOLIDO, Celda.block, e[6], e[7], e[0], e[1], -0.04f, h, 0xE8E0D4)
-        m.piso(Capa.SUELO, Celda.pasto, e, 0.03f, 0xE8E0C8, 6f)
+        m.paredRepetida(Capa.SOLIDO, lado, e[2], e[3], e[4], e[5], -0.04f, h, 0xE8E0D4)
+        m.paredRepetida(Capa.SOLIDO, lado, e[4], e[5], e[6], e[7], -0.04f, h, 0xE8E0D4)
+        m.paredRepetida(Capa.SOLIDO, lado, e[6], e[7], e[0], e[1], -0.04f, h, 0xE8E0D4)
+        m.piso(Capa.SUELO, ArteCiudad.baldio(l.semilla), e, 0.03f, 0xE8E0C8, 6f, plan.predios)
         val x = l.cx - l.nx * l.fondo * 0.5f; val z = l.cz - l.nz * l.fondo * 0.5f
-        kit(az.de(TRAS_BARDA))?.let { m.modelo(it, x, 0f, z, az.entre(0f, 6.28f), 1f) }
-        if (az.prob(0.5f)) kit("bugambilia")?.let { m.modelo(it, e[0] + l.ux * 1.2f, h - 1.6f, e[1] + l.uz * 1.2f, CiudadPlan.rumboDe(l.nx, l.nz), 1f, detalle = true) }
+        kit(if (plan.juntoACampus(x, z)) ArteCiudad.arbolAngosto(az.f()) else ArteCiudad.arbolDePatio(az.f()))?.let { m.modelo(it, x, 0f, z, az.entre(0f, 6.28f), 1f) }
+        // Sembrada adentro, pegada a la barda: lo que se ve desde la calle son sus flores asomándose.
+        if (az.prob(0.5f)) kit(ArteCiudad.variante("bugambilia", l.semilla))?.let { m.modelo(it, e[0] + l.ux * 1.6f - l.nx * 1.1f, 0f, e[1] + l.uz * 1.6f - l.nz * 1.1f, CiudadPlan.rumboDe(l.nx, l.nz), 1.25f, detalle = true) }
     }
 
     private fun bodega(m: Malla3d, l: Lote, az: Azar) {
         val e = l.esquinas
         val h = CiudadPlan.ALTO_ACERA + l.alto
         val color = az.de(COLORES_BODEGA)
+        val lamina = ArteCiudad.lamina(l.semilla)
         val nave = if (az.prob(0.5f)) az.de(NAVES) else null
         val modulos = max(1, (l.ancho / 4f + 0.4f).toInt())
         for (i in 0 until modulos) {
@@ -300,31 +340,30 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val ax = e[0] + (e[2] - e[0]) * f0; val z0 = e[1] + (e[3] - e[1]) * f0
             val bx = e[0] + (e[2] - e[0]) * f1; val z1 = e[1] + (e[3] - e[1]) * f1
             m.pared(Capa.SOLIDO, nave ?: if (i == modulos / 2) Celda.persiana else Celda.block, ax, z0, bx, z1, -0.04f, 3.4f, 0xFFFFFF, luzAbajo = 0.85f)
-            m.pared(Capa.SOLIDO, Celda.lamina, ax, z0, bx, z1, 3.4f, h, color)
+            m.pared(Capa.SOLIDO, lamina, ax, z0, bx, z1, 3.4f, h, color)
         }
         for (k in 0..2) {
             val i = (k * 2 + 2) % 8; val j = (k * 2 + 4) % 8
             val y0 = desde(if (k == 0) l.tapaDer else if (k == 2) l.tapaIzq else 0f, -0.04f)
-            m.paredRepetida(Capa.SOLIDO, Celda.lamina, e[i], e[i + 1], e[j], e[j + 1], y0, h, color, 8f, 6f, 0.85f)
+            m.paredRepetida(Capa.SOLIDO, lamina, e[i], e[i + 1], e[j], e[j + 1], y0, h, color, 8f, 6f, 0.85f)
         }
         // Techo a dos aguas: la cumbrera corre del frente al fondo.
         val cx = (e[0] + e[2]) / 2f; val cz = (e[1] + e[3]) / 2f; val dx = (e[6] + e[4]) / 2f; val dz = (e[7] + e[5]) / 2f
         val y = h + l.ancho * 0.16f
-        m.cuad(Capa.SOLIDO, Celda.lamina, e[6], h, e[7], e[0], h, e[1], cx, y, cz, dx, y, dz, color, 0.98f)
-        m.cuad(Capa.SOLIDO, Celda.lamina, e[2], h, e[3], e[4], h, e[5], dx, y, dz, cx, y, cz, color, 0.9f)
-        val pu = Celda.lamina
-        m.cuad(Capa.SOLIDO, pu, e[0], h, e[1], e[2], h, e[3], cx, y, cz, cx, y, cz, color, 0.8f)
-        m.cuad(Capa.SOLIDO, pu, e[4], h, e[5], e[6], h, e[7], dx, y, dz, dx, y, dz, color, 0.7f)
+        m.cuad(Capa.SOLIDO, lamina, e[6], h, e[7], e[0], h, e[1], cx, y, cz, dx, y, dz, color, 0.98f)
+        m.cuad(Capa.SOLIDO, lamina, e[2], h, e[3], e[4], h, e[5], dx, y, dz, cx, y, cz, color, 0.9f)
+        m.cuad(Capa.SOLIDO, lamina, e[0], h, e[1], e[2], h, e[3], cx, y, cz, cx, y, cz, color, 0.8f)
+        m.cuad(Capa.SOLIDO, lamina, e[4], h, e[5], e[6], h, e[7], dx, y, dz, dx, y, dz, color, 0.7f)
     }
 
     // ── Huellas reales ──────────────────────────────────────────────────────
     private fun huella(m: Malla3d, h: Huella3d) {
         when (h.clase) {
-            ClaseHuella.PARQUE -> m.piso(Capa.SUELO, Celda.pasto, h.p, 0.10f, 0xF0F0E0, 8f)
-            ClaseHuella.PLAZA -> m.piso(Capa.SUELO, Celda.adoquin_rojo, h.p, 0.12f, 0xF4E6DA, 4f)
-            ClaseHuella.CANCHA -> m.piso(Capa.SUELO, Celda.cancha, h.p, 0.115f, 0xFFFFFF, 8f)
-            ClaseHuella.ESTACIONAMIENTO -> m.piso(Capa.SUELO, Celda.asfalto, h.p, 0.085f, 0xE8E2DA, 8f)
-            ClaseHuella.AGUA -> m.piso(Capa.SUELO, Celda.agua, h.p, 0.05f, 0xFFFFFF, 8f)
+            ClaseHuella.PARQUE -> m.piso(Capa.SUELO, ArteCiudad.parque(h.raiz.id), h.p, 0.10f, 0xF0F0E0, 8f, plan.predios)
+            ClaseHuella.PLAZA -> m.piso(Capa.SUELO, ArteCiudad.plaza(h.raiz.id), h.p, 0.11f, 0xF4E6DA, 4f, plan.predios)
+            ClaseHuella.CANCHA -> m.piso(Capa.SUELO, ArteCiudad.cancha(h.raiz.id, abs(areaPoligono(h.raiz.p))), h.p, 0.11f, 0xFFFFFF, 8f, plan.predios)
+            ClaseHuella.ESTACIONAMIENTO -> m.piso(Capa.SUELO, ArteCiudad.estacionamiento(h.raiz.id), h.p, 0.09f, 0xE8E2DA, 8f, plan.predios)
+            ClaseHuella.AGUA -> m.piso(Capa.SUELO, Celda.agua, h.p, 0.05f, 0xFFFFFF, 8f, plan.predios)
             ClaseHuella.TECHO -> techo(m, h)
             else -> edificioReal(m, h)
         }
@@ -368,7 +407,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             }
             m.paredRepetida(Capa.SOLIDO, Celda.concreto, ax, z0, bx, z1, alto, alto + 0.5f, 0xE8E2D8, 6f, 3f)
         }
-        m.piso(Capa.SOLIDO, if (escuela || az.prob(0.5f)) Celda.uam_azotea else Celda.azotea_roja, h.p, alto + 0.02f, 0xFFFFFF, 8f)
+        m.piso(Capa.SOLIDO, ArteCiudad.azotea(!(escuela || az.prob(0.5f)), h.id), h.p, alto + 0.02f, 0xFFFFFF, 8f)
     }
 
     private fun techo(m: Malla3d, h: Huella3d) {
@@ -383,6 +422,14 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
 
     companion object {
         private const val LOSETAS = 8
+        /** Más hondo que el suelo de cualquier campus. */
+        private const val BAJO_CAMPUS = -0.14f
+        private const val RENDIJA = 3f
+        private val ENTERO = listOf(0f, 1f)
+        /** Del centro de una pieza de banqueta o andador a su esquina más lejana, con holgura. */
+        private const val ALCANCE_PIEZA = 5f
+        /** Metros del arroyo de otra calle a los que su banqueta ya no llega. */
+        private const val SIN_VECINAS = 4.6f
         private const val LOSETA = CiudadPlan.ZONA / LOSETAS
         /** Modelos altos y delgados que de lejos se cambian por un simple prisma. */
         private val POSTES = setOf("poste_luz", "poste_cables", "semaforo")
@@ -443,22 +490,22 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         private val BAJOS_CASA = listOf(Celda.zaguan, Celda.casa_ventana, Celda.zaguan, Celda.casa_ventana, Celda.cortina_grafiti, Celda.zaguan,
             Celda.casa_casa_planta_baja_verde_bandera, Celda.casa_casa_planta_baja_rojo_oxido, Celda.casa_casa_planta_baja_azul_cielo,
             Celda.casa_casa_planta_baja_cafe_cortina, Celda.casa_casa_planta_baja_blanco_percudido, Celda.casa_casa_planta_baja_verde_olivo,
-            Celda.casa_casa_planta_baja_coral_azulejo, Celda.casa_casa_planta_baja_vino_puerta)
+            Celda.casa_casa_planta_baja_coral_azulejo, Celda.casa_casa_planta_baja_vino_puerta, Celda.obj_porton_cochera)
         private val PISOS_CASA = listOf(Celda.piso_mamey, Celda.piso_azul, Celda.piso_tabique, Celda.piso_block, Celda.piso_menta, Celda.piso_amarillo, Celda.piso_blanco, Celda.piso_rosa)
         private val PISOS_EDIFICIO = listOf(Celda.piso_unidad, Celda.piso_setentas, Celda.piso_unidad, Celda.piso_oficina, Celda.piso_blanco,
             Celda.alto_piso_alto_concreto_setenta_ventana, Celda.alto_piso_alto_mosaico_veneciano_azul, Celda.alto_piso_alto_mosaico_veneciano_verde,
             Celda.alto_piso_alto_ladrillo_rojo_barnizado, Celda.alto_piso_alto_edificio_vivienda_blanco, Celda.alto_piso_alto_edificio_vivienda_ocre,
             Celda.alto_piso_alto_oficina_vidrio_marcos, Celda.alto_piso_alto_oficina_vieja_persianas, Celda.muro_unidad_habitacional_piso_tipo)
-        private val MUROS = listOf(Celda.muro_blanco, Celda.muro_blanco, Celda.tabique, Celda.block, Celda.ciego_gris)
         private val BARDAS = listOf(Celda.barda_sonidero, Celda.mural_maguey, Celda.cortina_grafiti, Celda.tabique, Celda.block, Celda.barda_sonidero,
             Celda.muro_barda_block_bugambilia_pintada, Celda.muro_barda_anuncio_baile_sonidero_inventado, Celda.muro_barda_blanca_grafiti,
             Celda.muro_mural_ajolotes, Celda.muro_mural_luchadores_inventados, Celda.muro_mural_maiz_volcanes,
             Celda.muro_mural_catrina, Celda.muro_mural_estudiantes, Celda.muro_mural_metro_naranja,
-            Celda.muro_parque_juegos_barda)
+            Celda.muro_parque_juegos_barda, Celda.piso_piedra_braza, Celda.piso_block_enjarre_medias, Celda.piso_tabique_pintado_blanco)
         private val NAVES = listOf(Celda.muro_nave_industrial_lamina_porton, Celda.muro_bodega_tabique_ventanas_altas_rotas, Celda.muro_fabrica_antigua_letrero_borrado)
         private val PLANTA_BAJA_PUBLICA = listOf(Celda.muro_clinica_barrio, Celda.muro_mercado_publico_arcos, Celda.muro_plaza_comercial_chica, Celda.muro_cine_viejo_barrio, Celda.muro_hotel_paso, Celda.muro_entrada_vecindad)
         private val AZOTEA = listOf("tendedero", "antena", "varillas", "cuarto_azotea", "tanque_gas", "jaula_azotea", "tinaco", "tendedero")
-        private val TRAS_BARDA = listOf("arbol_fresno", "arbol_jacaranda", "arbol_eucalipto", "arbol_colorin", "nopal")
+        /** Tinte del prisma que hace de tinaco cuando queda lejos. */
+        private val TINACOS = mapOf("tinaco" to 0xFFFFFF, "tinaco_negro" to 0x6E6E74, "tinaco_gris" to 0xA8A8AC)
         /** Colores de fachada: rosa mexicano, azul rey, mamey, amarillo, verde agua, morado, blanco, terracota. */
         private val COLORES = listOf(0xE86AA6, 0x4F7FD0, 0xF0A070, 0xF2C84B, 0x7CCDB0, 0xA986C9, 0xF5F0E6, 0xC96A4A, 0x9CC46A, 0xEFE0C0)
         private val COLORES_TOLDO = listOf(0xFF7FB0, 0xE84A3C, 0x3F8FD8, 0xF2C230, 0x46B06A)

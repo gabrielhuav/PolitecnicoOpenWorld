@@ -190,6 +190,16 @@ fun distancia2Segmento(px: Float, pz: Float, ax: Float, az: Float, bx: Float, bz
     return qx * qx + qz * qz
 }
 
+/** Metros entre los segmentos ab y cd; 0 = se cruzan. */
+fun distanciaSegmentos(ax: Float, az: Float, bx: Float, bz: Float, cx: Float, cz: Float, dx: Float, dz: Float): Float {
+    fun lado(px: Float, pz: Float, qx: Float, qz: Float, x: Float, z: Float) = (qx - px) * (z - pz) - (qz - pz) * (x - px)
+    if (lado(ax, az, bx, bz, cx, cz) * lado(ax, az, bx, bz, dx, dz) < 0f && lado(cx, cz, dx, dz, ax, az) * lado(cx, cz, dx, dz, bx, bz) < 0f) return 0f
+    return sqrt(minOf(
+        minOf(distancia2Segmento(ax, az, cx, cz, dx, dz), distancia2Segmento(bx, bz, cx, cz, dx, dz)),
+        minOf(distancia2Segmento(cx, cz, ax, az, bx, bz), distancia2Segmento(dx, dz, ax, az, bx, bz)),
+    ))
+}
+
 /** ¿(px, pz) dentro del polígono [p] = x,z,x,z…? */
 fun dentroPoligono(p: FloatArray, px: Float, pz: Float): Boolean {
     var d = false

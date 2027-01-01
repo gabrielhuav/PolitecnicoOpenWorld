@@ -15,7 +15,8 @@ class CiudadRealTest {
     private val calles by lazy { PaqueteCalles.leer(File(carpeta, PaqueteCalles.RUTA_UAM_AZC).readText())!! }
     private val campus by lazy { paquete("uam_azc") }
     private val kit by lazy { paquete("kit") }
-    private val modelos by lazy { kit.cabecera.modelos.filter { it.nv > 0 }.associate { it.n to kit.modelo(it) } }
+    private val arte by lazy { paquete("objetos") }
+    private val modelos by lazy { Recursos3d.modelosDe(kit, 0) + Recursos3d.modelosDe(arte, 2) }
     private val mundo by lazy { armar(campus, calles) }
 
     private fun armar(campus: PaqueteP3d, calles: PaqueteCalles, cx: Float = 0f, cz: Float = 0f): Mundo3d {
@@ -94,11 +95,196 @@ class CiudadRealTest {
     }
 
     @Test
-    fun todos_los_modelos_que_pide_la_ciudad_existen_en_el_kit() {
-        val nombres = kit.cabecera.modelos.map { it.n }.toSet()
+    fun todos_los_modelos_que_pide_la_ciudad_existen_en_su_paquete() {
+        val delKit = kit.cabecera.modelos.map { it.n }.toSet(); val delArte = arte.cabecera.modelos.map { it.n }.toSet()
+        assertTrue("en los dos paquetes: ${delKit intersect delArte}", (delKit intersect delArte).isEmpty())
         val pedidos = HashSet<String>()
-        for (i in -17..17) for (j in -17..17) mundo.plan.zona(i, j)?.objetos?.forEach { pedidos.add(it.modelo) }
-        assertTrue("faltan ${pedidos - nombres}", (pedidos - nombres).isEmpty())
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) for (i in -17..17) for (j in -17..17) m.plan.zona(i, j)?.objetos?.forEach { pedidos.add(it.modelo) }
+        assertTrue("faltan ${pedidos - delKit - delArte}", (pedidos - delKit - delArte).isEmpty())
+        println("modelos con la tercera textura en la calle: ${(pedidos intersect delArte).size} de ${delArte.size}")
+    }
+
+    private fun objetos(m: Mundo3d) = (-14..14).flatMap { i -> (-14..14).flatMap { j -> m.plan.zona(i, j)?.objetos.orEmpty() } }
+
+    /** Los mapas de los campus son los oficiales: la ciudad no les siembra ni les pinta nada. */
+    @Test
+    fun la_ciudad_no_pone_nada_dentro_de_un_campus() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            val p = m.plan
+            for (o in objetos(m)) {
+                assertTrue("${o.modelo} dentro del campus en ${o.x}, ${o.z}", !p.excluido(o.x, o.z))
+                // Una copa puede asomarse apenas sobre la barda, como las de siempre.
+                val d = modelos[o.modelo]
+                if (d == null || d.textura != 2) continue
+                val r = d.parte.max[0] * o.k - 2.2f
+                if (r > 0f) for (k in 0..7) { val t = k * 0.7853982f; assertTrue("${o.modelo} se mete al campus en ${o.x}, ${o.z}", !p.excluido(o.x + r * kotlin.math.cos(t), o.z + r * kotlin.math.sin(t))) }
+            }
+            for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.MARCAS) { x, z, _, _ -> assertTrue("raya pintada dentro del campus en $x, $z", !adentro(m, x, z)) }
+        }
+    }
+
+    /** Dentro del campus por más de lo que redondea la malla (guarda centímetros). */
+    private fun adentro(m: Mundo3d, x: Float, z: Float) = listOf(-0.03f, 0.03f).all { m.plan.excluido(x + it, z) && m.plan.excluido(x, z + it) }
+
+    /** Adentro de un campus solo se ve su suelo: el de la ciudad se corta en el perímetro y lo que sigue por debajo va más hondo. */
+    @Test
+    fun el_suelo_de_la_ciudad_termina_donde_empieza_el_campus() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            val c = m.campus[0].paquete; val n = 1000; val campus = IntArray(n * n) { -100 }
+            fun lugar(x: Float, z: Float) = (kotlin.math.floor(x).toInt() + n / 2) * n + kotlin.math.floor(z).toInt() + n / 2
+            for (k in c.cabecera.zonas.indices) pisos(c.malla(c.cabecera.zonas[k]), Capa.SUELO) { x, z, y, _ -> lugar(x, z).let { campus[it] = maxOf(campus[it], y) } }
+            var revisados = 0; val malos = ArrayList<String>()
+            for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.SUELO) { x, z, y, _ ->
+                if (adentro(m, x, z)) { revisados++; if (y >= campus[lugar(x, z)] && campus[lugar(x, z)] > -100 || y > -14) malos.add("$x, $z a $y cm") }
+            }
+            assertTrue("no se revisó nada", revisados > 1000)
+            assertTrue("${malos.size} m2 de ciudad dentro del campus: ${malos.take(5)}", malos.isEmpty())
+        }
+    }
+
+    /** Ninguna banqueta ni andador queda atravesado sobre el arroyo de otra calle. */
+    @Test
+    fun las_banquetas_no_cruzan_las_calles() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            var encima = 0; var total = 0
+            for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.SUELO) { x, z, y, _ ->
+                if (y in 12..15) { total++; if (m.plan.rejilla.borde(x, z) < -0.3f && m.plan.calles[m.plan.rejilla.calleEn(x, z)].autos) encima++ }
+            }
+            println("banqueta sobre el arroyo: $encima de $total m2")
+            assertTrue("$encima m2 de banqueta sobre el arroyo", encima < total * 0.005f)
+        }
+    }
+
+    /** Todos los teléfonos ven la misma ciudad: con la misma semilla salen los mismos árboles, puestos y pisos. */
+    @Test
+    fun la_variedad_sale_igual_cada_vez() {
+        val otra = armar(campus, calles)
+        assertEquals(objetos(mundo).map { listOf(it.modelo, it.x, it.z, it.k) }, objetos(otra).map { listOf(it.modelo, it.x, it.z, it.k) })
+        for (z in listOf(6 to 0, 0 to 5, -4 to -4, 7 to -1)) {
+            val a = mundo.zonaCiudad(z.first, z.second); val b = otra.zonaCiudad(z.first, z.second)
+            assertEquals(a.capas.toList(), b.capas.toList())
+            assertTrue("la zona $z salió distinta", a.vertices.contentEquals(b.vertices))
+        }
+    }
+
+    /** Dos materiales a la misma altura se mezclan en rayas que parpadean: el piso de más arriba es siempre de una sola celda. */
+    @Test
+    fun los_pisos_que_se_enciman_no_parpadean() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            val n = 800; val alto = IntArray(n * n) { -100 }; val celda = IntArray(n * n); val mezcla = BooleanArray(n * n)
+            for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.SUELO) { x, z, y, c ->
+                val o = (kotlin.math.floor(x).toInt() + n / 2).let { a -> val b = kotlin.math.floor(z).toInt() + n / 2; if (a in 0 until n && b in 0 until n) a * n + b else -1 }
+                if (o >= 0 && y > alto[o]) { alto[o] = y; celda[o] = c; mezcla[o] = false } else if (o >= 0 && y == alto[o] && c != celda[o]) mezcla[o] = true
+            }
+            val malos = mezcla.indices.filter { mezcla[it] }
+            assertTrue("${malos.size} m2 parpadean, por ejemplo en ${malos.take(5).map { "${it / n - n / 2}, ${it % n - n / 2}" }}", malos.isEmpty())
+        }
+    }
+
+    /** Cada metro de lo que una zona tiene acostado en la capa [de], de cualquier textura: x, z, altura en centímetros y celda. */
+    private fun pisos(z: MallaLista, de: Int, ver: (Float, Float, Int, Int) -> Unit) {
+        val b = java.nio.ByteBuffer.wrap(z.vertices).order(java.nio.ByteOrder.LITTLE_ENDIAN); val t = java.nio.ByteBuffer.wrap(z.indices).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        for (capa in intArrayOf(de, Capa.con(de, 2))) for (k in z.capas[capa * 2] until z.capas[capa * 2] + z.capas[capa * 2 + 1] step 3) {
+            val v = IntArray(3) { z.vDesde + (t.getShort(z.iDesde + (k + it) * 2).toInt() and 0xFFFF) * BYTES_VERTICE }
+            val y = b.getShort(v[0] + 2).toInt()
+            if (y > 35 || v.any { b.getShort(it + 2).toInt() != y }) continue
+            val x = FloatArray(3) { z.ox + b.getShort(v[it]) * z.escala }; val w = FloatArray(3) { z.oz + b.getShort(v[it] + 4) * z.escala }
+            val area = (x[1] - x[0]) * (w[2] - w[0]) - (x[2] - x[0]) * (w[1] - w[0])
+            if (kotlin.math.abs(area) < 0.01f) continue
+            fun uv(o: Int, celdas: Int) = (v.sumOf { b.getShort(it + o).toInt() and 0xFFFF } / 3 * celdas) shr 16
+            val c = capa * 1000 + uv(8, 16) * 8 + uv(10, 8)
+            for (i in kotlin.math.floor(x.min()).toInt()..kotlin.math.ceil(x.max()).toInt()) for (j in kotlin.math.floor(w.min()).toInt()..kotlin.math.ceil(w.max()).toInt()) {
+                val px = i + 0.513f; val pz = j + 0.517f
+                val p = ((px - x[0]) * (w[2] - w[0]) - (x[2] - x[0]) * (pz - w[0])) / area; val q = ((x[1] - x[0]) * (pz - w[0]) - (px - x[0]) * (w[1] - w[0])) / area
+                if (p >= 0f && q >= 0f && p + q <= 1f) ver(px, pz, y, c)
+            }
+        }
+    }
+
+    /** La espalda de un puesto da al arroyo: ahí también se ve el mostrador, no una caja lisa. */
+    @Test
+    fun los_puestos_nuevos_se_ven_por_los_dos_lados() {
+        for (d in Recursos3d.modelosDe(arte, 2).values) {
+            if (!d.nombre.startsWith("puesto") && !d.nombre.startsWith("carrito")) continue
+            // Cuánto de la foto (de arriba abajo) cabe en la cara plana de atrás.
+            val foto = (d.indices.indices step 3).map { t -> (0..2).map { d.indices[t + it].toInt() and 0xFFFF } }
+                .filter { t -> t.all { d.pos[it * 3 + 2] < -0.18f } && t.maxOf { d.pos[it * 3 + 2] } - t.minOf { d.pos[it * 3 + 2] } < 0.01f }
+                .maxOf { t -> (t.maxOf { d.uv[it * 2 + 1] } - t.minOf { d.uv[it * 2 + 1] }) * 8 }
+            assertTrue("${d.nombre} solo muestra $foto de su foto por atrás", foto > 0.7f)
+        }
+    }
+
+    @Test
+    fun ningun_arbol_ni_puesto_se_repite_por_toda_la_ciudad() {
+        for (familia in listOf("arbol", "puesto|carrito")) {
+            val n = objetos(mundo).filter { Regex("($familia).*").matches(it.modelo) }.groupingBy { it.modelo }.eachCount()
+            val total = n.values.sum(); val mas = n.maxByOrNull { it.value }!!
+            println("$familia: $total de ${n.size} clases; el que más, ${mas.key} con ${mas.value * 100 / total} %")
+            assertTrue("solo ${n.size} clases de $familia", n.size >= 16)
+            assertTrue("${mas.key} es ${mas.value} de $total", mas.value < total * 0.2f)
+        }
+    }
+
+    @Test
+    fun los_modelos_nuevos_pisan_el_suelo_miden_lo_real_y_no_se_salen_de_su_celda() {
+        for (d in Recursos3d.modelosDe(arte, 2).values) {
+            val p = d.parte
+            assertEquals("${d.nombre} no toca el suelo", 0f, p.min[1], 0.02f)
+            for (t in d.indices.indices step 3) {
+                val celdas = (0..2).map { val v = d.indices[t + it]; (d.uv[v * 2] * 16).toInt() to (d.uv[v * 2 + 1] * 8).toInt() }.toSet()
+                assertEquals("${d.nombre} mezcla celdas en un triángulo", 1, celdas.size)
+            }
+            val ancho = p.max[0] - p.min[0]
+            when {
+                d.nombre.startsWith("puesto") -> { assertTrue("${d.nombre} mide $ancho", ancho in 2f..2.8f); assertTrue("${d.nombre} alto ${p.max[1]}", p.max[1] in 2f..2.6f) }
+                d.nombre.startsWith("bote") || d.nombre == "contenedor_reciclaje" -> assertTrue("${d.nombre} alto ${p.max[1]}", p.max[1] in 0.8f..1.3f)
+                d.nombre.startsWith("arbol") -> assertTrue("${d.nombre} alto ${p.max[1]}", p.max[1] in 4f..13.5f)
+            }
+        }
+        assertTrue(modelos["arbol_jacaranda_flor"]!!.parte.max[1] in 7f..9f)
+    }
+
+    /** Se choca con lo que se ve: los círculos de cada modelo cubren lo que se dibuja a la altura de una persona, ni más ni menos. */
+    @Test
+    fun los_bultos_de_los_modelos_nuevos_son_del_tamano_de_lo_dibujado() {
+        val seAtraviesan = setOf("arbusto_redondo", "arrayan", "bugambilia_blanca", "bugambilia_magenta", "bugambilia_naranja", "rosal", "hortensia", "lavanda", "agapando",
+            "maguey_grande", "nopal_tunas", "pasto_seco_alto", "maleza")
+        val puestos = objetos(mundo).map { it.modelo }.toSet() + objetos(escom).map { it.modelo }
+        for (d in Recursos3d.modelosDe(arte, 2).values) {
+            if (d.nombre !in puestos) continue
+            // Rumbo pi: la izquierda del modelo queda en +x y su frente en +z, igual que en el archivo.
+            val b = Bultos3d().deModelo(d.nombre, 0f, 0f, 3.1415927f)
+            if (d.nombre in seAtraviesan) { assertEquals(d.nombre, 0, b.size); continue }
+            assertTrue("${d.nombre} se atraviesa", b.isNotEmpty())
+            // El órgano crece en una sola mata: se choca con el tallo, no con los brazos.
+            if (d.nombre == "organo") continue
+            val arbol = d.nombre.startsWith("arbol")
+            val x = b.maxOf { it.x + it.r }; val z = b.maxOf { it.z + it.r }
+            val (vx, vz) = if (arbol) tronco(d).let { it to it } else bajo(d)
+            assertEquals("${d.nombre}: ancho del bulto", vx, x, if (arbol) 0.09f else 0.16f)
+            assertEquals("${d.nombre}: fondo del bulto", vz, z, if (arbol) 0.09f else 0.2f)
+        }
+    }
+
+    /** Medio ancho y medio fondo de lo que un modelo tiene a menos de 1.2 m del suelo. */
+    private fun bajo(d: Modelo3d): Pair<Float, Float> {
+        val v = (0 until d.nVertices).filter { d.pos[it * 3 + 1] < 1.2f }
+        return v.maxOf { kotlin.math.abs(d.pos[it * 3]) } to v.maxOf { kotlin.math.abs(d.pos[it * 3 + 2]) }
+    }
+
+    /** Radio del tronco (lo sólido) a 60 cm del suelo. */
+    private fun tronco(d: Modelo3d): Float {
+        var r = 0f
+        val ini = d.capas[Capa.SOLIDO * 2]
+        for (t in ini until ini + d.capas[Capa.SOLIDO * 2 + 1] step 3) for (k in 0..2) {
+            val a = d.indices[t + k] * 3; val b = d.indices[t + (k + 1) % 3] * 3
+            val y0 = d.pos[a + 1]; val y1 = d.pos[b + 1]
+            if ((y0 - 0.6f) * (y1 - 0.6f) >= 0f) continue
+            val f = (0.6f - y0) / (y1 - y0)
+            val x = d.pos[a] + (d.pos[b] - d.pos[a]) * f; val z = d.pos[a + 2] + (d.pos[b + 2] - d.pos[a + 2]) * f
+            r = maxOf(r, sqrt(x * x + z * z))
+        }
+        return r
     }
 
     @Test
@@ -108,7 +294,7 @@ class CiudadRealTest {
             fun lejos(x: Float, z: Float) = sqrt((x - puerta[0]) * (x - puerta[0]) + (z - puerta[1]) * (z - puerta[1]))
             assertTrue("sin plaza cerca de ${puerta.toList()}", p.plazas.any { lejos(it[0], it[1]) < 230f })
             val puestos = (-8..8).flatMap { i -> (-8..8).flatMap { j -> p.zona(i, j)?.objetos.orEmpty() } }
-                .count { (it.modelo.startsWith("puesto") || it.modelo == "carrito_helados") && lejos(it.x, it.z) < 60f }
+                .count { (it.modelo.startsWith("puesto") || it.modelo.startsWith("carrito")) && lejos(it.x, it.z) < 60f }
             assertTrue("solo $puestos puestos afuera de ${puerta.toList()}", puestos >= 4)
         }
         // Quien atiende no puede quedar dentro del campus ni metido en una casa.
@@ -188,7 +374,7 @@ class CiudadRealTest {
         val porModelo = HashMap<String, Int>(); val porCapa = IntArray(Capa.TOTAL); val porUso = HashMap<String, Int>()
         for (i in -8..8) for (j in -8..8) {
             mundo.zonaCiudad(i, j).let { z -> for (c in 0 until Capa.TOTAL) porCapa[c] += z.capas[c * 2 + 1] / 3 }
-            mundo.plan.zona(i, j)?.objetos?.forEach { o -> porModelo.merge(o.modelo, (kit.cabecera.modelos.firstOrNull { it.n == o.modelo }?.ni ?: 0) / 3, Int::plus) }
+            mundo.plan.zona(i, j)?.objetos?.forEach { o -> porModelo.merge(o.modelo, (modelos[o.modelo]?.indices?.size ?: 0) / 3, Int::plus) }
             mundo.plan.zona(i, j)?.lotes?.forEach { porUso.merge(it.uso.name + it.pisos, 1, Int::plus) }
         }
         println("triangulos por capa ${porCapa.toList()}; por modelo suelto ${porModelo.entries.sortedByDescending { it.value }.take(14)}; lotes ${porUso.entries.sortedByDescending { it.value }}")

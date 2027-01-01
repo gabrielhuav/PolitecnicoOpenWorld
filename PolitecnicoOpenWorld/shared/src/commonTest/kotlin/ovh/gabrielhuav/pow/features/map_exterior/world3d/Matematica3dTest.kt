@@ -131,6 +131,31 @@ class Matematica3dTest {
     }
 
     @Test
+    fun la_distancia_entre_segmentos_es_cero_solo_si_se_cruzan() {
+        assertEquals(0f, distanciaSegmentos(-5f, 0f, 5f, 0f, 0f, -5f, 0f, 5f), 1e-4f)
+        assertEquals(3f, distanciaSegmentos(-5f, 0f, 5f, 0f, -2f, 3f, 9f, 3f), 1e-4f)
+        assertEquals(5f, distanciaSegmentos(0f, 0f, 4f, 0f, 7f, 4f, 20f, 9f), 1e-4f)
+    }
+
+    @Test
+    fun donde_dos_calles_se_juntan_sus_suelos_van_a_otra_altura_o_son_iguales() {
+        // Cuadrícula con una diagonal que toca a todas: no alcanzan los escalones y alguna tiene que ceder su material.
+        val calles = List(24) { k ->
+            val d = (k / 2 - 6) * 30f
+            Calle3d(k.toLong(), if (k % 2 == 0) floatArrayOf(-200f, d, 200f, d) else floatArrayOf(d, -200f, d, 200f), 4f, if (k % 7 == 0) TipoCalle.AVENIDA else TipoCalle.CALLE, "calle $k")
+        } + Calle3d(99, floatArrayOf(-200f, -190f, 200f, 195f), 2f, TipoCalle.PEATONAL, "andador")
+        val suelos = SuelosCiudad(calles, RejillaCalles(calles), calles.indices.toList())
+        for (i in calles.indices) for (j in 0 until i) {
+            val a = calles[i].p; val b = calles[j].p
+            if (distanciaSegmentos(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]) > 0f) continue
+            assertTrue(abs(suelos.altoAcera(i) - suelos.altoAcera(j)) > 0.009f || suelos.acera(i) == suelos.acera(j), "banquetas de $i y $j")
+            if (!calles[i].autos || !calles[j].autos) continue
+            assertTrue(abs(suelos.altoArroyo(i) - suelos.altoArroyo(j)) > 0.009f || suelos.arroyo(i) == suelos.arroyo(j), "arroyos de $i y $j")
+            assertTrue(suelos.altoArroyo(i) < SuelosCiudad.ALTO_CRUCE - 0.009f, "el cruce tapa los arroyos")
+        }
+    }
+
+    @Test
     fun caminar_resbala_por_la_pared_en_vez_de_quedarse_pegado() {
         val aqui = GeoPoint(proy.lat0, proy.lon0)
         val libre = assertNotNull(Movimiento3d.paso(aqui, 0.0, 1.0) { false })

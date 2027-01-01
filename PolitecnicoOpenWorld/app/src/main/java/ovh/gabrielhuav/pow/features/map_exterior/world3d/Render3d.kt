@@ -63,8 +63,10 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private var pActor: Programa3d? = null; private var pActorHueco: Programa3d? = null
     private var pHalo: Programa3d? = null
     private var pSuelto: Programa3d? = null; private var pCielo: Programa3d? = null; private var pAstros: Programa3d? = null; private var pFranja: Programa3d? = null; private var pCopia: Programa3d? = null
-    private var tAtlas = 0; private var tFachadas = 0; private var tPersonajes = 0; private var tCielo = 0
+    private var tAtlas = 0; private var tFachadas = 0; private var tObjetos = 0; private var tPersonajes = 0; private var tCielo = 0
     private var hayTexturas = false
+    /** Mientras no llegue la textura de objetos sus pisos salen grises y sus recortes no se dibujan (serían cuadros llenos). */
+    private var hayObjetos = false
     private val modelos = HashMap<String, ModeloGpu>()
     private val finos = HashMap<String, String>()
     private var hayModelos = false
@@ -100,6 +102,7 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         pActor = Sombreadores3d.actor(false); pActorHueco = Sombreadores3d.actor(true)
         pSuelto = Sombreadores3d.suelto(); pCielo = Sombreadores3d.cielo(); pAstros = Sombreadores3d.astros(); pFranja = Sombreadores3d.franja(); pCopia = Sombreadores3d.copia()
         tAtlas = Texturas3d.lisa(); tFachadas = tAtlas; tPersonajes = tAtlas; tCielo = 0
+        tObjetos = Texturas3d.lisa(); hayObjetos = false; motor.pedirObjetos()
         prof24 = GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty().contains("GL_OES_depth24")
         for (i in 0..2) GLES20.glEnableVertexAttribArray(i)
         Log.i(ETIQUETA, "GPU ${GLES20.glGetString(GLES20.GL_RENDERER)}, profundidad ${if (prof24) 24 else 16} bits")
@@ -213,9 +216,12 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             // Con el mundo armado ya se intentó leer todo: lo que falte se queda gris, no se vuelve a subir en cada cuadro.
             hayTexturas = true
         }
+        // Siempre sobre la misma textura: los modelos ya registrados con ella no se enteran.
+        motor.tomarObjetos()?.let { Texturas3d.subir(it, en = tObjetos); it.mapa.recycle(); hayObjetos = true }
         if (!hayModelos) {
             val r = motor.recursos ?: return
             r.kit?.let { registrar(it, tAtlas) }
+            r.objetos?.let { registrar(it, tObjetos) }
             r.personajes?.let { registrar(it, tPersonajes) }
             hayModelos = true
         }
@@ -362,6 +368,8 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         capa(liso, Capa.SOLIDO, Float.MAX_VALUE); capa(liso, Capa.DETALLE, cerca); capa(liso, Capa.LEJOS, Float.MAX_VALUE, cerca); capa(liso, Capa.SUELO, Float.MAX_VALUE)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tFachadas)
         capa(liso, Capa.FACHADA, Float.MAX_VALUE)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tObjetos)
+        capa(liso, Capa.OBJETO, Float.MAX_VALUE)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tAtlas)
         mundoListo(hueco, corte, esc, amb)
         GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL); GLES20.glPolygonOffset(-1.5f, -3f)
@@ -369,6 +377,11 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         GLES20.glDisable(GLES20.GL_POLYGON_OFFSET_FILL)
         GLES20.glDisable(GLES20.GL_CULL_FACE)
         capa(hueco, Capa.RECORTE, Float.MAX_VALUE)
+        if (hayObjetos) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tObjetos)
+            capa(hueco, Capa.HOJAS, Float.MAX_VALUE, conSiguiente = cerca)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tAtlas)
+        }
         GLES20.glEnable(GLES20.GL_CULL_FACE)
     }
 
@@ -383,11 +396,12 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         GLES20.glUniform2f(p.u("u_hacia"), -sin(motor.camara.yaw), cos(motor.camara.yaw))
     }
 
-    private fun capa(p: Programa3d, c: Int, hasta: Float, desde: Float = 0f) {
+    /** Una llamada por zona visible. Las que están a menos de [conSiguiente] metros llevan en la misma la capa que sigue de [c]. */
+    private fun capa(p: Programa3d, c: Int, hasta: Float, desde: Float = 0f, conSiguiente: Float = 0f) {
         val org = p.u("u_org"); val tope = if (hasta == Float.MAX_VALUE) hasta else hasta * hasta
         for (i in visibles.indices) {
             val z = visibles[i]; val m = z.m
-            val n = m.capas[c * 2 + 1]
+            val n = m.capas[c * 2 + 1] + if (conSiguiente > 0f && z.d2 <= conSiguiente * conSiguiente) m.capas[c * 2 + 3] else 0
             if (n == 0 || z.d2 > tope || (desde > 0f && z.d2 <= desde * desde)) continue
             GLES20.glUniform4f(org, m.ox - camX, -camY, m.oz - camZ, m.escala)
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, z.vb); GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, z.ib)

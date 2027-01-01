@@ -31,12 +31,26 @@
 | `shared/.../world3d/Malla3d.kt` | Constructor de mallas (16 bytes por vértice) |
 | `shared/.../world3d/PaqueteP3d.kt` | Lector del formato `.p3d` |
 | `shared/.../world3d/CiudadPlan.kt`, `CiudadMallas.kt` | Qué se pone en la ciudad y cómo se dibuja |
+| `shared/.../world3d/ArteCiudad.kt` | Variedad: qué árbol, puesto, piso, techo o muro le toca a cada lugar |
+| `shared/.../world3d/SuelosCiudad.kt` | Material y altura del arroyo y la banqueta de cada calle, para que no parpadeen donde se enciman |
+| `shared/.../world3d/CorteSuelo.kt` | Quita a un piso de la ciudad lo que cae en un campus o en el arroyo de otra calle |
 | `shared/.../world3d/CalleViva.kt` | Gente de los puestos, cosas sólidas de la banqueta y cuáles tumba un coche |
 | `shared/.../world3d/Camara3d.kt`, `Escena3d.kt`, `Animacion3d.kt`, `Ambiente3d.kt` | Cámaras, actores, poses, hora del día y calidad |
 | `shared/.../world3d/Movimiento3d.kt` | Velocidades reales a pie y en coche |
 | `app/.../world3d/Motor3d.kt`, `Render3d.kt`, `Sombreadores3d.kt` | Carga en segundo plano, dibujo y sombreadores |
 | `app/.../world3d/Hud3d.kt`, `Cabina3d.kt`, `MundoVista3d.kt` | Minimapa y botones, interior del coche, vista de Compose |
 | `app/.../viewmodel/WorldMap3d.kt` | Conexión con el juego |
+
+### Variedad de la ciudad
+
+`CiudadPlan` decide **dónde** va algo; `ArteCiudad` decide **cuál**. Escoge con una semilla fija (calle, lote, parque) y no gasta números
+de los `Azar` del plano: así se puede agregar una pieza sin mover las casas ni los lugares.
+
+- **Árboles.** Cada colonia (384 m) y cada calle tienen su lista (`DE_CALLE`, `DE_AVENIDA`); parques, patios y plazas, la suya. Los pedazos de una
+  misma avenida comparten semilla por su nombre (`Calle3d.arte`). Junto a un campus solo van de copa angosta (`juntoACampus`).
+- **Objetos.** `FAMILIAS` dice qué puede salir en lugar de cada modelo de siempre (puestos, botes, bancas, tinacos…). Si el nuevo no cabe en
+  la banqueta, queda el de siempre. Uno nuevo de banqueta necesita además su renglón en `FORMAS` (`CalleViva.kt`).
+- **Dentro de un campus no se pone nada**: su mapa es el oficial. Lo revisa `CiudadRealTest`.
 
 ### La calle viva
 
@@ -65,11 +79,19 @@ marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de
 
 - **Ejes:** x = este, y = arriba, z = **sur**. Metros desde `lat0`/`lon0`. **Rumbo** en radianes: 0 = norte, + hacia el este.
   En los `.p3d` el yaw va en grados con 0 = sur y 90 = este, o sea `rumbo = 180 − yaw`.
-- **Alturas:** calle 0, banqueta y campus 0.12, terreno −0.04.
+- **Alturas:** calle 0, banqueta y campus 0.12, terreno −0.04. La malla guarda centímetros enteros: dos pisos de distinto material a menos
+  de 1 cm parpadean. Por eso cada calle va en un escalón (`SuelosCiudad`: arroyo 0 a 0.02, cruce 0.03, banqueta 0.12 a 0.15) distinto
+  al de las que toca o, si no alcanzan, con el mismo material; los parques, plazas y cruces encimados comparten el suyo (`Huella3d.raiz`,
+  `emparejar`). Lo cuida `CiudadRealTest.los_pisos_que_se_enciman_no_parpadean`.
+- **Orilla de un campus:** todo piso o raya de la ciudad se corta justo en el perímetro (`CorteSuelo`, `CiudadPlan.predios`); adentro solo se
+  ve el suelo del campus. Por debajo sigue una franja de pasto a −0.14 para que no asome el cielo: ningún suelo de campus puede ir más hondo.
+  Con el mismo corte, banquetas y andadores se interrumpen en el arroyo de las otras calles.
 - **Vértice (16 bytes):** x, y, z, w en int16 · u, v en uint16 · rgba en 8 bits. `rgb` = color × sol ya calculado; `a` = luz de
   farol de noche. `w`: 0 normal, 1 cristal que se enciende, 2 siempre encendido de noche, 3 se mece; en modelos es el hueso.
 - **Capas:** `SUELO, MARCAS, SOLIDO, RECORTE, LUZ, DETALLE, LEJOS`. `DETALLE` solo se dibuja de cerca y `LEJOS` es su versión
-  simple, que se dibuja justo donde el detalle ya no.
+  simple, que se dibuja justo donde el detalle ya no. `FACHADA` lleva lo de la segunda textura; `OBJETO` (sólido), `HOJAS` (con huecos) y
+  `OBJETO_CERCA` (solo de cerca), lo de la tercera. `Malla3d` cambia sola de capa según la celda (`Capa.con`). La tercera textura cuesta como
+  mucho dos llamadas más por zona visible: de cerca, `HOJAS` y `OBJETO_CERCA` van en una sola.
 - **Coches:** son los de `carros/` de Salones IPN/UAM; allá se dibujan y aquí solo se importan (`FLOTA` en `importar_coches.mjs` dice
   cuáles). Cada uno trae malla sencilla (~600 triángulos) y `_fino` (~3000), que `Render3d.modeloDe` usa solo de cerca. La moto, el
   mototaxi, la bici y el triciclo siguen en `kit_vehiculos.mjs`. `CochesKitTest` revisa que no falte ninguno.
@@ -77,6 +99,7 @@ marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de
   6–7 torreta.
 - **Atlas:** el archivo mide 4096 × 2048 (celdas de 256 px), pero el código cuenta en 2048 × 1024 y 128 px: las coordenadas son
   proporcionales. ALTA lo lee entero, MEDIA a la mitad y BAJA a la cuarta parte (`Calidad3d.reduccion`). Alfa 0 = hueco, 255 = sólido, 191 = cristal que se enciende de noche.
+  Hay tres texturas con el mismo acomodo de 128 celdas: `atlas.webp`, `fachadas.webp` y `objetos.webp`. `Celda.textura` dice en cuál está cada una.
 
 ## 4. Presupuesto
 
@@ -88,7 +111,9 @@ marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de
 | Fotogramas por segundo | 30 | 30 | 60 |
 
 `Calidad3d.paraEquipo` elige por memoria y núcleos; si el teléfono no llega al ritmo, `Motor3d.medido` baja un nivel solo.
-Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquete de la tienda el 3D ocupa unos 2,8 MB.
+Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquete de la tienda `WORLD3D/` ocupa unos 8,8 MB (6,7 son las tres texturas del mundo).
+Cada textura del mundo ocupa en la tarjeta gráfica, con sus mipmaps, 42,7 MiB en ALTA, 10,7 en MEDIA y 2,7 en BAJA. La de objetos no se
+queda además en la memoria del teléfono: `Render3d` la sube y suelta su mapa de bits; si pierde su contexto, `Motor3d.pedirObjetos` la lee otra vez.
 
 ## 5. Lo que no hay que romper
 
@@ -108,7 +133,9 @@ Una zona no debe pasar de **9 000 triángulos** (`CiudadRealTest`). En el paquet
 | Archivo | Cómo |
 |---|---|
 | `atlas.webp` | `python -B atlas_ps1.py --sin-cielo` (celdas pintadas de 128 px, ≈1 min) y luego `python atlas_gpt.py`, que les pone encima el arte de `celdas_gpt/` a 256 px. Con `--importar` toma piezas nuevas de `fuentes_gpt/` |
-| `fachadas.webp` | La escribe el mismo `atlas_gpt.py`: segunda textura, con las 128 fachadas de la lista `fachadas` de `celdas.json`. Solo la usa la ciudad que arma el juego (`Capa.FACHADA`); los `.p3d` nunca apuntan aquí |
+| `fachadas.webp` | La escribe el mismo `atlas_gpt.py`: segunda textura, con las 128 fachadas de la lista `fachadas` de `celdas.json`. Solo la usa la ciudad que arma el juego (`Capa.FACHADA`); los `.p3d` de los campus nunca apuntan aquí |
+| `objetos.webp` | También `atlas_gpt.py`: tercera textura, con las 128 piezas de la lista `objetos` (suelos, techos y muros `piso_*`, cosas de la calle `obj_*`, plantas `planta_*`). La pieza que falta se ve como su `PARIENTE` de la primera textura, y de él toma la claridad. `VECES` repite un material dentro de su celda: los suelos abiertos cubren 6 u 8 m por celda |
+| `objetos.p3d` | `node kit_arte.mjs`: los 86 modelos hechos con esa textura (árboles de tarjetas cruzadas con tronco sólido, puestos que se ven por los dos lados, botes, tinacos). Con `--previa` los retrata en `salida/arte_*.png`. Avisa si un costado sólido toma parte transparente |
 | `cielo.webp` | `python -B atlas_ps1.py --solo-cielo` |
 | `kit.p3d` | `node kit.mjs` |
 | `tools/mundo3d/coches_salones.json.gz` | `node importar_coches.mjs <carpeta de Salones>` y luego `node kit.mjs` |
@@ -125,6 +152,8 @@ Los textos, marcas y letreros son **parodias propias**; nada de logotipos reales
 **Verlo en la PC sin teléfono:** sirve la carpeta del proyecto en `127.0.0.1` y abre `tools/mundo3d/visor/index.html`. Para ver
 la ciudad, expórtala con `CiudadRealTest` y `-Dmundo3d.exportar=tools/mundo3d/salida/ciudad.p3d`. Parámetros: `x`, `z`,
 `rumbo`, `vista`, `hora`, `coche` y `campus=escom`. `visor.hoja([[x,z,rumbo,vista,hora],…], columnas)` dibuja varias vistas juntas.
+Sin navegador: `node previa_ciudad.mjs salida/ciudad.p3d salida/foto.png "445,-60,0" "445,-30,0,30,-45" --campus uam_azc` (x, z, rumbo, alto y
+cabeceo; `--entre 2` o `4` para ver MEDIA o BAJA, `--noche`).
 
 **Verlo en el teléfono (solo depuración):** escenario `mundo3d` de `WorldMapDebugScenarios.kt`, con `vista`, `hora`, `x`, `z`,
 `mirar`, `coche`, `estrellas` y `calidad` (`baja`, `media` o `alta`, para medir gama baja en cualquier teléfono).

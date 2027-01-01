@@ -74,6 +74,8 @@ data class CabeceraP3d(
 class Modelo3d(
     val nombre: String, val nVertices: Int, val pos: FloatArray, val uv: FloatArray, val col: ByteArray, val w: ByteArray,
     val indices: IntArray, val capas: IntArray, val huesos: List<HuesoP3d>, val parte: ParteP3d,
+    /** 0 = atlas (kit.p3d), 2 = objetos (objetos.p3d); ver [Celda.textura]. */
+    val textura: Int = 0,
 )
 
 class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int) {
@@ -92,7 +94,7 @@ class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int)
 
     fun modelo(nombre: String): Modelo3d? = cabecera.modelos.firstOrNull { it.n == nombre }?.let(::modelo)
 
-    fun modelo(p: ParteP3d): Modelo3d {
+    fun modelo(p: ParteP3d, textura: Int = 0): Modelo3d {
         val pos = FloatArray(p.nv * 3); val uv = FloatArray(p.nv * 2); val col = ByteArray(p.nv * 4); val w = ByteArray(p.nv)
         for (k in 0 until p.nv) {
             val o = base + p.v + k * BYTES_VERTICE
@@ -104,7 +106,7 @@ class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int)
         val idx = IntArray(p.ni) { cortoSinSigno(base + p.i + it * 2) }
         val capas = IntArray(Capa.TOTAL * 2)
         p.capas.forEachIndexed { i, c -> if (i < Capa.TOTAL && c.size >= 2) { capas[i * 2] = c[0]; capas[i * 2 + 1] = c[1] } }
-        return Modelo3d(p.n, p.nv, pos, uv, col, w, idx, capas, p.huesos, p)
+        return Modelo3d(p.n, p.nv, pos, uv, col, w, idx, capas, p.huesos, p, textura)
     }
 
     /** Altura del suelo en coordenadas del paquete; `null` fuera de la rejilla. */

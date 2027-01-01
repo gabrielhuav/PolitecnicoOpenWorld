@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const ATLAS = JSON.parse(fs.readFileSync(path.join(AQUI, 'celdas.json'), 'utf8'));
-/** nombre de celda -> índice global (hoja*16 + celda). */
+/** nombre de celda -> índice global (textura*128 + hoja*16 + celda), en el orden de `Celda` (AtlasPs1.kt). */
 export const CELDA = {};
-ATLAS.hojas.forEach((h, s) => h.celdas.forEach((n, c) => { CELDA[n] = s * 16 + c; }));
+[ATLAS.hojas, ATLAS.fachadas, ATLAS.objetos].forEach((hojas, t) => hojas.forEach((h, s) => h.celdas.forEach((n, c) => { CELDA[n] = t * 128 + s * 16 + c; })));
 
 /** Capas de dibujo de una malla: el orden en que las pinta el juego. */
 export const CAPA = { SUELO: 0, MARCAS: 1, SOLIDO: 2, RECORTE: 3, LUZ: 4 };
@@ -22,7 +22,7 @@ export const W = { NORMAL: 0, VENTANA: 1, ENCENDIDO: 2, VAIVEN: 3 };
 export function uvCelda(nombre) {
   const i = typeof nombre === 'number' ? nombre : CELDA[nombre];
   if (i === undefined) throw new Error(`Celda desconocida: ${nombre}`);
-  const hoja = i >> 4, c = i & 15, t = ATLAS.celda;
+  const hoja = (i >> 4) % 8, c = i & 15, t = ATLAS.celda;
   const px = (hoja % 4) * 4 * t + (c % 4) * t, py = (hoja >> 2) * 4 * t + (c >> 2) * t, e = 0.5;
   return { u0: (px + e) / ATLAS.ancho, v0: (py + e) / ATLAS.alto, u1: (px + t - e) / ATLAS.ancho, v1: (py + t - e) / ATLAS.alto };
 }

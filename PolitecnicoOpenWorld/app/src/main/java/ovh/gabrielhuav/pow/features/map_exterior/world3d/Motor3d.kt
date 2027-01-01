@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /** Malla de una zona de ciudad ya calculada, esperando a que el hilo de dibujo la suba. */
 internal class ZonaLista(val version: Int, val ix: Int, val iz: Int, val malla: MallaLista, val revision: Int = 0)
@@ -62,6 +63,8 @@ class Motor3d(contexto: Context) {
         private set
     @Volatile internal var atlas: Imagen3d? = null
     @Volatile internal var texFachadas: Imagen3d? = null
+    /** De paso: el renderer la toma, la sube y suelta su memoria (32 MB en calidad alta). Si pierde su contexto la vuelve a pedir. */
+    private val texObjetos = AtomicReference<Imagen3d?>()
     @Volatile internal var texPersonajes: Imagen3d? = null
     @Volatile internal var texCielo: Imagen3d? = null
 
@@ -121,11 +124,12 @@ class Motor3d(contexto: Context) {
         val r = runBlocking(Dispatchers.Default) {
             val a = async { Texturas3d.leer(AtlasPs1.RUTA, entre) }
             val f = async { Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) }
+            val o = async { Texturas3d.leer(AtlasPs1.RUTA_OBJETOS, entre) }
             val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, if (entre > 2) 2 else 1) }
             val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
             Recursos3d.cargar().also {
                 avance = 0.25f
-                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texCielo = c.await()
+                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texCielo = c.await(); texObjetos.set(o.await())
             }
         }
         avance = 0.4f
@@ -143,7 +147,21 @@ class Motor3d(contexto: Context) {
         val a = Texturas3d.leer(AtlasPs1.RUTA, entre) ?: return
         val f = Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) ?: return
         atlas = a; texFachadas = f; reduccionLeida = entre; versionTexturas++
+        leerObjetos()
         Log.i(ETIQUETA, "Texturas de ${a.mapa.width} para calidad $calidad")
+    }
+
+    /** La textura de objetos recién leída, una sola vez; quien la toma recicla su mapa de bits. */
+    internal fun tomarObjetos(): Imagen3d? = texObjetos.getAndSet(null)
+
+    /** El contexto de dibujo es nuevo: la textura de objetos se perdió con el anterior y se lee otra vez en segundo plano. */
+    internal fun pedirObjetos() {
+        if (recursos != null && texObjetos.get() == null) alcance.launch { leerObjetos() }
+    }
+
+    @Synchronized private fun leerObjetos() {
+        val nueva = Texturas3d.leer(AtlasPs1.RUTA_OBJETOS, reduccionLeida) ?: return
+        texObjetos.getAndSet(nueva)?.mapa?.recycle()
     }
 
     /** Pone al día lo que se oye. Lo llama la superficie unas diez veces por segundo, en el hilo de dibujo. */
@@ -261,7 +279,7 @@ class Motor3d(contexto: Context) {
     }
 
     private fun volar(o: Objeto3d, x: Float, z: Float, rumbo: Float, vel: Float, ligereza: Float) {
-        val p = recursos?.kit?.cabecera?.modelos?.firstOrNull { it.n == o.modelo } ?: return
+        val p = recursos?.modelo(o.modelo)?.parte ?: return
         val alto = p.max[1] * o.k; val grueso = minOf((p.max[0] - p.min[0]) / 2f, (p.max[2] - p.min[2]) / 2f, p.max[1] / 2f) * o.k
         val fx = kotlin.math.sin(rumbo); val fz = -kotlin.math.cos(rumbo); val v = vel * 0.95f * ligereza
         val lado = if ((o.z - z) * fx - (o.x - x) * fz < 0f) -1f else 1f; val abre = (1f + kotlin.math.abs(vel) * 0.12f) * ligereza

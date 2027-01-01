@@ -13,15 +13,17 @@ import ovh.gabrielhuav.pow.platform.log.powLog
 import kotlin.math.abs
 
 /**
- * Archivos del mundo 3D ya leídos: coches y objetos, personajes y campus horneados (las calles son de [PaqueteCalles]).
+ * Archivos del mundo 3D ya leídos: coches y objetos (dos paquetes, uno por textura), personajes y campus horneados (las calles son de [PaqueteCalles]).
  * [cargar] lee y descomprime todo a la vez en segundo plano. Si falta un archivo, esa parte queda vacía y lo demás funciona.
  */
 class Recursos3d private constructor(
     val kit: PaqueteP3d?,
     val personajes: PaqueteP3d?,
     val campus: List<PaqueteP3d>,
+    /** Árboles, puestos y mobiliario con la tercera textura. */
+    val objetos: PaqueteP3d? = null,
 ) {
-    private val modelos: Map<String, Modelo3d> = kit?.let { k -> k.cabecera.modelos.filter { it.nv > 0 && !it.n.endsWith("_fino") }.associate { it.n to k.modelo(it) } }.orEmpty()
+    private val modelos: Map<String, Modelo3d> = modelosDe(kit, 0) + modelosDe(objetos, 2)
 
     fun modelo(nombre: String): Modelo3d? = modelos[nombre]
 
@@ -79,6 +81,10 @@ class Recursos3d private constructor(
         /** El primero es donde empieza el mundo abierto; en la ESCOM ocurre la campaña. */
         private val CAMPUS = listOf("WORLD3D/uam_azc.p3d", "WORLD3D/escom.p3d")
 
+        /** Los modelos de un paquete ya listos para copiarse, con la textura que les toca. */
+        fun modelosDe(p: PaqueteP3d?, textura: Int): Map<String, Modelo3d> =
+            p?.let { k -> k.cabecera.modelos.filter { it.nv > 0 && !it.n.endsWith("_fino") }.associate { it.n to k.modelo(it, textura) } }.orEmpty()
+
         private fun paquete(ruta: String): PaqueteP3d? = try {
             PaqueteP3d.leer(PowAssets.bytes(ruta)).also { if (it == null) powLog(ETIQUETA, "Paquete dañado: $ruta") }
         } catch (e: PowAssetNoEncontrado) {
@@ -89,9 +95,10 @@ class Recursos3d private constructor(
         suspend fun cargar(): Recursos3d = withContext(Dispatchers.Default) {
             val campus = CAMPUS.map { async { paquete(it) } }
             val kit = async { paquete("WORLD3D/kit.p3d") }
+            val objetos = async { paquete("WORLD3D/objetos.p3d") }
             val personajes = async { paquete("WORLD3D/personajes.p3d") }
             val calles = async { PaqueteCalles.incluidos.size }
-            Recursos3d(kit.await(), personajes.await(), campus.awaitAll().filterNotNull()).also { calles.await() }
+            Recursos3d(kit.await(), personajes.await(), campus.awaitAll().filterNotNull(), objetos.await()).also { calles.await() }
         }
     }
 }

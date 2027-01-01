@@ -19,6 +19,8 @@ enum class TipoCalle { AVENIDA, CALLE, SERVICIO, PEATONAL }
 class Calle3d(val id: Long, val p: FloatArray, val mitad: Float, val tipo: TipoCalle, val nombre: String? = null) {
     val nPuntos: Int get() = p.size / 2
     val autos: Boolean get() = tipo != TipoCalle.PEATONAL
+    /** Semilla de sus árboles y pisos. Una avenida viene en muchos pedazos: con el mismo nombre, la misma semilla. */
+    val arte: Long = nombre?.fold(17L) { s, ch -> s * 31 + ch.code } ?: id
     /** Ancho de banqueta a cada lado (0 = sin banqueta). */
     val acera: Float get() = when (tipo) { TipoCalle.AVENIDA -> 3f; TipoCalle.CALLE -> 2.2f; else -> 0f }
 
@@ -75,6 +77,7 @@ class RejillaCalles(calles: List<Calle3d>) {
     private var s = FloatArray(4096 * 5)
     private var ns = 0
     private val deCalle = ListaEnteros(4096)
+    private val conAutos = BooleanArray(calles.size) { calles[it].autos }
     private var i0 = 0; private var j0 = 0; private var ni = 0; private var nj = 0
     private var lado = LADO
     private val inicio: IntArray
@@ -145,6 +148,20 @@ class RejillaCalles(calles: List<Calle3d>) {
         return m
     }
 
+    /** Agrega a [l] los arroyos (rectángulos) de otras calles que quedan a menos de [r] metros de (x, z). */
+    fun arroyosCerca(x: Float, z: Float, r: Float, excepto: Int, l: MutableList<FloatArray>) {
+        val c = celdaEn(x, z)
+        if (c < 0) return
+        for (k in inicio[c] until inicio[c + 1]) {
+            val g = ids[k]; val o = g * 5; val t = s[o + 4] + r
+            if (deCalle[g] == excepto || !conAutos[deCalle[g]] || d2(g, x, z) > t * t) continue
+            val dx = s[o + 2] - s[o]; val dz = s[o + 3] - s[o + 1]; val d = sqrt(dx * dx + dz * dz)
+            if (d < 0.01f) continue
+            val nx = -dz / d * s[o + 4]; val nz = dx / d * s[o + 4]
+            l.add(floatArrayOf(s[o] - nx, s[o + 1] - nz, s[o + 2] - nx, s[o + 3] - nz, s[o + 2] + nx, s[o + 3] + nz, s[o] + nx, s[o + 1] + nz))
+        }
+    }
+
     /** ¿Hay una calle a menos de [r] metros de su borde? Igual que `borde(x, z) < r`, pero se detiene en la primera. */
     fun cerca(x: Float, z: Float, r: Float): Boolean {
         val c = celdaEn(x, z)
@@ -166,6 +183,19 @@ class RejillaCalles(calles: List<Calle3d>) {
             if (d < m) { m = d; r = deCalle[g] }
         }
         return if (m <= ALCANCE) r else -1
+    }
+
+    /** Pares de calles cuyos arroyos quedan a menos de [hasta] metros, con esa distancia (negativa = encimados). Puede repetir un par. */
+    fun vecinas(hasta: Float, hacer: (Int, Int, Float) -> Unit) {
+        for (c in 0 until ni * nj) for (k in inicio[c] until inicio[c + 1]) for (l in k + 1 until inicio[c + 1]) {
+            val g = ids[k]; val h = ids[l]
+            if (deCalle[g] == deCalle[h]) continue
+            val a = g * 5; val b = h * 5; val r = s[a + 4] + s[b + 4]
+            if (max(min(s[a], s[a + 2]) - max(s[b], s[b + 2]), min(s[b], s[b + 2]) - max(s[a], s[a + 2])) > r + hasta) continue
+            if (max(min(s[a + 1], s[a + 3]) - max(s[b + 1], s[b + 3]), min(s[b + 1], s[b + 3]) - max(s[a + 1], s[a + 3])) > r + hasta) continue
+            val d = distanciaSegmentos(s[a], s[a + 1], s[a + 2], s[a + 3], s[b], s[b + 1], s[b + 2], s[b + 3]) - r
+            if (d < hasta) hacer(deCalle[g], deCalle[h], d)
+        }
     }
 
     private fun celda(v: Float): Int = floor(v / lado).toInt()
@@ -241,7 +271,13 @@ class Cable3d(val ax: Float, val az: Float, val bx: Float, val bz: Float)
 class Pinta3d(val celda: Celda, val x: Float, val z: Float, val dx: Float, val dz: Float, val largo: Float, val ancho: Float, val y: Float = 0.055f, val giro: Boolean = false)
 
 /** Huella real de OpenStreetMap en metros locales. */
-class Huella3d(val id: Long, val p: FloatArray, val alto: Float, val clase: ClaseHuella, val nombre: String = "")
+class Huella3d(val id: Long, val p: FloatArray, val alto: Float, val clase: ClaseHuella, val nombre: String = "") {
+    private var padre: Huella3d? = null
+    /** La que le da su material: la primera de las de su clase que se enciman (el mapa trae parques dentro de parques). */
+    val raiz: Huella3d get() = padre?.raiz ?: this
+
+    internal fun unir(o: Huella3d) { val a = raiz; val b = o.raiz; if (a !== b) b.padre = a }
+}
 /** El orden es el de `empaquetar_calles.mjs`: los valores nuevos van AL FINAL. */
 enum class ClaseHuella { EDIFICIO, ESCUELA, TECHO, CANCHA, ESTACIONAMIENTO, PARQUE, AGUA, PLAZA }
 
@@ -255,6 +291,7 @@ class ZonaPlan(val ix: Int, val iz: Int) {
     val objetos = ArrayList<Objeto3d>()
     val cables = ArrayList<Cable3d>()
     val pintas = ArrayList<Pinta3d>()
+    /** x, z, medio ancho y la calle que le da su material. */
     val cruces = ArrayList<FloatArray>()
     val huellas = ArrayList<Huella3d>()
     /** Quienes atienden los puestos, bailan o descansan aquí. */
@@ -275,6 +312,14 @@ class CiudadPlan(
     private val huellasPorCelda = MapaCeldas<ArrayList<Huella3d>>(256)
     private val farolesPorZona = MapaCeldas<ArrayList<FloatArray>>(1024)
     private val limitesExcluidos = excluidos.map(::limites)
+    /** Los mismos predios en triángulos, para quitarles exactamente eso a los pisos de la ciudad. */
+    internal val predios: List<FloatArray> = excluidos.flatMap { p -> triangular(p).toList().chunked(3).map { t -> FloatArray(6) { p[t[it / 2] * 2 + it % 2] } } }
+    /** Orillas de esos predios: ax, az, bx, bz con el predio a la derecha de quien va de a hacia b. */
+    internal val orillas: List<FloatArray> = excluidos.flatMap { p ->
+        p.indices.step(2).map { i -> val j = (i + 2) % p.size; if (areaPoligono(p) > 0f) floatArrayOf(p[i], p[i + 1], p[j], p[j + 1]) else floatArrayOf(p[j], p[j + 1], p[i], p[i + 1]) }
+    }
+    private val orden = calles.indices.sortedWith(compareBy({ calles[it].tipo.ordinal }, { calles[it].id }))
+    internal val suelos = SuelosCiudad(calles, rejilla, orden)
     /** Postes, árboles, puestos: lo que no se atraviesa. */
     val bultos = Bultos3d()
     /** Edificios y parques más grandes que su zona. */
@@ -289,7 +334,6 @@ class CiudadPlan(
 
     init {
         for (h in huellas) registrarHuella(h)
-        val orden = calles.indices.sortedWith(compareBy({ calles[it].tipo.ordinal }, { calles[it].id }))
         for (i in orden) tramosDe(i)
         cruces()
         plazas(orden)
@@ -384,13 +428,25 @@ class CiudadPlan(
         val ix = indice(cx); val iz = indice(cz)
         if (l[0] < ix * ZONA - 8f || l[1] < iz * ZONA - 8f || l[2] > (ix + 1) * ZONA + 8f || l[3] > (iz + 1) * ZONA + 8f) grandes.add(HuellaGrande(ix, iz, l))
         for (i in indice(l[0])..indice(l[2])) for (j in indice(l[1])..indice(l[3])) {
-            huellasPorCelda.obtener(RejillaCalles.clave(i, j)) { ArrayList() }.add(h)
+            val aqui = huellasPorCelda.obtener(RejillaCalles.clave(i, j)) { ArrayList() }
+            if (h.clase in DE_PISO) for (o in aqui) if (o.clase == h.clase && o.raiz !== h.raiz && seEnciman(o.p, h.p)) o.unir(h)
+            aqui.add(h)
         }
     }
 
     private fun enHuella(x: Float, z: Float): Boolean {
         val l = huellasPorCelda[RejillaCalles.clave(indice(x), indice(z))] ?: return false
         for (k in l.indices) if (dentroPoligono(l[k].p, x, z)) return true
+        return false
+    }
+
+    private fun seEnciman(a: FloatArray, b: FloatArray): Boolean {
+        for (i in a.indices step 2) if (dentroPoligono(b, a[i], a[i + 1])) return true
+        for (i in b.indices step 2) if (dentroPoligono(a, b[i], b[i + 1])) return true
+        for (i in a.indices step 2) for (j in b.indices step 2) {
+            val k = (i + 2) % a.size; val l = (j + 2) % b.size
+            if (distanciaSegmentos(a[i], a[i + 1], a[k], a[k + 1], b[j], b[j + 1], b[l], b[l + 1]) == 0f) return true
+        }
         return false
     }
 
@@ -413,6 +469,7 @@ class CiudadPlan(
     // ── Cruces ──────────────────────────────────────────────────────────────
     private fun cruces() {
         val nodos = HashMap<Long, ArrayList<IntArray>>()
+        val todos = ArrayList<FloatArray>()
         calles.forEachIndexed { ci, c ->
             if (c.autos) for (i in 0 until c.nPuntos) {
                 val k = RejillaCalles.clave(floor(c.p[i * 2] * 2f + 0.5f).toInt(), floor(c.p[i * 2 + 1] * 2f + 0.5f).toInt())
@@ -424,18 +481,39 @@ class CiudadPlan(
             val c0 = calles[l[0][0]]
             val x = c0.p[l[0][1] * 2]; val z = c0.p[l[0][1] * 2 + 1]
             if (excluido(x, z)) continue
-            var r = 0f; var brazos = 0; var avenidas = 0; var calle = 0
+            var r = 0f; var ancha = l[0][0]; var brazos = 0; var avenidas = 0; var calle = 0
             for ((ci, i) in l) {
                 val c = calles[ci]
                 r = max(r, c.mitad)
+                if (masAncha(ci, ancha)) ancha = ci
                 brazos += if (i == 0 || i == c.nPuntos - 1) 1 else 2
                 if (c.tipo == TipoCalle.AVENIDA) avenidas++
                 if (c.tipo != TipoCalle.SERVICIO) calle++
             }
-            zonaDe(x, z).cruces.add(floatArrayOf(x, z, r))
+            floatArrayOf(x, z, r, ancha.toFloat()).let { zonaDe(x, z).cruces.add(it); todos.add(it) }
             if (brazos < 3 || calle < 2) continue
             val az = Azar(clave)
             for ((ci, i) in l) { brazo(ci, i, 1, r, az, avenidas); brazo(ci, i, -1, r, az, avenidas) }
+        }
+        emparejar(todos)
+    }
+
+    private fun masAncha(a: Int, b: Int): Boolean = calles[a].mitad > calles[b].mitad || (calles[a].mitad == calles[b].mitad && calles[a].id < calles[b].id)
+
+    /** Los cruces que se enciman van del material de la calle más ancha de todos ellos: a la misma altura, dos distintos parpadean. */
+    private fun emparejar(l: ArrayList<FloatArray>) {
+        l.sortWith(compareBy({ it[0] }, { it[1] }))
+        val grande = 2.3f * (l.maxOfOrNull { it[2] } ?: return)
+        var cambia = true
+        while (cambia) {
+            cambia = false
+            for (i in l.indices) for (j in i + 1 until l.size) {
+                val a = l[i]; val b = l[j]; val r = (a[2] + b[2]) * 1.15f
+                if (b[0] - a[0] > grande) break
+                if (a[3] == b[3] || distancia2(a, b) > r * r) continue
+                val g = if (masAncha(a[3].toInt(), b[3].toInt())) a[3] else b[3]
+                a[3] = g; b[3] = g; cambia = true
+            }
         }
     }
 
@@ -450,6 +528,11 @@ class CiudadPlan(
         if (rejilla.borde(q[0], q[1], ci) < 0.4f) return
         val zona = zonaDe(q[0], q[1])
         zona.pintas.add(Pinta3d(Celda.cebra, q[0], q[1], q[2], q[3], 2.6f, c.mitad * 2f - 0.4f, giro = true))
+        // Loseta podotáctil a la orilla de cada banqueta.
+        if (c.acera > 0f) for (lado in SENTIDOS) {
+            val x = q[0] - q[3] * lado * (c.mitad + 0.62f); val z = q[1] + q[2] * lado * (c.mitad + 0.62f)
+            if (rejilla.borde(x, z, ci) > 0.7f && !excluido(x, z)) zona.pintas.add(Pinta3d(Celda.piso_loseta_podotactil_amarilla, x, z, q[2], q[3], 1.2f, 1f, y = suelos.altoAcera(ci) + 0.01f))
+        }
         // El poste va a la derecha de quien LLEGA al cruce, sobre la banqueta.
         val hx = -q[2] * sentido; val hz = -q[3] * sentido
         val px = q[0] - hz * (c.mitad + 0.5f); val pz = q[1] + hx * (c.mitad + 0.5f)
@@ -618,7 +701,7 @@ class CiudadPlan(
         for (i in 0..az.n(3)) {
             val px = x + az.entre(-6f, 6f); val pz = z + az.entre(-6f, 6f)
             if (rejilla.cerca(px, pz, 2f) || excluido(px, pz) || enHuella(px, pz) || encimaDeOtro(px, pz, 1f, 0f, 2f, 2f)) continue
-            poner(az.de(ARBOLES), px, pz, az.entre(0f, 6.28f), az.entre(0.8f, 1.2f), detalle = false, y = 0f)
+            poner(if (juntoACampus(px, pz)) ArteCiudad.arbolAngosto(az.f()) else ArteCiudad.arbolDePatio(az.f()), px, pz, az.entre(0f, 6.28f), az.entre(0.8f, 1.2f), detalle = false, y = 0f)
         }
     }
 
@@ -689,7 +772,7 @@ class CiudadPlan(
             val lado = if (az.prob(0.5f)) 1 else -1
             val t = az.f()
             when {
-                t < 0.36f -> enAcera(c, ci, s, lado, 0.75f, az.de(ARBOLES), az.entre(0.75f, 1.1f), false, az.entre(0f, 6.28f))
+                t < 0.36f -> arbolEnAcera(c, ci, s, lado, az)
                 t < 0.42f -> enAcera(c, ci, s, lado, 1.0f, "puesto_tacos", 1f, true)
                 t < 0.46f -> enAcera(c, ci, s, lado, 1.0f, "puesto_elotes", 1f, true)
                 t < 0.49f -> enAcera(c, ci, s, lado, 1.0f, "puesto_tamales", 1f, true)
@@ -703,7 +786,7 @@ class CiudadPlan(
                 t < 0.77f && c.tipo == TipoCalle.AVENIDA -> enAcera(c, ci, s, lado, 1.2f, "parabus", 1f, false)
                 t < 0.79f -> enAcera(c, ci, s, lado, 0.8f, "jardinera", 1f, true)
                 t < 0.80f -> enAcera(c, ci, s, lado, 1.2f, az.de(PERSONAJES_CALLE), 1f, true)
-                t < 0.84f -> pinta(c, ci, s, Celda.coladera, 0.9f, 0.9f, az.entre(-0.5f, 0.5f) * c.mitad)
+                t < 0.84f -> pinta(c, ci, s, if (t < 0.825f) Celda.coladera else Celda.obj_registro_electrico, 0.9f, 0.9f, az.entre(-0.5f, 0.5f) * c.mitad)
                 t < 0.87f && c.tipo == TipoCalle.CALLE -> tope(c, ci, s)
                 fiesta && t < 0.95f -> papelPicado(c, ci, s)
                 t > 0.95f -> orillado(c, ci, s, lado, az)
@@ -741,8 +824,29 @@ class CiudadPlan(
         }
     }
 
-    /** Pone algo sobre la banqueta, a [d] metros de la guarnición. Falso si ahí no cabe. */
-    private fun enAcera(c: Calle3d, ci: Int, s: Float, lado: Int, d: Float, modelo: String, k: Float, detalle: Boolean, giro: Float = 0f): Boolean {
+    /** ¿Hay un campus al alcance de una copa grande plantada en (x, z)? Ahí va un árbol angosto. */
+    internal fun juntoACampus(x: Float, z: Float): Boolean = SENTIDOS.any { a -> SENTIDOS.any { b -> excluido(x + a * COPA, z + b * COPA) } }
+
+    /** Árbol de banqueta: la especie la ponen la colonia y la calle ([ArteCiudad.arbolDeCalle]). */
+    private fun arbolEnAcera(c: Calle3d, ci: Int, s: Float, lado: Int, az: Azar) {
+        val v = az.f(); val k = az.entre(0.75f, 1.1f); val giro = az.entre(0f, 6.28f)
+        c.en(s, q)
+        val x = q[0] - q[3] * lado * (c.mitad + 0.75f); val z = q[1] + q[2] * lado * (c.mitad + 0.75f)
+        colocar(c, ci, s, lado, 0.75f, if (juntoACampus(x, z)) ArteCiudad.arbolAngosto(v) else ArteCiudad.arbolDeCalle(c, x, z, v), k, false, giro)
+    }
+
+    /**
+     * Pone algo sobre la banqueta, a [d] metros de la guarnición: un modelo de la familia de [modelo] y, si ese no cabe, el de
+     * siempre. Falso si ahí no cabe ninguno.
+     */
+    private fun enAcera(c: Calle3d, ci: Int, s: Float, lado: Int, d: Float, modelo: String, k: Float, detalle: Boolean): Boolean {
+        val otro = ArteCiudad.variante(modelo, c.id * 31 + (s * 8f).toLong() * 2 + (lado + 1) / 2)
+        val mira = if (modelo == "puesto_tianguis") A_LA_CALLE else 0f
+        return colocar(c, ci, s, lado, d, otro, k, detalle, mira) || (otro != modelo && colocar(c, ci, s, lado, d, modelo, k, detalle, mira))
+    }
+
+    /** [giro] = rumbo de un árbol; en lo demás, [A_LA_CALLE] = de frente al arroyo. */
+    private fun colocar(c: Calle3d, ci: Int, s: Float, lado: Int, d: Float, modelo: String, k: Float, detalle: Boolean, giro: Float): Boolean {
         if (s < 1f || s > c.total - 1f) return false
         c.en(s, q)
         val tx = q[2]; val tz = q[3]
@@ -756,11 +860,11 @@ class CiudadPlan(
         val rumbo = when {
             arbol -> giro
             modelo.startsWith("senal") -> rumboDe(-tx * lado, -tz * lado)
-            modelo == "puesto_tianguis" -> rumboDe(-mx, -mz)
+            giro == A_LA_CALLE -> rumboDe(-mx, -mz)
             else -> rumboDe(mx, mz)
         }
         // Del lado de las casas no hay lugar: la gente les da la vuelta por el arroyo.
-        poner(modelo, x, z, rumbo, k, detalle, px = -mx, pz = -mz, amplio = c.acera > 2.5f || modelo == "puesto_tianguis")
+        poner(modelo, x, z, rumbo, k, detalle, px = -mx, pz = -mz, amplio = c.acera > 2.5f || giro == A_LA_CALLE)
         return true
     }
 
@@ -843,14 +947,18 @@ class CiudadPlan(
         val grande = area > 900f && dentroPoligono(h.p, cx, cz)
         // Los parques de verdad llevan su plaza al centro, con el suelo empedrado sobre el pasto.
         val plaza = grande && cabePlaza(h.p, cx, cz)
-        if (plaza) armarPlaza(cx, cz, 0f, 1f, az, h.id)
+        if (plaza) armarPlaza(cx, cz, 0f, 1f, az, h.id, h.id)
         else if (grande) poner(if (az.prob(0.6f)) "kiosco" else "fuente", cx, cz, 0f, detalle = false)
         val libre = if (plaza) MEDIO_ANCHO_PLAZA * 1.45f else 8f
         val n = (area / 90f).toInt().coerceIn(1, 60)
         for (i in 0 until n) {
             val x = az.entre(l[0], l[2]); val z = az.entre(l[1], l[3])
-            if (!dentroPoligono(h.p, x, z) || (x - cx) * (x - cx) + (z - cz) * (z - cz) < libre * libre || rejilla.borde(x, z) < 0.6f || bultos.cerca(x, z, 1.2f)) continue
-            val m = if (az.prob(0.72f)) az.de(ARBOLES) else az.de(ADORNOS_PARQUE)
+            if (!dentroPoligono(h.p, x, z) || (x - cx) * (x - cx) + (z - cz) * (z - cz) < libre * libre || rejilla.borde(x, z) < 0.6f || excluido(x, z) || bultos.cerca(x, z, 1.2f)) continue
+            val m = when {
+                !az.prob(0.72f) -> ArteCiudad.variante(az.de(ArteCiudad.ADORNOS_PARQUE), h.id * 64 + i)
+                juntoACampus(x, z) -> ArteCiudad.arbolAngosto(az.f())
+                else -> ArteCiudad.arbolDeParque(h.id, az.f())
+            }
             poner(m, x, z, az.entre(0f, 6.28f), az.entre(0.85f, 1.15f), detalle = !m.startsWith("arbol"))
         }
     }
@@ -909,12 +1017,12 @@ class CiudadPlan(
             val x = cx - mz * a + mx * b; val z = cz + mx * a + mz * b
             if (rejilla.cerca(x, z, if (j == -5) 0.4f else 1.2f) || excluido(x, z) || enHuella(x, z)) return false
         }
-        armarPlaza(cx, cz, mx, mz, Azar(c.id * 91 + 13), -1L - plazas.size)
+        armarPlaza(cx, cz, mx, mz, Azar(c.id * 91 + 13), -1L - plazas.size, c.id)
         return true
     }
 
     /** ([mx], [mz]) = de la calle hacia el fondo de la plaza. En las medidas de aquí, a = a la derecha y b = hacia el fondo, desde el centro. */
-    private fun armarPlaza(cx: Float, cz: Float, mx: Float, mz: Float, az: Azar, id: Long) {
+    private fun armarPlaza(cx: Float, cz: Float, mx: Float, mz: Float, az: Azar, id: Long, arte: Long) {
         plazas.add(floatArrayOf(cx, cz))
         val ux = -mz; val uz = mx
         val w = MEDIO_ANCHO_PLAZA; val f = MEDIO_FONDO_PLAZA
@@ -923,30 +1031,37 @@ class CiudadPlan(
         registrarHuella(Huella3d(id, p, 0f, ClaseHuella.PLAZA))
         fun pon(modelo: String, a: Float, b: Float, da: Float, db: Float, k: Float = 1f, detalle: Boolean = true, y: Float = ALTO_ACERA) =
             poner(modelo, cx + ux * a + mx * b, cz + uz * a + mz * b, rumboDe(ux * da + mx * db, uz * da + mz * db), k, detalle, y)
+        var cosas = 0L
+        fun varia(modelo: String) = ArteCiudad.variante(modelo, arte * 64 + cosas++)
+        val arbol = ArteCiudad.arbolDePlaza(arte)
         pon("kiosco", 0f, 0f, 0f, -1f, detalle = false)
         // El foco del kiosco, el del taquero y las luces del sonidero.
         farol(cx, cz); farol(cx - ux * 11f - mx * 5f, cz - uz * 11f - mz * 5f); farol(cx + mx * 10.4f, cz + mz * 10.4f)
+        // Las bancas de una plaza son todas iguales.
+        val bancas = varia("banca")
         for (s in SENTIDOS) {
             val l = s.toFloat()
-            pon("banca", l * 3.7f, -4.4f, l * 0.6f, -0.8f); pon("banca", l * 5.8f, 0.6f, l, 0f)
+            pon(bancas, l * 3.7f, -4.4f, l * 0.6f, -0.8f); pon(bancas, l * 5.8f, 0.6f, l, 0f)
             for (t in SENTIDOS) {
                 val b = t * 9f
                 pon("poste_luz", l * 11.6f, b, -l, 0f, detalle = false)
                 farol(cx + ux * l * 9f + mx * b, cz + uz * l * 9f + mz * b)
                 // Papel picado del poste al techo del kiosco; se baja porque al estirarlo también crece de alto.
                 pon("papel_picado_calle", l * 5.8f, b / 2f, t * 9f, -l * 11.6f, 1.46f, detalle = false, y = -2.2f)
-                pon(az.de(ARBOLES), l * 13.6f, t * 11.4f, az.f(), az.f(), az.entre(0.8f, 1f), detalle = false)
+                val a = l * 13.6f; val e = t * 11.4f
+                val especie = if (juntoACampus(cx + ux * a + mx * e, cz + uz * a + mz * e)) ArteCiudad.arbolAngosto(az.f()) else arbol
+                pon(especie, a, e, az.f(), az.f(), az.entre(0.8f, 1f), detalle = false)
             }
-            pon(if (az.prob(0.5f)) "bugambilia" else "jardinera", l * 7.6f, -12f, 0f, -1f)
-            pon("bote_basura", l * 10.2f, -11.9f, 0f, -1f)
+            pon(varia(if (az.prob(0.5f)) "bugambilia" else "jardinera"), l * 7.6f, -12f, 0f, -1f)
+            pon(varia("bote_basura"), l * 10.2f, -11.9f, 0f, -1f)
         }
-        pon("puesto_tacos", -12.2f, -5.2f, 1f, 0f); pon("puesto_elotes", -12.2f, -0.6f, 1f, 0f); pon("puesto_tamales", -12.2f, 4f, 1f, 0f)
-        pon("carrito_helados", 12.2f, -5f, -1f, 0f); pon("puesto_tianguis", 12.2f, 0f, -1f, 0f); pon("puesto_tianguis", 12.2f, 4f, -1f, 0f)
+        pon(varia("puesto_tacos"), -12.2f, -5.2f, 1f, 0f); pon(varia("puesto_elotes"), -12.2f, -0.6f, 1f, 0f); pon(varia("puesto_tamales"), -12.2f, 4f, 1f, 0f)
+        pon(varia("carrito_helados"), 12.2f, -5f, -1f, 0f); pon(varia("puesto_tianguis"), 12.2f, 0f, -1f, 0f); pon(varia("puesto_tianguis"), 12.2f, 4f, -1f, 0f)
         pon("mesa_plastico", -9f, -8.4f, 0.2f, 1f); pon("mesa_plastico", -8.8f, 6.6f, 0f, 1f)
         pon("sombrilla", -9f, -8.4f, 0f, 1f); pon("sombrilla", -8.8f, 6.6f, 0f, 1f)
         pon("globero", 4.6f, -10.4f, 0f, -1f); pon("organillo", -4.6f, -10.4f, 0f, -1f)
         // El sonidero al fondo, de frente a la plaza, y las parejas bailando.
-        pon("bafles", 0f, 12f, 0f, -1f)
+        pon(varia("bafles"), 0f, 12f, 0f, -1f)
         for (i in 0..3) {
             val a = -4.2f + i * 2.8f; val b = 9.1f - (i % 2) * 0.7f; val giro = az.entre(-0.9f, 0.9f)
             for (s in SENTIDOS) {
@@ -1007,6 +1122,7 @@ class CiudadPlan(
     companion object {
         /** Lado de una zona, igual que la del campus horneado. */
         const val ZONA = 64f
+        private val DE_PISO = setOf(ClaseHuella.PARQUE, ClaseHuella.PLAZA, ClaseHuella.CANCHA, ClaseHuella.ESTACIONAMIENTO)
         /** Altura de banquetas y del nivel de los campus; las calles van en 0. */
         const val ALTO_ACERA = 0.12f
         private const val PIEZA = 4f
@@ -1020,7 +1136,6 @@ class CiudadPlan(
         private val FILAS = floatArrayOf(0.1f, 2.5f, 4.9f, 7.4f, 9.9f, 12.9f)
         /** Lado de las celdas del índice de lotes. */
         const val CELDA_LOTE = 24f
-        private val ARBOLES = listOf("arbol_fresno", "arbol_fresno", "arbol_jacaranda", "arbol_colorin", "arbol_pirul", "arbol_eucalipto", "arbol_palmera")
         /** Ancho y fondo, del más grande al más chico, de lo que se construye en el corazón de una manzana. */
         private val TAMANOS_CORAZON = floatArrayOf(24f, 20f, 16f, 14f, 10f, 9f)
         private val PERSONAJES_CALLE = listOf("organillo", "globero", "carrito_helados", "altar")
@@ -1029,6 +1144,11 @@ class CiudadPlan(
         /** Metros libres que pide cada cosa para no encimarse con lo que ya está en la banqueta. */
         private val HUECOS = mapOf(
             "puesto_tacos" to 1.25f, "puesto_elotes" to 1.2f, "puesto_tamales" to 1.2f, "puesto_periodicos" to 1.3f, "puesto_tianguis" to 1.1f,
+            "puesto_tacos_rojo" to 1.25f, "puesto_tacos_blanco" to 1.25f, "puesto_tortas" to 1.25f, "puesto_jugos" to 1.25f, "puesto_dulces" to 1.25f,
+            "puesto_flores" to 1.25f, "puesto_frutas" to 1.3f, "puesto_ropa" to 1.4f, "puesto_juguetes" to 1.25f, "puesto_mascaras" to 1.25f, "puesto_fundas" to 1.2f,
+            "puesto_periodicos_cerrado" to 1.15f, "carrito_elotes" to 1.2f, "carrito_camotes" to 1.2f, "carrito_hot_dogs" to 1.2f, "carrito_paletas" to 1.1f,
+            "contenedor_verde" to 0.85f, "contenedor_reciclaje" to 0.55f, "ladrillos" to 0.6f, "barrera_obra" to 0.65f, "cajas_carton" to 0.5f, "costales" to 0.5f,
+            "maceton" to 0.6f, "macetas_geranio" to 0.95f, "tocon" to 0.5f,
             "parabus" to 1.3f, "jardinera" to 1.1f, "carrito_helados" to 1.2f, "globero" to 0.9f, "organillo" to 0.8f, "altar" to 0.9f,
         )
         private val BAILAN = listOf("senora", "obrero", "trenzas", "darketa", "alumno_rojo", "luchador", "abuelo", "alumna_verde", "vendedor", "estudiante")
@@ -1036,11 +1156,14 @@ class CiudadPlan(
         private val JUEGAN = listOf("atleta", "alumno_rojo", "estudiante", "lentes", "obrero", "trenzas")
         private val SENTIDOS = intArrayOf(1, -1)
         private const val GRADO = 0.017453292f
+        /** Marca para [colocar]: el frente va hacia el arroyo y no hacia las casas. */
+        private const val A_LA_CALLE = -1f
+        /** Hasta dónde se revisa que una copa grande no se asome a un campus. */
+        private const val COPA = 3.4f
         const val MEDIO_ANCHO_PLAZA = 15f
         const val MEDIO_FONDO_PLAZA = 13f
         private const val ENTRE_PLAZAS = 170f
         private const val CERCA_PUERTA = 210f
-        private val ADORNOS_PARQUE = listOf("banca", "bugambilia", "maguey", "nopal", "arbusto", "jardinera", "bote_basura", "globero", "carrito_helados")
 
         fun indice(v: Float): Int = floor(v / ZONA).toInt()
         fun celdaLote(v: Float): Int = floor(v / CELDA_LOTE).toInt()

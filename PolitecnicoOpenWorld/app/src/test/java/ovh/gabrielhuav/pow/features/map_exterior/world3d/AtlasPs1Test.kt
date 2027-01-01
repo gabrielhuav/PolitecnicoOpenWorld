@@ -20,12 +20,27 @@ class AtlasPs1Test {
     fun las_celdas_caben_en_el_atlas_y_no_se_enciman() {
         fun numero(n: String) = Regex("\"$n\"\\s*:\\s*(\\d+)").find(json)!!.groupValues[1].toInt()
         assertEquals(AtlasPs1.ANCHO, numero("ancho")); assertEquals(AtlasPs1.ALTO, numero("alto")); assertEquals(AtlasPs1.CELDA, numero("celda"))
-        assertEquals(AtlasPs1.CELDAS * 2, Celda.entries.size)
-        val esquinas = Celda.entries.map { Triple(it.esFachada, it.u0, it.v0) }
+        assertEquals(AtlasPs1.CELDAS * 3, Celda.entries.size)
+        val esquinas = Celda.entries.map { Triple(it.textura, it.u0, it.v0) }
         assertEquals(Celda.entries.size, esquinas.toSet().size)
         for (c in Celda.entries) {
             assertTrue(c.name, c.u0 > 0f && c.u0 + c.lado / AtlasPs1.ANCHO < 1f)
             assertTrue(c.name, c.v0 > 0f && c.v0 + c.lado / AtlasPs1.ALTO < 1f)
+        }
+    }
+
+    /** Cada textura del archivo empieza donde el juego la espera: una hoja de más en una correría a las siguientes. */
+    @Test
+    fun cada_textura_tiene_sus_128_celdas_y_su_imagen() {
+        for ((t, clave) in listOf("hojas", "fachadas", "objetos").withIndex()) {
+            val desde = json.indexOf("\"$clave\": ["); val hasta = listOf("fachadas", "objetos").map { json.indexOf("\"$it\": [") }.filter { it > desde }.minOrNull() ?: json.length
+            val nombres = Regex("\"celdas\"\\s*:\\s*\\[([^\\]]*)]").findAll(json.substring(desde, hasta))
+                .flatMap { h -> Regex("\"([a-z0-9_]+)\"").findAll(h.groupValues[1]).map { it.groupValues[1] } }.toList()
+            assertEquals(clave, nombres, Celda.entries.filter { it.textura == t }.map { it.name })
+        }
+        for (r in listOf(AtlasPs1.RUTA, AtlasPs1.RUTA_FACHADAS, AtlasPs1.RUTA_OBJETOS)) {
+            val f = File("src/main/assets", r)
+            assertTrue("$r pesa ${f.length() / 1024} KB", f.exists() && f.length() < 2_700_000)
         }
     }
 }
