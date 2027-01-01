@@ -77,6 +77,8 @@ class RejillaCalles(calles: List<Calle3d>) {
     private var s = FloatArray(4096 * 5)
     private var ns = 0
     private val deCalle = ListaEnteros(4096)
+    /** Por segmento: 1 = ahí empieza la calle, 2 = ahí termina. Esas puntas se dibujan planas; en un doblez se cuenta redondo. */
+    private val puntas = ListaEnteros(4096)
     private val conAutos = BooleanArray(calles.size) { calles[it].autos }
     private var i0 = 0; private var j0 = 0; private var ni = 0; private var nj = 0
     private var lado = LADO
@@ -94,6 +96,7 @@ class RejillaCalles(calles: List<Calle3d>) {
                     val o = ns++ * 5
                     s[o] = ax + (bx - ax) * f0; s[o + 1] = az + (bz - az) * f0; s[o + 2] = ax + (bx - ax) * f1; s[o + 3] = az + (bz - az) * f1
                     s[o + 4] = c.mitad; deCalle.add(ci)
+                    puntas.add((if (i == 0 && k == 0) 1 else 0) + if (i == c.nPuntos - 2 && k == n - 1) 2 else 0)
                 }
             }
         }
@@ -162,6 +165,19 @@ class RejillaCalles(calles: List<Calle3d>) {
         }
     }
 
+    /** ¿Cae (x, z) en un arroyo dibujado? Sin los cruces: ver [CiudadPlan.crucesCerca]. */
+    fun enArroyo(x: Float, z: Float): Boolean {
+        val c = celdaEn(x, z)
+        if (c < 0) return false
+        for (k in inicio[c] until inicio[c + 1]) {
+            val g = ids[k]; val t = s[g * 5 + 4]
+            if (!conAutos[deCalle[g]] || d2(g, x, z) >= t * t) continue
+            val o = g * 5; val dx = s[o + 2] - s[o]; val dz = s[o + 3] - s[o + 1]; val p = (x - s[o]) * dx + (z - s[o + 1]) * dz
+            if ((p >= 0f || puntas[g] and 1 == 0) && (p <= dx * dx + dz * dz || puntas[g] and 2 == 0)) return true
+        }
+        return false
+    }
+
     /** ¿Hay una calle a menos de [r] metros de su borde? Igual que `borde(x, z) < r`, pero se detiene en la primera. */
     fun cerca(x: Float, z: Float, r: Float): Boolean {
         val c = celdaEn(x, z)
@@ -173,13 +189,15 @@ class RejillaCalles(calles: List<Calle3d>) {
         return false
     }
 
-    /** Índice de la calle cuyo centro queda más cerca (dentro de su arroyo + [ALCANCE]); -1 = ninguna. */
-    fun calleEn(x: Float, z: Float): Int {
+    /** Índice de la calle cuyo centro queda más cerca (dentro de su arroyo + [ALCANCE]); -1 = ninguna. Con [conArroyo] no cuentan los andadores. */
+    fun calleEn(x: Float, z: Float, conArroyo: Boolean = false): Int {
         val c = celdaEn(x, z)
         if (c < 0) return -1
         var m = Float.MAX_VALUE; var r = -1
         for (k in inicio[c] until inicio[c + 1]) {
-            val g = ids[k]; val d = sqrt(d2(g, x, z)) - s[g * 5 + 4]
+            val g = ids[k]
+            if (conArroyo && !conAutos[deCalle[g]]) continue
+            val d = sqrt(d2(g, x, z)) - s[g * 5 + 4]
             if (d < m) { m = d; r = deCalle[g] }
         }
         return if (m <= ALCANCE) r else -1
@@ -249,7 +267,9 @@ class Lote(
 }
 
 /** Adorno del kit colocado en la calle. [detalle] = solo se dibuja de cerca. */
-class Objeto3d(val modelo: String, val x: Float, val y: Float, val z: Float, val rumbo: Float, val k: Float = 1f, val detalle: Boolean = true, val tinte: Int = 0xFFFFFF) {
+class Objeto3d(val modelo: String, val x: Float, val y: Float, val z: Float, val rumbo: Float, val k: Float = 1f, val detalle: Boolean = true, val tinte: Int = 0xFFFFFF, dibujo: String? = null) {
+    /** El modelo que se ve. Una señal nueva pesa, estorba y se cae igual que la de siempre ([modelo]): solo cambia la lámina. */
+    val dibujo: String = dibujo ?: modelo
     /** Un coche se lo llevó: no se dibuja en la calle hasta que se levante. */
     @Volatile var tirado = false
         private set
@@ -418,6 +438,19 @@ class CiudadPlan(
         return false
     }
 
+    /** Cruces (x, z, radio, calle) que llegan a menos de [r] metros de (x, z). */
+    internal fun crucesCerca(x: Float, z: Float, r: Float): List<FloatArray> {
+        val l = ArrayList<FloatArray>()
+        for (i in indice(x - ZONA / 2f)..indice(x + ZONA / 2f)) for (j in indice(z - ZONA / 2f)..indice(z + ZONA / 2f)) {
+            zona(i, j)?.cruces?.forEach { val d = r + it[2]; val dx = it[0] - x; val dz = it[1] - z; if (dx * dx + dz * dz < d * d) l.add(it) }
+        }
+        return l
+    }
+
+    /** ¿Hay un campus a unos pasos? En esas bardas se pegan los avisos de la escuela. */
+    internal fun cercaDeCampus(x: Float, z: Float): Boolean =
+        limitesExcluidos.any { x > it[0] - JUNTO && x < it[2] + JUNTO && z > it[1] - JUNTO && z < it[3] + JUNTO }
+
     // ── Huellas reales ──────────────────────────────────────────────────────
     private fun registrarHuella(h: Huella3d) {
         val l = limites(h.p)
@@ -540,7 +573,8 @@ class CiudadPlan(
         val rumbo = rumboDe(-hx, -hz)
         when {
             avenidas >= 1 -> poner("semaforo", px, pz, rumbo, detalle = false)
-            az.prob(0.45f) -> poner("senal_alto", px, pz, rumbo)
+            // En un mismo cruce todas dicen lo mismo: o alto o ceda el paso.
+            az.prob(0.45f) -> poner("senal_alto", px, pz, rumbo, dibujo = Rotulos3d.deCruce(c.p[i * 2], c.p[i * 2 + 1]))
             az.prob(0.4f) -> poner("placa_calle", px, pz, rumbo)
         }
     }
@@ -723,9 +757,11 @@ class CiudadPlan(
      */
     private fun poner(
         modelo: String, x: Float, z: Float, rumbo: Float, k: Float = 1f, detalle: Boolean = true, y: Float = ALTO_ACERA,
-        px: Float = 0f, pz: Float = 0f, amplio: Boolean = true,
+        px: Float = 0f, pz: Float = 0f, amplio: Boolean = true, dibujo: String? = null,
     ) {
-        val o3 = Objeto3d(modelo, x, y, z, rumbo, k, detalle)
+        // Junto a un campus la lámina asomaría sobre su barda: ahí se queda la señal de siempre.
+        val lamina = dibujo?.takeIf { SENTIDOS.none { a -> excluido(x + a * LAMINA, z) || excluido(x, z + a * LAMINA) } }
+        val o3 = Objeto3d(modelo, x, y, z, rumbo, k, detalle, dibujo = lamina)
         zonaDe(x, z).objetos.add(o3)
         val b = bultos.deModelo(modelo, x, z, rumbo, k, px, pz)
         val suelto = modelo in Bultos3d.DERRIBABLES
@@ -864,7 +900,7 @@ class CiudadPlan(
             else -> rumboDe(mx, mz)
         }
         // Del lado de las casas no hay lugar: la gente les da la vuelta por el arroyo.
-        poner(modelo, x, z, rumbo, k, detalle, px = -mx, pz = -mz, amplio = c.acera > 2.5f || giro == A_LA_CALLE)
+        poner(modelo, x, z, rumbo, k, detalle, px = -mx, pz = -mz, amplio = c.acera > 2.5f || giro == A_LA_CALLE, dibujo = Rotulos3d.deCalle(modelo, c, s))
         return true
     }
 
@@ -1160,6 +1196,10 @@ class CiudadPlan(
         private const val A_LA_CALLE = -1f
         /** Hasta dónde se revisa que una copa grande no se asome a un campus. */
         private const val COPA = 3.4f
+        /** Metros alrededor del predio de un campus que todavía se sienten de la escuela. */
+        private const val JUNTO = 40f
+        /** Medio ancho de la señal más grande, con holgura. */
+        private const val LAMINA = 0.6f
         const val MEDIO_ANCHO_PLAZA = 15f
         const val MEDIO_FONDO_PLAZA = 13f
         private const val ENTRE_PLAZAS = 170f

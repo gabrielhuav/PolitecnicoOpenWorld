@@ -335,6 +335,7 @@ private fun WorldMapViewModel.announceBlackout() {
     val blackout = BlackoutRules.active(dayNow)
     if (blackout && !blackoutAnnounced) {
         blackoutAnnounced = true
+        soundManager.playEffect(Son.TRANSFORMADOR_TRUENA)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_blackout_started)) }
     } else if (!blackout) {
         blackoutAnnounced = false
@@ -715,7 +716,7 @@ internal fun WorldMapViewModel.buySurvivalItem(itemName: String) {
         _uiState.value.playerMoney < price -> viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_money)) }
         else -> {
             val result = survivalManager.consume(item)
-            soundManager.playItem()
+            soundManager.playEffect(Son.CAJA_REGISTRADORA)
             if (result.healthBonus > 0f) heal(result.healthBonus)
             addMoney(-price)
             _uiState.update { it.copy(showVendorMenu = false) }
@@ -733,7 +734,7 @@ private fun WorldMapViewModel.buyBoards(price: Int) {
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_money)) }
         else -> {
             survivalManager.addBoards(1)
-            soundManager.playItem()
+            soundManager.playEffect(Son.CAJA_REGISTRADORA)
             addMoney(-price)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_boards_bought)) }
         }
@@ -811,6 +812,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     }
     val s = _uiState.value
     val paused = survivalPaused()
+    sonarSupervivencia(paused)
     if (_survivalPaused.value != paused) _survivalPaused.value = paused
     val noiseActive = survivalManager.state.value.enabled && !paused && isServerDelegatedHost
     if (wasSurvivalNoiseActive != noiseActive) npcAiManager.setSurvivalNoiseEnabled(noiseActive)

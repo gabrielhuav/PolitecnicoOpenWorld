@@ -15,41 +15,75 @@ class ReglasSonido3dTest {
     private val este = (PI / 2).toFloat()
 
     @Test
-    fun el_motor_sube_de_tono_con_la_velocidad_y_nunca_se_sale_de_lo_que_android_aguanta() {
-        var antes = 0f
-        for (v in 0..28) {
-            val rpm = r.rpm(v.toFloat())
-            assertTrue(rpm > antes, "a $v m/s no subió")
-            assertTrue(r.ritmoRalenti(rpm) in 0.5f..2f && r.ritmoMarcha(rpm) in 0.5f..2f, "a $v m/s")
-            antes = rpm
-        }
-        assertEquals(1f, r.ritmoRalenti(r.rpm(0f)), 0.001f)
-        assertEquals(r.rpm(10f), r.rpm(-10f), 0.001f)
-        assertEquals(r.rpm(28f), r.rpm(90f), 0.001f)
-    }
-
-    @Test
-    fun parado_solo_se_oye_el_ralenti_y_en_carretera_solo_la_marcha() {
-        assertEquals(0f, r.marcha(r.rpm(0f)))
-        assertEquals(1f, r.marcha(r.rpm(20f)))
-        assertEquals(1f, r.volumenRalenti(0f), 0.001f)
-        assertEquals(0f, r.volumenRalenti(1f), 0.001f)
-        assertEquals(0f, r.volumenMarcha(0f, 0f), 0.001f)
-        assertEquals(1f, r.volumenMarcha(1f, 28f), 0.001f)
-    }
-
-    @Test
-    fun durante_el_cruce_los_dos_bucles_van_a_las_mismas_vueltas_y_no_hay_un_bajon() {
-        var v = 0f
-        while (v <= 28f) {
-            val rpm = r.rpm(v); val m = r.marcha(rpm)
-            if (m > 0.02f && m < 0.98f) {
-                // 780 y 2880 son las vueltas de cada grabación.
-                assertTrue(abs(780f * r.ritmoRalenti(rpm) / (2880f * r.ritmoMarcha(rpm)) - 1f) < 0.26f, "desafinado a $v m/s")
+    fun cada_motor_sube_de_tono_y_nunca_se_sale_de_lo_que_android_aguanta() {
+        for (f in FamiliaMotor.entries) {
+            var antes = 0f
+            for (v in 0..28) {
+                val rpm = r.rpm(v.toFloat(), f)
+                assertTrue(rpm > antes, "$f a $v m/s no subió")
+                for (g in listOf(f.rpmRalenti, f.rpmMedia, f.rpmAlta)) assertTrue(r.ritmo(rpm, g) in 0.5f..2f, "$f a $v m/s")
+                antes = rpm
             }
-            val a = r.volumenRalenti(m); val b = r.volumenMarcha(m, v)
-            assertTrue(a * a + b * b > 0.45f, "bajón a $v m/s")
-            v += 0.25f
+            assertEquals(1f, r.ritmo(r.rpm(0f, f), f.rpmRalenti), 0.001f)
+            assertEquals(r.rpm(10f, f), r.rpm(-10f, f), 0.001f)
+            assertEquals(r.rpm(28f, f), r.rpm(90f, f), 0.001f)
+        }
+    }
+
+    @Test
+    fun parado_va_en_ralenti_y_en_carretera_en_marcha_alta() {
+        for (f in FamiliaMotor.entries) {
+            assertEquals(0f, r.marcha(r.rpm(0f, f), f), "$f")
+            assertEquals(if (f.tieneAlta) 2f else 1f, r.marcha(r.rpm(28f, f), f), 0.001f, "$f")
+        }
+        assertEquals(1f, r.volumenBucle(0, 0f)); assertEquals(0f, r.volumenBucle(1, 0f)); assertEquals(0f, r.volumenBucle(0, 2f))
+        assertEquals(1f, r.volumenBucle(2, 2f))
+    }
+
+    @Test
+    fun durante_los_cruces_los_bucles_van_afinados_y_no_hay_un_bajon() {
+        for (f in FamiliaMotor.entries) for (i in 0..112) {
+            val v = i / 4f
+            val rpm = r.rpm(v, f); val m = r.marcha(rpm, f)
+            val grabado = listOf(f.rpmRalenti, f.rpmMedia, f.rpmAlta)
+            var potencia = 0f
+            for (b in 0..2) {
+                val vol = r.volumenBucle(b, m)
+                potencia += vol * vol
+                if (vol > 0.15f) assertTrue(abs(grabado[b] * r.ritmo(rpm, grabado[b]) / rpm - 1f) < 0.12f, "$f: bucle $b desafinado a $v m/s")
+            }
+            assertEquals(1f, potencia, 0.01f, "$f a $v m/s")
+        }
+    }
+
+    @Test
+    fun los_pasos_van_mas_seguidos_al_apurarse_y_no_tabletean() {
+        assertTrue(r.entrePasos(1.5f) > r.entrePasos(2.7f))
+        for (v in listOf(0.5f, 2.7f, 4f, 6.6f, 12f)) assertTrue(r.entrePasos(v) in 230L..1_000L, "a $v m/s: ${r.entrePasos(v)}")
+    }
+
+    @Test
+    fun entre_mas_fuerte_el_golpe_mas_grande_el_sonido_y_el_mayor_es_el_de_siempre() {
+        assertEquals(
+            listOf(SonidoMundo3d.CHOQUE_LEVE, SonidoMundo3d.CHOQUE_MEDIO, SonidoMundo3d.CHOQUE_FUERTE, SonidoMundo3d.CHOQUE),
+            listOf(0.4f, 0.55f, 0.7f, 1f).map { r.sonidoDeChoque(it) },
+        )
+    }
+
+    @Test
+    fun las_variantes_van_seguidas_en_la_lista() {
+        for (p in Piso3d.entries) for (primero in listOf(p.caminar, p.correr)) for (n in 0 until Piso3d.VARIANTES) {
+            assertEquals(primero.name.dropLast(1) + (n + 1), SonidoMundo3d.variante(primero, n).name)
+        }
+        for ((primero, n) in listOf(
+            SonidoMundo3d.GOLPE_PUNO_1 to 3, SonidoMundo3d.GOLPE_PATADA_1 to 2, SonidoMundo3d.GOLPE_FALLADO_1 to 2, SonidoMundo3d.CAIDA_CUERPO_1 to 2, SonidoMundo3d.TRUENO_1 to 3,
+        )) for (i in 0 until n) assertEquals(primero.name.dropLast(1) + (i + 1), SonidoMundo3d.variante(primero, i).name)
+    }
+
+    @Test
+    fun cada_modelo_suena_a_lo_que_es() {
+        for ((m, f) in mapOf("vocho" to FamiliaMotor.AIRE, "pesero" to FamiliaMotor.MICROBUS, "camion" to FamiliaMotor.AUTOBUS, "patrulla" to FamiliaMotor.PATRULLA, "tsuru" to FamiliaMotor.SEDAN, "" to FamiliaMotor.SEDAN)) {
+            assertEquals(f, FamiliaMotor.de(m), m)
         }
     }
 
@@ -123,10 +157,9 @@ class ReglasSonido3dTest {
     }
 
     @Test
-    fun lo_que_se_repite_no_tiene_descanso_y_lo_suelto_si() {
-        for (s in SonidoMundo3d.entries) {
-            assertEquals(s.bucle, s.descansoMs == 0L, s.name)
-            assertTrue(s.volumen > 0f && s.volumen <= 1f, s.name)
-        }
+    fun los_volumenes_de_fabrica_son_validos() {
+        for (x in SonidoMundo3d.entries) assertTrue(x.volumen > 0f && x.volumen <= 1f, x.name)
+        for (x in MusicaMundo3d.entries) assertTrue(x.volumen > 0f && x.volumen <= 1f, x.name)
+        assertEquals(7, MusicaMundo3d.RADIO.size)
     }
 }

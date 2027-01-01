@@ -5,22 +5,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** El atlas se dibuja con `tools/mundo3d/celdas.json`: si el orden de [Celda] cambia, cada muro saldría con otra textura. */
+/** El atlas se dibuja con `tools/mundo3d/celdas.json` (y los rótulos, con `celdas_letreros.json`): si el orden de [Celda] cambia, cada muro saldría con otra textura. */
 class AtlasPs1Test {
     private val json = File("../tools/mundo3d/celdas.json").readText()
+    private val letreros = File("../tools/mundo3d/celdas_letreros.json").readText()
+    private fun celdas(t: String) = Regex("\"celdas\"\\s*:\\s*\\[([^\\]]*)]").findAll(t)
+        .flatMap { h -> Regex("\"([a-z0-9_]+)\"").findAll(h.groupValues[1]).map { it.groupValues[1] } }.toList()
 
     @Test
     fun el_enum_sigue_el_orden_del_archivo_de_celdas() {
-        val nombres = Regex("\"celdas\"\\s*:\\s*\\[([^\\]]*)]").findAll(json)
-            .flatMap { h -> Regex("\"([a-z0-9_]+)\"").findAll(h.groupValues[1]).map { it.groupValues[1] } }.toList()
-        assertEquals(nombres, Celda.entries.map { it.name })
+        assertEquals(celdas(json) + celdas(letreros), Celda.entries.map { it.name })
     }
 
     @Test
     fun las_celdas_caben_en_el_atlas_y_no_se_enciman() {
         fun numero(n: String) = Regex("\"$n\"\\s*:\\s*(\\d+)").find(json)!!.groupValues[1].toInt()
         assertEquals(AtlasPs1.ANCHO, numero("ancho")); assertEquals(AtlasPs1.ALTO, numero("alto")); assertEquals(AtlasPs1.CELDA, numero("celda"))
-        assertEquals(AtlasPs1.CELDAS * 3, Celda.entries.size)
+        assertEquals(AtlasPs1.CELDAS * 3 + celdas(letreros).size, Celda.entries.size)
         val esquinas = Celda.entries.map { Triple(it.textura, it.u0, it.v0) }
         assertEquals(Celda.entries.size, esquinas.toSet().size)
         for (c in Celda.entries) {
@@ -38,7 +39,7 @@ class AtlasPs1Test {
                 .flatMap { h -> Regex("\"([a-z0-9_]+)\"").findAll(h.groupValues[1]).map { it.groupValues[1] } }.toList()
             assertEquals(clave, nombres, Celda.entries.filter { it.textura == t }.map { it.name })
         }
-        for (r in listOf(AtlasPs1.RUTA, AtlasPs1.RUTA_FACHADAS, AtlasPs1.RUTA_OBJETOS)) {
+        for (r in listOf(AtlasPs1.RUTA, AtlasPs1.RUTA_FACHADAS, AtlasPs1.RUTA_OBJETOS, AtlasPs1.RUTA_LETREROS, AtlasPs1.RUTA_GENTE)) {
             val f = File("src/main/assets", r)
             assertTrue("$r pesa ${f.length() / 1024} KB", f.exists() && f.length() < 2_700_000)
         }

@@ -55,6 +55,17 @@
    apagón cierra los puestos como a la tienda del campus. El menú se cierra si te persiguen, mueres, falla la misión, te mueves de mundo o tiran el
    puesto. Un modelo nuevo de puesto solo necesita su línea en `StreetFoodRules`; una comida nueva, además, su icono, su texto ES/EN y `nameRes`.
    Los iconos salen de `tools/mundo3d/lote_iconos.py` y se copian a mano a `SPRITES/ICONS`; tienen su propia caché (`PowIconoCache`).
+0h. **La gente sale según el lugar y la hora** (decisión del dueño, 31 dic). Campus: alumnos y profesores. Puestos: su vendedor (taquero, tamalera,
+   elotero, florista…). Avenidas: oficina, repartidores, barrenderos, policía de tránsito, niños y mayores. Plazas y fines de semana: mariachi,
+   danzante, organillero y sonidero. Los dos zombis nuevos, solo como zombis. Las listas con sus pesos están en `world3d/ReglasGente.kt`; para
+   cambiar quién sale basta con cambiar un número. Las usa `Escena3d.kt`, que recuerda el modelo de cada quien mientras exista.
+   - Un modelo nuevo necesita su línea en una lista: `GenteRealTest` falla si uno de `gente.p3d` no se usa o si un nombre no existe.
+   - Quien tiene guion (`SM_`, `SMZ_`, `M2_`, `M3_`, `DYN_`, `CAMPAIGN_`, `ESCOM_FLOOD_`) conserva su aspecto: un prefijo nuevo va en `DE_GUION`.
+   - Los vendedores son los `Vecino3d` que ya estaban junto a cada puesto: no son NPC ni estorban, y se van si tumban el puesto.
+   - El juego no tiene días de la semana: cada 48 min del reloj del teléfono es un día y dos de cada siete son fin de semana.
+   - Si `gente.p3d` o su textura no cargan, todos se ven como antes. **Falta** verlo en el
+     teléfono: el aspecto, los fps y la memoria (10.7 MB de tarjeta gráfica y 8 de mapa de bits en ALTA; 2.7 y 2 en MEDIA y BAJA).
+   - **Decide el dueño:** si puede haber niños entre la gente a la que el jugador puede golpear, disparar o atropellar. Hoy no salen (`ReglasGente.CON_NINOS = false`); con `true` saldrían de día en calles, avenidas y plazas, y los que se asusten correrían como los demás.
 0e. **Disco de la PC del dueño**: quedan unos 85 GB en C:. No bajar de 70 GB; medir antes de generar o compilar en serie y borrar solo lo propio.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
@@ -73,12 +84,15 @@
      Sin usar, para los interiores: de `T04` los pisos y muros de adentro (alfombras, azulejos, duela, granito, losetas, mosaicos, plafones,
      tablarroca…), de `T06` las puertas, el cajero, la rockola, las vitrinas. Sin usar por falta de espacio o porque solo sirven de frente: triciclos,
      parada de autobús, juegos infantiles, caseta, andamio, escenario, arbusto seco, biznaga, helecho, hiedra, nochebuena, cempasúchil.
-   - `T05` y `T09` a `T11` todavía no tienen lugar. Otra textura igual cuesta 42,7 MiB de tarjeta gráfica en ALTA: la de interiores debe
+   - `T05` (rótulos) y `T11` (cielos) **ya tienen lugar**: ver «Cielos y rótulos» en el 09. `T10`: 31 iconos en la interfaz. `T09` espera a los interiores. Otra textura igual cuesta 42,7 MiB de tarjeta gráfica en ALTA: la de interiores debe
      **reemplazar** a fachadas y objetos mientras se está adentro, no sumarse. Los `.p3d` de los campus solo apuntan a la primera, así que no hay que
      rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada hoja en `MARCAS`.
 2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.
-3. **Sonido** (`T12`): los archivos nuevos entran como OGG mono en `assets/AUDIO/MUNDO3D/`; ver «Sonido» en el 09.
-4. **Gente nueva** (`T08`): `gente.py` y `gente.mjs` arman personajes desde las hojas de GPT. Está a medias; falta conectarlos en Kotlin.
+3. **Sonido** (`T12`): puestos 205 de 265 (5.9 MB). Ver «Sonido» en el 09.
+   - **Falta:** escucharlos en un teléfono; nada se ha oído todavía. Que Android los carga ya se comprobó en un emulador (`BancoSonidos3dTest`, 31 dic).
+   - Los otros 60 siguen en `tools/mundo3d/salida/lotes/T12/juego`; el porqué de cada uno está en `mapa.csv`, columna `evento`. A casi todos les falta lo que los haría sonar: motos, pisos de madera y metal, explosiones, direccionales, balones…
+   - **Decide el dueño:** si entran dos que ya tienen dónde sonar: `cajuela` (al registrar un coche en supervivencia) y `ambiente_fuente_agua` (junto a las fuentes de los parques; hoy hay una en la ciudad de la UAM).
+4. **Gente nueva** (`T08`): las 81 personas ya están conectadas; ver el punto 0h. Falta verlas en el teléfono.
 5. **Revisar en el teléfono** lo del 31 dic que solo pasó pruebas: subida de texturas (cristales de noche), corte de edificios en la vista
    aérea y que el jugador no tape la pantalla contra una pared. Además, lo que dice «Sin probar en teléfono» en el 10.
 

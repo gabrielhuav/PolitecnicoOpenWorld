@@ -15,9 +15,9 @@ const noche = args.includes('--noche') && !!args.splice(args.indexOf('--noche'),
 const [ciudad, salida, ...vistas] = args;
 
 /** Textura del juego con sus niveles chicos, como los arma la tarjeta gráfica. */
-function textura(n) {
+function textura(n, k = entre) {
   const py = `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGBA'); k=int(sys.argv[2])\nim=im if k==1 else im.reduce(k)\nsys.stdout.buffer.write(im.width.to_bytes(4,'little')+im.height.to_bytes(4,'little')+im.tobytes())`;
-  const b = execFileSync('python', ['-c', py, path.join(MUNDO, n + '.webp'), String(entre)], { maxBuffer: 1 << 28 });
+  const b = execFileSync('python', ['-c', py, path.join(MUNDO, n + '.webp'), String(k)], { maxBuffer: 1 << 28 });
   let w = b.readUInt32LE(0), h = b.readUInt32LE(4), d = b.subarray(8); const niveles = [{ w, h, d }];
   while (w > 16) {
     const w2 = w >> 1, h2 = h >> 1, q = new Uint8Array(w2 * h2 * 4);
@@ -27,8 +27,9 @@ function textura(n) {
   return niveles;
 }
 /** Con qué textura va cada capa de Capa (AtlasPs1.kt) y cuáles se recortan por transparencia. */
-const TEX = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2], HUECO = [0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 1], ORDEN = [2, 5, 6, 0, 7, 8, 1, 3, 9, 10];
-const T = ['atlas', 'fachadas', 'objetos'].map((n) => { try { return textura(n); } catch { return null; } });
+const TEX = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3], HUECO = [0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0], ORDEN = [2, 5, 6, 0, 7, 8, 1, 3, 9, 10, 11];
+// La hoja de letreros ya mide la mitad: el juego solo la reduce en BAJA.
+const T = [['atlas'], ['fachadas'], ['objetos'], ['letreros', Math.max(1, entre / 2)]].map((a) => { try { return textura(...a); } catch { return null; } });
 
 const pack = leerP3d(ciudad), partes = pack.json.zonas.map((q) => ({ bin: pack.bin, q }));
 if (campus) { const p = leerP3d(path.join(MUNDO, campus + '.p3d')); partes.push(...p.json.zonas.map((q) => ({ bin: p.bin, q }))); }
@@ -43,7 +44,7 @@ function foto(cx, cz, rumbo, alto = 1.7, cabeceo = 0) {
   for (const c of ORDEN) for (const { bin, q } of partes) {
     const [ini, n] = q.capas[c] ?? [0, 0]; if (!n || !T[TEX[c]]) continue;
     const dx = Math.max(q.min[0] - cx, 0, cx - q.max[0]), dz = Math.max(q.min[2] - cz, 0, cz - q.max[2]), d = Math.hypot(dx, dz);
-    if (d > lejos || ((c === 5 || c === 10) && d > cerca) || (c === 6 && d <= cerca)) continue;
+    if (d > lejos || ((c === 5 || c === 10 || c === 11) && d > cerca) || (c === 6 && d <= cerca)) continue;
     const V = new Map(), v = (i) => {
       let a = V.get(i); if (a) return a;
       const b = q.v + i * 16, x = bin.readInt16LE(b) * q.escala + q.x - cx, y = bin.readInt16LE(b + 2) * q.escala - alto, z = bin.readInt16LE(b + 4) * q.escala + q.z - cz, l = bin[b + 15] / 255, w = bin.readInt16LE(b + 6);

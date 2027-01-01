@@ -4,9 +4,12 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Piso3d
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
 
 class SoundManager private constructor(context: Context) {
     private var soundPool: SoundPool? = null
@@ -181,8 +184,79 @@ class SoundManager private constructor(context: Context) {
     }
 
     // ─── Volumen: API para Ajustes → Audio ────────────────────────────────────
-    /** Volumen de efectos vigente, para los reproductores que llevan su propio SoundPool (mundo 3D). */
-    val sfxVolumeNow: Float get() = sfxVolume
+    private val bancoListo = lazy { BancoSonidos3d(context) { sfxVolume } }
+    /** Los sonidos de `AUDIO/MUNDO3D/`. Se crea al pedir el primero. */
+    internal val banco3d by bancoListo
+    internal val musica3d by lazy { Musica3d(context, { musicVolume }, { ownMusic != 0 || inBackground }) }
+
+    // ─── Sonidos del mundo 3D que también piden menús, interiores y acciones ──────────────
+    /** Uno suelto dentro de [delayMs]. Se lee del disco la primera vez, así que se puede pedir desde cualquier hilo. */
+    fun playEffect(sound: SonidoMundo3d, delayMs: Long = 0L, volume: Float = 1f) {
+        if (!inBackground && sfxVolume > 0f) banco3d.pedir(sound, delayMs, volume)
+    }
+
+    private var placeOwner: Any? = null
+    private var place: SonidoMundo3d? = null
+    private var rain: SonidoMundo3d? = null
+    private var fire = false
+
+    /** El ruido de fondo del interior [owner]. Al pasar de uno a otro, el segundo entra antes de que el primero salga. */
+    @Synchronized
+    fun enterPlace(owner: Any, sound: SonidoMundo3d) {
+        if (placeOwner === owner && place == sound) return
+        placeOwner = owner; place = sound
+        banco3d.pedirBucle(BancoSonidos3d.LUGAR, sound)
+    }
+
+    @Synchronized
+    fun leavePlace(owner: Any) {
+        if (placeOwner !== owner) return
+        placeOwner = null; place = null
+        banco3d.pedirBucle(BancoSonidos3d.LUGAR, null)
+    }
+
+    /** La lluvia ([rainSound], `null` = no llueve) y la fogata del mapa plano; con lluvia los pasos chapotean. Se puede llamar en cada tick. */
+    @Synchronized
+    fun setWeatherSounds(rainSound: SonidoMundo3d?, nearFire: Boolean) {
+        if (rainSound != rain) {
+            rain = rainSound
+            banco3d.pedirBucle(BancoSonidos3d.CLIMA, rainSound)
+            if (rainSound != null) { stopWalk(); stopRun() }
+        }
+        if (nearFire != fire) {
+            fire = nearFire
+            banco3d.pedirBucle(BancoSonidos3d.FOGATA, if (nearFire) SonidoMundo3d.FUEGO else null)
+        }
+    }
+
+    private var nextWetStep = 0L
+    private var wetStep = 0
+
+    private fun playWetStep(first: SonidoMundo3d, everyMs: Long) {
+        val now = SystemClock.uptimeMillis()
+        if (now < nextWetStep) return
+        nextWetStep = now + everyMs
+        wetStep = (wetStep + 1) % Piso3d.VARIANTES
+        playEffect(SonidoMundo3d.variante(first, wetStep))
+    }
+
+    /** Claxon del coche que se maneja en el mundo 3D; `null` = no se está en él. */
+    @Volatile private var world3dHorn: (() -> SonidoMundo3d)? = null
+
+    /** Con el mundo 3D a la vista, los pasos los marca su piso y el claxon es el de cada coche. */
+    fun setWorld3dSounds(horn: (() -> SonidoMundo3d)?) {
+        world3dHorn = horn
+        if (horn != null) { stopWalk(); stopRun() }
+    }
+
+    /** Un bit por cada pista de este archivo que está sonando: mientras haya una, la música del mundo 3D calla. */
+    @Volatile private var ownMusic = 0
+
+    @Synchronized
+    private fun markMusic(track: Int, on: Boolean) {
+        ownMusic = if (on) ownMusic or track else ownMusic and track.inv()
+        if (on && bancoListo.isInitialized()) banco3d.turno.post { musica3d.soltar() }
+    }
 
     private fun applyMusicVolume() {
         listOfNotNull(investigarMediaPlayer, lugarSeguroMediaPlayer, mainSoundMediaPlayer, prankedyRemixMediaPlayer).forEach { mp ->
@@ -205,6 +279,7 @@ class SoundManager private constructor(context: Context) {
         if (carStreamId != -1) soundPool?.setVolume(carStreamId, 0.5f * sfxVolume, 0.5f * sfxVolume)
         if (storyRunningStreamId != -1) soundPool?.setVolume(storyRunningStreamId, sfxVolume, sfxVolume)
         if (police2StreamId != -1) soundPool?.setVolume(police2StreamId, 0.7f * sfxVolume, 0.7f * sfxVolume)
+        if (bancoListo.isInitialized()) banco3d.ajustarVolumen()
     }
 
     // @Synchronized: SoundManager es singleton compartido por el mapa exterior (game loop, hilo
@@ -213,6 +288,8 @@ class SoundManager private constructor(context: Context) {
     // cargó (loadedSounds): elimina el reintento de play()=0 que generaba loops huérfanos. (2026-06-22)
     @Synchronized
     fun playWalk() {
+        if (world3dHorn != null) return
+        if (rain != null) { playWetStep(Piso3d.AGUA.caminar, 480L); return }
         if (walkSoundId <= 0 || walkSoundId !in loadedSounds) return
         if (walkStreamId <= 0) {
             val sid = soundPool?.play(walkSoundId, sfxVolume, sfxVolume, 1, -1, 1f) ?: 0
@@ -230,6 +307,8 @@ class SoundManager private constructor(context: Context) {
 
     @Synchronized
     fun playRun() {
+        if (world3dHorn != null) return
+        if (rain != null) { playWetStep(Piso3d.AGUA.correr, 320L); return }
         if (runSoundId <= 0 || runSoundId !in loadedSounds) return
         if (runStreamId <= 0) {
             val sid = soundPool?.play(runSoundId, sfxVolume, sfxVolume, 1, -1, 1f) ?: 0
@@ -292,6 +371,7 @@ class SoundManager private constructor(context: Context) {
     }
 
     fun playHorn() {
+        world3dHorn?.let { playEffect(it()); return }
         if (hornSoundId <= 0 || hornSoundId !in loadedSounds) return
         soundPool?.play(hornSoundId, sfxVolume, sfxVolume, 2, 0, 1f)
     }
@@ -407,10 +487,11 @@ class SoundManager private constructor(context: Context) {
 
     // Background Music Methods
     fun playInvestigarMusic() {
-        investigarMediaPlayer?.let { if (!it.isPlaying) it.start() }
+        investigarMediaPlayer?.let { markMusic(1, true); if (!it.isPlaying) it.start() }
     }
     
     fun stopInvestigarMusic() {
+        markMusic(1, false)
         investigarMediaPlayer?.let {
             if (it.isPlaying) {
                 it.pause()
@@ -420,10 +501,11 @@ class SoundManager private constructor(context: Context) {
     }
 
     fun playLugarSeguroMusic() {
-        lugarSeguroMediaPlayer?.let { if (!it.isPlaying) it.start() }
+        lugarSeguroMediaPlayer?.let { markMusic(2, true); if (!it.isPlaying) it.start() }
     }
     
     fun stopLugarSeguroMusic() {
+        markMusic(2, false)
         lugarSeguroMediaPlayer?.let {
             if (it.isPlaying) {
                 it.pause()
@@ -433,10 +515,11 @@ class SoundManager private constructor(context: Context) {
     }
 
     fun playMainMusic() {
-        mainSoundMediaPlayer?.let { if (!it.isPlaying) it.start() }
+        mainSoundMediaPlayer?.let { markMusic(4, true); if (!it.isPlaying) it.start() }
     }
 
     fun stopMainMusic() {
+        markMusic(4, false)
         mainSoundMediaPlayer?.let {
             if (it.isPlaying) {
                 it.pause()
@@ -448,10 +531,11 @@ class SoundManager private constructor(context: Context) {
     // Música de fondo del cómic de la intro (IntroPOW1..8). Suena en bucle mientras se ve la
     // secuencia y se detiene al salir de ella.
     fun playPrankedyRemixMusic() {
-        prankedyRemixMediaPlayer?.let { if (!it.isPlaying) it.start() }
+        prankedyRemixMediaPlayer?.let { markMusic(8, true); if (!it.isPlaying) it.start() }
     }
 
     fun stopPrankedyRemixMusic() {
+        markMusic(8, false)
         prankedyRemixMediaPlayer?.let {
             if (it.isPlaying) {
                 it.pause()
@@ -474,6 +558,7 @@ class SoundManager private constructor(context: Context) {
         inBackground = true
         // SFX/streams (caminar, correr, sonidos de historia en loop, etc.)
         soundPool?.autoPause()
+        if (bancoListo.isInitialized()) banco3d.pausar(true)
         // Música de fondo
         pausedForBackground.clear()
         listOfNotNull(investigarMediaPlayer, lugarSeguroMediaPlayer, mainSoundMediaPlayer, prankedyRemixMediaPlayer).forEach { mp ->
@@ -492,6 +577,13 @@ class SoundManager private constructor(context: Context) {
     fun resumeAllFromBackground() {
         inBackground = false
         soundPool?.autoResume()
+        if (bancoListo.isInitialized()) synchronized(this) {
+            banco3d.pausar(false)
+            // Al irse se soltó todo: lo que seguía sonando fuera del mundo 3D se vuelve a pedir.
+            place?.let { banco3d.pedirBucle(BancoSonidos3d.LUGAR, it) }
+            rain?.let { banco3d.pedirBucle(BancoSonidos3d.CLIMA, it) }
+            if (fire) banco3d.pedirBucle(BancoSonidos3d.FOGATA, SonidoMundo3d.FUEGO)
+        }
         pausedForBackground.forEach { mp ->
             try { mp.start() } catch (e: Exception) { Log.e("SoundManager", "Error resuming music", e) }
         }
@@ -520,6 +612,7 @@ class SoundManager private constructor(context: Context) {
     }
 
     fun release() {
+        if (bancoListo.isInitialized()) banco3d.turno.post { musica3d.soltar(); banco3d.cerrar() }
         oneShotLoads.release()
         stopRoundSounds()
         soundPool?.release()

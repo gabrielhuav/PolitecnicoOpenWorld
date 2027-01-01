@@ -16,7 +16,8 @@ class CiudadRealTest {
     private val campus by lazy { paquete("uam_azc") }
     private val kit by lazy { paquete("kit") }
     private val arte by lazy { paquete("objetos") }
-    private val modelos by lazy { Recursos3d.modelosDe(kit, 0) + Recursos3d.modelosDe(arte, 2) }
+    private val letreros by lazy { paquete("letreros") }
+    private val modelos by lazy { Recursos3d.modelosDe(kit, 0) + Recursos3d.modelosDe(arte, 2) + Recursos3d.modelosDe(letreros, 3) }
     private val mundo by lazy { armar(campus, calles) }
 
     private fun armar(campus: PaqueteP3d, calles: PaqueteCalles, cx: Float = 0f, cz: Float = 0f): Mundo3d {
@@ -99,7 +100,10 @@ class CiudadRealTest {
         val delKit = kit.cabecera.modelos.map { it.n }.toSet(); val delArte = arte.cabecera.modelos.map { it.n }.toSet()
         assertTrue("en los dos paquetes: ${delKit intersect delArte}", (delKit intersect delArte).isEmpty())
         val pedidos = HashSet<String>()
-        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) for (i in -17..17) for (j in -17..17) m.plan.zona(i, j)?.objetos?.forEach { pedidos.add(it.modelo) }
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) for (i in -17..17) for (j in -17..17) m.plan.zona(i, j)?.objetos?.forEach { pedidos.add(it.modelo); pedidos.add(it.dibujo) }
+        val delLetrero = letreros.cabecera.modelos.map { it.n }.toSet()
+        assertTrue("faltan señales ${pedidos.filter { it.startsWith("poste_s") || it.startsWith("poste_r") } - delLetrero}", pedidos.none { (it.startsWith("poste_s") || it.startsWith("poste_r")) && it !in delLetrero })
+        pedidos.removeAll(delLetrero)
         assertTrue("faltan ${pedidos - delKit - delArte}", (pedidos - delKit - delArte).isEmpty())
         println("modelos con la tercera textura en la calle: ${(pedidos intersect delArte).size} de ${delArte.size}")
     }
@@ -153,6 +157,65 @@ class CiudadRealTest {
             println("banqueta sobre el arroyo: $encima de $total m2")
             assertTrue("$encima m2 de banqueta sobre el arroyo", encima < total * 0.005f)
         }
+    }
+
+    /** Los rótulos y señales van en la calle: ni uno se mete a un campus, que tiene los suyos. */
+    @Test
+    fun hay_rotulos_por_la_ciudad_y_ninguno_dentro_de_un_campus() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            var n = 0; var mas = 0
+            for (i in -8..8) for (j in -8..8) {
+                val z = m.zonaCiudad(i, j); val b = java.nio.ByteBuffer.wrap(z.vertices).order(java.nio.ByteOrder.LITTLE_ENDIAN); val t = java.nio.ByteBuffer.wrap(z.indices).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                val desde = z.capas[Capa.LETRERO * 2]; val cuantos = z.capas[Capa.LETRERO * 2 + 1]
+                for (k in desde until desde + cuantos) {
+                    val v = z.vDesde + (t.getShort(z.iDesde + k * 2).toInt() and 0xFFFF) * BYTES_VERTICE
+                    val x = z.ox + b.getShort(v) * z.escala; val w = z.oz + b.getShort(v + 4) * z.escala
+                    assertTrue("rótulo dentro del campus en $x, $w", !adentro(m, x, w))
+                }
+                n += cuantos / 3; mas = maxOf(mas, cuantos / 3)
+            }
+            println("rótulos: $n triángulos; la zona con más, $mas")
+            assertTrue("casi no hay rótulos: $n", n > 3000)
+        }
+    }
+
+    /** Ni islotes de banqueta en medio del arroyo: todo pedazo cortado toca algo más que asfalto. */
+    @Test
+    fun no_quedan_islotes_de_banqueta_en_el_arroyo() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            val piso = HashSet<Pair<Int, Int>>(); val sospechosos = ArrayList<Pair<Int, Int>>()
+            for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.SUELO) { x, z, y, _ ->
+                if (y !in 12..15) return@pisos
+                val c = kotlin.math.floor(x).toInt() to kotlin.math.floor(z).toInt(); piso.add(c)
+                if (!m.plan.rejilla.enArroyo(x, z) && PulidoSuelo.islote(x, z, m.plan)) sospechosos.add(c)
+            }
+            // La punta de un camellón se adelgaza entre dos arroyos, pero sigue unida a su banqueta: esa no es isla.
+            val islas = sospechosos.filter { s ->
+                val junta = linkedSetOf(s); var k = 0
+                while (k < junta.size && junta.size <= 3) { val (a, b) = junta.elementAt(k++); for (e in -1..1) for (g in -1..1) (a + e to b + g).let { if (it in piso) junta.add(it) } }
+                junta.size <= 3
+            }
+            assertTrue("m2 de islote: $islas", islas.isEmpty())
+        }
+    }
+
+    /** Un andador que pasa entre cuatro arroyos deja ahí un pedazo suelto: se quita y en su lugar va asfalto, no la tierra de abajo. */
+    @Test
+    fun el_hueco_que_deja_un_andador_se_tapa_con_asfalto() {
+        fun calle(id: Long, tipo: TipoCalle, mitad: Float, vararg p: Float) = Calle3d(id, p, mitad, tipo)
+        val calles = listOf(
+            calle(1, TipoCalle.SERVICIO, 3f, -40f, 0f, 50f, 0f), calle(2, TipoCalle.SERVICIO, 3f, -40f, 7.4f, 50f, 7.4f),
+            calle(3, TipoCalle.SERVICIO, 3f, 0f, -40f, 0f, 50f), calle(4, TipoCalle.SERVICIO, 3f, 7.4f, -40f, 7.4f, 50f),
+            calle(5, TipoCalle.PEATONAL, 1f, -38f, 3.7f, 48f, 3.7f),
+        )
+        val plan = CiudadPlan(calles, emptyList(), emptyList())
+        assertTrue("la prueba ya no arma un islote", PulidoSuelo.islote(3.7f, 3.7f, plan))
+        val altos = HashSet<Int>(); val hueco = HashSet<Int>(); val asfalto = HashSet<Int>()
+        pisos(CiudadMallas(plan) { null }.construir(0, 0), Capa.SUELO) { x, z, y, c ->
+            if (x in 3.1f..4.3f && z in 3.1f..4.3f) { if (y > -4) { altos.add(y); hueco.add(c) } } else if (y in 0..2) asfalto.add(c)
+        }
+        assertEquals("se ve la tierra de abajo o quedó el islote", setOf(-1), altos)
+        assertTrue("no se tapó con asfalto de junto: $hueco", asfalto.containsAll(hueco))
     }
 
     /** Todos los teléfonos ven la misma ciudad: con la misma semilla salen los mismos árboles, puestos y pisos. */

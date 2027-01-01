@@ -88,13 +88,42 @@ enum class Celda {
     planta_hule_grande, planta_jacaranda_flor, planta_jacaranda_sin_flor, planta_laurel_india,
     planta_liquidambar_otono, planta_naranjo, planta_nispero, planta_palma_yuca,
     planta_palmera_canaria, planta_palmera_washingtonia, planta_pino, planta_pirul_grande,
-    planta_platano, planta_sauce_lloron, planta_tepozan, planta_trueno_podado;
+    planta_platano, planta_sauce_lloron, planta_tepozan, planta_trueno_podado,
+
+    // Desde aquí, la cuarta textura (letreros.webp): la lista está en `tools/mundo3d/celdas_letreros.json` y le sobran celdas.
+    senal_senal_alto, senal_senal_ceda_paso, senal_limite_velocidad_20, senal_limite_velocidad_40,
+    senal_limite_velocidad_60, senal_vuelta_prohibida_izquierda, senal_vuelta_prohibida_derecha, senal_vuelta_u_prohibida,
+    senal_no_entrar, senal_sentido_unico, senal_doble_sentido, senal_no_estacionar,
+    senal_zona_grua, senal_estacionamiento_permitido, senal_altura_maxima_4_metros, senal_accesible_silla_ruedas,
+    senal_cruce_peatones, senal_cruce_escolar, senal_tope_adelante, senal_semaforo_adelante,
+    senal_glorieta, senal_curva, senal_obras_via, senal_ciclovia,
+    senal_parada_autobus, senal_hospital, senal_gasolinera, senal_telefono_emergencia,
+    senal_flecha_derecha, senal_flecha_recta, senal_ruta_evacuacion, senal_punto_reunion,
+    letrero_tacos_al_pastor, letrero_tortas_gigantes, letrero_quesadillas, letrero_tlacoyos_gorditas,
+    letrero_elotes_esquites, letrero_tamales_oaxaquenos, letrero_atole_champurrado, letrero_jugos_licuados,
+    letrero_aguas_frescas, letrero_paletas_hielo, letrero_nieves_garrafa, letrero_churros_rellenos,
+    letrero_pan_muerto, letrero_rosca_reyes, letrero_tortillas_calientitas, letrero_mariscos_frescos,
+    letrero_comida_corrida_65, letrero_hoy_pozole, letrero_barbacoa_domingos, letrero_carnitas,
+    letrero_se_vende, letrero_se_renta_cuarto, letrero_se_solicita_ayudante, letrero_abierto,
+    letrero_cerrado, letrero_cuidado_perro, letrero_no_tirar_basura, letrero_no_estacionarse_se_ponchan_llantas,
+    letrero_se_ponen_inyecciones, letrero_recargas_aqui, letrero_copias_50_centavos, letrero_impresiones_engargolados,
+    letrero_tesis_urgentes, letrero_clases_matematicas, letrero_clases_guitarra, letrero_reparo_lavadoras,
+    letrero_fletes_mudanzas, letrero_cerrajero_24_horas, letrero_plomero, letrero_albanil,
+    letrero_compro_fierro_viejo, letrero_baile_sonidero_sabado, letrero_lucha_libre_domingo, letrero_torneo_futbol,
+    letrero_feria_libro, letrero_toquin_explanada, letrero_asamblea_estudiantil, letrero_parada_autobus,
+    letrero_pesero_ruta_23, letrero_taxi_sitio, letrero_estacionamiento, letrero_bicicletas,
+    letrero_biblioteca, letrero_cafeteria, letrero_laboratorio, letrero_aulas,
+    letrero_banos_hombres, letrero_banos_mujeres, letrero_salida, letrero_ruta_evacuacion,
+    letrero_punto_reunion, letrero_extintor, letrero_caso_sismo, letrero_solo_personal_autorizado,
+    letrero_silencio, letrero_no_fumar, letrero_no_correr, letrero_casilleros,
+    letrero_canchas, letrero_gimnasio, letrero_enfermeria, letrero_servicios_escolares,
+    letrero_liso;
 
     /** Esquina de la celda en el atlas, 0..1, metida medio texel para que nunca sangre la vecina. */
     val u0: Float get() = (px + 0.5f) / AtlasPs1.ANCHO
     val v0: Float get() = (py + 0.5f) / AtlasPs1.ALTO
     val lado: Float get() = AtlasPs1.CELDA - 1f
-    /** En cuál de las tres texturas vive: 0 atlas, 1 fachadas, 2 objetos. */
+    /** En cuál de las cuatro texturas vive: 0 atlas, 1 fachadas, 2 objetos, 3 letreros. */
     val textura: Int get() = ordinal / AtlasPs1.CELDAS
     /** Vive en la segunda textura: su malla va siempre en [Capa.FACHADA]. */
     val esFachada: Boolean get() = textura == 1
@@ -113,8 +142,13 @@ object AtlasPs1 {
     const val RUTA_FACHADAS = "WORLD3D/fachadas.webp"
     /** Árboles, puestos, pisos y techos de la calle. También aparte, y con su propio paquete de modelos (objetos.p3d). */
     const val RUTA_OBJETOS = "WORLD3D/objetos.webp"
+    /** Rótulos y señales. Mide la mitad que las demás y no trae transparencia: la lámina la recorta su modelo (letreros.p3d). */
+    const val RUTA_LETREROS = "WORLD3D/letreros.webp"
+    /** Cielo de respaldo, con sus nubes pintadas: se usa si faltan los de [Cielos3d]. */
     const val RUTA_CIELO = "WORLD3D/cielo.webp"
     const val RUTA_PERSONAJES = "WORLD3D/personajes.webp"
+    /** Las 81 personas de GPT (gente.p3d). Mide 2048×2048 y no trae transparencia. */
+    const val RUTA_GENTE = "WORLD3D/gente.webp"
 }
 
 /**
@@ -140,12 +174,15 @@ object Capa {
      * en los índices: de cerca las dos salen en una sola llamada.
      */
     const val OBJETO_CERCA = 10
-    const val TOTAL = 11
+    /** Rótulos y señales de la cuarta textura: sólidos y solo de cerca. */
+    const val LETRERO = 11
+    const val TOTAL = 12
 
     /** Capa que le toca a lo que se pidió en [capa] con una celda de la textura [textura]: cada capa se dibuja con una sola. */
     fun con(capa: Int, textura: Int): Int = when (textura) {
         0 -> capa
         1 -> FACHADA
+        3 -> LETRERO
         else -> when (capa) { RECORTE, HOJAS -> HOJAS; DETALLE, MARCAS, OBJETO_CERCA -> OBJETO_CERCA; else -> OBJETO }
     }
 }

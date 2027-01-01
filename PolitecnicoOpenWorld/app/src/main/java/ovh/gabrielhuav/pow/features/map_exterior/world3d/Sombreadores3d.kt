@@ -125,7 +125,10 @@ varying UVP vec2 v_uv; varying mediump vec4 v_col; uniform sampler2D u_tex;
 void main() { gl_FragColor = texture2D(u_tex, v_uv) * v_col; }
 """
 
-    /** Cielo: degradado por vértice, siempre al fondo (z = w). */
+    /**
+     * Cielo, siempre al fondo (z = w): degradado por vértice y, con NUBES, el cielo pintado encima (el alfa del vértice dice cuánto).
+     * Todo en una pasada, con MEZCLA también el que sigue: pintar tres veces media pantalla le cuesta a la gama baja.
+     */
     private const val VERTICE_CIELO = """
 attribute vec3 a_pos; attribute vec2 a_uv; attribute vec4 a_col;
 uniform mat4 u_vp;
@@ -135,11 +138,25 @@ void main() { vec4 c = u_vp * vec4(a_pos, 1.0); gl_Position = c.xyww; v_uv = a_u
     private const val FRAGMENTO_CIELO = """
 precision mediump float;
 varying UVP vec2 v_uv; varying mediump vec4 v_col;
+#ifdef NUBES
+uniform sampler2D u_tex; uniform float u_tinte;
+#ifdef MEZCLA
+uniform sampler2D u_tex2; uniform float u_mezcla;
+#endif
+#endif
 float b2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 void main() {
+  vec3 c = v_col.rgb;
+#ifdef NUBES
+  vec3 s = texture2D(u_tex, v_uv).rgb;
+#ifdef MEZCLA
+  s = mix(s, texture2D(u_tex2, v_uv).rgb, u_mezcla);
+#endif
+  c = mix(c, s * u_tinte, v_col.a);
+#endif
   vec2 g = mod(gl_FragCoord.xy, 4.0);
   float d = b2(0.5 * g) * 0.25 + b2(g);
-  gl_FragColor = vec4(floor(v_col.rgb * 31.0 + d) / 31.0, 1.0);
+  gl_FragColor = vec4(floor(c * 31.0 + d) / 31.0, 1.0);
 }
 """
 
@@ -172,6 +189,8 @@ void main() { gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb, 1.0); }
     fun actor(recorte: Boolean) = Programa3d(def(recorte, false) + CABEZA + VERTICE_ACTOR, def(recorte, false) + CABEZA + FRAGMENTO)
     fun suelto() = Programa3d(CABEZA + VERTICE_SUELTO, CABEZA + FRAGMENTO_SUELTO)
     fun cielo() = Programa3d(CABEZA + VERTICE_CIELO, CABEZA + FRAGMENTO_CIELO)
+    /** El cielo pintado; con [mezcla], dos a la vez mientras uno releva al otro. */
+    fun nubes(mezcla: Boolean) = Programa3d(CABEZA + VERTICE_CIELO, "#define NUBES\n" + (if (mezcla) "#define MEZCLA\n" else "") + CABEZA + FRAGMENTO_CIELO)
     fun astros() = Programa3d(CABEZA + VERTICE_CIELO, CABEZA + FRAGMENTO_SUELTO)
     fun franja() = Programa3d(CABEZA + VERTICE_CIELO, CABEZA + FRAGMENTO_FRANJA)
     fun copia() = Programa3d(CABEZA + VERTICE_COPIA, CABEZA + FRAGMENTO_COPIA)

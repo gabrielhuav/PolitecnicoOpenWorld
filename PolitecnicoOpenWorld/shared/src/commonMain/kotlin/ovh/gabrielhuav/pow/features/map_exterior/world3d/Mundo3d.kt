@@ -51,7 +51,12 @@ class Mundo3d(
     private val solidos = MapaCeldas<ArrayList<Prisma>>(1024)
 
     init {
-        for (h in plan.huellas) if (h.clase == ClaseHuella.EDIFICIO || h.clase == ClaseHuella.ESCUELA) agregarSolido(h.p, h.alto)
+        for (h in plan.huellas) {
+            if (h.clase != ClaseHuella.EDIFICIO && h.clase != ClaseHuella.ESCUELA) continue
+            val l = CiudadPlan.limites(h.p)
+            // El mapa también trae los edificios de dentro de un campus: ahí no se dibujan, así que tampoco tapan la vista.
+            if (!plan.excluido((l[0] + l[2]) / 2f, (l[1] + l[3]) / 2f)) agregarSolido(h.p, h.alto + Camara3d.PRETIL)
+        }
         for (c in campus) for (k in c.paquete.cabecera.colisiones) {
             if (k.p.size >= 6) agregarSolido(FloatArray(k.p.size) { k.p[it] + if (it % 2 == 0) c.dx else c.dz }, k.h)
         }
@@ -67,12 +72,18 @@ class Mundo3d(
     /** Malla de una zona de ciudad (segundo plano). */
     fun zonaCiudad(ix: Int, iz: Int): MallaLista = CiudadMallas(plan, kit).construir(ix, iz)
 
+    /** Hasta dónde se dibuja un lote: más arriba que su [Lote.alto], por la banqueta y el pretil. Una barda no lleva pretil. */
+    private fun altoVisto(l: Lote): Float = l.alto + if (l.uso == UsoLote.BARDA) 0.5f else Camara3d.PRETIL
+
+    /** [libre] para la cámara, hecho una sola vez: `mundo::libre` crearía un objeto en cada cuadro. */
+    val estorbos = Obstaculos3d(::libre)
+
     /** Fracción libre (0..1) del segmento a-b antes de tocar un edificio: para que la cámara no atraviese paredes. */
     fun libre(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float): Float {
         var m = 1f
         for (i in celda(min(ax, bx))..celda(max(ax, bx))) for (j in celda(min(az, bz))..celda(max(az, bz))) {
             solidos[RejillaCalles.clave(i, j)]?.let { l -> for (k in l.indices) m = pared(l[k].p, l[k].h, ax, ay, az, bx, by, bz, m) }
-            plan.lotesEn(i, j)?.let { l -> for (k in l.indices) m = pared(l[k].esquinas, l[k].alto, ax, ay, az, bx, by, bz, m) }
+            plan.lotesEn(i, j)?.let { l -> for (k in l.indices) m = pared(l[k].esquinas, altoVisto(l[k]), ax, ay, az, bx, by, bz, m) }
         }
         return m
     }

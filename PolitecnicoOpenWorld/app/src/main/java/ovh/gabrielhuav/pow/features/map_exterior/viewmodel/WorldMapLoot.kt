@@ -440,7 +440,7 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
     }
     if (taken) {
         if (id.startsWith(LOOT_DROP_PREFIX)) drops.remove(id)
-        soundManager.playItem()
+        soundManager.playEffect(Son.RECOGER_OBJETO)
         lootTaken[id] = SystemClock.elapsedRealtime() + when (point.kind) { LootKind.CONTENEDOR -> CONTAINER_COOLDOWN_MS; LootKind.EDIFICIO -> BuildingSearchRules.COOLDOWN_MS; LootKind.COCHE -> TrunkRules.COOLDOWN_MS; else -> LOOT_COOLDOWN_MS }
         collectiblesManager.clearNearby()
         lootCellKey = Long.MIN_VALUE
@@ -795,7 +795,7 @@ internal fun WorldMapViewModel.useBandage() {
     if (state.pack.vendas <= 0 || !state.bleeding) return
     survivalManager.setPack(state.pack.copy(vendas = state.pack.vendas - 1))
     survivalManager.setBleeding(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     // t87: una venda sobre una herida ya sucia se ensucia y la herida sigue empeorando hasta desinfectarla.
     val dirty = WoundRules.isDirty(state.woundDirt)
     viewModelScope.launch { showSurvivalPrompt(getString(if (dirty) Res.string.survival_bandage_dirty else Res.string.survival_bandaged)) }
@@ -807,7 +807,7 @@ internal fun WorldMapViewModel.disinfectWound() {
     if (!state.enabled || !WoundRules.canDisinfect(state.pack, state.woundDirt, state.bleeding)) return
     survivalManager.setPack(WoundRules.disinfect(state.pack))
     survivalManager.setWoundDirt(0.0)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wound_disinfected)) }
 }
 
@@ -818,7 +818,7 @@ internal fun WorldMapViewModel.sutureWound() {
     survivalManager.setPack(WoundRules.suture(state.pack))
     survivalManager.setBleeding(false)
     survivalManager.setWoundDirt(WoundRules.dirtAfterSuture(state.woundDirt))
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wound_sutured)) }
 }
 
@@ -848,7 +848,7 @@ internal fun WorldMapViewModel.buildBarrel() {
     barrels["$LOOT_BARREL_PREFIX$barrelCounter"] = Triple(here.latitude, here.longitude, 0.0)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.MARTILLO)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_barrel_built)) }
 }
 
@@ -922,7 +922,7 @@ internal fun WorldMapViewModel.dismantleNearestCar() {
     onSkillUse(Skill.CARPINTERIA, DismantleRules.XP)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.TALADRO)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_dismantle_done)) }
 }
 
@@ -966,7 +966,7 @@ internal fun WorldMapViewModel.buildFence() {
     fences["$LOOT_FENCE_PREFIX$fenceCounter"] = Pair(here.latitude, here.longitude)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.MARTILLO)
     onSkillUse(Skill.CARPINTERIA, 1)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fence_built)) }
 }
@@ -978,7 +978,7 @@ internal fun WorldMapViewModel.toggleFlashlight() {
     if (state.flashlightOn) survivalManager.setFlashlight(false)
     else if (FlashlightRules.canTurnOn(state.flashlightCharge)) survivalManager.setFlashlight(true)
     else viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_flashlight_dead)) }
-    soundManager.playItem()
+    soundManager.playEffect(Son.INTERRUPTOR)
 }
 
 /** Cambia las pilas: gasta una y devuelve [FlashlightRules.BATTERY_CHARGE] de batería. */
@@ -1055,7 +1055,7 @@ internal fun WorldMapViewModel.toggleRadio() {
         radioLastMs = 0L
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_radio_on)) }
     }
-    soundManager.playItem()
+    soundManager.playEffect(Son.INTERRUPTOR)
 }
 
 /** La radio encendida da una noticia cada [RadioRules.PERIOD_MS] y gasta una pila cada [RadioRules.PILA_EVERY] avisos (cada segundo). */
@@ -1103,7 +1103,7 @@ internal fun WorldMapViewModel.eatRaw() {
     val (pack, needs) = PoisonRules.eatRaw(state.pack, state.needs)
     survivalManager.setPack(pack)
     survivalManager.setNeeds(needs)
-    soundManager.playItem()
+    soundManager.playEffect(Son.COMER)
     rollPoison(PoisonRules.rawRisk(skillLevel(Skill.COCINA)), Res.string.survival_raw_ok)
 }
 
@@ -1114,7 +1114,7 @@ internal fun WorldMapViewModel.drinkDirty() {
     val (pack, needs) = PoisonRules.drinkDirty(state.pack, state.needs)
     survivalManager.setPack(pack)
     survivalManager.setNeeds(needs)
-    soundManager.playItem()
+    soundManager.playEffect(Son.BEBER)
     rollPoison(PoisonRules.dirtyRisk(skillLevel(Skill.COCINA)), Res.string.survival_dirty_ok)
 }
 
@@ -1188,7 +1188,7 @@ internal fun WorldMapViewModel.updateBarrels(seconds: Double) {
 internal fun WorldMapViewModel.equipSurvivalWeapon(kind: WeaponKind) {
     val equipped = WeaponRules.equip(survivalManager.state.value.arsenal, kind) ?: return
     survivalManager.setArsenal(equipped)
-    soundManager.playItem()
+    soundManager.playEffect(Son.ABRIR_MOCHILA)
 }
 
 /** Crafteo desde el inventario: 2 refrescos + 1 pizza guardados = 1 botiquín. */
@@ -1202,7 +1202,7 @@ internal fun WorldMapViewModel.useSurvivalKit() {
     survivalManager.setPack(used)
     survivalManager.setBleeding(false)
     survivalManager.setFractureHealsAt(0L)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     heal(SurvivalCrafting.KIT_HEAL)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_kit_used)) }
 }

@@ -13,7 +13,7 @@ import ovh.gabrielhuav.pow.platform.log.powLog
 import kotlin.math.abs
 
 /**
- * Archivos del mundo 3D ya leídos: coches y objetos (dos paquetes, uno por textura), personajes y campus horneados (las calles son de [PaqueteCalles]).
+ * Archivos del mundo 3D ya leídos: coches, objetos y letreros (un paquete por textura), personajes y campus horneados (las calles son de [PaqueteCalles]).
  * [cargar] lee y descomprime todo a la vez en segundo plano. Si falta un archivo, esa parte queda vacía y lo demás funciona.
  */
 class Recursos3d private constructor(
@@ -22,8 +22,12 @@ class Recursos3d private constructor(
     val campus: List<PaqueteP3d>,
     /** Árboles, puestos y mobiliario con la tercera textura. */
     val objetos: PaqueteP3d? = null,
+    /** Señales y rótulos en poste, con la cuarta textura. */
+    val letreros: PaqueteP3d? = null,
+    /** Personas de GPT, con su propia textura; quién sale dónde está en [ReglasGente]. */
+    val gente: PaqueteP3d? = null,
 ) {
-    private val modelos: Map<String, Modelo3d> = modelosDe(kit, 0) + modelosDe(objetos, 2)
+    private val modelos: Map<String, Modelo3d> = modelosDe(kit, 0) + modelosDe(objetos, 2) + modelosDe(letreros, 3)
 
     fun modelo(nombre: String): Modelo3d? = modelos[nombre]
 
@@ -96,9 +100,11 @@ class Recursos3d private constructor(
             val campus = CAMPUS.map { async { paquete(it) } }
             val kit = async { paquete("WORLD3D/kit.p3d") }
             val objetos = async { paquete("WORLD3D/objetos.p3d") }
+            val letreros = async { paquete("WORLD3D/letreros.p3d") }
             val personajes = async { paquete("WORLD3D/personajes.p3d") }
+            val gente = async { paquete("WORLD3D/gente.p3d") }
             val calles = async { PaqueteCalles.incluidos.size }
-            Recursos3d(kit.await(), personajes.await(), campus.awaitAll().filterNotNull(), objetos.await()).also { calles.await() }
+            Recursos3d(kit.await(), personajes.await(), campus.awaitAll().filterNotNull(), objetos.await(), letreros.await(), gente.await()).also { calles.await() }
         }
     }
 }

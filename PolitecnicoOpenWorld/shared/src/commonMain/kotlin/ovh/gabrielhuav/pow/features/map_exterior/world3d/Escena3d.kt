@@ -1,12 +1,12 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import kotlin.concurrent.Volatile
-import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarVariantRules
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.WagonVariant
+import ovh.gabrielhuav.pow.domain.models.survival.DayRules
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
@@ -50,8 +50,8 @@ class Actor3d(val id: String, var clase: ClaseActor) {
     internal var tx = 0f; internal var tz = 0f; internal var vx = 0f; internal var vz = 0f
     internal var edad = 0f
     internal var visto = 0
-    /** Apareció dentro de un campus: viste de alumno o profesor. */
-    internal var deCampus = false
+    /** Cómo se ve esta persona mientras exista; ver [ReglasGente]. */
+    internal var traje: Traje? = null
     internal var poseDesde = 0f
     internal var velAntes = 0f; internal var rumboAntes = 0f
     internal var nuevo = true
@@ -103,6 +103,12 @@ class Actor3d(val id: String, var clase: ClaseActor) {
     companion object { private const val SALTO = 14f }
 }
 
+/** El modelo que le tocó a alguien ([elegido]) y el que usa si ese no está cargado ([deAntes]). [tipo] = qué era al elegirlo: un peatón puede volverse zombi. */
+internal class Traje(val tipo: NpcType, val elegido: String, val deAntes: String) {
+    /** Última revisión en que su dueño seguía existiendo. */
+    var visto = 0
+}
+
 /** Algo que un coche mandó a volar: sube, da vueltas, rebota y se queda tirado unos segundos. */
 class Resto3d(val modelo: String, val alto: Float, val grueso: Float, val k: Float, var x: Float, var y: Float, var z: Float, val rumbo: Float) {
     var vx = 0f; var vy = 0f; var vz = 0f
@@ -145,6 +151,19 @@ class Escena3d {
     private var nCercanos = 0
     private val deVecino = HashMap<Vecino3d, Actor3d>()
 
+    /**
+     * Modelos que se pueden dibujar. Lo pone el renderer cuando tiene `gente.p3d` y su textura en la tarjeta gráfica: mientras esté vacío
+     * cada quien usa el modelo de antes, sin olvidar el que le tocó.
+     */
+    var disponibles: Set<String> = emptySet()
+    // El modelo se recuerda aparte del actor, que se borra al salir de la vista: quien vuelve a verse viste igual.
+    private val trajes = HashMap<String, Traje>(128)
+    private val trajesVecinos = HashMap<Long, Traje>()
+    private var revision = 0
+    private var hora = -1
+    private var diaDesde = 0L
+    private var finDeSemana = false
+
     /** Desde el hilo del juego: algo salió volando. Lo recoge el siguiente cuadro. */
     fun volar(r: Resto3d) { nuevos.add(r) }
 
@@ -180,6 +199,7 @@ class Escena3d {
 
     fun actualizar(e: WorldMapState, mundo: Mundo3d, dt: Float, ahoraMs: Long, calidad: Calidad3d) {
         tiempo += dt; cuadro++
+        reloj(e.gameHour, ahoraMs)
         jugador(e, mundo, dt)
         actores.clear()
         var personas = 0; var coches = 0
@@ -198,10 +218,10 @@ class Escena3d {
             val esCoche = n.type == NpcType.CAR || n.type == NpcType.POLICE_CAR
             if (!urgente && if (esCoche) coches >= calidad.maxCoches else personas >= calidad.maxPersonas) continue
             if (esCoche) coches++ else personas++
-            val a = porId.getOrPut(n.id) { Actor3d(n.id, ClaseActor.PERSONA).also { it.fase = (n.id.hashCode() and 1023) * 0.0061f; it.deCampus = mundo.enCampus(nx, nz) != null } }
+            val a = porId.getOrPut(n.id) { Actor3d(n.id, ClaseActor.PERSONA).also { it.fase = (n.id.hashCode() and 1023) * 0.0061f } }
             a.visto = cuadro
             a.muestra(n.location.latitude, n.location.longitude, nx, nz)
-            if (esCoche) coche(a, n, dt) else { persona(a, n, dt, ahoraMs); if (a.clase == ClaseActor.PERSONA && a.pose != Pose3d.CAIDO) a.rodear(mundo.plan.bultos, dt) }
+            if (esCoche) coche(a, n, dt) else { persona(a, n, mundo, dt, ahoraMs); if (a.clase == ClaseActor.PERSONA && a.pose != Pose3d.CAIDO) a.rodear(mundo.plan.bultos, dt) }
             ambiente(a, mundo)
             actores.add(a)
         }
@@ -210,6 +230,79 @@ class Escena3d {
         if (cuadro % 16 == 1) elegirVecinos(mundo, calidad)
         for (i in 0 until nCercanos) vecino(cercanos[i] ?: continue, e, mundo, dt)
         if (cuadro % 120 == 0) { val it = porId.values.iterator(); while (it.hasNext()) if (cuadro - it.next().visto > 120) it.remove() }
+        if (cuadro % REVISAR_TRAJES == 0) olvidarTrajes(lista)
+    }
+
+    /** El día de la semana solo cambia a medianoche, o si el 3D estuvo cerrado más de un día. */
+    private fun reloj(ahora: Int, ahoraMs: Long) {
+        if (hora < 0 || ahora < hora || ahoraMs - diaDesde >= DayRules.DAY_MS) { finDeSemana = ReglasGente.esFinDeSemana(ReglasGente.dia(ahoraMs, ahora)); diaDesde = ahoraMs }
+        hora = ahora
+    }
+
+    /** Suelta el modelo de quien ya no existe. El de un NPC se guarda aunque no se vea: puede volver a acercarse. */
+    private fun olvidarTrajes(lista: List<Npc>) {
+        revision++
+        for (i in lista.indices) trajes[lista[i].id]?.visto = revision
+        val n = trajes.values.iterator()
+        while (n.hasNext()) if (revision - n.next().visto > 1) n.remove()
+        for (a in deVecino.values) if (cuadro - a.visto <= OLVIDAR_VECINO) a.traje?.visto = revision
+        val v = trajesVecinos.values.iterator()
+        while (v.hasNext()) if (revision - v.next().visto > 1) v.remove()
+    }
+
+    private fun lugarDe(mundo: Mundo3d, x: Float, z: Float): LugarGente {
+        if (mundo.enCampus(x, z) != null) return LugarGente.CAMPUS
+        if (mundo.plan.plazas.any { (it[0] - x) * (it[0] - x) + (it[1] - z) * (it[1] - z) < RADIO_PLAZA * RADIO_PLAZA }) return LugarGente.PLAZA
+        // Todos los parques y no solo los de las zonas de junto: uno grande se guarda nada más en la de su centro.
+        if (mundo.plan.huellas.any { it.clase == ClaseHuella.PARQUE && dentroPoligono(it.p, x, z) }) return LugarGente.PLAZA
+        val calle = mundo.plan.rejilla.calleEn(x, z)
+        return if (calle >= 0 && mundo.plan.calles[calle].tipo == TipoCalle.AVENIDA) LugarGente.AVENIDA else LugarGente.CALLE
+    }
+
+    private fun momento() = ReglasGente.momento(hora, finDeSemana)
+
+    /** El modelo que se dibuja: el que le tocó si está cargado. Se llama en cada cuadro y no crea nada. */
+    private fun modeloDe(t: Traje): String = if (t.elegido in disponibles) t.elegido else t.deAntes
+
+    /** Una sola vez por persona, donde se le ve por primera vez (y otra si se vuelve zombi). */
+    private fun vestir(a: Actor3d, n: Npc, mundo: Mundo3d, ahora: Long): Traje {
+        trajes[n.id]?.let { if (it.tipo == n.type) return it }
+        val lugar = lugarDe(mundo, a.tx, a.tz)
+        val antes = when (n.type) {
+            NpcType.POLICE_COP -> ReglasGente.POLICIA_DE_ANTES
+            NpcType.ZOMBIE -> ReglasGente.zombiDeAntes(n.id)
+            else -> ReglasGente.deAntes(n.id, lugar == LugarGente.CAMPUS)
+        }
+        val elegido = when {
+            ReglasGente.deGuion(n.id) -> antes
+            n.type == NpcType.POLICE_COP -> ReglasGente.policia(n.id)
+            n.type == NpcType.ZOMBIE -> ReglasGente.zombi(n.id)
+            else -> ReglasGente.peaton(n.id, lugar, momento(), ReglasGente.soloAdulto(n, ahora))
+        }
+        return Traje(n.type, elegido, antes).also { it.visto = revision; trajes[n.id] = it }
+    }
+
+    /** Un vecino es siempre el mismo aunque la ciudad se vuelva a armar a su alrededor: se le reconoce por dónde está. */
+    private fun vestirVecino(v: Vecino3d, mundo: Mundo3d): Traje {
+        val sitio = ((v.x * 4f).toLong() * 73_856_093L) xor ((v.z * 4f).toLong() * 19_349_663L shl 16) xor (v.rumbo * 10f).toLong()
+        return trajesVecinos.getOrPut(sitio) {
+            val puesto = puestoQueAtiende(v, mundo)
+            val ix = CiudadPlan.indice(v.x); val iz = CiudadPlan.indice(v.z)
+            val turno = if (puesto == null) mundo.plan.zona(ix, iz)?.vecinos?.indexOf(v) ?: 0 else 0
+            val semilla = if (puesto == null) ix * 7919 + iz else sitio.hashCode()
+            Traje(NpcType.PERSON, ReglasGente.vecino(puesto, v.pose, v.vuelta > 0f, lugarDe(mundo, v.x, v.z), momento(), semilla, turno), v.modelo)
+        }.also { it.visto = revision }
+    }
+
+    /** Modelo del puesto del que [v] es el encargado; `null` si es cliente o no tiene puesto. El encargado es el primero de su gente. */
+    private fun puestoQueAtiende(v: Vecino3d, mundo: Mundo3d): String? {
+        for (i in CiudadPlan.indice(v.x - JUNTO_AL_PUESTO)..CiudadPlan.indice(v.x + JUNTO_AL_PUESTO)) {
+            for (j in CiudadPlan.indice(v.z - JUNTO_AL_PUESTO)..CiudadPlan.indice(v.z + JUNTO_AL_PUESTO)) {
+                val o = mundo.plan.zona(i, j)?.objetos?.firstOrNull { it.gente?.firstOrNull() === v } ?: continue
+                return o.modelo.takeIf { it in ReglasGente.VENDEDORES }
+            }
+        }
+        return null
     }
 
     private fun elegirVecinos(mundo: Mundo3d, calidad: Calidad3d) {
@@ -227,17 +320,18 @@ class Escena3d {
             }
         }
         val it = deVecino.values.iterator()
-        while (it.hasNext()) if (cuadro - it.next().visto > 900) it.remove()
+        while (it.hasNext()) if (cuadro - it.next().visto > OLVIDAR_VECINO) it.remove()
     }
 
     private fun vecino(v: Vecino3d, e: WorldMapState, mundo: Mundo3d, dt: Float) {
         val a = deVecino.getOrPut(v) {
             Actor3d("vecino", ClaseActor.PERSONA).also {
-                it.modelo = v.modelo; it.x = v.x; it.y = v.y; it.z = v.z; it.rumbo = v.rumbo; it.pose = v.pose
+                it.traje = vestirVecino(v, mundo); it.x = v.x; it.y = v.y; it.z = v.z; it.rumbo = v.rumbo; it.pose = v.pose
                 it.fase = (v.x * 1.7f + v.z * 2.3f) % 6.28f; it.farol = mundo.plan.luzFarol(v.x, v.z); it.tx = v.rumbo
             }
         }
         a.visto = cuadro
+        a.traje?.let { a.modelo = modeloDe(it) }
         if (a.huye < 0f && (v.sinPuesto || peligro(a, e))) espantar(a)
         if (a.huye >= 0f) { if (!huir(a, v, dt)) return } else if (v.vuelta > 0f) {
             // `tx` guarda aquí el ángulo de quien camina en círculo.
@@ -328,17 +422,16 @@ class Escena3d {
         a.frenando = ac < -1.6f || abs(velocidad) < 0.15f
     }
 
-    private fun persona(a: Actor3d, n: Npc, dt: Float, ahora: Long) {
+    private fun persona(a: Actor3d, n: Npc, mundo: Mundo3d, dt: Float, ahora: Long) {
         a.clase = if (n.type == NpcType.CAT) ClaseActor.GATO else ClaseActor.PERSONA
         a.mover(dt, 0.16f)
         val v = sqrt(a.vx * a.vx + a.vz * a.vz)
         a.velocidad = v
         if (v > 0.25f) a.girarA(atan2(a.vx, -a.vz), dt, 0.16f)
-        a.modelo = when (n.type) {
-            NpcType.CAT -> "gato"
-            NpcType.POLICE_COP -> if (n.policeCanShoot) "granadero" else "policia"
-            NpcType.ZOMBIE -> if (n.id.hashCode() and 1 == 0) "zombi" else "zombi_alumno"
-            else -> if (n.id == SideMissions.S1_PARAMEDIC_ID) "paramedico" else (if (a.deCampus) ALUMNOS else GENTE).let { it[n.id.hashCode().mod(it.size)] }
+        a.modelo = when {
+            n.type == NpcType.CAT -> "gato"
+            n.type == NpcType.POLICE_COP && n.policeCanShoot -> "granadero"
+            else -> modeloDe(a.traje?.takeIf { it.tipo == n.type } ?: vestir(a, n, mundo, ahora).also { a.traje = it })
         }
         a.fase += v * dt * PASO
         val p = when {
@@ -451,15 +544,14 @@ class Escena3d {
         private const val SEGUNDOS_TIRADO = 9f
         private const val SEGUNDOS_VUELVE = 25f
         private const val ALTO_SALTO = 1.05f
+        /** Cuadros sin dibujarse tras los que se olvida a un vecino, y cada cuántos se revisa quién sigue existiendo. */
+        private const val OLVIDAR_VECINO = 900
+        private const val REVISAR_TRAJES = 600
+        /** Lo más lejos que un encargado queda del centro de su puesto. */
+        private const val JUNTO_AL_PUESTO = 2f
+        /** Metros desde el centro de una plaza hasta donde su gente es de plaza. */
+        private const val RADIO_PLAZA = 17f
 
-        private val GENTE = arrayOf(
-            "senora", "abuelo", "obrero", "taquero", "vendedor", "trenzas", "atleta", "lentes", "senora", "abuelo", "obrero",
-            "alumno_rojo", "profesora", "estudiante", "luchador", "senora", "vendedor", "darketa", "profesor",
-        )
-        private val ALUMNOS = arrayOf(
-            "estudiante", "alumno_rojo", "alumna_verde", "trenzas", "lentes", "bata", "profesora", "estudiante", "alumna_verde", "darketa",
-            "atleta", "profesor", "alumno_rojo", "trenzas", "lentes",
-        )
         private val SEDANES = arrayOf(
             "tsuru", "taxi", "versa", "aveo", "vocho", "jetta", "taxi_aveo", "march", "tsuru", "chevy", "pickup", "vento", "spark", "taxi_vocho", "taxi", "vagoneta",
         )

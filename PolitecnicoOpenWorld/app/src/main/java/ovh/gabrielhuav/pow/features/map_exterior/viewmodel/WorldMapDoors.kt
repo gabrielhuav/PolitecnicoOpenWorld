@@ -66,7 +66,7 @@ private fun WorldMapViewModel.performLockAction(action: DoorAction, doorId: Stri
     val result = DoorRules.applyLock(action, doorRuntime(doorId), current.pack.candados) ?: return
     survivalManager.setPack(current.pack.copy(candados = result.second))
     survivalManager.setDoors(current.boards, current.doors + (doorId to result.first))
-    soundManager.playItem()
+    sonarPuerta(action, doorId)
     rebuildDoorCollisions()
     viewModelScope.launch {
         showSurvivalPrompt(getString(if (action == DoorAction.LOCK) Res.string.survival_door_locked else Res.string.survival_door_unlocked))
@@ -97,7 +97,7 @@ internal fun WorldMapViewModel.performDoorAction(action: DoorAction) {
     } else result.first
     val doors = current.doors + (doorId to built)
     survivalManager.setDoors(result.second, doors)
-    soundManager.playItem()
+    sonarPuerta(action, doorId)
     rebuildDoorCollisions()
     viewModelScope.launch {
         showSurvivalPrompt(

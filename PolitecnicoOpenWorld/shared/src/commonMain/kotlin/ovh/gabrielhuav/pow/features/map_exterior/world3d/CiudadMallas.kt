@@ -20,7 +20,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         for (h in zona.huellas) huella(m, h)
         for (l in zona.lotes) lote(m, l)
         for (c in zona.cables) cable(m, c)
-        for (o in zona.objetos) if (!m.llena && !o.tirado) kit(o.modelo)?.let {
+        for (o in zona.objetos) if (!m.llena && !o.tirado) (kit(o.dibujo) ?: kit(o.modelo))?.let {
             val poste = o.modelo in POSTES
             m.modelo(it, o.x, o.y, o.z, o.rumbo, o.k, o.tinte, o.detalle || poste)
             if (poste) m.prisma(Capa.LEJOS, Celda.concreto, o.x, o.z, o.y, o.y + it.parte.max[1] * 0.97f, 0.1f, 0xCFC8BC, tapa = false)
@@ -60,6 +60,40 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         for (r in CorteSuelo.restar(p, 4, huecos)) m.retazo(capa, celda, r, y, rgb)
     }
 
+    /** Lo mismo para una banqueta o un andador: además sin islotes ni púas donde los corta el arroyo. */
+    private fun cuadPavimento(m: Malla3d, celda: Celda, p: FloatArray, y: Float, rgb: Int, huecos: List<FloatArray>) {
+        val l = CorteSuelo.restar(p, 4, huecos)
+        pulidas = l.size != 1 || l[0] !== p || abs(PulidoSuelo.area(p)) < PulidoSuelo.ISLOTE
+        if (!pulidas) { m.retazo(Capa.SUELO, celda, p, y, rgb); return }
+        pisos.clear()
+        for (r in l) {
+            val q = PulidoSuelo.sinPuas(r, p, huecos) ?: continue
+            var x = 0f; var z = 0f
+            for (i in q.indices step 4) { x += q[i]; z += q[i + 1] }
+            if (PulidoSuelo.islote(x * 4f / q.size, z * 4f / q.size, plan, isla)) { tapar(m); continue }
+            pisos.add(q); m.retazo(Capa.SUELO, celda, q, y, rgb)
+        }
+    }
+
+    private val isla = FloatArray(4)
+
+    /** En lugar del islote, asfalto de la calle de al lado: va debajo de los arroyos y solo asoma por el hueco. */
+    private fun tapar(m: Malla3d) {
+        val ci = plan.rejilla.calleEn((isla[0] + isla[2]) / 2f, (isla[1] + isla[3]) / 2f, conArroyo = true)
+        if (ci < 0) return
+        val piso = plan.suelos.arroyo(ci); val u = min(1f, (isla[2] - isla[0]) / 8f); val v = min(1f, (isla[3] - isla[1]) / 8f)
+        cuadPiso(m, Capa.SUELO, piso.celda, floatArrayOf(isla[0], isla[3], 0f, v, isla[2], isla[3], u, v, isla[2], isla[1], u, 0f, isla[0], isla[1], 0f, 0f), BAJO_ARROYO, piso.rgb, plan.predios)
+    }
+
+    /** Lo que quedó de la última banqueta, si hubo que cortarla o limpiarla: su guarnición va solo ahí. */
+    private val pisos = ArrayList<FloatArray>()
+    private var pulidas = false
+
+    /** ¿Hay banqueta de la última pieza pegada a (x, z)? */
+    private fun quedaPiso(x: Float, z: Float): Boolean = pisos.any { p ->
+        p.indices.any { it % 4 == 0 && distancia2Segmento(x, z, p[it], p[it + 1], p[(it + 4) % p.size], p[(it + 5) % p.size]) < 0.0025f }
+    }
+
     // ── Calles ──────────────────────────────────────────────────────────────
     private val a = FloatArray(4)
 
@@ -71,13 +105,14 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         a[o] = ax + (bx - ax) * f; a[o + 1] = az + (bz - az) * f
     }
 
-    private fun franja(m: Malla3d, capa: Int, celda: Celda, c: Calle3d, i: Int, f0: Float, f1: Float, d0: Float, d1: Float, y: Float, rgb: Int, u0: Float, v0: Float, u1: Float, v1: Float, huecos: List<FloatArray> = plan.predios) {
+    private fun franja(m: Malla3d, capa: Int, celda: Celda, c: Calle3d, i: Int, f0: Float, f1: Float, d0: Float, d1: Float, y: Float, rgb: Int, u0: Float, v0: Float, u1: Float, v1: Float, pavimento: List<FloatArray>? = null) {
         // d0 (izquierda) y d1 (derecha) vistos en el sentido de la calle; el frente del cuadro mira hacia arriba.
         punto(c, i, f0, d0, 0); val ax = a[0]; val az = a[1]
         punto(c, i, f0, d1, 0); val bx = a[0]; val bz = a[1]
         punto(c, i, f1, d1, 0); val cx = a[0]; val cz = a[1]
         punto(c, i, f1, d0, 0)
-        cuadPiso(m, capa, celda, floatArrayOf(ax, az, u0, v1, bx, bz, u1, v1, cx, cz, u1, v0, a[0], a[1], u0, v0), y, rgb, huecos)
+        val p = floatArrayOf(ax, az, u0, v1, bx, bz, u1, v1, cx, cz, u1, v0, a[0], a[1], u0, v0)
+        if (pavimento != null) cuadPavimento(m, celda, p, y, rgb, pavimento) else cuadPiso(m, capa, celda, p, y, rgb, plan.predios)
     }
 
     /** Lo que una banqueta o un andador no pisa: los campus y el arroyo de las otras calles. Se llena para cada pieza. */
@@ -157,7 +192,11 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         punto(c, i, if (lado > 0) g1 else g0, d0, 0)
         // Vista desde el arroyo: en el lado derecho la calle avanza hacia la derecha… el muro mira a la calle.
         val dx = px - a[0]; val dz = pz - a[1]; val t = CorteSuelo.tramosFuera(a[0], a[1], px, pz, sin)
-        for (q in t.indices step 2) m.pared(Capa.SUELO, cel, a[0] + dx * t[q], a[1] + dz * t[q], a[0] + dx * t[q + 1], a[1] + dz * t[q + 1], -0.02f, y, if (amarilla) 0xFFFFFF else 0xD8D0C4, 0, t[q], 0f, t[q + 1], 0.45f)
+        for (q in t.indices step 2) {
+            val x0 = a[0] + dx * t[q]; val z0 = a[1] + dz * t[q]; val x1 = a[0] + dx * t[q + 1]; val z1 = a[1] + dz * t[q + 1]
+            if (pulidas && !quedaPiso((x0 + x1) / 2f, (z0 + z1) / 2f)) continue
+            m.pared(Capa.SUELO, cel, x0, z0, x1, z1, -0.02f, y, if (amarilla) 0xFFFFFF else 0xD8D0C4, 0, t[q], 0f, t[q + 1], 0.45f)
+        }
     }
 
     private fun cruce(m: Malla3d, c: FloatArray) {
@@ -231,6 +270,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             }
             if (abajo in CON_TOLDO && az.prob(0.75f)) toldo(m, l, ax, azz, bx, bz, az)
             sacan(m, abajo, l, ax, azz, bx, bz, az)
+            if (!l.interior) letrero(m, l, abajo, i, ax, azz, bx, bz)
         }
         // Costados y fondo: aplanado pintado, tabique o block. Lo que ya tapa la casa de junto no se dibuja.
         val muro = if (pintada != null && az.prob(0.6f)) Celda.muro_blanco else az.de(ArteCiudad.MUROS)
@@ -278,6 +318,40 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
         m.pared(Capa.SOLIDO, r.de(ROTULOS), x, z, x + dx * 4f, z + dz * 4f, CiudadPlan.ALTO_ACERA, CiudadPlan.ALTO_ACERA + 2.8f, 0xF4EEE2, luzAbajo = 0.86f)
     }
 
+    /** El rótulo de un módulo del frente: en bandera si es negocio, para leerlo por los dos lados al ir por la banqueta; si es casa o nave, su placa. */
+    private fun letrero(m: Malla3d, l: Lote, abajo: Celda, i: Int, ax: Float, z0: Float, bx: Float, z1: Float) {
+        if (abajo !in DE_NEGOCIO) {
+            Rotulos3d.placa(abajo, l.semilla, i)?.let { placa(m, it, Rotulos3d.dice(it, l.semilla, i), ax, z0, bx, z1, CiudadPlan.ALTO_ACERA, Lote.ALTO_PISO) }
+            return
+        }
+        val x = ax + (bx - ax) * ORILLA_BANDERA; val z = z0 + (z1 - z0) * ORILLA_BANDERA
+        val fx = x + l.nx * (SALE_BANDERA + LADO_BANDERA); val fz = z + l.nz * (SALE_BANDERA + LADO_BANDERA)
+        if (plan.excluido(fx, fz) || plan.excluido(x, z)) return
+        // Con toldo va arriba de la lona, que si no la tapa.
+        val y = CiudadPlan.ALTO_ACERA + if (abajo in CON_TOLDO) 2.95f else 2.3f
+        val cx = x + l.nx * SALE_BANDERA; val cz = z + l.nz * SALE_BANDERA
+        val dice = Rotulos3d.deNegocio(abajo, l.semilla, i)
+        m.pared(Capa.DETALLE, dice, cx, cz, fx, fz, y, y + LADO_BANDERA, 0xFFFFFF)
+        m.pared(Capa.DETALLE, dice, fx, fz, cx, cz, y, y + LADO_BANDERA, 0xFFFFFF)
+        // Los dos brazos que la sostienen del muro.
+        for (b in floatArrayOf(0.1f, 0.56f)) {
+            m.pared(Capa.DETALLE, Celda.letrero_liso, x, z, cx, cz, y + b, y + b + 0.05f, 0x505050)
+            m.pared(Capa.DETALLE, Celda.letrero_liso, cx, cz, x, z, y + b, y + b + 0.05f, 0x505050)
+        }
+    }
+
+    /** Placa pegada a un muro de (ax, z0) a (bx, z1) que empieza en [y0] y mide [alto]. */
+    private fun placa(m: Malla3d, p: Rotulos3d.Placa, dice: Celda, ax: Float, z0: Float, bx: Float, z1: Float, y0: Float, alto: Float) {
+        val dx = bx - ax; val dz = z1 - z0; val largo = sqrt(dx * dx + dz * dz)
+        // En un módulo angosto la fachada se encoge y con ella el lugar libre.
+        val lado = p.lado * min(1f, largo / 4f)
+        if (largo < 1.5f) return
+        val ux = dx / largo; val uz = dz / largo; val s = p.u * largo - lado / 2f; val y = y0 + (1f - p.v) * alto - lado / 2f
+        val x = ax + ux * s - uz * PEGADA; val z = z0 + uz * s + ux * PEGADA
+        if (plan.excluido(x, z) || plan.excluido(x + ux * lado, z + uz * lado)) return
+        m.pared(Capa.DETALLE, dice, x, z, x + ux * lado, z + uz * lado, y, y + lado, 0xFFFFFF)
+    }
+
     /** Lo que cada negocio saca a la banqueta: maquinitas y refri de la tienda, mesas de la fonda, llantas de la vulcanizadora. */
     private fun sacan(m: Malla3d, abajo: Celda, l: Lote, ax: Float, z0: Float, bx: Float, z1: Float, r: Azar) {
         val piezas = SACAN[abajo] ?: return
@@ -314,6 +388,10 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val f0 = i / modulos.toFloat(); val f1 = (i + 1) / modulos.toFloat()
             m.pared(Capa.SOLIDO, frente, e[0] + (e[2] - e[0]) * f0, e[1] + (e[3] - e[1]) * f0, e[0] + (e[2] - e[0]) * f1, e[1] + (e[3] - e[1]) * f1, -0.04f, h, 0xFFFFFF, luzAbajo = 0.85f)
         }
+        Rotulos3d.placaDeBarda(frente, l.semilla, plan.cercaDeCampus(l.cx, l.cz))?.let {
+            val k = ArteCiudad.cual(l.semilla, 95, modulos); val f0 = k / modulos.toFloat(); val f1 = (k + 1) / modulos.toFloat()
+            placa(m, it, Rotulos3d.dice(it, l.semilla, 0), e[0] + (e[2] - e[0]) * f0, e[1] + (e[3] - e[1]) * f0, e[0] + (e[2] - e[0]) * f1, e[1] + (e[3] - e[1]) * f1, 0f, h)
+        }
         val bx = l.nx * 0.2f; val bz = l.nz * 0.2f
         val lado = ArteCiudad.costadoDeBarda(l.semilla)
         m.paredRepetida(Capa.SOLIDO, lado, e[2] - bx, e[3] - bz, e[0] - bx, e[1] - bz, -0.04f, h, 0xE8E0D4, 4f, 3f)
@@ -341,6 +419,7 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             val bx = e[0] + (e[2] - e[0]) * f1; val z1 = e[1] + (e[3] - e[1]) * f1
             m.pared(Capa.SOLIDO, nave ?: if (i == modulos / 2) Celda.persiana else Celda.block, ax, z0, bx, z1, -0.04f, 3.4f, 0xFFFFFF, luzAbajo = 0.85f)
             m.pared(Capa.SOLIDO, lamina, ax, z0, bx, z1, 3.4f, h, color)
+            if (nave != null && !l.interior && i == modulos / 2) Rotulos3d.placa(nave, l.semilla, i)?.let { placa(m, it, Rotulos3d.dice(it, l.semilla, i), ax, z0, bx, z1, -0.04f, 3.44f) }
         }
         for (k in 0..2) {
             val i = (k * 2 + 2) % 8; val j = (k * 2 + 4) % 8
@@ -404,6 +483,9 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
                     Capa.SOLIDO, cel, ax + (bx - ax) * f0, z0 + (z1 - z0) * f0, ax + (bx - ax) * f1, z0 + (z1 - z0) * f1,
                     if (p == 0) -0.02f else p * hp, (p + 1) * hp, 0xFFFFFF, if (az.prob(0.55f)) Marca3d.VENTANA else 0, luzAbajo = if (p == 0) 0.86f else 1f,
                 )
+                if (p == 0 && cel == Celda.muro_clinica_barrio) Rotulos3d.placa(cel, h.id, k)?.let {
+                    placa(m, it, Rotulos3d.dice(it, h.id, k), ax + (bx - ax) * f0, z0 + (z1 - z0) * f0, ax + (bx - ax) * f1, z0 + (z1 - z0) * f1, 0f, hp)
+                }
             }
             m.paredRepetida(Capa.SOLIDO, Celda.concreto, ax, z0, bx, z1, alto, alto + 0.5f, 0xE8E2D8, 6f, 3f)
         }
@@ -422,6 +504,8 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
 
     companion object {
         private const val LOSETAS = 8
+        /** El asfalto que tapa un islote: debajo de los arroyos y encima del terreno, que va a -0.04. */
+        private const val BAJO_ARROYO = -0.01f
         /** Más hondo que el suelo de cualquier campus. */
         private const val BAJO_CAMPUS = -0.14f
         private const val RENDIJA = 3f
@@ -457,6 +541,13 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
             Celda.local_pinateria, Celda.local_jugueteria, Celda.local_bicicletas,
             Celda.local_gimnasio_barrio, Celda.local_purificadora_agua,
         )
+        private val DE_NEGOCIO = NEGOCIOS.toSet()
+        /** Rótulo en bandera: en qué fracción del frente va, a cuántos metros del muro empieza y cuánto mide. */
+        private const val ORILLA_BANDERA = 0.03f
+        private const val SALE_BANDERA = 0.08f
+        private const val LADO_BANDERA = 0.7f
+        /** Metros que una placa se separa de su muro. */
+        private const val PEGADA = 0.04f
         private val CON_TOLDO = setOf(Celda.tortilleria, Celda.taqueria, Celda.papeleria, Celda.estetica, Celda.fonda, Celda.panaderia)
         private val SACAN = mapOf(
             Celda.abarrotes to listOf("arcade", "refrigerador"), Celda.conveniencia to listOf("arcade", "refrigerador"),

@@ -83,6 +83,7 @@ fun ShineCTOScreen(onExitToWorld: () -> Unit) {
     val context = LocalContext.current
     val vm: ShineCTOViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val state by vm.state.collectAsState()
+    ovh.gabrielhuav.pow.features.audio.SonidoDeCantina(state.drinkCount)
     val density = LocalDensity.current
     // Respeta la skin elegida (antes ShineCTO siempre dibujaba a Lázaro porque no pasaba skin).
     val playerSkin = remember { ovh.gabrielhuav.pow.data.repository.SettingsRepository(context).getPlayerSkin() }

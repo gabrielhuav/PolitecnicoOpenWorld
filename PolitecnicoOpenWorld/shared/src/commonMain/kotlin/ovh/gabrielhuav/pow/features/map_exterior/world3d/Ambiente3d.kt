@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
+import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -18,7 +19,14 @@ class Ambiente3d {
     /** Tinte de la franja del horizonte (cerros y ciudad lejana). */
     val lejos = FloatArray(3)
 
-    fun actualizar(horaJuego: Float, dt: Float) {
+    /** Cuánto tapan el sol las nubes: 0 despejado, 1 lluvia. Apaga los colores y esconde sol, luna y estrellas. */
+    var cubierto = 0f
+        private set
+
+    fun actualizar(horaJuego: Float, dt: Float, clima: Weather = Weather.CLEAR) {
+        val tapa = when (clima) { Weather.RAIN -> 1f; Weather.FOG -> 0.5f; Weather.CLEAR -> 0f }
+        cubierto = if (hora < 0f) tapa else cubierto + (tapa - cubierto) * suavizado(dt, 3f)
+        if (abs(tapa - cubierto) < 0.004f) cubierto = tapa
         if (hora < 0f) hora = horaJuego
         var d = horaJuego - hora
         if (d > 12f) d -= 24f
@@ -34,9 +42,16 @@ class Ambiente3d {
             cenit[k] = a[1 + k] + (b[1 + k] - a[1 + k]) * f
             horizonte[k] = a[4 + k] + (b[4 + k] - a[4 + k]) * f
             luz[k] = a[7 + k] + (b[7 + k] - a[7 + k]) * f
-            lejos[k] = horizonte[k] * 0.55f + luz[k] * 0.36f
         }
+        if (cubierto > 0f) { apagar(cenit); apagar(horizonte); apagar(luz) }
+        for (k in 0..2) lejos[k] = horizonte[k] * 0.55f + luz[k] * 0.36f
         noche = a[10] + (b[10] - a[10]) * f
+    }
+
+    /** Hacia un gris azulado y más oscuro, según [cubierto]: bajo la tormenta los edificios no pueden seguir asoleados. */
+    private fun apagar(c: FloatArray) {
+        val k = 0.8f * cubierto; val m = (c[0] + c[1] + c[2]) / 3f * 0.85f
+        c[0] += (m * 0.93f - c[0]) * k; c[1] += (m - c[1]) * k; c[2] += (m * 1.08f - c[2]) * k
     }
 
     companion object {

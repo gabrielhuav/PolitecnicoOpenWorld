@@ -1,6 +1,7 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -8,70 +9,125 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
-/**
- * Los sonidos propios del mundo 3D. Para agregar uno: el archivo va en `assets/AUDIO/MUNDO3D/` (OGG Vorbis mono a 22 050 Hz)
- * y aquí su renglón; el reproductor lo carga solo y `SonidosMundo3dTest` revisa que quepa. Quién lo hace sonar lo decide
- * [MezclaSonido3d].
- *
- * Android guarda cada sonido ya descomprimido y corta lo que pase de 1 MB: a 22 050 Hz son unos 23 segundos.
- */
-enum class SonidoMundo3d(
-    val archivo: String,
-    /** Se repite hasta que la mezcla lo calla; si no, suena una vez. */
-    val bucle: Boolean,
-    /** Volumen de fábrica, antes de la distancia y del ajuste de efectos. */
-    val volumen: Float,
-    /** Lo menos que pasa entre dos veces seguidas: nunca menos de lo que dura, para que no se encime consigo mismo. */
-    val descansoMs: Long = 0L,
+/** Lo que suena en cada tipo de coche. [rpm] = vueltas con las que se grabó cada bucle: subirles el ritmo es subirles las vueltas. */
+enum class FamiliaMotor(
+    val ralenti: SonidoMundo3d, val media: SonidoMundo3d, val alta: SonidoMundo3d,
+    val arranque: SonidoMundo3d, val apagado: SonidoMundo3d, val claxon: SonidoMundo3d,
+    val rpmRalenti: Float, val rpmMedia: Float, val rpmAlta: Float,
+    /** Camiones y peseros: puerta de aire y frenos que resoplan. */
+    val pesada: Boolean = false,
 ) {
-    MOTOR_RALENTI("motor_ralenti.ogg", bucle = true, volumen = 0.42f),
-    MOTOR_MARCHA("motor_marcha.ogg", bucle = true, volumen = 0.46f),
-    AMBIENTE_CALLE("ambiente_calle.ogg", bucle = true, volumen = 0.30f),
-    DERRAPE("derrape.ogg", bucle = false, volumen = 0.55f, descansoMs = 1_100L),
-    CHOQUE("choque.ogg", bucle = false, volumen = 1f, descansoMs = 850L),
-    PUERTA_COCHE("puerta_coche.ogg", bucle = false, volumen = 0.85f, descansoMs = 950L);
+    SEDAN(
+        SonidoMundo3d.MOTOR_SEDAN_VIEJO_RALENTI, SonidoMundo3d.MOTOR_SEDAN_VIEJO_MARCHA_MEDIA, SonidoMundo3d.MOTOR_SEDAN_VIEJO_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_SEDAN_VIEJO_ARRANQUE, SonidoMundo3d.MOTOR_SEDAN_VIEJO_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 810f, 2160f, 4020f,
+    ),
+    AIRE(
+        SonidoMundo3d.MOTOR_AIRE_RALENTI, SonidoMundo3d.MOTOR_AIRE_MARCHA_MEDIA, SonidoMundo3d.MOTOR_AIRE_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_AIRE_ARRANQUE, SonidoMundo3d.MOTOR_AIRE_APAGADO, SonidoMundo3d.CLAXON_COMPACTO, 880f, 2290f, 3800f,
+    ),
+    CAMIONETA(
+        SonidoMundo3d.MOTOR_CAMIONETA_RALENTI, SonidoMundo3d.MOTOR_CAMIONETA_MARCHA_MEDIA, SonidoMundo3d.MOTOR_CAMIONETA_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_CAMIONETA_ARRANQUE, SonidoMundo3d.MOTOR_CAMIONETA_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 900f, 1880f, 3680f,
+    ),
+    MICROBUS(
+        SonidoMundo3d.MOTOR_MICROBUS_RALENTI, SonidoMundo3d.MOTOR_MICROBUS_MARCHA_MEDIA, SonidoMundo3d.MOTOR_MICROBUS_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_MICROBUS_ARRANQUE, SonidoMundo3d.MOTOR_MICROBUS_APAGADO, SonidoMundo3d.CLAXON_MICROBUS, 675f, 1600f, 2930f, pesada = true,
+    ),
+    CARGA(
+        SonidoMundo3d.MOTOR_CAMION_CARGA_RALENTI, SonidoMundo3d.MOTOR_CAMION_CARGA_MARCHA_MEDIA, SonidoMundo3d.MOTOR_CAMION_CARGA_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_CAMION_CARGA_ARRANQUE, SonidoMundo3d.MOTOR_CAMION_CARGA_APAGADO, SonidoMundo3d.CLAXON_CAMION_AIRE, 835f, 2105f, 3650f, pesada = true,
+    ),
 
-    val ruta: String get() = CARPETA + archivo
+    /** Sin bucle propio de marcha alta: la media se acelera hasta el doble. */
+    DEPORTIVO(
+        SonidoMundo3d.MOTOR_DEPORTIVO_RALENTI, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_MEDIA, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_MEDIA,
+        SonidoMundo3d.MOTOR_DEPORTIVO_ARRANQUE, SonidoMundo3d.MOTOR_DEPORTIVO_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 925f, 2960f, 5100f,
+    ),
+    PATRULLA(
+        SonidoMundo3d.MOTOR_PATRULLA_RALENTI, SonidoMundo3d.MOTOR_PATRULLA_MARCHA_MEDIA, SonidoMundo3d.MOTOR_PATRULLA_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_PATRULLA_ARRANQUE, SonidoMundo3d.MOTOR_PATRULLA_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 1010f, 2350f, 4920f,
+    ),
+    AUTOBUS(
+        SonidoMundo3d.MOTOR_AUTOBUS_RALENTI, SonidoMundo3d.MOTOR_AUTOBUS_MARCHA_MEDIA, SonidoMundo3d.MOTOR_AUTOBUS_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_AUTOBUS_ARRANQUE, SonidoMundo3d.MOTOR_AUTOBUS_APAGADO, SonidoMundo3d.CLAXON_CAMION_AIRE, 900f, 2340f, 4020f, pesada = true,
+    ),
+    TAXI(
+        SonidoMundo3d.MOTOR_TAXI_RALENTI, SonidoMundo3d.MOTOR_TAXI_MARCHA_MEDIA, SonidoMundo3d.MOTOR_TAXI_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_TAXI_ARRANQUE, SonidoMundo3d.MOTOR_TAXI_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 840f, 2445f, 4640f,
+    );
 
-    companion object { const val CARPETA = "AUDIO/MUNDO3D/" }
+    val tieneAlta: Boolean get() = alta !== media
+
+    companion object {
+        private val DE_MODELO: Map<String, FamiliaMotor> = HashMap<String, FamiliaMotor>().apply {
+            for (m in listOf("vocho", "combi", "taxi_vocho")) put(m, AIRE)
+            for (m in listOf("camioneta", "camioneta_grande", "pickup", "urvan", "vagoneta")) put(m, CAMIONETA)
+            for (m in listOf("deportivo", "corvette", "charger", "superdeportivo", "superdeportivo_v12")) put(m, DEPORTIVO)
+            for (m in listOf("taxi", "taxi_aveo")) put(m, TAXI)
+            for (m in listOf("camion_caja", "trailer")) put(m, CARGA)
+            put("pesero", MICROBUS); put("camion", AUTOBUS); put("patrulla", PATRULLA)
+        }
+
+        /** El resto de la flota son sedanes. */
+        fun de(modelo: String): FamiliaMotor = DE_MODELO[modelo] ?: SEDAN
+    }
+}
+
+/** Lo que se pisa, con la primera de las cuatro variantes de cada paso. */
+enum class Piso3d(val caminar: SonidoMundo3d, val correr: SonidoMundo3d) {
+    CONCRETO(SonidoMundo3d.PASO_CAMINANDO_CONCRETO_1, SonidoMundo3d.PASO_CORRIENDO_CONCRETO_1),
+    PASTO(SonidoMundo3d.PASO_CAMINANDO_PASTO_1, SonidoMundo3d.PASO_CORRIENDO_PASTO_1),
+    TIERRA(SonidoMundo3d.PASO_CAMINANDO_TIERRA_1, SonidoMundo3d.PASO_CORRIENDO_TIERRA_1),
+    GRAVA(SonidoMundo3d.PASO_CAMINANDO_GRAVA_1, SonidoMundo3d.PASO_CORRIENDO_GRAVA_1),
+    LOSETA(SonidoMundo3d.PASO_CAMINANDO_LOSETA_1, SonidoMundo3d.PASO_CORRIENDO_LOSETA_1),
+    AGUA(SonidoMundo3d.PASO_CAMINANDO_AGUA_1, SonidoMundo3d.PASO_CORRIENDO_AGUA_1);
+
+    /** Sin pavimento: las llantas avientan tierra en vez de rechinar. */
+    val suelto: Boolean get() = this == PASTO || this == TIERRA || this == GRAVA
+
+    companion object { const val VARIANTES = 4 }
 }
 
 /** Cuentas del sonido del mundo 3D: sin estado y sin Android, para probarlas en la PC y usarlas igual en iOS. */
 object ReglasSonido3d {
     /** Coches de la calle que se oyen a la vez. Más no se distinguen y cada uno cuesta un canal. */
     const val TRAFICO = 3
+    /** Lo más que suena a la vez, contando bucles y sueltos: cada uno es una pista que el teléfono tiene que mezclar. */
+    const val CANALES = 14
 
     // ── Motor ───────────────────────────────────────────────────────────────
-    /** Vueltas por minuto con las que se grabó cada bucle: subirles el ritmo es subirles las vueltas. */
-    private const val RPM_RALENTI = 780f
-    private const val RPM_MARCHA = 2880f
-    private const val RPM_TOPE = 4700f
-    /** Entre estas vueltas se pasa de un bucle al otro. Los dos van a las mismas vueltas, así el cambio no se nota. */
-    private const val RPM_CRUCE_DESDE = 1150f
-    private const val RPM_CRUCE_HASTA = 1700f
     /** Lo que Android puede estirar un sonido sin que se rompa. */
     private const val RITMO_MINIMO = 0.5f
     private const val RITMO_MAXIMO = 2f
 
     /** Vueltas del motor a [velocidad] m/s: suben rápido al arrancar y poco a poco en carretera. */
-    fun rpm(velocidad: Float): Float {
+    fun rpm(velocidad: Float, f: FamiliaMotor): Float {
         val r = (abs(velocidad) / Movimiento3d.COCHE_MAX.toFloat()).coerceIn(0f, 1f)
-        return RPM_RALENTI + (RPM_TOPE - RPM_RALENTI) * r.pow(0.8f)
+        return f.rpmRalenti + (f.rpmAlta * 1.12f - f.rpmRalenti) * r.pow(0.8f)
     }
 
-    fun ritmoRalenti(rpm: Float): Float = (rpm / RPM_RALENTI).coerceIn(RITMO_MINIMO, RITMO_MAXIMO)
-    fun ritmoMarcha(rpm: Float): Float = (rpm / RPM_MARCHA).coerceIn(RITMO_MINIMO, RITMO_MAXIMO)
+    /** Ritmo de un bucle grabado a [grabado] vueltas para que suene a [rpm]. */
+    fun ritmo(rpm: Float, grabado: Float): Float = (rpm / grabado).coerceIn(RITMO_MINIMO, RITMO_MAXIMO)
 
-    /** 0 = solo ralentí, 1 = solo marcha. */
-    fun marcha(rpm: Float): Float {
-        val t = ((rpm - RPM_CRUCE_DESDE) / (RPM_CRUCE_HASTA - RPM_CRUCE_DESDE)).coerceIn(0f, 1f)
+    /** Entre qué bucles va el motor: 0 = solo ralentí, 1 = solo marcha media, 2 = solo marcha alta. */
+    fun marcha(rpm: Float, f: FamiliaMotor): Float {
+        val a = paso(rpm, f.rpmRalenti * 1.25f, min(f.rpmMedia * 0.85f, f.rpmRalenti * RITMO_MAXIMO))
+        return if (a < 1f || !f.tieneAlta) a else 1f + paso(rpm, f.rpmMedia * 1.15f, min(f.rpmAlta * 0.9f, f.rpmMedia * RITMO_MAXIMO))
+    }
+
+    private fun paso(v: Float, desde: Float, hasta: Float): Float {
+        val t = ((v - desde) / (hasta - desde)).coerceIn(0f, 1f)
         return t * t * (3f - 2f * t)
     }
 
-    /** Cruce a potencia constante: a la mitad los dos van a 0.71 y no se siente un bajón. */
-    fun volumenRalenti(marcha: Float): Float = cos(marcha * CUARTO)
-    fun volumenMarcha(marcha: Float, velocidad: Float): Float =
-        sin(marcha * CUARTO) * (0.7f + 0.3f * min(1f, abs(velocidad) / Movimiento3d.COCHE_MAX.toFloat()))
+    /** Volumen del bucle [cual] (0, 1 o 2). Cruce a potencia constante: a la mitad los dos van a 0.71 y no se siente un bajón. */
+    fun volumenBucle(cual: Int, marcha: Float): Float {
+        val lejos = abs(marcha - cual)
+        return if (lejos >= 1f) 0f else cos(lejos * CUARTO)
+    }
+
+    /** El motor trabajando se oye más que en ralentí. */
+    fun empuje(velocidad: Float): Float = 0.7f + 0.3f * min(1f, abs(velocidad) / Movimiento3d.COCHE_MAX.toFloat())
 
     // ── Distancia y lado ────────────────────────────────────────────────────
     /** Desde aquí un coche ya no se oye. */
@@ -116,6 +172,18 @@ object ReglasSonido3d {
         return if (deMas <= 0f) 0f else 0.4f + 0.6f * min(1f, deMas / GOLPE_FUERTE)
     }
 
+    /** Desde estas fuerzas el choque sube de sonido; el más fuerte es el de siempre. */
+    private const val CHOQUE_MEDIO = 0.52f
+    private const val CHOQUE_FUERTE = 0.66f
+    const val CHOQUE_TREMENDO = 0.8f
+
+    fun sonidoDeChoque(fuerza: Float): SonidoMundo3d = when {
+        fuerza >= CHOQUE_TREMENDO -> SonidoMundo3d.CHOQUE
+        fuerza >= CHOQUE_FUERTE -> SonidoMundo3d.CHOQUE_FUERTE
+        fuerza >= CHOQUE_MEDIO -> SonidoMundo3d.CHOQUE_MEDIO
+        else -> SonidoMundo3d.CHOQUE_LEVE
+    }
+
     private const val DERRAPE_LATERAL = 11f
     private const val DERRAPE_FRENANDO = 12f
     private const val VELOCIDAD_VUELTA = 9f
@@ -131,6 +199,23 @@ object ReglasSonido3d {
         val exceso = max(vuelta, frenon)
         return if (exceso <= 0f) 0f else 0.5f + 0.5f * min(1f, exceso / 7f)
     }
+
+    // ── Pasos ───────────────────────────────────────────────────────────────
+    /** Radianes de zancada por metro que usa la animación (`Escena3d`): un paso cada medio ciclo. */
+    private const val ZANCADA = 3.9f
+    private const val PASO_MINIMO_MS = 240f
+
+    /** Milisegundos entre pisadas yendo a [velocidad] m/s, al compás de las piernas; corriendo suena una de cada dos para que no sea un tableteo. */
+    fun entrePasos(velocidad: Float): Long {
+        val ms = 1000f * PI.toFloat() / (ZANCADA * max(velocidad, 0.9f))
+        return (if (ms < PASO_MINIMO_MS) max(ms * 2f, PASO_MINIMO_MS) else ms).toLong()
+    }
+
+    // ── Horario ─────────────────────────────────────────────────────────────
+    fun deNoche(hora: Int): Boolean = hora >= 20 || hora < 6
+    /** Cada minuto real es una hora de juego: la iglesia llama solo tres veces al día y la escuela, entre clase y clase. */
+    fun tocaIglesia(hora: Int): Boolean = hora == 7 || hora == 12 || hora == 19
+    fun tocaEscuela(hora: Int): Boolean = hora in 7..21 && hora % 2 == 1
 
     // ── Cuándo callar ───────────────────────────────────────────────────────
     /** El jugador murió, falló la misión o está pasando a otro lado: el mundo sigue dibujado detrás, pero ya no se juega en él. */

@@ -25,6 +25,8 @@ object Animacion3d {
     const val MAX_HUESOS = 12
     private val rx = FloatArray(MAX_HUESOS); private val ry = FloatArray(MAX_HUESOS); private val rz = FloatArray(MAX_HUESOS)
     private const val DOS_PI = (2 * PI).toFloat()
+    /** Altura de cadera para la que están medidas las bancas y sillas (ver los oficios de [Bultos3d]). */
+    private const val CADERA_SENTADO = 0.88f
 
     /** [fase] = avance del paso en radianes, [t] = segundos, [f] = avance 0..1 de golpes, saltos y caídas. */
     fun persona(m: FloatArray, e: Esqueleto3d, pose: Pose3d, fase: Float, t: Float, f: Float) {
@@ -41,6 +43,8 @@ object Animacion3d {
             }
             Pose3d.GOLPEAR -> golpe(f)
             Pose3d.SENTADO -> {
+                // Cada asiento baja a todos lo mismo: primero se pone la cadera a la altura esperada, sea alto o bajito.
+                dy = CADERA_SENTADO - e.p[1]
                 rx[6] = -1.45f; rx[8] = -1.45f; rx[7] = 1.25f; rx[9] = 1.25f; rz[6] = 0.12f; rz[8] = -0.12f
                 rx[2] = -1.0f; rx[4] = -1.0f; rx[3] = -0.45f; rx[5] = -0.45f
             }

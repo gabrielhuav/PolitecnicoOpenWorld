@@ -132,7 +132,7 @@ internal fun WorldMapViewModel.buyStreetFood(food: StreetFood): FoodSale {
     addMoney(-food.price)
     if (sv.enabled) survivalManager.eat(food)
     heal(food.health)
-    soundManager.playItem()
+    sonarCompra(food)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.food_eaten, getString(food.nameRes), food.price)) }
     return FoodSale.SOLD
 }

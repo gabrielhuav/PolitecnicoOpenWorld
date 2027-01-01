@@ -785,6 +785,7 @@ fun WorldMapScreen(
         }
 
         LowHealthAura(health = viewModel.playerHealth)
+        ovh.gabrielhuav.pow.features.audio.SonidoDePocaVida(viewModel.playerHealth)
 
         // ─── 💥 FX DE IMPACTO/COLISIÓN ───────────────────────────────────────────
         // Destello de "💥" en el centro cuando un NPC te golpea o cuando atropellas a alguien.

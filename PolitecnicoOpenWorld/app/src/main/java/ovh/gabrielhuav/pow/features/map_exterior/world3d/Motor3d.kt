@@ -1,7 +1,9 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,12 +16,16 @@ import kotlinx.coroutines.runBlocking
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CampusFootprint
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.DAY_NIGHT_CYCLE_MS
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.currentGameHour
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
+
+/** Un cielo pintado recién leído; sin [imagen] si falló. */
+internal class CieloLeido(val nombre: String, val imagen: Imagen3d?)
 
 /** Malla de una zona de ciudad ya calculada, esperando a que el hilo de dibujo la suba. */
 internal class ZonaLista(val version: Int, val ix: Int, val iz: Int, val malla: MallaLista, val revision: Int = 0)
@@ -63,10 +69,32 @@ class Motor3d(contexto: Context) {
         private set
     @Volatile internal var atlas: Imagen3d? = null
     @Volatile internal var texFachadas: Imagen3d? = null
-    /** De paso: el renderer la toma, la sube y suelta su memoria (32 MB en calidad alta). Si pierde su contexto la vuelve a pedir. */
-    private val texObjetos = AtomicReference<Imagen3d?>()
+    /** De paso, por su reducción: el renderer la toma, la sube y suelta su memoria (32 MB en calidad alta). Si pierde su contexto la vuelve a pedir. */
+    private val objetos = DePaso<Int, Imagen3d>({ Texturas3d.leer(AtlasPs1.RUTA_OBJETOS, it) }) { it.mapa.recycle() }
     @Volatile internal var texPersonajes: Imagen3d? = null
+    /** La de las 81 personas nuevas. Se queda en memoria (8 MB en ALTA, 2 en las demás): al salir de un interior sube en el primer cuadro y nadie cambia de modelo a la vista. */
+    @Volatile internal var texGente: Imagen3d? = null
+    /** Cerros y ciudad del horizonte. */
     @Volatile internal var texCielo: Imagen3d? = null
+    /** Sube si hubo que volver al cielo de respaldo. */
+    @Volatile internal var versionCielo = 0
+        private set
+    /** También de paso, como la de objetos: rótulos y señales, y el cielo por su nombre y su reducción. */
+    private val letreros = DePaso<Int, Imagen3d>({ Texturas3d.leer(AtlasPs1.RUTA_LETREROS, it, ligera = true) }) { it.mapa.recycle() }
+    private val cielos = DePaso<Pair<String, Int>, CieloLeido>({ CieloLeido(it.first, Texturas3d.leer(Cielos3d.ruta(it.first), it.second)) }) { it.imagen?.mapa?.recycle() }
+    /** Faltó memoria y se soltó lo que esperaba a subirse: el renderer lo vuelve a pedir con [reponerTexturas]. */
+    @Volatile internal var reponer = false
+        private set
+    @Volatile private var faltanObjetos = false
+    @Volatile private var faltanLetreros = false
+    private val aplicacion = contexto.applicationContext
+    private val memoria = object : ComponentCallbacks2 {
+        override fun onConfigurationChanged(newConfig: Configuration) = Unit
+        @Deprecated("Lo pide la interfaz")
+        override fun onLowMemory() = soltarPendientes()
+        override fun onTrimMemory(level: Int) { @Suppress("DEPRECATION") if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) soltarPendientes() }
+    }
+    init { aplicacion.registerComponentCallbacks(memoria) }
 
     /** Fotogramas por segundo medidos en el hilo de dibujo. */
     @Volatile var fps = 0
@@ -124,12 +152,14 @@ class Motor3d(contexto: Context) {
         val r = runBlocking(Dispatchers.Default) {
             val a = async { Texturas3d.leer(AtlasPs1.RUTA, entre) }
             val f = async { Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) }
-            val o = async { Texturas3d.leer(AtlasPs1.RUTA_OBJETOS, entre) }
+            val o = async { objetos.traer(entre) }
             val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, if (entre > 2) 2 else 1) }
-            val c = async { Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
+            val c = async { Texturas3d.leer(Cielos3d.RUTA_FRANJA, 1) ?: Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
+            val l = async { letreros.traer(deLetreros(entre)) }
+            val g = async { Texturas3d.leer(AtlasPs1.RUTA_GENTE, reduccionGente(entre), ligera = true) }
             Recursos3d.cargar().also {
                 avance = 0.25f
-                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texCielo = c.await(); texObjetos.set(o.await())
+                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texGente = g.await(); texCielo = c.await(); o.await(); l.await()
             }
         }
         avance = 0.4f
@@ -142,30 +172,78 @@ class Motor3d(contexto: Context) {
 
     /** Al cambiar de calidad: el mundo se lee a su nueva medida y el renderer la sube en su siguiente cuadro. */
     @Synchronized private fun releerTexturas() {
-        val entre = calidad.reduccion
-        if (entre == reduccionLeida) return
+        val entre = calidad.reduccion; val antes = reduccionLeida
+        if (entre == antes) return
         val a = Texturas3d.leer(AtlasPs1.RUTA, entre) ?: return
         val f = Texturas3d.leer(AtlasPs1.RUTA_FACHADAS, entre) ?: return
+        if (reduccionGente(entre) != reduccionGente(reduccionLeida)) Texturas3d.leer(AtlasPs1.RUTA_GENTE, reduccionGente(entre), ligera = true)?.let { texGente = it }
         atlas = a; texFachadas = f; reduccionLeida = entre; versionTexturas++
-        leerObjetos()
+        objetos.traer(entre)
+        if (deLetreros(entre) != deLetreros(antes)) letreros.traer(deLetreros(entre))
         Log.i(ETIQUETA, "Texturas de ${a.mapa.width} para calidad $calidad")
     }
 
+    /** ALTA lee la gente completa (10,7 MB en la tarjeta); MEDIA y BAJA, a la mitad (2,7 MB): más chica se pierden las caras. */
+    private fun reduccionGente(entre: Int): Int = minOf(entre, 2)
+
     /** La textura de objetos recién leída, una sola vez; quien la toma recicla su mapa de bits. */
-    internal fun tomarObjetos(): Imagen3d? = texObjetos.getAndSet(null)
+    internal fun tomarObjetos(): Imagen3d? = objetos.tomar()
 
     /** El contexto de dibujo es nuevo: la textura de objetos se perdió con el anterior y se lee otra vez en segundo plano. */
     internal fun pedirObjetos() {
-        if (recursos != null && texObjetos.get() == null) alcance.launch { leerObjetos() }
+        val entre = reduccionLeida
+        if (recursos != null && objetos.anotar(entre)) alcance.launch { leerObjetos(entre) }
     }
 
-    @Synchronized private fun leerObjetos() {
-        val nueva = Texturas3d.leer(AtlasPs1.RUTA_OBJETOS, reduccionLeida) ?: return
-        texObjetos.getAndSet(nueva)?.mapa?.recycle()
+    /** Espera a que termine [releerTexturas]: dos texturas grandes abiertas a la vez son demasiado para un teléfono chico. */
+    @Synchronized private fun leerObjetos(entre: Int) = objetos.cumplir(entre)
+
+    /** La hoja de rótulos ya mide la mitad, así que solo BAJA la reduce (1,3 MB en la tarjeta; las demás, 5,3). */
+    private fun deLetreros(reduccion: Int): Int = maxOf(1, reduccion / 2)
+
+    internal fun tomarLetreros(): Imagen3d? = letreros.tomar()
+
+    internal fun pedirLetreros() {
+        val entre = deLetreros(reduccionLeida)
+        if (recursos != null && letreros.anotar(entre)) alcance.launch { letreros.cumplir(entre) }
+    }
+
+    /** Día de juego para escoger el cielo: el mismo de 8 a 8, y por eso la misma elección si se sale y se vuelve a entrar. */
+    internal fun diaDeJuego(): Long { val t = System.currentTimeMillis(); return Cielos3d.dia(t, currentGameHour(t), DAY_NIGHT_CYCLE_MS) }
+
+    /** Cuántas veces más chico se lee el cielo pintado. En BAJA, a la mitad: son 240 líneas. */
+    internal val reduccionCielo: Int get() = if (calidad == Calidad3d.BAJA) 2 else 1
+
+    /** Lee un cielo pintado en segundo plano; el renderer lo recoge con [tomarCielo]. */
+    internal fun pedirCielo(nombre: String) {
+        val cual = nombre to reduccionCielo
+        if (cielos.anotar(cual)) alcance.launch { cielos.cumplir(cual) }
+    }
+
+    internal fun tomarCielo(): CieloLeido? = cielos.tomar()
+
+    /** No hay cielo pintado: vuelve el de siempre, con sus nubes en la franja. */
+    internal fun cieloDeRespaldo() {
+        alcance.launch { Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1)?.let { texCielo = it; versionCielo++ } }
+    }
+
+    /** Falta memoria: lo leído que todavía no sube a la tarjeta se suelta y se vuelve a leer cuando haga falta. */
+    private fun soltarPendientes() {
+        if (objetos.vaciar()) faltanObjetos = true
+        if (letreros.vaciar()) faltanLetreros = true
+        cielos.vaciar()
+        reponer = true
+    }
+
+    /** Solo lo que se soltó: lo que viene en camino llega solo. El cielo lo vuelve a pedir su relevo. */
+    internal fun reponerTexturas() {
+        reponer = false
+        if (faltanObjetos) { faltanObjetos = false; pedirObjetos() }
+        if (faltanLetreros) { faltanLetreros = false; pedirLetreros() }
     }
 
     /** Pone al día lo que se oye. Lo llama la superficie unas diez veces por segundo, en el hilo de dibujo. */
-    internal fun sonar(e: WorldMapState) { if (mundo != null) sonido.tick(e, escena, camara.yaw) }
+    internal fun sonar(e: WorldMapState) { if (mundo != null) sonido.tick(e, escena, camara.yaw, mundo, camara.vista == Vista3d.PRIMERA) }
 
     /**
      * Vuelve a armar el plano de la ciudad si cambió la red de calles o el jugador se alejó del centro. No bloquea.
@@ -279,11 +357,11 @@ class Motor3d(contexto: Context) {
     }
 
     private fun volar(o: Objeto3d, x: Float, z: Float, rumbo: Float, vel: Float, ligereza: Float) {
-        val p = recursos?.modelo(o.modelo)?.parte ?: return
+        val p = recursos?.modelo(o.dibujo)?.parte ?: return
         val alto = p.max[1] * o.k; val grueso = minOf((p.max[0] - p.min[0]) / 2f, (p.max[2] - p.min[2]) / 2f, p.max[1] / 2f) * o.k
         val fx = kotlin.math.sin(rumbo); val fz = -kotlin.math.cos(rumbo); val v = vel * 0.95f * ligereza
         val lado = if ((o.z - z) * fx - (o.x - x) * fz < 0f) -1f else 1f; val abre = (1f + kotlin.math.abs(vel) * 0.12f) * ligereza
-        escena.volar(Resto3d(o.modelo, alto, grueso, o.k, o.x, o.y, o.z, o.rumbo).also {
+        escena.volar(Resto3d(o.dibujo, alto, grueso, o.k, o.x, o.y, o.z, o.rumbo).also {
             it.vx = fx * v - fz * lado * abre; it.vz = fz * v + fx * lado * abre
             it.vy = (2.4f + kotlin.math.abs(vel) * 0.24f) * ligereza; it.vGiro = (3f + kotlin.math.abs(vel) * 0.45f) * lado * ligereza
         })
@@ -313,7 +391,7 @@ class Motor3d(contexto: Context) {
         listas.forEach { pedidas.add(RejillaCalles.clave(it.ix, it.iz)) }
     }
 
-    fun cerrar() { alcance.cancel(); hilos.shutdown(); sonido.cerrar() }
+    fun cerrar() { aplicacion.unregisterComponentCallbacks(memoria); alcance.cancel(); hilos.shutdown(); sonido.cerrar() }
 
     companion object {
         private const val ETIQUETA = "Mundo3d"

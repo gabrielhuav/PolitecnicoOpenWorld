@@ -72,7 +72,7 @@ fun WorldMapViewModel.shoveNearbyZombies() {
         if (live.isDying) return@forEach
         remoteEntities[entry.key] = live.copy(location = npcAiManager.knockbackTarget(live, GeoPoint(to.first, to.second)), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now))
     }
-    soundManager.playPunch()
+    soundManager.playEffect(Son.EMPUJON)
     updateNpcsState()
 }
 
@@ -86,6 +86,7 @@ fun WorldMapViewModel.performPlayerAttack() {
     if (weapon.kind != WeaponKind.PUNOS) {
         val shot = WeaponRules.consumeShot(arsenal)
         if (shot.outcome == ShotOutcome.NO_AMMO) {
+            soundManager.playEffect(Son.ERROR)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_ammo)) }
             return
         }
@@ -105,7 +106,7 @@ fun WorldMapViewModel.performPlayerAttack() {
         soundManager.playShoot()
         emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.GUNSHOT)
     } else {
-        soundManager.playPunch()
+        sonarGolpe(weapon.kind, radius)
         emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.MELEE)
     }
     viewModelScope.launch(Dispatchers.Default) {

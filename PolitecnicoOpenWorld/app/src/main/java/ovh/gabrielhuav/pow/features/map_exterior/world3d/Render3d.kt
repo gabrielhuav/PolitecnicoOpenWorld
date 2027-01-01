@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.world3d
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.util.Log
+import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -62,11 +63,20 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     private var pCorte: Programa3d? = null; private var pCorteHueco: Programa3d? = null
     private var pActor: Programa3d? = null; private var pActorHueco: Programa3d? = null
     private var pHalo: Programa3d? = null
-    private var pSuelto: Programa3d? = null; private var pCielo: Programa3d? = null; private var pAstros: Programa3d? = null; private var pFranja: Programa3d? = null; private var pCopia: Programa3d? = null
-    private var tAtlas = 0; private var tFachadas = 0; private var tObjetos = 0; private var tPersonajes = 0; private var tCielo = 0
+    private var pSuelto: Programa3d? = null; private var pCielo: Programa3d? = null; private var pNubes: Programa3d? = null; private var pNubesDos: Programa3d? = null; private var pAstros: Programa3d? = null; private var pFranja: Programa3d? = null; private var pCopia: Programa3d? = null
+    private var tAtlas = 0; private var tFachadas = 0; private var tObjetos = 0; private var tLetreros = 0; private var tPersonajes = 0; private var tGente = 0; private var tCielo = 0
     private var hayTexturas = false
     /** Mientras no llegue la textura de objetos sus pisos salen grises y sus recortes no se dibujan (serían cuadros llenos). */
     private var hayObjetos = false
+    /** Sin su textura, las láminas saldrían grises: mejor no dibujarlas. */
+    private var hayLetreros = false
+    /** Cielos pintados: como mucho dos, y el segundo solo mientras releva al primero. */
+    private val tCielos = IntArray(2)
+    private val eleccion = Cielos3d.Eleccion()
+    private val relevo = RelevoCielos(pedir = motor::pedirCielo) { i -> if (tCielos[i] != 0) { GLES20.glDeleteTextures(1, tCielos, i); tCielos[i] = 0 } }
+    private var versionCielo = 0
+    /** A qué medida se leen los cielos: si la calidad la cambia, los que ya están en la tarjeta se reemplazan. */
+    private var reduccionCielo = 0
     private val modelos = HashMap<String, ModeloGpu>()
     private val finos = HashMap<String, String>()
     private var hayModelos = false
@@ -100,9 +110,11 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         pCorte = Sombreadores3d.mundo(recorte = false, corte = true); pCorteHueco = Sombreadores3d.mundo(recorte = true, corte = true)
         pHalo = Sombreadores3d.halo()
         pActor = Sombreadores3d.actor(false); pActorHueco = Sombreadores3d.actor(true)
-        pSuelto = Sombreadores3d.suelto(); pCielo = Sombreadores3d.cielo(); pAstros = Sombreadores3d.astros(); pFranja = Sombreadores3d.franja(); pCopia = Sombreadores3d.copia()
-        tAtlas = Texturas3d.lisa(); tFachadas = tAtlas; tPersonajes = tAtlas; tCielo = 0
+        pSuelto = Sombreadores3d.suelto(); pCielo = Sombreadores3d.cielo(); pNubes = Sombreadores3d.nubes(false); pNubesDos = Sombreadores3d.nubes(true); pAstros = Sombreadores3d.astros(); pFranja = Sombreadores3d.franja(); pCopia = Sombreadores3d.copia()
+        tAtlas = Texturas3d.lisa(); tFachadas = tAtlas; tPersonajes = tAtlas; tGente = 0; tCielo = 0
         tObjetos = Texturas3d.lisa(); hayObjetos = false; motor.pedirObjetos()
+        tLetreros = Texturas3d.lisa(); hayLetreros = false; motor.pedirLetreros()
+        tCielos.fill(0); relevo.reiniciar()
         prof24 = GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty().contains("GL_OES_depth24")
         for (i in 0..2) GLES20.glEnableVertexAttribArray(i)
         Log.i(ETIQUETA, "GPU ${GLES20.glGetString(GLES20.GL_RENDERER)}, profundidad ${if (prof24) 24 else 16} bits")
@@ -156,11 +168,12 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             motor.escena.reiniciar()
             zonas.values.forEach(::borrar); zonas.clear()
         }
-        val esc = motor.escena; val cam = motor.camara; val amb = motor.ambiente
+        val esc = motor.escena; val cam = motor.camara; val amb = motor.ambiente; val clima = Cielos3d.clima(e)
         esc.actualizar(e, mundo, dt, System.currentTimeMillis(), motor.calidad)
         asiento(esc)
-        cam.actualizar(dt, esc.seguido, ancho / alto.toFloat(), mundo::libre)
-        amb.actualizar(if (motor.horaFija >= 0f) motor.horaFija else e.gameHour.toFloat(), dt)
+        cam.actualizar(dt, esc.seguido, ancho / alto.toFloat(), mundo.estorbos)
+        amb.actualizar(if (motor.horaFija >= 0f) motor.horaFija else e.gameHour.toFloat(), dt, clima)
+        cielos(clima, dt)
         camX = cam.x; camY = cam.y; camZ = cam.z
         val lejos = motor.calidad.lejos
         Mat4.perspectiva(proy, cam.fov, ancho / alto.toFloat(), planoCercano(cam.vista, e.isDriving), lejos * 1.15f)
@@ -206,25 +219,48 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
             versionTexturas = motor.versionTexturas
             motor.atlas?.let { Texturas3d.subir(it, en = tAtlas) }
             motor.texFachadas?.let { if (tFachadas != tAtlas) Texturas3d.subir(it, en = tFachadas) }
+            motor.texGente?.let { if (tGente != 0) Texturas3d.subir(it, en = tGente) }
         }
         if (!hayTexturas) {
             versionTexturas = motor.versionTexturas
             motor.atlas?.let { tAtlas = Texturas3d.subir(it) }
             motor.texFachadas?.let { tFachadas = Texturas3d.subir(it) }
             motor.texPersonajes?.let { tPersonajes = Texturas3d.subir(it) } ?: run { tPersonajes = tAtlas }
+            motor.texGente?.let { tGente = Texturas3d.subir(it) }
             motor.texCielo?.let { tCielo = Texturas3d.subir(it, repetirX = true, nitida = true) }
             // Con el mundo armado ya se intentó leer todo: lo que falte se queda gris, no se vuelve a subir en cada cuadro.
-            hayTexturas = true
+            versionCielo = motor.versionCielo; hayTexturas = true
         }
+        if (versionCielo != motor.versionCielo) { versionCielo = motor.versionCielo; motor.texCielo?.let { tCielo = Texturas3d.subir(it, repetirX = true, nitida = true, en = tCielo) } }
+        if (motor.reponer && motor.recursos != null) { motor.reponerTexturas(); relevo.perdido() }
+        motor.tomarLetreros()?.let { Texturas3d.subir(it, en = tLetreros); it.mapa.recycle(); hayLetreros = true }
         // Siempre sobre la misma textura: los modelos ya registrados con ella no se enteran.
         motor.tomarObjetos()?.let { Texturas3d.subir(it, en = tObjetos); it.mapa.recycle(); hayObjetos = true }
         if (!hayModelos) {
             val r = motor.recursos ?: return
             r.kit?.let { registrar(it, tAtlas) }
             r.objetos?.let { registrar(it, tObjetos) }
+            r.letreros?.let { registrar(it, tLetreros) }
             r.personajes?.let { registrar(it, tPersonajes) }
+            // Sin su textura saldrían grises: entonces [Escena3d] sigue con los modelos de siempre.
+            if (tGente != 0) r.gente?.let { registrar(it, tGente); motor.escena.disponibles = HashSet(modelos.keys) }
             hayModelos = true
         }
+    }
+
+    /** Qué cielo toca y, si ya se leyó alguno, a la tarjeta. */
+    private fun cielos(clima: Weather, dt: Float) {
+        if (reduccionCielo != motor.reduccionCielo) { reduccionCielo = motor.reduccionCielo; relevo.releer() }
+        motor.tomarCielo()?.let { l ->
+            if (l.imagen == null && relevo.abajo.isEmpty()) motor.cieloDeRespaldo()
+            l.imagen?.let { im ->
+                val i = relevo.llego(l.nombre)
+                if (i >= 0) tCielos[i] = Texturas3d.subir(im, repetirX = true, suave = true, en = tCielos[i])
+                im.mapa.recycle()
+            }
+        }
+        Cielos3d.elegir(motor.ambiente.hora, motor.diaDeJuego(), clima, eleccion)
+        relevo.actualizar(eleccion, dt)
     }
 
     private fun registrar(p: PaqueteP3d, textura: Int) {
@@ -370,6 +406,13 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
         capa(liso, Capa.FACHADA, Float.MAX_VALUE)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tObjetos)
         capa(liso, Capa.OBJETO, Float.MAX_VALUE)
+        if (hayLetreros) {
+            // Las placas van pegadas al muro: sin este empujón, con 16 bits de profundidad parpadean de lejos.
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tLetreros)
+            GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL); GLES20.glPolygonOffset(-1f, -2f)
+            capa(liso, Capa.LETRERO, cerca)
+            GLES20.glDisable(GLES20.GL_POLYGON_OFFSET_FILL)
+        }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tAtlas)
         mundoListo(hueco, corte, esc, amb)
         GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL); GLES20.glPolygonOffset(-1.5f, -3f)
@@ -538,16 +581,27 @@ internal class Render3d(private val motor: Motor3d, private val estado: () -> Wo
     }
 
     private fun cielo(amb: Ambiente3d) {
-        val p = pCielo ?: return
+        val pintado = relevo.abajo.isNotEmpty(); val dos = pintado && relevo.mezcla > 0f
+        val p = (if (dos) pNubesDos else if (pintado) pNubes else pCielo) ?: return
         GLES20.glDepthMask(false); GLES20.glDisable(GLES20.GL_CULL_FACE)
         p.usar(); GLES20.glUniformMatrix4fv(p.u("u_vp"), 1, false, vp, 0)
-        cielo.degradado(amb)
+        if (pintado) {
+            if (dos) {
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tCielos[1 - relevo.lugarAbajo])
+                GLES20.glUniform1i(p.u("u_tex2"), 1); GLES20.glUniform1f(p.u("u_mezcla"), relevo.mezcla)
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            }
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tCielos[relevo.lugarAbajo]); GLES20.glUniform1i(p.u("u_tex"), 0)
+            // Los de lluvia y niebla no tienen versión de noche: se oscurecen.
+            GLES20.glUniform1f(p.u("u_tinte"), 1f - 0.75f * amb.noche * min(1f, amb.cubierto * 2f))
+        }
+        cielo.degradado(amb, if (pintado) relevo.fuerza else 0f)
         val s = pAstros ?: return; val f = pFranja ?: return
         s.usar(); GLES20.glUniformMatrix4fv(s.u("u_vp"), 1, false, vp, 0); GLES20.glUniform1i(s.u("u_tex"), 0)
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tAtlas)
-        rafaga.limpiar(); cielo.astros(rafaga, amb, der, arr); rafaga.dibujar()
+        rafaga.limpiar(); cielo.astros(rafaga, amb, der, arr, if (pintado) relevo.fuerza else 0f); rafaga.dibujar()
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         if (tCielo != 0) {
             f.usar(); GLES20.glUniformMatrix4fv(f.u("u_vp"), 1, false, vp, 0); GLES20.glUniform1i(f.u("u_tex"), 0); GLES20.glUniform1f(f.u("u_noche"), amb.noche)

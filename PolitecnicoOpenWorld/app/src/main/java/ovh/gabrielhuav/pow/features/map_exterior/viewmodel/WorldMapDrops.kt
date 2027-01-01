@@ -51,7 +51,7 @@ internal fun WorldMapViewModel.dropPackItem(kind: LootKind): Boolean {
     val here = _uiState.value.currentLocation ?: return false
     survivalManager.setPack(next)
     addDrop(here.latitude, here.longitude, kind, 0)
-    soundManager.playItem()
+    soundManager.playEffect(Son.GUARDAR_OBJETO)
     return true
 }
 
@@ -66,6 +66,6 @@ internal fun WorldMapViewModel.dropEquippedWeapon(): Boolean {
     survivalManager.setArsenal(arsenal.copy(weapons = arsenal.weapons.filterNot { it.kind == kind }, equipped = WeaponKind.PUNOS))
     val lootKind = if (WeaponCatalog.of(kind).isFirearm) LootKind.ARMA_FUEGO else LootKind.ARMA_BLANCA
     addDrop(here.latitude, here.longitude, lootKind, DropRules.weaponVariant(kind), owned.uses)
-    soundManager.playItem()
+    soundManager.playEffect(Son.GUARDAR_OBJETO)
     return true
 }

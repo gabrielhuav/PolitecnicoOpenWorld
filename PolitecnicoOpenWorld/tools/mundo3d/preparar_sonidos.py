@@ -97,8 +97,8 @@ def kotlin(filas):
     for f in filas:
         if f["uso"] != "juego" or f["clase"] == "musica":
             continue
-        cola = "" if f["clase"] != "corto" else f", descansoMs = {f['descansoMs']:_}L"
-        renglones.append(f"    {nombre(f)}(\"{f['ogg']}\", bucle = {'false' if f['clase'] == 'corto' else 'true'}, volumen = {f['volumen']:.2f}f{cola}), // {f['estado']}")
+        cola = "" if f["clase"] == "corto" else ", bucle = true"
+        renglones.append(f"    {nombre(f)}({f['volumen']:.2f}f{cola}), // {f['estado']}")
     rpm = [f"    // {fam}: ralentí {a}, media {b}, alta {c} rpm" for fam, (a, b, c) in RPM.items()]
     temas = [f"    // {f['ogg']} volumen {f['volumen']:.2f}" for f in filas if f["clase"] == "musica" and f["uso"] == "juego"]
     return "\n".join(renglones + ["", "    // Vueltas de cada bucle de motor:"] + rpm + ["", "    // Música (MediaPlayer, no SoundPool):"] + temas) + "\n"

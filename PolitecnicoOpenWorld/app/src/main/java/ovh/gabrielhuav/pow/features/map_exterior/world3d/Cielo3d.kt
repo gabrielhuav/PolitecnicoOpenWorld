@@ -10,7 +10,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Cielo por vértice: degradado según la hora, sol o luna, estrellas y la franja de cerros y ciudad en el horizonte. */
+/** Cielo por vértice: degradado según la hora (y encima el cielo pintado), sol o luna, estrellas y la franja de cerros y ciudad en el horizonte. */
 internal class Cielo3d {
     private val d = FloatArray(LADOS * (ANILLOS.size - 1) * 6 * 9)
     private val b: FloatBuffer = ByteBuffer.allocateDirect(d.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -38,19 +38,26 @@ internal class Cielo3d {
         n = 0
     }
 
-    fun degradado(amb: Ambiente3d) {
+    /**
+     * Degradado de la hora. El alfa dice cuánto lo tapa el cielo pintado ([fuerza] = 0: nada): en el horizonte deja ver el color de la
+     * niebla y arriba se pierde en el cenit. Una imagen cubre medio horizonte, así que da dos vueltas.
+     */
+    fun degradado(amb: Ambiente3d, fuerza: Float) {
         n = 0
         for (k in 0 until ANILLOS.size - 1) for (i in 0 until LADOS) {
             val a0 = i * PASO; val a1 = (i + 1) * PASO; val e0 = ANILLOS[k]; val e1 = ANILLOS[k + 1]
             color(amb, e0); val r0 = c[0]; val g0 = c[1]; val b0 = c[2]
             color(amb, e1)
-            v(a0, e0, 0f, 0f, r0, g0, b0, 1f); v(a1, e0, 0f, 0f, r0, g0, b0, 1f); v(a1, e1, 0f, 0f, c[0], c[1], c[2], 1f)
-            v(a0, e0, 0f, 0f, r0, g0, b0, 1f); v(a1, e1, 0f, 0f, c[0], c[1], c[2], 1f); v(a0, e1, 0f, 0f, c[0], c[1], c[2], 1f)
+            val u0 = i * VUELTAS / LADOS; val u1 = (i + 1) * VUELTAS / LADOS
+            val w0 = (1f - e0 / ALTO_PINTADO).coerceIn(0f, 1f); val w1 = (1f - e1 / ALTO_PINTADO).coerceIn(0f, 1f)
+            val o0 = PINTADO[k] * fuerza; val o1 = PINTADO[k + 1] * fuerza
+            v(a0, e0, u0, w0, r0, g0, b0, o0); v(a1, e0, u1, w0, r0, g0, b0, o0); v(a1, e1, u1, w1, c[0], c[1], c[2], o1)
+            v(a0, e0, u0, w0, r0, g0, b0, o0); v(a1, e1, u1, w1, c[0], c[1], c[2], o1); v(a0, e1, u0, w1, c[0], c[1], c[2], o1)
         }
         emitir()
     }
 
-    /** Cerros, ciudad lejana y nubes; de noche las ventanitas se quedan más claras porque la textura ya las trae. */
+    /** Cerros y ciudad lejana (el de respaldo trae también nubes); de noche las ventanitas se quedan más claras porque la textura ya las trae. */
     fun franja(amb: Ambiente3d) {
         n = 0
         val r = amb.lejos[0]; val g = amb.lejos[1]; val bl = amb.lejos[2]
@@ -62,26 +69,27 @@ internal class Cielo3d {
         emitir()
     }
 
-    /** Sol de oriente a poniente, luna del otro lado y estrellas fijas. Se dibujan con luz sumada. */
-    fun astros(r: Rafaga3d, amb: Ambiente3d, der: FloatArray, arr: FloatArray) {
-        val h = amb.hora
+    /** Sol de oriente a poniente, luna del otro lado y estrellas fijas. Se dibujan con luz sumada; las nubes de lluvia los tapan y las pintadas apagan un poco las estrellas. */
+    fun astros(r: Rafaga3d, amb: Ambiente3d, der: FloatArray, arr: FloatArray, pintado: Float) {
+        val h = amb.hora; val claro = 1f - amb.cubierto
+        if (claro < 0.02f) return
         val sol = ((h - 6f) / 13f * PI).toFloat()
         r.celda(Celda.halo)
         if (h in 5.6f..19.4f) {
             val alto = sin(sol) * 0.95f
-            r.color(1f, 0.90f - 0.25f * (1f - alto), 0.72f - 0.45f * (1f - alto).coerceIn(0f, 1f), 0.95f)
+            r.color(1f, 0.90f - 0.25f * (1f - alto), 0.72f - 0.45f * (1f - alto).coerceIn(0f, 1f), 0.95f * claro)
             r.cartel(cos(sol), max(-0.05f, alto), 0.32f, 0.17f, der, arr)
-            r.color(1f, 0.96f, 0.85f, 1f); r.cartel(cos(sol), max(-0.05f, alto), 0.32f, 0.075f, der, arr)
+            r.color(1f, 0.96f, 0.85f, claro); r.cartel(cos(sol), max(-0.05f, alto), 0.32f, 0.075f, der, arr)
         }
         if (amb.noche < 0.4f) return
-        val k = (amb.noche - 0.4f) / 0.6f
+        val k = (amb.noche - 0.4f) / 0.6f * claro
         val t = (((h + 24f - 18f) % 24f) / 13f * PI).toFloat()
         r.color(0.75f, 0.82f, 1f, 0.8f * k); r.cartel(cos(t) * 0.9f, max(0.1f, sin(t)), -0.45f, 0.10f, der, arr)
         r.color(0.95f, 0.97f, 1f, k); r.cartel(cos(t) * 0.9f, max(0.1f, sin(t)), -0.45f, 0.05f, der, arr)
         r.celda(Celda.liso)
         for (i in 0 until ESTRELLAS) {
             val e = ESTRELLA; val o = i * 3
-            r.color(1f, 1f, 1f, 0.55f * k * e[o + 2])
+            r.color(1f, 1f, 1f, (0.55f - 0.2f * pintado) * k * e[o + 2])
             r.cartel(sin(e[o]) * cos(e[o + 1]), sin(e[o + 1]), -cos(e[o]) * cos(e[o + 1]), 0.0022f, der, arr)
         }
     }
@@ -91,7 +99,11 @@ internal class Cielo3d {
         const val PASO = (2 * PI / LADOS).toFloat()
         const val BAJO = -0.045f
         const val ALTO = 0.46f
-        val ANILLOS = floatArrayOf(-1.5f, -0.02f, 0.10f, 0.26f, 0.55f, 0.95f, 1.5707f)
+        val ANILLOS = floatArrayOf(-1.5f, -0.02f, 0.05f, 0.14f, 0.30f, 0.55f, 0.80f, 1.20f, 1.5707f)
+        /** Cuánto tapa el cielo pintado en cada anillo, y las medidas de su imagen (`lote_cielos.py`). */
+        val PINTADO = floatArrayOf(0f, 0f, 0.45f, 0.65f, 1f, 1f, 1f, 0f, 0f)
+        const val ALTO_PINTADO = 1.20f
+        const val VUELTAS = 2f
         const val ESTRELLAS = 70
         val ESTRELLA = FloatArray(ESTRELLAS * 3).also { val z = Azar(77L); for (i in it.indices) it[i] = when (i % 3) { 0 -> z.entre(0f, 6.28f); 1 -> z.entre(0.3f, 1.4f); else -> z.entre(0.35f, 1f) } }
     }

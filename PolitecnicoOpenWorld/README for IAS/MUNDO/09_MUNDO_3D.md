@@ -33,6 +33,11 @@
 | `shared/.../world3d/CiudadPlan.kt`, `CiudadMallas.kt` | Qué se pone en la ciudad y cómo se dibuja |
 | `shared/.../world3d/ArteCiudad.kt` | Variedad: qué árbol, puesto, piso, techo o muro le toca a cada lugar |
 | `shared/.../world3d/SuelosCiudad.kt` | Material y altura del arroyo y la banqueta de cada calle, para que no parpadeen donde se enciman |
+| `shared/.../world3d/Cielos3d.kt` | Qué cielo pintado toca por hora, día y clima, y el relevo de uno a otro |
+| `shared/.../world3d/Rotulos3d.kt` | Qué rótulo le toca a cada local, casa, barda y señal |
+| `shared/.../world3d/PulidoSuelo.kt` | Quita islotes y púas de las banquetas cortadas |
+| `app/.../world3d/Texturas3d.kt` | Lee y sube texturas. `DePaso` lleva lo leído al hilo de dibujo |
+| `shared/.../world3d/ReglasGente.kt` | Qué persona sale en cada lugar y a qué hora |
 | `shared/.../world3d/CorteSuelo.kt` | Quita a un piso de la ciudad lo que cae en un campus o en el arroyo de otra calle |
 | `shared/.../world3d/CalleViva.kt` | Gente de los puestos, cosas sólidas de la banqueta y cuáles tumba un coche |
 | `shared/.../world3d/Camara3d.kt`, `Escena3d.kt`, `Animacion3d.kt`, `Ambiente3d.kt` | Cámaras, actores, poses, hora del día y calidad |
@@ -66,14 +71,26 @@ de los `Azar` del plano: así se puede agregar una pieza sin mover las casas ni 
   40 s, si el jugador está a más de 130 m. Un modelo nuevo de banqueta se agrega a `FORMAS` y, si es ligero, a `DERRIBABLES`.
 
 ### Sonido
-Solo en 3D; los mapas planos suenan como siempre. `ReglasSonido3d.kt` y `MezclaSonido3d.kt` (`:shared`, puras) deciden qué se oye y
-`Sonido3d.kt` lo reproduce unas diez veces por segundo con su propio `SoundPool`: motor que sube de tono con la velocidad, los 3 coches en
-marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de calle. Calla al salir del mundo, en pausa y en segundo plano.
-- **Agregar uno:** el archivo en `assets/AUDIO/MUNDO3D/` y una línea en `SonidoMundo3d`; cuándo suena va en `MezclaSonido3d`.
-  `SonidosMundo3dTest` falla si sobra un archivo o la carpeta pasa de 250 KB: ese tope se sube a propósito.
-- OGG Vorbis mono a 22 050 Hz: `SoundPool` corta a 1 MB ya decodificado (unos 23 s a ese ritmo).
+`ReglasSonido3d.kt` y `MezclaSonido3d.kt` (`:shared`, puras) deciden qué se oye, unas diez veces por segundo; `Sonido3d.kt` lo reproduce con `BancoSonidos3d` (efectos y bucles) y `Musica3d` (música, de a una). `LugarSonido3d` mira el plano cada segundo: qué se pisa, qué lugar es y a cuántos metros hay un puesto, una obra o la plaza.
+- **Coches:** `FamiliaMotor` da a cada modelo sus bucles (ralentí, media, alta), arranque, apagado y claxon. Un modelo nuevo suena a sedán hasta agregarlo a `DE_MODELO`. El modelo se toma del juego y no de la escena, que va un cuadro atrás.
+- **Choques:** cuatro fuerzas; el más fuerte es siempre `choque.ogg`.
+- **Memoria:** cada archivo se lee al pedirlo, fuera del hilo de dibujo. Tope de 5 MB descomprimidos y 14 sonidos a la vez; sale el que lleva más sin usarse. Se suelta al salir del mundo, en segundo plano y cuando Android pide memoria.
+- **Música:** nunca suena encima de la del menú, la campaña o Prankedy: `SoundManager` lleva la cuenta de las suyas y la corta. Orden: búsqueda, victoria, radio del coche, sonidero de la plaza, paseo. La derrota suena en la pantalla de haber perdido.
+- **Fuera del mundo 3D:** `soundManager.playEffect(Son.X)` para un sonido suelto (`WorldMapSonidos.kt`) y `SonidoDeLugar` para el fondo de un interior. En los mapas planos, el motor y los pasos siguen como siempre, salvo los pasos con lluvia en supervivencia. En 3D no hay supervivencia, así que la lluvia, los truenos, la fogata y el apagón solo se oyen en el mapa plano.
+- **Agregar uno:** el archivo en `assets/AUDIO/MUNDO3D/`, un renglón en `SonidoMundo3d` (el archivo se llama igual, en minúsculas) y quien lo pida. `SonidosMundo3dTest` falla si sobra un archivo, si nadie lo pide o si la carpeta pasa de 6.1 MB.
+- **Cambiar archivos con el mismo nombre:** `python tools/mundo3d/meter_sonidos.py <carpeta del lote>`. El código no supone cuánto duran: el motor entra al final de su arranque y la victoria termina con su archivo (o al minuto). `--renglones` escribe los volúmenes nuevos.
+- **Las pruebas de la PC no saben si Android carga los archivos.** Eso lo revisa `BancoSonidos3dTest` (`androidTest`), **solo en un emulador**, porque Gradle desinstala la app al terminar: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ovh.gabrielhuav.pow.features.audio.BancoSonidos3dTest`. En el juego, un archivo que no carga sale en el registro con la etiqueta `Mundo3d`.
+- OGG Vorbis mono; los efectos, a 22 050 Hz: `SoundPool` corta a 1 MB ya descomprimido (unos 23 s).
 - Suelto: `ffmpeg -i x.wav -ac 1 -ar 22050 -c:a libvorbis -q:a 3 -map_metadata -1 -bitexact x.ogg`. Bucle de N muestras de salida, para que
   empalme: `ffmpeg -stream_loop 2 -i x.wav -af "aresample=22050,atrim=start_sample=N:end_sample=2N,asetpts=PTS-STARTPTS" -ac 1 …`
+
+### Cielos y rótulos
+- **Texturas.** Son cuatro. La cuarta, `letreros.webp` (`Celda.textura` = 3, `Capa.LETRERO`), mide la mitad (2048×1024), no trae transparencia y se sube a 16 bits por pixel: 5,3 MB en la tarjeta en ALTA y MEDIA, 1,3 MB en BAJA. Sus celdas están en `tools/mundo3d/celdas_letreros.json` y siguen a las de `celdas.json`; no llena las 128.
+- **Texturas de paso (`DePaso`).** Objetos, rótulos y cielos no se quedan en la memoria del teléfono: un hilo los lee, el de dibujo los sube y los suelta. Manda lo último que se pidió: lo que ya viene en camino no se lee dos veces y lo que llega tarde se recicla. Si falta memoria se suelta lo que espera y `Motor3d.reponerTexturas` lo vuelve a pedir. Una textura nueva de este tipo debe pasar por ahí.
+- **Rótulos.** Cada local lleva un rótulo en bandera que dice lo que vende; el que no tiene uno propio dice «Abierto». Las casas llevan placa una de cada tres veces. Con toldo, la bandera va arriba de la lona. Se eligen con la semilla del lote y sin gastar números de `Azar`: las casas no se mueven. Ninguno entra a un campus. Solo se dibujan dentro de la distancia de detalle. Las señales en poste conservan el nombre de siempre en `Objeto3d.modelo` (de él salen su bulto y su caída) y solo cambian de lámina en `Objeto3d.dibujo`. No usar en la calle `senal_sentido_unico` (el mapa aún no trae el sentido) ni `senal_gasolinera`.
+- **Cielos.** `WORLD3D/cielos/` trae 12 cielos y `franja.webp` (cerros y ciudad sin nubes). La tabla de horas es la de `lote_cielos.py`; `RotulosYCielosTest` las compara. El día del cielo cambia a las 8 de la mañana, no a medianoche. En memoria hay uno, o dos mientras se relevan: 2 MB cada uno en ALTA y MEDIA, 0,5 MB en BAJA. Si la calidad baja sola a BAJA, los que se ven se leen otra vez a la mitad y entran en su mismo lugar. Se dibujan en la misma pasada que el degradado. `cielo.webp` queda de respaldo.
+- **Clima.** Se pregunta siempre con `Cielos3d.clima(estado)`, nunca con `survivalWeather` directo: al apagar la supervivencia ese campo se queda con el último clima. Como el estilo 3D no tiene supervivencia, hoy siempre sale despejado.
+- **Banquetas.** Donde una calle corta una banqueta o un andador se quitan las puntas de menos de 25 cm y los islotes de menos de 3 m² rodeados de arroyo. En su lugar va asfalto de la calle para coches más cercana (`calleEn(x, z, conArroyo = true)`).
 
 ## 3. Medidas y convenciones
 
@@ -99,7 +116,7 @@ marcha más cercanos por distancia y lado, choque, derrape, puerta y ambiente de
   6–7 torreta.
 - **Atlas:** el archivo mide 4096 × 2048 (celdas de 256 px), pero el código cuenta en 2048 × 1024 y 128 px: las coordenadas son
   proporcionales. ALTA lo lee entero, MEDIA a la mitad y BAJA a la cuarta parte (`Calidad3d.reduccion`). Alfa 0 = hueco, 255 = sólido, 191 = cristal que se enciende de noche.
-  Hay tres texturas con el mismo acomodo de 128 celdas: `atlas.webp`, `fachadas.webp` y `objetos.webp`. `Celda.textura` dice en cuál está cada una.
+  Hay cuatro texturas: `atlas.webp`, `fachadas.webp` y `objetos.webp`, con el mismo acomodo de 128 celdas, y `letreros.webp`, a la mitad. `Celda.textura` dice en cuál está cada una.
 
 ## 4. Presupuesto
 
@@ -127,6 +144,8 @@ queda además en la memoria del teléfono: `Render3d` la sube y suelta su mapa d
 - **Sombreadores:** el visor de PC usa los mismos. Si cambian `Sombreadores3d.kt` o `Ambiente3d.kt`, corre
   `node tools/mundo3d/visor/generar.mjs`.
 - **Hilos:** el renderer solo lee; las mallas llegan por `Motor3d.listas` con su versión y las viejas se descartan.
+- **La cámara de tercera persona no se pega al coche.** Los campus traen como sólidos sus postes, troncos y barandales, no solo edificios. `Camara3d` no hace caso de lo angosto (hasta 1 m de ancho, aunque haya una pared u otro poste detrás) ni de lo bajo; solo si un tronco queda justo delante de la lente, y hay lugar, se pone del lado del coche. Ante una pared se acerca y sube a la vez, mirando hacia abajo, sin pasar de `MINIMO_COCHE` (más 0.8 × el alto del vehículo) o `MINIMO_A_PIE`; por un tronco puede acercarse un poco más al coche, nunca a menos de `MINIMO_COCHE`. Entra rápido, espera 0.25 s y sale despacio.
+- **Lo que tapa la vista es lo que se dibuja.** `Mundo3d.libre` cuenta cada edificio hasta `Camara3d.PRETIL` (1.5 m) más arriba que su sólido, por la banqueta y el pretil: sin eso la cámara queda detrás del pretil y el coche no se ve. Si un techo se dibuja más alto, hay que subir ese número. Los edificios del mapa que caen dentro de un campus no se dibujan y tampoco cuentan. Lo cuidan `Camara3dTest` y, con los dos campus reales, `CamaraCampusTest`.
 
 ## 6. Regenerar los archivos (`tools/mundo3d/`)
 
@@ -136,6 +155,8 @@ queda además en la memoria del teléfono: `Render3d` la sube y suelta su mapa d
 | `fachadas.webp` | La escribe el mismo `atlas_gpt.py`: segunda textura, con las 128 fachadas de la lista `fachadas` de `celdas.json`. Solo la usa la ciudad que arma el juego (`Capa.FACHADA`); los `.p3d` de los campus nunca apuntan aquí |
 | `objetos.webp` | También `atlas_gpt.py`: tercera textura, con las 128 piezas de la lista `objetos` (suelos, techos y muros `piso_*`, cosas de la calle `obj_*`, plantas `planta_*`). La pieza que falta se ve como su `PARIENTE` de la primera textura, y de él toma la claridad. `VECES` repite un material dentro de su celda: los suelos abiertos cubren 6 u 8 m por celda |
 | `objetos.p3d` | `node kit_arte.mjs`: los 86 modelos hechos con esa textura (árboles de tarjetas cruzadas con tronco sólido, puestos que se ven por los dos lados, botes, tinacos). Con `--previa` los retrata en `salida/arte_*.png`. Avisa si un costado sólido toma parte transparente |
+| `cielos/`, `letreros.webp`, `letreros.p3d`, `celdas_letreros.json` | `python -B tools/mundo3d/publicar_lotes.py`, después de `lote_cielos.py`, `lote_letreros.py` y `kit_letreros.mjs` |
+| `gente.p3d`, `gente.webp` | `python gente.py` y luego `node gente.mjs --hojas --juego` (las 81 personas de GPT) |
 | `cielo.webp` | `python -B atlas_ps1.py --solo-cielo` |
 | `kit.p3d` | `node kit.mjs` |
 | `tools/mundo3d/coches_salones.json.gz` | `node importar_coches.mjs <carpeta de Salones>` y luego `node kit.mjs` |

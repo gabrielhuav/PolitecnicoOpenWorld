@@ -1796,7 +1796,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             return
         }
         // Reproducir sonido de compra/consumir
-        soundManager.playItem()
+        soundManager.playEffect(Son.CAJA_REGISTRADORA)
         
         // Curar al jugador y mostrar mensaje
         playerHealth = 100f

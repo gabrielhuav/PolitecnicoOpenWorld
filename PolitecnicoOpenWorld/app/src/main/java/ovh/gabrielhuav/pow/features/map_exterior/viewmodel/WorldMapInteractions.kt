@@ -243,7 +243,7 @@ internal fun WorldMapViewModel.handleInteraction() {
             }
             nearby.id.startsWith("CAT_") -> {
                 // Acariciar al gato: +10% de vida
-                soundManager.playItem()
+                soundManager.playEffect(Son.GATO)
                 combatManager.updateHealth { (it + 10f).coerceAtMost(100f) }
                 showHealthBar = true
                 

@@ -1,152 +1,149 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.SoundPool
-import android.os.Handler
-import android.os.HandlerThread
 import android.os.SystemClock
-import android.util.Log
 import ovh.gabrielhuav.pow.features.audio.SoundManager
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
-import java.io.IOException
 
 /**
- * Hace sonar en Android lo que decide [MezclaSonido3d]. Tiene su propio [SoundPool] para no quitarle canales ni memoria a
- * los mapas 2D, que nunca lo abren.
+ * Hace sonar en Android lo que decide [MezclaSonido3d], con los archivos que le presta `BancoSonidos3d`.
  *
- * Tres hilos: el de dibujo calcula ([tick], ahí viven los actores), uno propio reproduce (arrancar un canal puede tardar
- * varios milisegundos y se vería como un tirón) y el principal enciende y apaga. **Todo lo que toca los canales va con el
- * candado y revisa [pantalla]:** así, después de [apagar], ninguna vuelta atrasada puede dejar un bucle sonando.
+ * Tres hilos: el de dibujo calcula ([tick], ahí viven los actores), el del banco lee y reproduce (arrancar un canal puede tardar
+ * varios milisegundos y se vería como un tirón) y el principal enciende y apaga. El de dibujo y el del banco se turnan la mezcla con
+ * [ocupado]. El banco hace las cosas en orden: lo que llegue después de [apagar] ve que no hay [pantalla] y no suena.
  */
 internal class Sonido3d(contexto: Context) {
     private val app = contexto.applicationContext
     private val audio by lazy { SoundManager.getInstance(app) }
+    private val banco by lazy { audio.banco3d }
     private val mezcla = MezclaSonido3d()
     private val oyente = Oyente3d()
-
-    private var bocinas: SoundPool? = null
-    private var hilo: HandlerThread? = null
-    @Volatile private var turno: Handler? = null
-    private var cerrado = false
-    /** Muestra de cada sonido y si ya cargó: tocar una a medias puede dejar un bucle que nadie sabe parar (ver [SoundManager]). */
-    private val muestras = IntArray(SONIDOS.size)
-    private val listas = BooleanArray(SONIDOS.size)
-    /** Canal que ocupa cada voz de la mezcla y el último de cada sonido suelto; 0 = ninguno. */
-    private val canales = IntArray(mezcla.voces.size)
-    private val sueltos = IntArray(SONIDOS.size)
+    private val lugar = LugarSonido3d()
 
     /** Superficie que está mostrando el mundo; `null` = callado. */
     @Volatile private var pantalla: Any? = null
     /** La mezcla es del hilo de dibujo: desde fuera solo se le pide empezar de cero. */
     @Volatile private var deCero = true
-    /** El hilo de audio todavía lee la mezcla anterior: esa vuelta se salta. */
+    /** El hilo del banco todavía lee la mezcla anterior: esa vuelta se salta. */
     @Volatile private var ocupado = false
     private var antes = 0L
+    @Volatile private var mundo: Mundo3d? = null
+    private var lugarVisto = 0L
 
     /** Ya se puede callar el motor genérico: el de aquí está listo para sonar. */
     @Volatile var disponible = false
         private set
 
-    /** Abre los archivos (una sola vez). Va en segundo plano, junto con el resto del mundo. */
-    @Synchronized fun cargar() {
-        if (cerrado || bocinas != null) return
-        val nuevas = SoundPool.Builder()
-            .setMaxStreams(mezcla.voces.size + SONIDOS.count { !it.bucle })
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-            ).build()
-        nuevas.setOnLoadCompleteListener { _, muestra, estado -> if (estado == 0) cargada(muestra) }
-        for (s in SONIDOS) {
-            // Si falta uno, los demás suenan igual.
-            try { app.assets.openFd(s.ruta).use { muestras[s.ordinal] = nuevas.load(it, 1) } } catch (e: IOException) { Log.e(ETIQUETA, "Falta ${s.ruta}", e) }
-        }
-        val h = HandlerThread("sonido3d").also { it.start() }
-        bocinas = nuevas; hilo = h; turno = Handler(h.looper)
+    /** El claxon del coche que se maneja; el del pesero a veces es musical. Lo lee quien toca el botón. */
+    private val claxon: () -> SonidoMundo3d = {
+        val f = oyente.familia
+        if (f === FamiliaMotor.MICROBUS && SystemClock.uptimeMillis() % 4 == 0L) SonidoMundo3d.CLAXON_MUSICAL_ORIGINAL else f.claxon
     }
 
-    @Synchronized private fun cargada(muestra: Int) {
-        val i = muestras.indexOf(muestra)
-        if (i < 0) return
-        listas[i] = true
-        if (listas[SonidoMundo3d.MOTOR_RALENTI.ordinal] && listas[SonidoMundo3d.MOTOR_MARCHA.ordinal]) disponible = true
-    }
+    /** El mundo ya se puede ver. Los archivos se leen cuando hacen falta, no aquí. */
+    @Synchronized fun cargar() { disponible = true }
 
     /** [quien] ya muestra el mundo. */
-    @Synchronized fun encender(quien: Any) { deCero = true; pantalla = quien }
+    @Synchronized fun encender(quien: Any) {
+        deCero = true; pantalla = quien
+        audio.setWorld3dSounds(claxon)
+        banco.turno.post { if (pantalla != null) { lugarVisto = 0L; banco.entraMundo() } }
+    }
 
     /**
-     * [quien] dejó de mostrarlo (interior, menú, otro mapa, app en segundo plano): silencio inmediato. Si otra superficie ya
+     * [quien] dejó de mostrarlo (interior, menú, otro mapa, app en segundo plano): silencio y memoria libre. Si otra superficie ya
      * tomó su lugar no hace nada, porque Android puede soltar la vieja después de crear la nueva.
      */
     @Synchronized fun apagar(quien: Any) {
         if (pantalla !== quien) return
         pantalla = null; deCero = true
-        callar()
+        audio.setWorld3dSounds(null)
+        banco.turno.post { if (pantalla == null) { mundo = null; audio.musica3d.soltar(); banco.saleMundo() } }
     }
 
     /** Unas diez veces por segundo, en el hilo de dibujo. No crea objetos ni espera a nadie. */
-    fun tick(e: WorldMapState, escena: Escena3d, yaw: Float) {
-        val h = turno
-        if (h == null || pantalla == null || ocupado) return
+    fun tick(e: WorldMapState, escena: Escena3d, yaw: Float, mundo: Mundo3d? = null, primeraPersona: Boolean = false) {
+        if (pantalla == null || ocupado) return
         val ahora = SystemClock.uptimeMillis()
         val dt = (ahora - antes).coerceAtLeast(1L) / 1000f
         antes = ahora
-        if (deCero || ReglasSonido3d.callado(e)) {
+        if (ReglasSonido3d.callado(e)) {
             deCero = false
             mezcla.silencio()
+            mezcla.despedida(e.showEscomDoorFade, e.showWastedScreen || e.showMissionFailed)
         } else {
-            oyente.leer(e, escena, yaw)
-            mezcla.actualizar(oyente, escena.actores, ahora, dt)
+            if (deCero) { deCero = false; mezcla.silencio() }
+            oyente.leer(e, escena, yaw, mundo, primeraPersona)
+            mezcla.actualizar(oyente, lugar, escena.actores, ahora, dt)
+            mezcla.tumbado(escena.restos, escena.tiempo)
         }
+        this.mundo = mundo
         ocupado = true
-        if (!h.post(reproducir)) ocupado = false
+        if (!banco.turno.post(reproducir)) ocupado = false
     }
 
-    private val reproducir = Runnable { aplicar(); ocupado = false }
+    private val reproducir = Runnable {
+        if (pantalla != null) aplicar()
+        ocupado = false
+    }
 
-    @Synchronized private fun aplicar() {
-        val b = bocinas ?: return
-        if (pantalla == null) return
-        val general = audio.sfxVolumeNow
-        for (i in canales.indices) {
-            val v = mezcla.voces[i]; val s = v.sonido.ordinal
-            if (!v.suena || general <= 0f || !listas[s]) {
-                if (canales[i] != 0) { b.stop(canales[i]); canales[i] = 0 }
-            } else if (canales[i] == 0) {
-                canales[i] = b.play(muestras[s], v.izquierda * general, v.derecha * general, 1, -1, v.ritmo)
-            } else {
-                b.setVolume(canales[i], v.izquierda * general, v.derecha * general)
-                b.setRate(canales[i], v.ritmo)
+    private fun aplicar() {
+        val voces = mezcla.voces
+        for (i in voces.indices) {
+            val v = voces[i]; val s = v.sonido.ordinal
+            if (v.suena) banco.bucle(i, s, v.izquierda, v.derecha, v.ritmo) else {
+                banco.bucle(i, -1, 0f, 0f, 1f)
+                if (v.lista) banco.tener(s)
             }
         }
-        for (i in sueltos.indices) {
-            val f = mezcla.sueltos[i] * SONIDOS[i].volumen * general
-            if (f > 0f && listas[i]) sueltos[i] = b.play(muestras[i], f, f, 1, 0, 1f)
+        val q = mezcla.sueltos
+        for (i in 0 until q.n) {
+            val s = q.sonido[i].ordinal
+            if (q.espera[i] == 0) banco.tocar(s, q.izquierda[i], q.derecha[i]) else luego(s, q.izquierda[i], q.derecha[i], q.espera[i])
         }
+        // Lo que dura un archivo se sabe hasta que el banco lo lee; el arranque ya se mandó leer aquí arriba.
+        mezcla.arranque?.let { mezcla.arranqueDura(banco.largo(it.ordinal)) }
+        audio.musica3d.pedir(mezcla.musica, mezcla.volumenMusica)
+        if (audio.musica3d.termino(MusicaMundo3d.TEMA_VICTORIA)) mezcla.acaboVictoria()
+        val m = mundo ?: return
+        val ahora = SystemClock.uptimeMillis()
+        if (ahora - lugarVisto < CADA_LUGAR_MS) return
+        lugarVisto = ahora
+        lugar.mirar(m, oyente.x, oyente.z)
     }
 
-    /** Con el candado puesto. */
-    private fun callar() {
-        parar(canales)
-        parar(sueltos)
+    // ── Sonidos que esperan ─────────────────────────────────────────────────
+    private val cuales = IntArray(EN_ESPERA) { -1 }
+    private val izq = FloatArray(EN_ESPERA)
+    private val der = FloatArray(EN_ESPERA)
+    private val cuando = LongArray(EN_ESPERA)
+    private val revisar = Runnable { vencidos() }
+
+    private fun luego(s: Int, i: Float, d: Float, espera: Int) {
+        val libre = cuales.indexOf(-1)
+        if (libre < 0) return
+        banco.tener(s)
+        cuales[libre] = s; izq[libre] = i; der[libre] = d; cuando[libre] = SystemClock.uptimeMillis() + espera
+        banco.turno.postAtTime(revisar, cuando[libre])
     }
 
-    private fun parar(cuales: IntArray) {
-        for (c in cuales) if (c != 0) bocinas?.stop(c)
-        cuales.fill(0)
+    private fun vencidos() {
+        val ahora = SystemClock.uptimeMillis()
+        for (k in cuales.indices) {
+            if (cuales[k] < 0) continue
+            if (pantalla == null) cuales[k] = -1
+            else if (cuando[k] <= ahora) { banco.tocar(cuales[k], izq[k], der[k]); cuales[k] = -1 }
+        }
     }
 
     @Synchronized fun cerrar() {
-        cerrado = true; pantalla = null; disponible = false
-        callar()
-        turno = null
-        hilo?.quitSafely(); hilo = null
-        bocinas?.release(); bocinas = null
+        disponible = false
+        pantalla?.let(::apagar)
     }
 
     private companion object {
-        const val ETIQUETA = "Mundo3d"
-        val SONIDOS = SonidoMundo3d.entries
+        const val EN_ESPERA = 16
+        /** Recorrer las zonas de alrededor cuesta: una vez por segundo basta a pie y en coche. */
+        const val CADA_LUGAR_MS = 900L
     }
 }
