@@ -12,7 +12,7 @@
 ## Cómo le pide Claude algo a Astra
 1. En la app **ChatGPT** de la PC, proyecto `PolitecnicoOpenWorld`, chat **«Lee y cumple completo el pedido…»**: ahí está todo el contexto.
    Lee el título antes de escribir. No abras otro chat ni cambies sus ajustes.
-2. Lo grande va en un pedido escrito (`tools/mundo3d/pedidos_gpt/`), y el mensaje solo lo señala. El vigente es `03_audios.md` con `03_lista.csv`.
+2. Lo grande va en un pedido escrito (`tools/mundo3d/pedidos_gpt/`), y el mensaje solo lo señala. El `03_audios.md` ya está entregado; el vigente es `04_repaso_visual.md` con `04_lista.csv` (78 piezas, entrega en `fuentes_gpt/04/`). Le sigue el 05, de interiores.
 3. Lo chico que pida el dueño: una carpeta `fuentes_gpt/extra/<fecha>_<tema>/` con su `ENTREGA.md` (qué es, para qué y medidas).
 4. Para saber cómo va, mira las carpetas y `ENTREGA_*.md`; no hace falta abrir el chat. Toda pieza se usa o se anota por qué no.
 
@@ -39,6 +39,7 @@ Rutas desde la carpeta del proyecto: `.claude/worktrees/fix-campana-hito0-salon2
 
 ## Si algo falla
 - **Claude se quedó sin límite o no contesta:** el dueño puede escribirle a Astra. Astra sigue con sus pedidos, sin tocar el código.
+- **Venció el permiso para usar la app ChatGPT** (caduca si no se usa un rato): Claude no abre el aviso mientras el dueño no esté viendo, porque se queda congelado. Le pide que conteste «listo» o que pegue él el mensaje en el chat de Astra.
 - **Astra se quedó sin límite:** Claude sigue con su lista.
 - **La PC se bloqueó:** Claude sigue con el código, pero no puede escribirle a Astra hasta que el dueño la desbloquee.
 - **El Xiaomi pide «Instalar» o está bloqueado:** solo el dueño puede. Claude deja lista la copia y sigue con otra cosa.

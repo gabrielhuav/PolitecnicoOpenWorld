@@ -15,6 +15,8 @@ APK=app/build/outputs/apk/debug/app-debug.apk; mkdir -p "$S"
 adbx() { if [ -n "${TEL:-}" ]; then "$SDK/platform-tools/adb.exe" -s "$TEL" "$@"; else "$SDK/platform-tools/adb.exe" -d "$@"; fi; }
 libre() { adbx shell dumpsys window | grep -q "isKeyguardShowing=false"; }
 O=${1:-}; shift || true
+# El emulador se comparte entre agentes: si lo tiene otro, aquí se espera o se avisa (turno.sh). Pon tu nombre en TURNO.
+case "${TEL:-}:$O" in emulator-*:instalar|emulator-*:abrir|emulator-*:esc|emulator-*:foto) bash tools/mundo3d/telefono/turno.sh tomar "${TURNO:-anonimo}" 4 || exit 3;; esac
 case "$O" in
 todo)
   (cd .. && ./detekt-cli-1.23.8/bin/detekt-cli --config PolitecnicoOpenWorld/config/detekt/detekt.yml --build-upon-default-config \
