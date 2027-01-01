@@ -682,6 +682,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         messagesCollectorJob?.cancel()
         messagesCollectorJob = null
         remoteEntities.clear()
+        // Sin servidor mandas tú: el rol solo cambia con ROLE_UPDATE, y quien salía como invitado se quedaba con la ciudad vacía.
+        isServerDelegatedHost = true
+        npcAiManager.pendingDespawns.clear()
         updateNpcsState()
     }
 
@@ -1190,15 +1193,20 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             if (tickCount % 3 == 0L) {
                                 // Los gatos (CAT_) tienen displayName="Gato" pero NO son jugadores remotos.
                                 // Los excluimos del feed de la IA junto con los displayName vacíos.
+                                // Los vendedores solo van cuando su campus quedó atrás, para que la IA los quite con él.
                                 val npcOnlyList = remoteEntities.values.filter {
-                                    it.displayName.isNullOrEmpty() || it.id.startsWith("CAT_")
+                                    it.displayName.isNullOrEmpty() || it.id.startsWith("CAT_") ||
+                                        (it.id.startsWith("VENDOR_") && distance(location, it.location) >= 0.02)
                                 }
+                                npcAiManager.cochesProtegidos = cochesDelJugador()
+                                // Se lee una vez por paso: si cambia a la mitad (sales de multijugador), se volcaría la lista del servidor.
+                                val soyAnfitrion = isServerDelegatedHost
                                 npcAiManager.setServerNpcs(npcOnlyList)
 
                                 // Pasamos los landmarks (edificios) con sus navGraphs al motor
                                 npcAiManager.setLandmarks(_uiState.value.landmarks.filter { it.navGraph != null })
 
-                                npcAiManager.updateNpcs(location, isServerDelegatedHost)
+                                npcAiManager.updateNpcs(location, soyAnfitrion)
                                 val processedNpcs = npcAiManager.getServerNpcs()
 
                                 // HORDA MIGRATORIA: si el Host disparó una oleada, avisar al jugador.
@@ -1223,11 +1231,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
                                 // Se VACÍA la cola aunque no haya multijugador: si se queda, un id que vuelve a existir (el
                                 // coche que acabas de dejar) se borra en el siguiente ciclo.
-                                val quitados = if (isServerDelegatedHost) npcAiManager.pendingDespawns.drenar() else emptyList()
+                                val quitados = if (soyAnfitrion) npcAiManager.pendingDespawns.drenar() else emptyList()
                                 quitados.forEach { remoteEntities.remove(it) }
-                                // Lo que quedó lejos solo se olvida aquí, sin avisar a nadie, y nunca el coche que dejaste.
-                                npcAiManager.lejanos.forEach { if (it !in cochesDejados && it !in carStates) remoteEntities.remove(it) }
-                                if (isServerDelegatedHost) {
+                                // Lo que quedó lejos solo se olvida aquí, sin avisar a nadie.
+                                remoteEntities.olvidarLejanos(npcAiManager.lejanos, enLinea = webSocketManager?.isConnected() == true)
+                                if (soyAnfitrion) {
                                     // No re-insertar coches recién abordados (snapshot viejo de la IA).
                                     processedNpcs.forEach { if (!isCarTombstoned(it.id)) remoteEntities[it.id] = it }
                                 }
@@ -1262,7 +1270,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                             )
                                             ws.sendMessage(PowJson.encodeToString(myData))
 
-                                            if (isServerDelegatedHost) {
+                                            if (soyAnfitrion) {
                                                 quitados.forEach { idToRemove ->
                                                     ws.sendMessage(jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to idToRemove)))
                                                 }

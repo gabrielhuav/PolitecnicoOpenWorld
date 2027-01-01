@@ -94,6 +94,7 @@ private fun Npc.footprint() = VehicleFootprint(location, (rotationAngle + 90f) %
  */
 internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
     val lonScale = METERS_PER_DEGREE_LAT * cos((npcs.firstOrNull() ?: return).location.latitude * kotlin.math.PI / 180.0)
+    val tuyos = cochesProtegidos   // el que dejaste en la calle no cede: el tráfico lo iba empujando
     for (i in npcs.indices) {
         if (!npcs[i].isTrafficCar()) continue
         for (j in i + 1 until npcs.size) {
@@ -104,8 +105,8 @@ internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
             if (dy > CAR_COARSE_METERS || dy < -CAR_COARSE_METERS) continue
             val dx = (b.location.longitude - a.location.longitude) * lonScale
             if (dx > CAR_COARSE_METERS || dx < -CAR_COARSE_METERS) continue
-            val aFixed = a.navState == NpcNavState.PARKED
-            val bFixed = b.navState == NpcNavState.PARKED
+            val aFixed = a.navState == NpcNavState.PARKED || a.id in tuyos
+            val bFixed = b.navState == NpcNavState.PARKED || b.id in tuyos
             if (aFixed && bFixed) continue
             val fa = a.footprint()
             val fb = b.footprint()

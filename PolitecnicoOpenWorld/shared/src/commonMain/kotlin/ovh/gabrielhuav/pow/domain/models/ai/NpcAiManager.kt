@@ -172,6 +172,12 @@ class NpcAiManager {
      */
     @Volatile var lejanos: List<String> = emptyList()
         private set
+
+    /**
+     * Coches del jugador (los que dejó y el que maneja): el mapa los pone antes de cada [updateNpcs]. Nada automático los quita,
+     * los mueve ni reusa su id; lo que se pide a propósito (subirse, desarmarlos, [clearParkedCarsNear]) sí.
+     */
+    @Volatile var cochesProtegidos: Set<String> = emptySet()
     val pendingPoliceShots = PowListaConcurrente<Pair<GeoPoint, GeoPoint>>()
     /** Zombis que la policía caza-zombis acaba de matar (t18): el ViewModel los vacía y los cuenta como bajas de su zona. */
     val pendingPoliceKills = PowListaConcurrente<GeoPoint>()
@@ -197,7 +203,7 @@ class NpcAiManager {
     // para una densidad más realista al caminar; siguen escalando por popFactor (gama +
     // ciudad + ajuste del usuario), así que NO se hardcodea la densidad final.
     private val maxActiveNpcs get() = ((if (globalZombieMode) 45f else if (en3d) 28f * densidad3d else 10f) * popFactor).toInt().coerceIn(4, 120)
-    private val maxTotalNpcs  get() = ((if (globalZombieMode) 90f else if (en3d) 46f * densidad3d else 22f) * popFactor).toInt().coerceIn(8, 240)
+    internal val maxTotalNpcs  get() = ((if (globalZombieMode) 90f else if (en3d) 46f * densidad3d else 22f) * popFactor).toInt().coerceIn(8, 240)
 
     // MUNDO 3D: se ve hasta 300 m, así que la gente aparece más lejos, más seguido y nunca enfrente de la cámara. Lo fija
     // el ViewModel en cada tick; con densidad3d = 0 (los demás mapas) todo queda como siempre.
@@ -485,6 +491,7 @@ class NpcAiManager {
 
         val currentNetwork = cachedRoadNetwork.get()
         if (currentNetwork.isEmpty()) return
+        val protegidos = cochesProtegidos
 
         withContext(Dispatchers.Default) {
             val toRemove = serverNpcs.filter {
@@ -502,7 +509,7 @@ class NpcAiManager {
             // El mapa vuelve a mandar a la IA todo lo que no olvide, y los lejanos se acumulaban sin fin (619 tras 2.5 km).
             // No se olvidan: los de otro jugador (los limpia el servidor), los zombis de la misión secundaria 2 (se daría por
             // cumplida al alejarse) ni los alumnos mientras el campus siga poblado (se siembran una sola vez, desde 1.1 km).
-            val (alumnos, otros) = toRemove.filter { !it.isRemote && !it.id.startsWith(SIDE_ZOMBIE_PREFIX) }.partition { it.id.startsWith(CAMPUS_PED_PREFIX) }
+            val (alumnos, otros) = toRemove.filter { !it.isRemote && it.id !in protegidos && !it.id.startsWith(SIDE_ZOMBIE_PREFIX) }.partition { it.id.startsWith(CAMPUS_PED_PREFIX) }
             val esperan = alumnos
                 .map { it to calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) }
                 .filter { it.second < 0.02 }.sortedBy { it.second }.take(maxCampusPeds).mapTo(HashSet()) { it.first.id }
@@ -510,30 +517,28 @@ class NpcAiManager {
 
             val pLat0 = playerLocation.latitude
             val pLon0 = playerLocation.longitude
+            // Los NPCs de la ruta de campaña NO cuentan para el cupo (son escenografía exenta).
+            // Los AUTOS ESTACIONADOS (PARKED) tampoco: son escenografía del campus. Si contaran,
+            // 81 cajones (> maxTotalNpcs) saturaban el cupo y BLOQUEABAN peatones y tráfico
+            // ("no aparecen NPCs"). Por eso se excluyen del cupo aquí y en los gates de spawn.
+            // Ni los coches del jugador: el que dejó en la calle solía ser el más lejano y el recorte lo borraba.
+            fun ocupaCupo(n: Npc) = n.displayName.isNullOrEmpty() && !n.id.startsWith(ROUTE_NPC_PREFIX) &&
+                !n.id.startsWith("CAMPUS_PED_") && n.id !in protegidos &&
+                n.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED
             var activeCount = 0
             var totalCount = 0
             for (n in serverNpcs) {
-                // Los NPCs de la ruta de campaña NO cuentan para el cupo (son escenografía exenta).
-                // Los AUTOS ESTACIONADOS (PARKED) tampoco: son escenografía del campus. Si contaran,
-                // 81 cajones (> maxTotalNpcs) saturaban el cupo y BLOQUEABAN peatones y tráfico
-                // ("no aparecen NPCs"). Por eso se excluyen del cupo aquí y en los gates de spawn.
-                if (n.displayName.isNullOrEmpty() && !n.id.startsWith(ROUTE_NPC_PREFIX) &&
-                    !n.id.startsWith("CAMPUS_PED_") &&
-                    n.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED) {
+                if (ocupaCupo(n)) {
                     totalCount++
                     if (calculateDistance(n.location.latitude, n.location.longitude, pLat0, pLon0) <= simRadius) activeCount++
                 }
             }
             // Cupo de NPCs vivos NO estacionados (los PARKED son escenografía exenta, como la ruta).
-            fun nonParkedAlive() = serverNpcs.count {
-                it.displayName.isNullOrEmpty() && !it.id.startsWith(ROUTE_NPC_PREFIX) &&
-                    !it.id.startsWith("CAMPUS_PED_") &&
-                    it.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED
-            }
+            fun nonParkedAlive() = serverNpcs.count { ocupaCupo(it) }
 
             if (totalCount > maxTotalNpcs) {
                 val excess = totalCount - maxTotalNpcs
-                val farthest = serverNpcs.filter { it.displayName.isNullOrEmpty() && it.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED && !it.id.startsWith(ROUTE_NPC_PREFIX) && !it.id.startsWith("CAMPUS_PED_") }
+                val farthest = serverNpcs.filter { ocupaCupo(it) }
                     .sortedByDescending { calculateDistance(it.location.latitude, it.location.longitude, pLat0, pLon0) }
                     .take(excess)
                 serverNpcs.removeAll(farthest)
@@ -642,10 +647,10 @@ class NpcAiManager {
                   }
                 } else if (dist >= 0.02) {
                     populatedLandmarks.remove(landmark.id.toString())
-                    // Al SALIR del campus sí limpia los carros estacionados y peatones de este landmark (evita
-                    // acumularlos). Se vuelven a poblar al regresar.
+                    // Al SALIR del campus sí limpia los carros estacionados, peatones, gatos y vendedores (PARKED) de este
+                    // landmark (evita acumularlos). Se vuelven a poblar al regresar.
                     val parkedHere = serverNpcs.filter {
-                        (it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED || it.id.startsWith("CAMPUS_PED_")) && it.currentLandmark?.id == landmark.id
+                        (it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED || it.id.startsWith("CAMPUS_PED_") || it.type == NpcType.CAT) && it.currentLandmark?.id == landmark.id
                     }
                     if (parkedHere.isNotEmpty()) {
                         serverNpcs.removeAll(parkedHere)
@@ -657,15 +662,16 @@ class NpcAiManager {
             val cajones = cajones3d
             if (cajones !== cajonesPuestos) {
                 cajonesPuestos = cajones
-                val viejos = serverNpcs.filter { it.id.startsWith(PREFIJO_CAJON) }
+                val viejos = serverNpcs.filter { it.id.startsWith(PREFIJO_CAJON) && it.id !in protegidos }
                 serverNpcs.removeAll(viejos); viejos.forEach { pendingDespawns.add(it.id) }
             }
             if (cajones != null) {
+                cajones.protegidos = protegidos
                 val (nuevos, fuera) = cajones.actualizar(playerLocation, serverNpcs.toList(), densidad3d, aLaVista)
                 if (fuera.isNotEmpty()) {
                     // Con lista y no con condición: `removeAll { }` borra con el iterador y esta lista no lo permite.
-                    // Solo los que siguen en su cajón: el que te llevaste conserva su id.
-                    val quitar = serverNpcs.filter { it.id in fuera && it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED }
+                    // Solo los que siguen en su cajón: el que te llevaste conserva su id (y dentro de ESCOM también queda PARKED).
+                    val quitar = serverNpcs.filter { it.id in fuera && it.id !in protegidos && it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED }
                     serverNpcs.removeAll(quitar); quitar.forEach { pendingDespawns.add(it.id) }
                 }
                 serverNpcs.addAll(nuevos)
@@ -875,7 +881,8 @@ class NpcAiManager {
                         pendingDespawns.add(npc.id)
                     }
                     moved
-                } else if (!npc.displayName.isNullOrEmpty()) {
+                } else if (!npc.displayName.isNullOrEmpty() || npc.id in protegidos) {
+                    // El coche que dejaste tampoco se conduce: sin calle cerca se borraba, y si no, giraba hacia ella.
                     npc
                 } else if (calculateDistance(npc.location.latitude, npc.location.longitude, pLat0, pLon0) > simRadius &&
                     !zombieHearsNoise(npc)) {

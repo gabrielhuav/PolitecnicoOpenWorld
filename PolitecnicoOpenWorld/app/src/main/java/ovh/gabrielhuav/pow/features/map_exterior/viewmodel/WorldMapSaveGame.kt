@@ -126,6 +126,7 @@ fun WorldMapViewModel.buildSaveData(schoolId: String, saveType: String = "MANUAL
         survivalGrime = sv.grime,
         survivalWetness = sv.wetness,
         survivalCarStates = CarStateRules.encode(carStates),
+        cochesDejados = cochesDejados,
         survivalFractureHealsAtMs = sv.fractureHealsAtMs,
         survivalBandages = sv.pack.vendas,
         survivalRaw = sv.pack.cruda,
@@ -239,6 +240,7 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     vehicleBattery = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.sanitized(data.survivalVehicleBattery)
     // Gson deja en null el texto que un guardado viejo no trae.
     @Suppress("USELESS_ELVIS") carStates = CarStateRules.decode(data.survivalCarStates ?: "")
+    cochesDejados = data.cochesDejados.orEmpty()
     zoneKills = @Suppress("USELESS_ELVIS") ovh.gabrielhuav.pow.domain.models.survival.ZoneKillRules.decode(data.survivalZoneKills ?: "")
     npcAiManager.zoneKills = zoneKills
     lastRegrowDay = ovh.gabrielhuav.pow.domain.models.survival.DayRules.daysSurvived(data.survivalActiveMs)
@@ -293,6 +295,7 @@ fun WorldMapViewModel.resetProgressForNewGame() {
     hasFirearm = false
     playerHealth = maxPlayerHealth
     wantedManager.clearWanted()
+    cochesDejados = emptyList()
     _uiState.update { it.clearedForNewGame() }
 }
 

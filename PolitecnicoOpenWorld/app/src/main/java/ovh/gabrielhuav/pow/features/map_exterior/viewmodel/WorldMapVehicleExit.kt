@@ -20,6 +20,15 @@ import java.util.UUID
 /** Cuántos coches tuyos siguen donde los dejaste aunque te alejes. */
 private const val MAX_COCHES_DEJADOS = 4
 
+/** Ids de los coches que la IA no debe tocar: el que manejas y los que dejaste y siguen existiendo (ver `cochesProtegidos`). */
+internal fun WorldMapViewModel.cochesDelJugador(): Set<String> {
+    // El que manejas se lee primero: al bajarte aparece en el mapa antes de dejar de ser el tuyo.
+    val enUso = _uiState.value.currentVehicleId
+    val ids = (cochesDejados + carStates.keys).filterTo(HashSet()) { remoteEntities.containsKey(it) }
+    enUso?.let { ids.add(it) }
+    return ids
+}
+
 /** Mantiene coche y avatar en posiciones separadas al abandonar un vehículo. */
 internal fun WorldMapViewModel.exitVehicle(forced: Boolean): Boolean {
     val state = _uiState.value

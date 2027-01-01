@@ -21,6 +21,8 @@ class Cajon3d(val lugar: GeoPoint, val angulo: Float)
 class Cajones3d(val lugares: List<Cajon3d>) {
     internal val usados = HashSet<Int>()
     internal var estrenado = false
+    /** Ids de los coches del jugador: su cajón no se rellena, porque el nuevo llevaría el mismo id. */
+    internal var protegidos: Set<String> = emptySet()
 }
 
 internal const val PREFIJO_CAJON = "PARKED_C3D_"
@@ -52,7 +54,7 @@ internal fun Cajones3d.actualizar(
     val orden = lugares.indices.map { it to metros(jugador, lugares[it].lugar) }.sortedBy { it.second }
     for ((i, d) in orden) {
         if (d > METROS_LEJOS && usados.remove(i)) { fuera.add(PREFIJO_CAJON + i); continue }
-        if (d > METROS_CERCA || d < METROS_ENCIMA || vivos >= tope || i in usados) continue
+        if (d > METROS_CERCA || d < METROS_ENCIMA || vivos >= tope || i in usados || PREFIJO_CAJON + i in protegidos) continue
         val c = lugares[i]
         if (estrenado && aLaVista?.invoke(c.lugar.latitude, c.lugar.longitude) == true) continue
         val coche = Npc(

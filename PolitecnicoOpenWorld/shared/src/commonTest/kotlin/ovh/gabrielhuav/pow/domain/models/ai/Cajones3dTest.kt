@@ -27,6 +27,17 @@ class Cajones3dTest {
     }
 
     @Test
+    fun el_cajon_del_coche_que_dejaste_no_se_rellena_con_su_mismo_id() {
+        val l = lote(20.0)
+        l.actualizar(aqui, emptyList(), 1f, null)
+        l.actualizar(alNorte(500.0), emptyList(), 1f, null)
+        l.protegidos = setOf("PARKED_C3D_0")
+        assertTrue(l.actualizar(aqui, emptyList(), 1f, null).first.isEmpty())
+        l.protegidos = emptySet()
+        assertEquals(1, l.actualizar(aqui, emptyList(), 1f, null).first.size)
+    }
+
+    @Test
     fun ya_estrenado_el_mundo_nadie_ve_aparecer_un_coche() {
         val l = lote(120.0, 300.0)
         l.actualizar(aqui, emptyList(), 1f) { _, _ -> true }
