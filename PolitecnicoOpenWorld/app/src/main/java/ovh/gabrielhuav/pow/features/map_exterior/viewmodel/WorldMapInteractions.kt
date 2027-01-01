@@ -165,7 +165,8 @@ internal fun WorldMapViewModel.handleInteraction() {
             return
         }
 
-        val nearby = collectiblesManager.state.value.nearbyCollectible ?: return
+        // Los puestos de comida van al final: una puerta, un objeto o un vendedor al alcance siempre ganan la X.
+        val nearby = collectiblesManager.state.value.nearbyCollectible ?: return openStreetFoodMenu()
 
         when {
             nearby.id.startsWith(ovh.gabrielhuav.pow.domain.models.survival.SurvivalLoot.ID_PREFIX) -> pickUpSurvivalLoot(nearby.id)

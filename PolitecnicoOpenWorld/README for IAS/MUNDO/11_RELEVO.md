@@ -48,6 +48,13 @@
    Salones IPN y Salones UAM; el arte de GPT da textura a pisos, muros y árboles. Esas apps siguen en mejora: la herramienta
    (`tools/mundo3d/campus/`) debe aceptar cualquier versión, y el cambio definitivo en el juego espera el aviso del dueño.
    Ningún lote de GPT se da por terminado sin anotar qué piezas se usan, cuáles no y por qué.
+0g. **Los puestos de la calle venden comida** (decisión del dueño, 31 dic). **Hecho en código; falta probarlo en el teléfono.** Reglas en
+   `domain/models/survival/StreetFood.kt` (menú por modelo de puesto, precio, qué se vende y qué no); lo demás en `viewmodel/WorldMapStreetFood.kt` y
+   `ui/StreetFoodDialog.kt`. A pie y a menos de 2.6 m del puesto sale el aviso y la X abre el menú; estaciones, puertas, objetos, gatos y vendedores
+   ganan la X. Siempre cobra `playerMoney`; no cobra si no alcanza o no sirve de nada (supervivencia: hambre y sed; en lo demás, salud llena), y el
+   apagón cierra los puestos como a la tienda del campus. El menú se cierra si te persiguen, mueres, falla la misión, te mueves de mundo o tiran el
+   puesto. Un modelo nuevo de puesto solo necesita su línea en `StreetFoodRules`; una comida nueva, además, su icono, su texto ES/EN y `nameRes`.
+   Los iconos salen de `tools/mundo3d/lote_iconos.py` y se copian a mano a `SPRITES/ICONS`; tienen su propia caché (`PowIconoCache`).
 0e. **Disco de la PC del dueño**: quedan unos 85 GB en C:. No bajar de 70 GB; medir antes de generar o compilar en serie y borrar solo lo propio.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego

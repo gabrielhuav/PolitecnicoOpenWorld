@@ -48,6 +48,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.replayCampaignMission
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectCampaignMission
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleMissionLog
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.unfollowActiveMission
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 /**
  * HOST del registro de misiones a nivel Activity/AppNavGraph (mismo patrón que SaveSlotsDialog):
@@ -162,8 +164,10 @@ fun MissionLogDialog(uiState: WorldMapState, viewModel: WorldMapViewModel) {
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
-                            Text(
-                                text = chip,
+                            TextoConIcono(
+                                texto = chip,
+                                icono = if (status == MissionLogStatus.LOCKED) IconoPow.CANDADO else null,
+                                emoji = "🔒",
                                 color = chipColor,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 11.sp,

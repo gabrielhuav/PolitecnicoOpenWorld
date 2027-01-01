@@ -291,6 +291,12 @@ class SurvivalManager(enabled: Boolean = false) {
         return result
     }
 
+    /** Lo que se come en un puesto de la calle: no pasa por la mochila. */
+    fun eat(food: ovh.gabrielhuav.pow.domain.models.survival.StreetFood) = mutableState.update { current ->
+        val result = ovh.gabrielhuav.pow.domain.models.survival.StreetFoodRules.consume(food, current.needs, current.infection)
+        current.copy(needs = result.needs, infection = result.infection)
+    }
+
     /**
      * Avanza necesidades e infección y devuelve el estado resultante, o null si no corre (apagado, en pausa o
      * sin tiempo). NO toca la vida: así el cálculo va FUERA del bloqueo de vida (h12) y solo el daño se aplica dentro.

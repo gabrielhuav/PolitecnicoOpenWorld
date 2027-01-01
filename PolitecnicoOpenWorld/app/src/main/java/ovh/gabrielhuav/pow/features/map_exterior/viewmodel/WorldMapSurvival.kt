@@ -574,7 +574,7 @@ private fun WorldMapViewModel.updateCraft() {
 }
 
 /** Distancia en metros al zombi vivo más cercano, o `Double.MAX_VALUE` si no hay. */
-private fun WorldMapViewModel.nearestZombieMeters(): Double {
+internal fun WorldMapViewModel.nearestZombieMeters(): Double {
     val here = _uiState.value.currentLocation ?: return Double.MAX_VALUE
     var best = Double.MAX_VALUE
     for (npc in remoteEntities.values) {

@@ -69,6 +69,10 @@ internal class Estado3d {
     /** Puertas de los edificios del mundo cargado, ya como objetos con los que se interactúa. */
     var mundoPuertas: Mundo3d? = null
     var puertas: List<ActiveCollectible> = emptyList()
+    /** Modelo del puesto de comida que está al alcance y cuándo se buscó (WorldMapStreetFood.kt). */
+    @Volatile var puestoComida: String? = null
+    var puestoBuscadoMs = 0L
+    val avisoPrevio = EsperaAviso()
     /** Nombre del lugar o la calle donde está el jugador, para el letrero de la pantalla. */
     val lugar = MutableStateFlow("")
 }

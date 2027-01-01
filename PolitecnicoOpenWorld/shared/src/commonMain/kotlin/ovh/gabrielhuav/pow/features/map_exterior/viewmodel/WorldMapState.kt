@@ -199,6 +199,8 @@ data class WorldMapState(
     // misión fallida es el mismo.
     val wastedIsBusted: Boolean = false,
     val showVendorMenu: Boolean = false,
+    // Modelo del puesto de la calle 3D cuyo menú de comida está abierto (ver WorldMapStreetFood.kt).
+    val streetFoodStall: String? = null,
     // MODO HISTORIA: pantalla "MISIÓN FALLIDA" (cuando la policía mata a Prankedy en la escolta).
     val showMissionFailed: Boolean = false,
     // MODO HISTORIA: el aviso de primera visita «Tutorial de controles» del exterior está pendiente o

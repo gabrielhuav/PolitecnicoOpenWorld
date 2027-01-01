@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ovh.gabrielhuav.pow.domain.models.interior.FurnitureKind
 import ovh.gabrielhuav.pow.domain.models.survival.LootKind
+import ovh.gabrielhuav.pow.domain.models.survival.StreetFood
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 import java.io.File
 
 /**
@@ -108,6 +110,13 @@ class ArtStandardTest {
         val sinDibujo = setOf(LootKind.EDIFICIO, LootKind.COCHE, LootKind.CADAVER)
         assertEquals(LootKind.entries.minus(sinDibujo).map { "${it.name.lowercase()}.webp" }.toSet() + "botiquin.webp", objects.names())
         assertEquals(emptyList<Art>(), objects.filter { it.size != 256 to 256 })
+    }
+
+    @Test
+    fun `cada icono de la interfaz tiene su dibujo de 192x192 y no sobra ninguno`() {
+        val icons = art("SPRITES/ICONS")
+        assertEquals((IconoPow.entries.map { it.ruta } + StreetFood.entries.map { it.icon }).toSet(), icons.map { it.path }.toSet())
+        assertEquals(emptyList<Art>(), icons.filter { it.size != 192 to 192 })
     }
 
     @Test

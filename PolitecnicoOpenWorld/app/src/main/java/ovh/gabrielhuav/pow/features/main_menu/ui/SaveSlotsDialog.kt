@@ -33,6 +33,8 @@ import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 enum class SaveSlotsMode { LOAD, SAVE }
 
@@ -114,7 +116,7 @@ fun SaveSlotsDialog(
                                 )
                                 Text(typeText, color = Color(0xFF80CBC4), fontSize = 10.sp)
                                 if (s.exists) {
-                                    Text(locationText, color = Color(0xFFB0BEC5), fontSize = 10.sp)
+                                    TextoConIcono(locationText, IconoPow.MAPA, "🗺️", color = Color(0xFFB0BEC5), fontSize = 10.sp)
                                 }
                                 if (mode == SaveSlotsMode.SAVE && s.exists && !isAuto) {
                                     Text("Sobrescribir", color = Color(0xFFFFCC80), fontSize = 10.sp)

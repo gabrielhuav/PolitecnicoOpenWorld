@@ -766,6 +766,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             while (isActive) {
                 try {
                     _uiState.value.currentLocation?.let { location ->
+                        updateStreetFoodTick(location) // antes del corte de «misión fallida», que también cierra el menú
                         // MISIÓN FALLIDA: congela TODA la simulación de campaña/combate/IA mientras está
                         // arriba el overlay de "Misión fallida" (el movimiento ya está bloqueado). Antes el
                         // loop seguía: re-spawneaba a los policías de escolta, dejaba caminar a los 60 NPCs de

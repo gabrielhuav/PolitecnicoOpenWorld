@@ -106,7 +106,9 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.DebugEditTool
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.addLandmarkAtPlayer
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.buyStreetFood
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.closeDoorMenu
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.closeStreetFoodMenu
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onExteriorTutorialClosed
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.performDoorAction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.cancelPendingProvider
@@ -156,6 +158,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.zoomToPlayer
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 // ─── CULLING DE NPCs POR DISTANCIA ──────────────────────────────────────────
 // Los NPC siguen viviendo en memoria/simulación; solo dibujamos los que caen
@@ -912,8 +916,11 @@ fun WorldMapScreen(
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 repeat(5) { i ->
-                    Text(
-                        text = if (i < uiState.wantedLevel) "⭐" else "☆",
+                    val estrella = if (i < uiState.wantedLevel) "⭐" else "☆"
+                    TextoConIcono(
+                        texto = estrella,
+                        icono = IconoPow.ESTRELLA,
+                        emoji = estrella,
                         fontSize = 16.sp,
                         color = if (i < uiState.wantedLevel) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.4f)
                     )
@@ -940,6 +947,17 @@ fun WorldMapScreen(
                 survivalMode = uiState.survivalMode,
                 onBuyItem = { itemName -> viewModel.buyItemFromVendor(itemName) },
                 onDismiss = { viewModel.closeVendorMenu() }
+            )
+        }
+
+        // ─── PUESTOS DE COMIDA DE LA CALLE (mundo 3D) ────────────────────────────
+        uiState.streetFoodStall?.takeUnless { uiState.showWastedScreen || uiState.showMissionFailed }?.let { stall ->
+            StreetFoodDialog(
+                stall = stall,
+                money = uiState.playerMoney,
+                survivalMode = uiState.survivalMode,
+                onBuy = { viewModel.buyStreetFood(it) },
+                onDismiss = { viewModel.closeStreetFoodMenu() },
             )
         }
 
@@ -1115,7 +1133,9 @@ fun WorldMapScreen(
                     label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_money),
                     text = "💵 $" + uiState.playerMoney,
                     color = Color(0xFF4CAF50),
-                    isLoading = false
+                    isLoading = false,
+                    icono = IconoPow.BOLSA_DINERO,
+                    emoji = "💵"
                 )
             }
             AnimatedVisibility(visible = uiState.isDesignerMode, enter = fadeIn(), exit = fadeOut()) {
@@ -1500,7 +1520,7 @@ fun WorldMapScreen(
                             // 🚇 Sección METRO (colapsable): el botón despliega/oculta buscador + estaciones.
                             item {
                                 Button(onClick = { metroExpanded = !metroExpanded }, modifier = Modifier.fillMaxWidth()) {
-                                    Text((if (metroExpanded) "▼ " else "▶ ") + androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tp_metro_header))
+                                    TextoConIcono((if (metroExpanded) "▼ " else "▶ ") + androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tp_metro_header), IconoPow.BOLETO_METRO, "🚇")
                                 }
                             }
                             if (metroExpanded) {
@@ -1523,7 +1543,7 @@ fun WorldMapScreen(
                                             viewModel.toggleTeleportMenu(false)
                                         },
                                         modifier = Modifier.fillMaxWidth()
-                                    ) { Text("🚇 ${station.name}") }
+                                    ) { TextoConIcono("🚇 ${station.name}", IconoPow.BOLETO_METRO, "🚇") }
                                 }
                             }
                             // 🚌 Sección METROBÚS (colapsable).

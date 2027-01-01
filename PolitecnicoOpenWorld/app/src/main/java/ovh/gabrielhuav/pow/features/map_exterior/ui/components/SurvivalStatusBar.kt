@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +18,8 @@ import ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules
 import ovh.gabrielhuav.pow.domain.models.survival.StaminaRules
 import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 /**
  * Estado de supervivencia en UNA barra delgada (t31): día, clima y necesidades siempre; infección, sangrado, aliento,
@@ -42,9 +43,9 @@ fun SurvivalStatusBar(state: WorldMapState, paused: Boolean, modifier: Modifier 
                 else -> ""
             }
         BarText(day, Color(0xFFB7C7B0))
-        BarText("🍗 ${state.survivalNeeds.hunger.toInt()}", Color.White)
+        BarText("🍗 ${state.survivalNeeds.hunger.toInt()}", Color.White, IconoPow.TACO, "🍗")
         BarText("💧 ${state.survivalNeeds.thirst.toInt()}", Color.White)
-        BarText("⚡ ${state.survivalNeeds.energy.toInt()}", Color.White)
+        BarText("⚡ ${state.survivalNeeds.energy.toInt()}", Color.White, IconoPow.RAYO, "⚡")
         if (state.survivalInfection.infected) {
             BarText(
                 "🦠 " + stringResource(if (state.survivalInfection.symptomatic) R.string.wm_survival_symptoms else R.string.wm_survival_incubating),
@@ -69,6 +70,6 @@ fun SurvivalStatusBar(state: WorldMapState, paused: Boolean, modifier: Modifier 
 }
 
 @Composable
-private fun BarText(text: String, color: Color) {
-    Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+private fun BarText(text: String, color: Color, icono: IconoPow? = null, emoji: String? = null) {
+    TextoConIcono(text, icono, emoji, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 }

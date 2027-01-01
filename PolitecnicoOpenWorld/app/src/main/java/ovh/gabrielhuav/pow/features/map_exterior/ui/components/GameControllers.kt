@@ -56,6 +56,7 @@ import ovh.gabrielhuav.pow.ui.components.rememberInputFeedback
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.GameAction
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 
 
 
@@ -298,6 +299,7 @@ fun VehicleActionButtonsController(
                 // Centro — CLAXON (naranja, con icono 📢)
                 ActionButton(
                     text = "📢",
+                    icono = IconoPow.MEGAFONO,
                     color = Color(0xFFE67E22),
                     onHoldEvent = { isPressed ->
                         if (isPressed) onHorn()

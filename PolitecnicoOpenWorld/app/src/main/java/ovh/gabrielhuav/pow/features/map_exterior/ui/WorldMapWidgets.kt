@@ -34,6 +34,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.RoadSource
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.TileSource
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 @Composable
 fun LowHealthAura(health: Float) {
@@ -80,11 +82,14 @@ internal fun CacheStatusWidget(roadSource: RoadSource, tileSource: TileSource, m
 }
 
 @Composable
-internal fun CacheChip(label: String, text: String, color: Color, isLoading: Boolean) {
+internal fun CacheChip(
+    label: String, text: String, color: Color, isLoading: Boolean,
+    icono: IconoPow? = null, emoji: String? = null,
+) {
     Row(modifier = Modifier.background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (isLoading) CircularProgressIndicator(modifier = Modifier.size(8.dp), color = color, strokeWidth = 1.5.dp)
         else Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(text = "$label: $text", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        TextoConIcono("$label: $text", icono, emoji, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 

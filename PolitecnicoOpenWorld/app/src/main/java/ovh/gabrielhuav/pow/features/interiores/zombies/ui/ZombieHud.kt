@@ -84,6 +84,8 @@ import ovh.gabrielhuav.pow.ui.components.WithShoulderTriggers
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.Direction
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.GameAction
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 @Composable
 fun ZombieHud(
@@ -323,7 +325,7 @@ fun ZombieHud(
                                 contentAlignment = Alignment.Center
                             ) {
                                 when {
-                                    !unlocked -> Text("🔒", fontSize = 24.sp)
+                                    !unlocked -> TextoConIcono("🔒", IconoPow.CANDADO, "🔒", fontSize = 24.sp)
                                     heldKey != null -> InventoryKeyIcon(
                                         KeyDrop.entryAsset(heldKey),
                                         modifier = Modifier.size(46.dp)
@@ -393,7 +395,8 @@ private fun WeaponMenuButton(label: String, selected: Boolean, onClick: () -> Un
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier.width(180.dp).height(48.dp)
     ) {
-        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        // El candado solo aparece si la etiqueta lo trae (arma de fuego aún sin ganar).
+        TextoConIcono(label, IconoPow.CANDADO, "🔒", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 

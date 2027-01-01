@@ -205,6 +205,8 @@ fun ActionButton(
     color: Color,
     /** Diámetro REAL del botón. Ver la nota de [JoystickController.tamano]: nada de `scale()`. */
     tamano: Dp = TamanoBotonAccion,
+    /** Dibujo que sustituye a [text] cuando el botón lleva un emoji y no una letra. */
+    icono: IconoPow? = null,
     onHoldEvent: (Boolean) -> Unit
 ) {
     val feedback = rememberInputFeedback()
@@ -224,8 +226,10 @@ fun ActionButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
+        TextoConIcono(
+            texto = text,
+            icono = icono,
+            emoji = text,
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp
