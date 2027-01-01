@@ -130,6 +130,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.ui.SkinSelectorDialog
 import ovh.gabrielhuav.pow.features.map_exterior.ui.ZombiVideoPlayer
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.OptionMenuItem
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.OptionsMenu
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoDeAviso
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -1130,7 +1132,7 @@ fun ZombieGameScreen(
             val proximityPrompt = if (state.showInventory) null else (state.nearbyDoorLabel ?: keyPrompt ?: m2Prompt)
             (state.keyMessage ?: proximityPrompt ?: state.pickupToast ?: state.effectToast)?.let { prompt ->
                 Box(Modifier.fillMaxSize().padding(top = 110.dp), Alignment.TopCenter) {
-                    Text(prompt.uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                    TextoDeAviso(prompt.uppercase(), IconoPow.LLAVE, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp,
                         modifier = Modifier.background(Color(0xFF3B0D1B).copy(alpha = 0.85f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 18.dp, vertical = 9.dp))
                 }

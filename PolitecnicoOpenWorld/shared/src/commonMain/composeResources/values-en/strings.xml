@@ -541,8 +541,8 @@
     <string name="survival_zone_cleared">🧟 Area cleared: no more zombies will spawn here</string>
     <string name="survival_container_looted">📦 Container looted</string>
     <string name="survival_item_stored">🎒 Stored in your pack</string>
-    <string name="survival_kit_crafted">🩹 Medkit crafted</string>
-    <string name="survival_kit_used">🩹 Medkit used (+40 HP)</string>
+    <string name="survival_kit_crafted">💊 Medkit crafted</string>
+    <string name="survival_kit_used">💊 Medkit used (+40 HP)</string>
     <string name="survival_weapon_found">🔫 Weapon picked up</string>
     <string name="survival_ammo_found">🔫 Ammo picked up</string>
     <string name="survival_no_ammo">🔫 Out of ammo</string>
@@ -555,7 +555,7 @@
     <string name="survival_bail_hit">💥 You hurt yourself getting out of a moving car</string>
     <string name="survival_shove_tired">😮‍💨 Too out of breath to shove</string>
     <string name="survival_fracture">🦴 You broke a bone! You walk slower for a while (or use a medkit)</string>
-    <string name="survival_hotwire">🔧 You hotwired the car: the engine was noisy</string>
+    <string name="survival_hotwire">⚙️ You hotwired the car: the engine was noisy</string>
     <string name="survival_coat_found">🧥 You found a coat: it keeps the cold off</string>
     <string name="survival_gear_found_head">🧢 You found a helmet: it guards your head from bites</string>
     <string name="survival_gear_found_hands">🧤 You found gloves: they guard your hands from bites</string>
@@ -580,7 +580,7 @@
     <string name="survival_very_tired">😴 You are exhausted: you walk slower, get some sleep</string>
     <string name="survival_key_used">🔑 You opened the car with a key</string>
     <string name="survival_group_no_room">👥 Not enough seats: %1$d wait and rejoin you when you get out</string>
-    <string name="survival_hotwire_failed">🔧 The hotwire failed: the engine made noise, try again</string>
+    <string name="survival_hotwire_failed">⚙️ The hotwire failed: the engine made noise, try again</string>
     <string name="survival_bandaged">🩹 Bandage applied</string>
     <string name="survival_bandage_stored">🩹 Bandage stored</string>
     <string name="survival_out_of_breath">🫁 Out of breath: you can only walk</string>

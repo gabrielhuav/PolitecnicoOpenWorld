@@ -87,6 +87,8 @@ private fun nameOf(kind: MoodleKind): Int = when (kind) {
 /** Dibujo propio del moodle; los que no tienen uno con el mismo significado siguen con su emoji. */
 private fun dibujoDe(kind: MoodleKind): IconoPow? = when (kind) {
     MoodleKind.HAMBRE -> IconoPow.TACO
+    MoodleKind.SED -> IconoPow.BOTELLA_AGUA
+    MoodleKind.CARGA -> IconoPow.MOCHILA
     MoodleKind.HERIDO -> IconoPow.CORAZON
     else -> null
 }

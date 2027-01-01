@@ -115,8 +115,24 @@ class ArtStandardTest {
     @Test
     fun `cada icono de la interfaz tiene su dibujo de 192x192 y no sobra ninguno`() {
         val icons = art("SPRITES/ICONS")
-        assertEquals((IconoPow.entries.map { it.ruta } + StreetFood.entries.map { it.icon }).toSet(), icons.map { it.path }.toSet())
+        // Los .svg son los NPC del mapa web: `drawableName` de NpcType.
+        val npc = setOf("SPRITES/ICONS/ic_npc_car.svg", "SPRITES/ICONS/ic_npc_person.svg")
+        val enDisco = File(assets, "SPRITES/ICONS").walkTopDown().filter(File::isFile).map { it.relativeTo(assets).invariantSeparatorsPath }.toSet()
+        assertEquals((IconoPow.entries.map { it.ruta } + StreetFood.entries.map { it.icon }).toSet() + npc, enDisco)
         assertEquals(emptyList<Art>(), icons.filter { it.size != 192 to 192 })
+        assertEquals(emptyList<Art>(), icons.filter { it.bytes > 20_000 })
+    }
+
+    /** Un icono que ninguna pantalla pide solo engorda la app; una ruta escrita a mano puede no existir. */
+    @Test
+    fun `cada icono lo pide alguna pantalla y ninguna ruta a mano falla`() {
+        val raiz = assets.absoluteFile.resolve("../../../..")
+        val codigo = listOf("app/src/main/java", "shared/src/commonMain/kotlin").flatMap { carpeta ->
+            File(raiz, carpeta).walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.toList()
+        }.joinToString("\n")
+        assertEquals(emptyList<IconoPow>(), IconoPow.entries.filterNot { Regex("IconoPow\\.${it.name}\\b").containsMatchIn(codigo) })
+        val aMano = Regex("SPRITES/ICONS/\\w+\\.(?:webp|png|svg)").findAll(codigo).map { it.value }.toSet()
+        assertEquals(emptyList<String>(), aMano.filterNot { File(assets, it).isFile })
     }
 
     @Test

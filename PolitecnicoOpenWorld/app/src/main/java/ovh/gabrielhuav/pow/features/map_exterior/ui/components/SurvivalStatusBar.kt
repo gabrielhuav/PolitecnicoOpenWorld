@@ -2,7 +2,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -28,12 +28,13 @@ import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 @Composable
 fun SurvivalStatusBar(state: WorldMapState, paused: Boolean, modifier: Modifier = Modifier) {
     val red = Color(0xFFFF6B63)
-    Row(
+    // Si no cabe (pantalla angosta, letra grande, infectado y manejando) sigue en otro renglón en vez de aplastar la gasolina.
+    FlowRow(
         modifier = modifier
             .background(Color(0xB3101418), RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         val day = "📅 ${state.survivalDay}" +
             (if (BlackoutRules.active(state.survivalDay)) " 🔌" else "") +
@@ -44,7 +45,7 @@ fun SurvivalStatusBar(state: WorldMapState, paused: Boolean, modifier: Modifier 
             }
         BarText(day, Color(0xFFB7C7B0))
         BarText("🍗 ${state.survivalNeeds.hunger.toInt()}", Color.White, IconoPow.TACO, "🍗")
-        BarText("💧 ${state.survivalNeeds.thirst.toInt()}", Color.White)
+        BarText("💧 ${state.survivalNeeds.thirst.toInt()}", Color.White, IconoPow.BOTELLA_AGUA, "💧")
         BarText("⚡ ${state.survivalNeeds.energy.toInt()}", Color.White, IconoPow.RAYO, "⚡")
         if (state.survivalInfection.infected) {
             BarText(
@@ -63,7 +64,7 @@ fun SurvivalStatusBar(state: WorldMapState, paused: Boolean, modifier: Modifier 
         }
         if (state.isDriving) {
             BarText("🚗 ${state.survivalVehicleHealth.toInt()}%", if (state.survivalVehicleHealth < 35.0) red else Color(0xFF90A4AE))
-            BarText("⛽ ${state.survivalFuel.toInt()}%", if (state.survivalFuel < 15.0) red else Color(0xFFFFB300))
+            BarText("⛽ ${state.survivalFuel.toInt()}%", if (state.survivalFuel < 15.0) red else Color(0xFFFFB300), IconoPow.GASOLINA, "⛽")
         }
         if (paused) BarText("⏸ " + stringResource(R.string.wm_survival_paused), Color(0xFFFFD35A))
     }

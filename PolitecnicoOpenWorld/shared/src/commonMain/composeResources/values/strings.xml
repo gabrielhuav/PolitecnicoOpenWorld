@@ -541,8 +541,8 @@
     <string name="survival_zone_cleared">🧟 Zona despejada: ya no nacen más zombis aquí</string>
     <string name="survival_container_looted">📦 Contenedor saqueado</string>
     <string name="survival_item_stored">🎒 Guardado en la mochila</string>
-    <string name="survival_kit_crafted">🩹 Botiquín creado</string>
-    <string name="survival_kit_used">🩹 Botiquín usado (+40 HP)</string>
+    <string name="survival_kit_crafted">💊 Botiquín creado</string>
+    <string name="survival_kit_used">💊 Botiquín usado (+40 HP)</string>
     <string name="survival_weapon_found">🔫 Arma recogida</string>
     <string name="survival_ammo_found">🔫 Munición recogida</string>
     <string name="survival_no_ammo">🔫 Sin munición</string>
@@ -555,7 +555,7 @@
     <string name="survival_bail_hit">💥 Te golpeaste al bajar con el coche en movimiento</string>
     <string name="survival_shove_tired">😮‍💨 Sin aliento para empujar</string>
     <string name="survival_fracture">🦴 ¡Te fracturaste! Caminas más lento un rato (o usa un botiquín)</string>
-    <string name="survival_hotwire">🔧 Le hiciste el puente al coche: el motor hizo ruido</string>
+    <string name="survival_hotwire">⚙️ Le hiciste el puente al coche: el motor hizo ruido</string>
     <string name="survival_coat_found">🧥 Encontraste un abrigo: te protege del frío</string>
     <string name="survival_gear_found_head">🧢 Encontraste un casco: protege la cabeza de las mordidas</string>
     <string name="survival_gear_found_hands">🧤 Encontraste guantes: protegen las manos de las mordidas</string>
@@ -580,7 +580,7 @@
     <string name="survival_very_tired">😴 Estás agotado: caminas más lento, duerme un rato</string>
     <string name="survival_key_used">🔑 Abriste el coche con una llave</string>
     <string name="survival_group_no_room">👥 No caben todos: %1$d esperan y vuelven contigo al bajar</string>
-    <string name="survival_hotwire_failed">🔧 El puente falló: el motor hizo ruido, inténtalo otra vez</string>
+    <string name="survival_hotwire_failed">⚙️ El puente falló: el motor hizo ruido, inténtalo otra vez</string>
     <string name="survival_bandaged">🩹 Venda aplicada</string>
     <string name="survival_bandage_stored">🩹 Venda guardada</string>
     <string name="survival_out_of_breath">🫁 Sin aliento: solo puedes caminar</string>

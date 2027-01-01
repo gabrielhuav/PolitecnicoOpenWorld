@@ -114,7 +114,7 @@ fun SaveSlotsDialog(
                                     fontSize = 13.sp,
                                     fontWeight = if (s.exists) FontWeight.Bold else FontWeight.Normal
                                 )
-                                Text(typeText, color = Color(0xFF80CBC4), fontSize = 10.sp)
+                                TextoConIcono(typeText, IconoPow.CANDADO, "🔒", color = Color(0xFF80CBC4), fontSize = 10.sp)
                                 if (s.exists) {
                                     TextoConIcono(locationText, IconoPow.MAPA, "🗺️", color = Color(0xFFB0BEC5), fontSize = 10.sp)
                                 }

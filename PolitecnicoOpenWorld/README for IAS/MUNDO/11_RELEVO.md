@@ -54,7 +54,7 @@
    ganan la X. Siempre cobra `playerMoney`; no cobra si no alcanza o no sirve de nada (supervivencia: hambre y sed; en lo demás, salud llena), y el
    apagón cierra los puestos como a la tienda del campus. El menú se cierra si te persiguen, mueres, falla la misión, te mueves de mundo o tiran el
    puesto. Un modelo nuevo de puesto solo necesita su línea en `StreetFoodRules`; una comida nueva, además, su icono, su texto ES/EN y `nameRes`.
-   Los iconos salen de `tools/mundo3d/lote_iconos.py` y se copian a mano a `SPRITES/ICONS`; tienen su propia caché (`PowIconoCache`).
+   Los iconos salen de `tools/mundo3d/lote_iconos.py --juego`, que los deja en `SPRITES/ICONS`; tienen su propia caché (`PowIconoCache`).
 0h. **La gente sale según el lugar y la hora** (decisión del dueño, 31 dic). Campus: alumnos y profesores. Puestos: su vendedor (taquero, tamalera,
    elotero, florista…). Avenidas: oficina, repartidores, barrenderos, policía de tránsito y mayores. Plazas y fines de semana: mariachi,
    danzante, organillero y sonidero. Los dos zombis nuevos, solo como zombis. Las listas con sus pesos están en `world3d/ReglasGente.kt`; para
@@ -84,7 +84,7 @@
      Sin usar, para los interiores: de `T04` los pisos y muros de adentro (alfombras, azulejos, duela, granito, losetas, mosaicos, plafones,
      tablarroca…), de `T06` las puertas, el cajero, la rockola, las vitrinas. Sin usar por falta de espacio o porque solo sirven de frente: triciclos,
      parada de autobús, juegos infantiles, caseta, andamio, escenario, arbusto seco, biznaga, helecho, hiedra, nochebuena, cempasúchil.
-   - `T05` (rótulos) y `T11` (cielos) **ya tienen lugar**: ver «Cielos y rótulos» en el 09. `T10`: 31 iconos en la interfaz. `T09` espera a los interiores. Otra textura igual cuesta 42,7 MiB de tarjeta gráfica en ALTA: la de interiores debe
+   - `T05` (rótulos) y `T11` (cielos) **ya tienen lugar**: ver «Cielos y rótulos» en el 09. `T10`: 46 de 130 iconos en la interfaz; el motivo de cada uno de los otros 84 está en `SIN_USAR`, dentro de `lote_iconos.py`. `T09` espera a los interiores. Otra textura igual cuesta 42,7 MiB de tarjeta gráfica en ALTA: la de interiores debe
      **reemplazar** a fachadas y objetos mientras se está adentro, no sumarse. Los `.p3d` de los campus solo apuntan a la primera, así que no hay que
      rehacerlos. T08 (gente) va a `personajes.py`: hay que marcar cada hoja en `MARCAS`.
 2. **Peso.** GitHub falla si el paquete pasa de 500 000 000 bytes y ver «Espacio» abajo.

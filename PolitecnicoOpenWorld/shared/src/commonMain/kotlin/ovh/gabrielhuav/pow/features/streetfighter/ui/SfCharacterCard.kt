@@ -42,6 +42,8 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterState
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfSharedSheets
 import ovh.gabrielhuav.pow.platform.imagen.PowImagen
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 
 private fun pixelateBitmap(src: ImageBitmap, targetW: Int): ImageBitmap {
@@ -99,8 +101,8 @@ internal fun CharacterCard(
                 )
             }
             if (locked) {
-                Text(
-                    text = "🔒",
+                TextoConIcono(
+                    "🔒", IconoPow.CANDADO, "🔒",
                     fontSize = 22.sp,
                     modifier = Modifier.align(Alignment.TopStart),
                 )

@@ -66,7 +66,9 @@ import ovh.gabrielhuav.pow.shared.recursos.sf_choose_stage
 import ovh.gabrielhuav.pow.shared.recursos.sf_random
 import ovh.gabrielhuav.pow.shared.recursos.sf_stage_confirm
 import ovh.gabrielhuav.pow.shared.recursos.sf_stage_tap_preview
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 import ovh.gabrielhuav.pow.ui.components.PowButton
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 // ---------------------------------------------------------------------------
 // Selector de MAPA (pre-pelea) — LÓGICA SEPARADA del draw loop del combate.
@@ -273,8 +275,8 @@ private fun StageCard(
                 else -> Text("?", color = Color.White, fontSize = 24.sp)
             }
             if (locked) {
-                Text(
-                    text = "🔒",
+                TextoConIcono(
+                    "🔒", IconoPow.CANDADO, "🔒",
                     fontSize = 24.sp,
                     modifier = Modifier.align(Alignment.TopStart).padding(2.dp),
                 )

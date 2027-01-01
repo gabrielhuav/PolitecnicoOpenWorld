@@ -39,7 +39,7 @@ internal fun WorldMapViewModel.isSideMissionStoryActive(): Boolean {
 internal fun WorldMapViewModel.startSideMission1() {
     clearSideMissions()
     setCampaignObjective(SideMissions.S1_RECOGER)
-    _uiState.update { it.copy(interactionPrompt = "📦 Recoge el botiquín de suministros (sigue el 🎯)") }
+    _uiState.update { it.copy(interactionPrompt = "💊 Recoge el botiquín de suministros (sigue el 🎯)") }
     android.util.Log.d("POW_DBG", "SECUNDARIA 1 (suministros): seguida desde el registro")
 }
 
@@ -71,7 +71,7 @@ private fun WorldMapViewModel.tickS1Recoger(now: Long) {
     if (now - sideMissionTransitionMs < SideMissions.TRANSITION_MS) return
     sideMissionTransitionMs = 0L
     setCampaignObjective(SideMissions.S1_ENTREGAR)
-    _uiState.update { it.copy(interactionPrompt = "📦 Botiquín recogido. Llévaselo al paramédico (🎯)") }
+    _uiState.update { it.copy(interactionPrompt = "💊 Botiquín recogido. Llévaselo al paramédico (🎯)") }
 }
 
 // ── side1 · fase ENTREGAR: el paramédico espera en el destino (escenografía + cierre). ──

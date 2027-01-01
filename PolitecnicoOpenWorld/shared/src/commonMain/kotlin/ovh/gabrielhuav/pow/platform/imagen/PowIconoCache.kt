@@ -55,8 +55,10 @@ internal class CacheIconos(private val tope: Int, private val leer: (String) -> 
     fun tamano(): Int = cerrojo.ejecutar { listos.size }
 }
 
-/** Caben todos los iconos que usa el juego (1.4 MB); el tope es por si alguien pide rutas que no son iconos. */
-internal val PowIconoCache = CacheIconos(tope = 40) { decodificarReducido(PowAssets.bytes(it), 2) }
+/** Caben todos los iconos que usa el juego (1.7 MB); el tope es por si alguien pide rutas que no son iconos. */
+internal const val TOPE_ICONOS = 48
+
+internal val PowIconoCache = CacheIconos(TOPE_ICONOS) { decodificarReducido(PowAssets.bytes(it), 2) }
 
 /** Como [rememberImagenDeAsset], pero para `SPRITES/ICONS`: `null` mientras carga o si falta. */
 @Composable
