@@ -28,6 +28,8 @@ const modelos = Object.fromEntries(Object.entries(G.gente).map(([n, g]) => [n, p
 // Los nombres comparten mapa con los demás paquetes del juego: uno repetido taparía al otro.
 for (const otro of ['personajes.p3d', 'kit.p3d']) for (const m of leerP3d(path.join(path.dirname(DESTINO), otro)).json.modelos) if (modelos[m.n]) throw new Error(`${m.n} ya existe en ${otro}`);
 const completo = !arg('--parcial') && !hay('--parcial'), ruta = completo ? DESTINO : path.join(SALIDA, 'gente.p3d');
+// La hoja de un --solo no es la del juego: su paquete pisaría al bueno.
+if (completo && !G.completo) throw new Error('gente.json viene de --solo: corre python gente.py completo, o usa --parcial');
 escribirKit(ruta + '.tmp', modelos, { textura: 'WORLD3D/gente.webp', huesos: HUESOS });
 compactar(ruta + '.tmp'); fs.renameSync(ruta + '.tmp', ruta);
 
