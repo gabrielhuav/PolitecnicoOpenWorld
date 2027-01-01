@@ -11,6 +11,8 @@ alcanza, controles tenues, 293 sonidos conectados, herramienta de campus. Prueba
 **Sigue, en este orden:**
 1. **Medir en el Xiaomi** (ALTA, MEDIA y BAJA, caminando y manejando) con `adb shell setprop log.tag.Mundo3dGasto DEBUG`. Los números del
    emulador no valen: la PC estaba al 90-100 %. Si ALTA no llega a 60, lo primero es un tope total de triángulos de sombra por cuadro.
+   Última lectura (4:13, PC al 50 %, sin medidor): 21-22 fps tanto en ALTA como en BAJA en el mismo punto, y el compositor del emulador al 75 % de
+   un núcleo. Que den igual apunta al emulador, que llevaba horas encendido, no al dibujo; sin confirmar. Repetir con uno recién abierto.
 2. **Campus de Salones: instalados** con árboles de GPT. Falta: bajar triángulos de la UAM en BAJA, ver cuántos de los 177 cajones de ESCOM se
    llenan, letreros y rejas de cerca, y ajustar `fidelidad.mjs`, que marca como falla los árboles nuevos. Los anteriores: `salida/campus/anteriores/`.
 3. **Interiores**, etapas 1C (dibujo) y 1D (conectar las puertas): ver el documento 13. El Edificio 4 y la biblioteca ya están horneados; la 1C quedó
