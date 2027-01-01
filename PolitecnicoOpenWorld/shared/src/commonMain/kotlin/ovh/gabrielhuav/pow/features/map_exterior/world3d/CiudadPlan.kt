@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -296,6 +297,10 @@ class Huella3d(val id: Long, val p: FloatArray, val alto: Float, val clase: Clas
     /** La que le da su material: la primera de las de su clase que se enciman (el mapa trae parques dentro de parques). */
     val raiz: Huella3d get() = padre?.raiz ?: this
 
+    /** Pies de una techumbre: x, z. Sin ellos el techo flota. */
+    var columnas = FloatArray(0)
+        internal set
+
     internal fun unir(o: Huella3d) { val a = raiz; val b = o.raiz; if (a !== b) b.padre = a }
 }
 /** El orden es el de `empaquetar_calles.mjs`: los valores nuevos van AL FINAL. */
@@ -357,6 +362,7 @@ class CiudadPlan(
         for (i in orden) tramosDe(i)
         cruces()
         plazas(orden)
+        for (h in huellas) if (h.clase == ClaseHuella.TECHO) columnas(h)
         for (i in orden) lotesDe(i)
         corazones()
         // De lo que no puede faltar a lo que cabe donde sobre lugar: cada cosa respeta a las que ya están.
@@ -465,6 +471,34 @@ class CiudadPlan(
             if (h.clase in DE_PISO) for (o in aqui) if (o.clase == h.clase && o.raiz !== h.raiz && seEnciman(o.p, h.p)) o.unir(h)
             aqui.add(h)
         }
+    }
+
+    /** Una columna en cada esquina de la techumbre y otra cada [PASO_COLUMNA] metros. Si la orilla cae sobre la calle (paraderos de camellón), se mete hasta donde quepa. */
+    private fun columnas(h: Huella3d) {
+        val l = ArrayList<Float>()
+        val n = h.p.size / 2
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            val ax = h.p[i * 2]; val az = h.p[i * 2 + 1]; val dx = h.p[j * 2] - ax; val dz = h.p[j * 2 + 1] - az
+            val largo = sqrt(dx * dx + dz * dz)
+            if (largo < 1f) continue
+            val ux = dx / largo; val uz = dz / largo
+            // Hacia adentro depende del sentido en que venga dibujado el contorno.
+            val s = if (dentroPoligono(h.p, ax + dx / 2f - uz * 0.3f, az + dz / 2f + ux * 0.3f)) 1f else -1f
+            val cuantas = max(1, (largo / PASO_COLUMNA).roundToInt())
+            for (k in 0 until cuantas) {
+                val t = max(METIDAS[0], largo * k / cuantas)
+                for (m in METIDAS) {
+                    val x = ax + ux * t - uz * s * m; val z = az + uz * t + ux * s * m
+                    if (!dentroPoligono(h.p, x, z) || excluido(x, z) || rejilla.borde(x, z) < LIBRE_COLUMNA) continue
+                    if (bultos.cerca(x, z, 1.5f)) break
+                    bultos.agregar(Bulto3d(x, z, 0.2f))
+                    l.add(x); l.add(z)
+                    break
+                }
+            }
+        }
+        h.columnas = l.toFloatArray()
     }
 
     private fun enHuella(x: Float, z: Float): Boolean {
@@ -1162,6 +1196,10 @@ class CiudadPlan(
         /** Altura de banquetas y del nivel de los campus; las calles van en 0. */
         const val ALTO_ACERA = 0.12f
         private const val PIEZA = 4f
+        private const val PASO_COLUMNA = 8f
+        /** Lo que una columna se mete desde la orilla del techo: la primera que quede a [LIBRE_COLUMNA] metros del arroyo. */
+        private val METIDAS = floatArrayOf(0.5f, 1.5f, 2.5f, 3.5f, 5f)
+        private const val LIBRE_COLUMNA = 0.3f
         /** Metros de cada tramo de acera que se reparte en lotes por su cuenta. */
         private const val TRAMO_LOTES = 64f
         private const val ANCHO_MAXIMO = 20f

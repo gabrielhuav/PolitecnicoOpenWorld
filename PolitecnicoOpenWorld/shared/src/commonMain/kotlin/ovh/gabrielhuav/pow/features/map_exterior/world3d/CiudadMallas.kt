@@ -494,6 +494,8 @@ class CiudadMallas(private val plan: CiudadPlan, private val kit: (String) -> Mo
 
     private fun techo(m: Malla3d, h: Huella3d) {
         val y = max(3f, h.alto)
+        m.piso(Capa.SUELO, Celda.concreto, h.p, 0.07f, 0xD8D2C8, 4f, plan.predios)
+        for (i in h.columnas.indices step 2) m.prisma(Capa.SOLIDO, Celda.concreto, h.columnas[i], h.columnas[i + 1], 0.07f, y, 0.16f, 0xB8B4AC, tapa = false)
         m.piso(Capa.RECORTE, Celda.lamina, h.p, y, 0xF0E8DC, 6f)
         val n = h.p.size / 2
         for (i in 0 until n) {

@@ -79,7 +79,7 @@ class LugarSonido3d {
         /** De la orilla del arroyo hacia fuera, hasta aquí es banqueta. */
         private const val BANQUETA = 3f
         private const val CAMOTES = "carrito_camotes"
-        private val DE_PISO = setOf(ClaseHuella.PARQUE, ClaseHuella.PLAZA, ClaseHuella.CANCHA, ClaseHuella.ESTACIONAMIENTO)
+        private val DE_PISO = setOf(ClaseHuella.PARQUE, ClaseHuella.PLAZA, ClaseHuella.CANCHA, ClaseHuella.ESTACIONAMIENTO, ClaseHuella.TECHO)
         private val DE_OBRA = setOf("barrera_obra", "trafitambo")
         private val DE_COMIDA = setOf(
             "puesto_tacos", "puesto_tacos_rojo", "puesto_tacos_blanco", "puesto_tortas", "puesto_jugos", "puesto_elotes", "puesto_tamales", "puesto_frutas",

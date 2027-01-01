@@ -244,6 +244,23 @@ class CiudadRealTest {
         }
     }
 
+    /** El mapa trae techumbres de más de mil metros cuadrados: sin columnas ni piso se ven flotando sobre el pasto. */
+    @Test
+    fun las_techumbres_tienen_columnas_y_no_estorban_en_la_calle() {
+        val techos = (-20..20).flatMap { i -> (-20..20).flatMap { j -> mundo.plan.zona(i, j)?.huellas.orEmpty() } }.filter { it.clase == ClaseHuella.TECHO }
+        assertTrue("ya no hay techumbres en el mapa", techos.size > 5)
+        for (h in techos) {
+            val c = h.columnas
+            val cabe = (0..40).any { a -> (0..40).any { b -> val l = CiudadPlan.limites(h.p); val x = l[0] + (l[2] - l[0]) * a / 40f; val z = l[1] + (l[3] - l[1]) * b / 40f; dentroPoligono(h.p, x, z) && mundo.plan.rejilla.borde(x, z) > 0.4f } }
+            assertTrue("la techumbre ${h.id} tiene ${c.size / 2} columnas", c.size >= 6 || !cabe)
+            for (i in c.indices step 2) {
+                assertTrue("columna sobre una calle en ${c[i]}, ${c[i + 1]}", mundo.plan.rejilla.borde(c[i], c[i + 1]) >= 0.3f)
+                assertTrue("la columna se atraviesa", mundo.plan.bultos.cerca(c[i], c[i + 1], 0.1f))
+            }
+        }
+        println("columnas por techumbre: ${techos.map { it.columnas.size / 2 }}")
+    }
+
     /** Cada metro de lo que una zona tiene acostado en la capa [de], de cualquier textura: x, z, altura en centímetros y celda. */
     private fun pisos(z: MallaLista, de: Int, ver: (Float, Float, Int, Int) -> Unit) {
         val b = java.nio.ByteBuffer.wrap(z.vertices).order(java.nio.ByteOrder.LITTLE_ENDIAN); val t = java.nio.ByteBuffer.wrap(z.indices).order(java.nio.ByteOrder.LITTLE_ENDIAN)
