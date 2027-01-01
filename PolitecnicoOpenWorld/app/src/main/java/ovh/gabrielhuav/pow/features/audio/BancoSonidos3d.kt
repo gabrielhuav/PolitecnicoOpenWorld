@@ -37,14 +37,15 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
     /** Lo que se pidió antes de que terminara de leerse: volumen de cada oído y hasta cuándo tiene caso tocarlo. */
     private val izqPendiente = FloatArray(SONIDOS.size)
     private val derPendiente = FloatArray(SONIDOS.size)
+    private val prioridadPendiente = IntArray(SONIDOS.size)
     private val valeHasta = LongArray(SONIDOS.size)
     /** No cupo: no se vuelve a leer del disco hasta entonces. */
     private val noAntesDe = LongArray(SONIDOS.size)
 
-    private val canal = IntArray(CANALES)
-    private val suenaEn = IntArray(CANALES) { NADA }
-    private val izquierda = FloatArray(CANALES)
-    private val derecha = FloatArray(CANALES)
+    private val canal = IntArray(BUCLES)
+    private val suenaEn = IntArray(BUCLES) { NADA }
+    private val izquierda = FloatArray(BUCLES)
+    private val derecha = FloatArray(BUCLES)
 
     /** El mundo 3D está a la vista: él lleva la cuenta de qué soltar. */
     private var conMundo = false
@@ -65,10 +66,12 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
     /** Un sonido suelto dentro de [esperaMs]. */
     fun pedir(s: SonidoMundo3d, esperaMs: Long = 0L, fuerza: Float = 1f) {
         val v = fuerza * s.volumen
+        // Lo que espera se lee desde ahora: así suena a tiempo aunque sea la primera vez.
+        if (esperaMs > 0L) turno.post { tener(s.ordinal) }
         turno.postDelayed({ tocar(s.ordinal, v, v); descansarLuego() }, esperaMs)
     }
 
-    /** Un bucle fuera del mundo 3D (un interior, la lluvia): `null` lo calla. */
+    /** Un bucle fuera del mundo 3D (un interior, la lluvia): `null` lo calla. Mientras el mundo esté a la vista, espera. */
     fun pedirBucle(cual: Int, s: SonidoMundo3d?, fuerza: Float = 1f) {
         turno.post {
             val v = if (s == null) 0f else fuerza * s.volumen
@@ -78,21 +81,27 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
     }
 
     fun ajustarVolumen() {
-        turno.post { for (c in 0 until CANALES) if (canal[c] != 0) ponerVolumen(c) else if (suenaEn[c] != NADA) bucle(c, suenaEn[c], izquierda[c], derecha[c], 1f) }
+        turno.post { for (c in 0 until BUCLES) if (canal[c] != 0) ponerVolumen(c) else if (suenaEn[c] != NADA) bucle(c, suenaEn[c], izquierda[c], derecha[c], 1f) }
     }
 
     /** La app se fue a segundo plano (se suelta todo) o volvió. */
     fun pausar(si: Boolean) { turno.post { enPausa = si; if (si) soltar() } }
 
     // ── En su hilo ──────────────────────────────────────────────────────────
-    fun entraMundo() { conMundo = true; turno.removeCallbacks(limpieza) }
+    /** El mundo usa todos sus canales: los de fuera esperan, sin olvidar lo que sonaba en ellos. */
+    fun entraMundo() {
+        conMundo = true
+        turno.removeCallbacks(limpieza)
+        for (c in DEL_MUNDO until BUCLES) parar(c)
+    }
 
-    /** Se dejó de ver el mundo: se callan sus canales y se suelta todo lo que no esté usando el interior al que se entró. */
+    /** Se dejó de ver el mundo: se callan sus canales, se suelta lo que no use el interior al que se entró y este empieza a sonar. */
     fun saleMundo() {
         conMundo = false
         for (c in 0 until DEL_MUNDO) callarCanal(c)
         suenaHasta.fill(0L)
         limpiar()
+        for (c in DEL_MUNDO until BUCLES) if (suenaEn[c] != NADA) bucle(c, suenaEn[c], izquierda[c], derecha[c], 1f)
     }
 
     /** Pone al día el canal [c]: [s] con estos volúmenes, o callado si es [NADA] o su volumen es cero. */
@@ -100,19 +109,21 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
         if (suenaEn[c] != s) callarCanal(c)
         if (s == NADA || enPausa || (izq <= 0f && der <= 0f)) { callarCanal(c); return }
         suenaEn[c] = s; izquierda[c] = izq; derecha[c] = der
+        if (conMundo && c >= DEL_MUNDO) return
         if (!tener(s)) return
         val b = bocinas ?: return
         if (volumen() <= 0f) { parar(c); return }
         if (canal[c] == 0) canal[c] = b.play(muestras[s], izq * volumen(), der * volumen(), 2, -1, ritmo) else { ponerVolumen(c); b.setRate(canal[c], ritmo) }
     }
 
-    fun tocar(s: Int, izq: Float, der: Float) {
+    /** [prioridad] 0 = de adorno: si no queda canal no suena, en vez de callar a otro. */
+    fun tocar(s: Int, izq: Float, der: Float, prioridad: Int = 1) {
         val ahora = SystemClock.uptimeMillis(); val v = volumen()
         // El mismo sonido no se encima consigo mismo, dure lo que dure.
         if (enPausa || v <= 0f || ahora < suenaHasta[s]) return
-        if (!tener(s)) { izqPendiente[s] = izq; derPendiente[s] = der; valeHasta[s] = ahora + ESPERA_CARGA_MS; return }
+        if (!tener(s)) { izqPendiente[s] = izq; derPendiente[s] = der; prioridadPendiente[s] = prioridad; valeHasta[s] = ahora + ESPERA_CARGA_MS; return }
         // Con todos los canales ocupados Android calla el suelto más viejo; los bucles van con más prioridad y no se tocan.
-        if ((bocinas ?: return).play(muestras[s], izq * v, der * v, 1, 0, 1f) == 0) return
+        if ((bocinas ?: return).play(muestras[s], izq * v, der * v, prioridad, 0, 1f) == 0) return
         suenaHasta[s] = ahora + dura[s]
         memoria.enUso(s, suenaHasta[s])
     }
@@ -127,6 +138,8 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
             // Se lee aparte: cerrar el `createInputStream()` de un `openFd` cierra también el archivo que SoundPool necesita abierto.
             val b = app.assets.open(SONIDOS[s].ruta).use { it.readBytes() }
             val peso = LargoOgg.bytes(b)
+            // Un bucle sigue en uso aunque nadie lo vuelva a pedir: los de fuera del mundo se piden una sola vez y sacarlos los dejaría mudos.
+            for (enUso in suenaEn) if (enUso != NADA) memoria.enUso(enUso, ahora + RECIENTE_MS)
             while (true) {
                 val sale = memoria.sobra(peso, ahora)
                 if (sale == MemoriaSonidos3d.CABE) break
@@ -166,14 +179,14 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
         if (s < 0) return
         if (estado != 0) { fallo(s, "error $estado al cargarlo"); return }
         listas[s] = true
-        if (SystemClock.uptimeMillis() < valeHasta[s]) tocar(s, izqPendiente[s], derPendiente[s])
+        if (SystemClock.uptimeMillis() < valeHasta[s]) tocar(s, izqPendiente[s], derPendiente[s], prioridadPendiente[s])
         valeHasta[s] = 0L
         // Los canales del mundo se ponen al día solos diez veces por segundo; los demás esperaban este aviso.
-        for (c in DEL_MUNDO until CANALES) if (suenaEn[c] == s) bucle(c, s, izquierda[c], derecha[c], 1f)
+        for (c in DEL_MUNDO until BUCLES) if (suenaEn[c] == s) bucle(c, s, izquierda[c], derecha[c], 1f)
     }
 
     private fun sacar(s: Int) {
-        for (c in 0 until CANALES) if (suenaEn[c] == s) callarCanal(c)
+        for (c in 0 until BUCLES) if (suenaEn[c] == s) callarCanal(c)
         if (muestras[s] != 0) bocinas?.unload(muestras[s])
         muestras[s] = 0; listas[s] = false; valeHasta[s] = 0L; suenaHasta[s] = 0L
         memoria.sale(s)
@@ -196,14 +209,14 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
     private fun limpiar() {
         val ahora = SystemClock.uptimeMillis()
         for (s in SONIDOS.indices) if (memoria.esta(s) && suenaHasta[s] < ahora && suenaEn.indexOf(s) < 0) sacar(s)
-        if (memoria.total == 0) soltar()
+        if (memoria.total == 0 && suenaEn.all { it == NADA }) soltar()
     }
 
     /** El último: el hilo termina aquí. */
     fun cerrar() { app.unregisterComponentCallbacks(avisos); soltar(); turno.looper.quitSafely() }
 
     private fun soltar() {
-        for (c in 0 until CANALES) callarCanal(c)
+        for (c in 0 until BUCLES) callarCanal(c)
         for (s in SONIDOS.indices) if (memoria.esta(s)) sacar(s)
         bocinas?.release(); bocinas = null
         roto.fill(false)
@@ -212,13 +225,13 @@ internal class BancoSonidos3d(contexto: Context, private val volumen: () -> Floa
     companion object {
         private const val ETIQUETA = "Mundo3d"
         const val NADA = -1
-        /** Los primeros canales son las voces de la mezcla del mundo 3D; los demás, de quien esté fuera de él. */
-        const val DEL_MUNDO = 12
+        /** Los primeros son las voces de la mezcla del mundo 3D; los demás, de quien esté fuera de él. Nunca suenan los dos grupos juntos. */
+        const val DEL_MUNDO = ReglasSonido3d.VOCES
         const val LUGAR = DEL_MUNDO
         const val CLIMA = DEL_MUNDO + 1
         const val FOGATA = DEL_MUNDO + 2
-        private const val CANALES = DEL_MUNDO + 3
-        /** Lo más que ocupan juntos, ya descomprimidos. Todos serían unos 20 MB. */
+        private const val BUCLES = DEL_MUNDO + 3
+        /** Lo más que ocupan juntos, ya descomprimidos. Todos serían unos 41 MB. */
         const val TOPE_BYTES = 5 * 1024 * 1024
         /** Pasado esto desde que se pidió, el sonido ya no viene a cuento. */
         private const val ESPERA_CARGA_MS = 600L

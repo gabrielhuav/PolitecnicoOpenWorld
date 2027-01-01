@@ -10,6 +10,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Piso3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Variantes3d
 
 class SoundManager private constructor(context: Context) {
     private var soundPool: SoundPool? = null
@@ -195,9 +196,16 @@ class SoundManager private constructor(context: Context) {
         if (!inBackground && sfxVolume > 0f) banco3d.pedir(sound, delayMs, volume)
     }
 
+    private val variants = Variantes3d()
+
+    /** Una variante al azar de la familia que empieza en [first] (`GOLPE_PUNO_1`, `COMER`…), nunca la misma dos veces seguidas. */
+    @Synchronized
+    fun playVariant(first: SonidoMundo3d, delayMs: Long = 0L, volume: Float = 1f) = playEffect(variants.otra(first), delayMs, volume)
+
     private var placeOwner: Any? = null
     private var place: SonidoMundo3d? = null
-    private var rain: SonidoMundo3d? = null
+    private var sky: SonidoMundo3d? = null
+    private var raining = false
     private var fire = false
 
     /** El ruido de fondo del interior [owner]. Al pasar de uno a otro, el segundo entra antes de que el primero salga. */
@@ -215,13 +223,19 @@ class SoundManager private constructor(context: Context) {
         banco3d.pedirBucle(BancoSonidos3d.LUGAR, null)
     }
 
-    /** La lluvia ([rainSound], `null` = no llueve) y la fogata del mapa plano; con lluvia los pasos chapotean. Se puede llamar en cada tick. */
+    /**
+     * La lluvia o la noche sin luz ([skySound], `null` = ninguna) y la fogata del mapa plano; si [raining], los pasos chapotean. No usa el
+     * canal de los interiores: durante el cambio de pantalla siguen vivos el mapa y el interior. Se puede llamar en cada tick.
+     */
     @Synchronized
-    fun setWeatherSounds(rainSound: SonidoMundo3d?, nearFire: Boolean) {
-        if (rainSound != rain) {
-            rain = rainSound
-            banco3d.pedirBucle(BancoSonidos3d.CLIMA, rainSound)
-            if (rainSound != null) { stopWalk(); stopRun() }
+    fun setWeatherSounds(skySound: SonidoMundo3d?, raining: Boolean, nearFire: Boolean) {
+        if (skySound != sky) {
+            sky = skySound
+            banco3d.pedirBucle(BancoSonidos3d.CLIMA, skySound)
+        }
+        if (raining != this.raining) {
+            this.raining = raining
+            if (raining) { stopWalk(); stopRun() }
         }
         if (nearFire != fire) {
             fire = nearFire
@@ -236,7 +250,7 @@ class SoundManager private constructor(context: Context) {
         val now = SystemClock.uptimeMillis()
         if (now < nextWetStep) return
         nextWetStep = now + everyMs
-        wetStep = (wetStep + 1) % Piso3d.VARIANTES
+        wetStep = (wetStep + 1) % first.variantes
         playEffect(SonidoMundo3d.variante(first, wetStep))
     }
 
@@ -289,7 +303,7 @@ class SoundManager private constructor(context: Context) {
     @Synchronized
     fun playWalk() {
         if (world3dHorn != null) return
-        if (rain != null) { playWetStep(Piso3d.AGUA.caminar, 480L); return }
+        if (raining) { playWetStep(Piso3d.AGUA.caminar, 480L); return }
         if (walkSoundId <= 0 || walkSoundId !in loadedSounds) return
         if (walkStreamId <= 0) {
             val sid = soundPool?.play(walkSoundId, sfxVolume, sfxVolume, 1, -1, 1f) ?: 0
@@ -308,7 +322,7 @@ class SoundManager private constructor(context: Context) {
     @Synchronized
     fun playRun() {
         if (world3dHorn != null) return
-        if (rain != null) { playWetStep(Piso3d.AGUA.correr, 320L); return }
+        if (raining) { playWetStep(Piso3d.AGUA.correr, 320L); return }
         if (runSoundId <= 0 || runSoundId !in loadedSounds) return
         if (runStreamId <= 0) {
             val sid = soundPool?.play(runSoundId, sfxVolume, sfxVolume, 1, -1, 1f) ?: 0
@@ -581,7 +595,7 @@ class SoundManager private constructor(context: Context) {
             banco3d.pausar(false)
             // Al irse se soltó todo: lo que seguía sonando fuera del mundo 3D se vuelve a pedir.
             place?.let { banco3d.pedirBucle(BancoSonidos3d.LUGAR, it) }
-            rain?.let { banco3d.pedirBucle(BancoSonidos3d.CLIMA, it) }
+            sky?.let { banco3d.pedirBucle(BancoSonidos3d.CLIMA, it) }
             if (fire) banco3d.pedirBucle(BancoSonidos3d.FOGATA, SonidoMundo3d.FUEGO)
         }
         pausedForBackground.forEach { mp ->
