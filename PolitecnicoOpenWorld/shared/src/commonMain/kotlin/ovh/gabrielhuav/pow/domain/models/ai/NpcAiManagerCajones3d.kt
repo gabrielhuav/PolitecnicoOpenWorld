@@ -1,7 +1,6 @@
 package ovh.gabrielhuav.pow.domain.models.ai
 
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
-import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.CarPaints
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcNavState
@@ -59,7 +58,7 @@ internal fun Cajones3d.actualizar(
         if (estrenado && aLaVista?.invoke(c.lugar.latitude, c.lugar.longitude) == true) continue
         val coche = Npc(
             id = PREFIJO_CAJON + i, type = NpcType.CAR, location = c.lugar, rotationAngle = c.angulo, speed = 0.0,
-            carModel = CarModel.entries[(i * 7 + 3) % CarModel.entries.size], carColor = CarPaints.pick(i * 31 + 5),
+            carModel = Trafico3d.modelo(i * 7919 + 353), carColor = CarPaints.pick(i * 31 + 5),
             navState = NpcNavState.PARKED, isRemote = false,
         )
         val h = huella(coche)

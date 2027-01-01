@@ -283,7 +283,7 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
     if (way == null) {
         val validWays = network.filter { w ->
-            val matchType = (npc.type == NpcType.CAR && w.isForCars) || (npc.type == NpcType.PERSON && w.isForPeople)
+            val matchType = leToca(npc.type, w)
             matchType && !isNativeWayOverlappingCustom(w, activeLandmarks)
         }
 
@@ -370,7 +370,7 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
         val connectedWays = (nodeToWays.get()[reachedNode.id] ?: emptyList()).filter { w ->
             w.id != way!!.id &&
-                    ((npc.type == NpcType.CAR && w.isForCars) || (npc.type == NpcType.PERSON && w.isForPeople)) &&
+                    leToca(npc.type, w) &&
                     !isNativeWayOverlappingCustom(w, activeLandmarks)
         }
 

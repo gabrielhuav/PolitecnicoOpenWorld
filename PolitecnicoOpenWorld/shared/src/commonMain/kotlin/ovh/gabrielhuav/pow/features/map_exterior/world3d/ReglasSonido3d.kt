@@ -1,7 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -38,10 +37,10 @@ enum class FamiliaMotor(
         SonidoMundo3d.MOTOR_CAMION_CARGA_ARRANQUE, SonidoMundo3d.MOTOR_CAMION_CARGA_APAGADO, SonidoMundo3d.CLAXON_CAMION_AIRE, 835f, 2105f, 3650f, pesada = true,
     ),
 
-    /** Sin bucle propio de marcha alta: la media se acelera hasta el doble. */
+    /** Su marcha alta se grabó cambiando de carga, entre 5650 y 6400 vueltas: 6100 es lo de en medio. */
     DEPORTIVO(
-        SonidoMundo3d.MOTOR_DEPORTIVO_RALENTI, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_MEDIA, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_MEDIA,
-        SonidoMundo3d.MOTOR_DEPORTIVO_ARRANQUE, SonidoMundo3d.MOTOR_DEPORTIVO_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 925f, 2960f, 5100f,
+        SonidoMundo3d.MOTOR_DEPORTIVO_RALENTI, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_MEDIA, SonidoMundo3d.MOTOR_DEPORTIVO_MARCHA_ALTA,
+        SonidoMundo3d.MOTOR_DEPORTIVO_ARRANQUE, SonidoMundo3d.MOTOR_DEPORTIVO_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 925f, 2960f, 6100f,
     ),
     PATRULLA(
         SonidoMundo3d.MOTOR_PATRULLA_RALENTI, SonidoMundo3d.MOTOR_PATRULLA_MARCHA_MEDIA, SonidoMundo3d.MOTOR_PATRULLA_MARCHA_ALTA,
@@ -56,6 +55,7 @@ enum class FamiliaMotor(
         SonidoMundo3d.MOTOR_TAXI_ARRANQUE, SonidoMundo3d.MOTOR_TAXI_APAGADO, SonidoMundo3d.CLAXON_SEDAN, 840f, 2445f, 4640f,
     );
 
+    /** Sin bucle propio de marcha alta se repite la media, que se acelera hasta el doble. */
     val tieneAlta: Boolean get() = alta !== media
 
     companion object {
@@ -73,7 +73,7 @@ enum class FamiliaMotor(
     }
 }
 
-/** Lo que se pisa, con la primera de las cuatro variantes de cada paso. */
+/** Lo que se pisa, con la primera variante de cada paso. */
 enum class Piso3d(val caminar: SonidoMundo3d, val correr: SonidoMundo3d) {
     CONCRETO(SonidoMundo3d.PASO_CAMINANDO_CONCRETO_1, SonidoMundo3d.PASO_CORRIENDO_CONCRETO_1),
     PASTO(SonidoMundo3d.PASO_CAMINANDO_PASTO_1, SonidoMundo3d.PASO_CORRIENDO_PASTO_1),
@@ -84,16 +84,19 @@ enum class Piso3d(val caminar: SonidoMundo3d, val correr: SonidoMundo3d) {
 
     /** Sin pavimento: las llantas avientan tierra en vez de rechinar. */
     val suelto: Boolean get() = this == PASTO || this == TIERRA || this == GRAVA
-
-    companion object { const val VARIANTES = 4 }
 }
 
 /** Cuentas del sonido del mundo 3D: sin estado y sin Android, para probarlas en la PC y usarlas igual en iOS. */
 object ReglasSonido3d {
     /** Coches de la calle que se oyen a la vez. Más no se distinguen y cada uno cuesta un canal. */
     const val TRAFICO = 3
-    /** Lo más que suena a la vez, contando bucles y sueltos: cada uno es una pista que el teléfono tiene que mezclar. */
-    const val CANALES = 14
+    /** Bucles de la mezcla, cada uno con su canal. Los de fuera del mundo (interiores, lluvia del mapa plano) esperan mientras él suena. */
+    const val VOCES = 12
+    /**
+     * Lo más que suena a la vez, contando bucles y sueltos: cada uno es una pista que el teléfono tiene que mezclar. Un golpazo son cuatro
+     * sueltos encimados: con menos de cuatro libres, el vidrio y la defensa callarían al choque mismo (`EscenaCargadaTest`).
+     */
+    const val CANALES = 16
 
     // ── Motor ───────────────────────────────────────────────────────────────
     /** Lo que Android puede estirar un sonido sin que se rompa. */
@@ -128,6 +131,29 @@ object ReglasSonido3d {
 
     /** El motor trabajando se oye más que en ralentí. */
     fun empuje(velocidad: Float): Float = 0.7f + 0.3f * min(1f, abs(velocidad) / Movimiento3d.COCHE_MAX.toFloat())
+
+    // ── Rodar ───────────────────────────────────────────────────────────────
+    private const val RUEDA = 1f
+    private const val RUEDA_RAPIDO = 15f
+    /** Parte de la velocidad máxima desde la que el viento tapa a las llantas, y la que hay que bajar para volver a oírlas. */
+    private const val CON_VIENTO = 0.7f
+    private const val SIN_VIENTO = 0.64f
+
+    /** Cuánto se oyen las llantas a [velocidad] m/s: nada parado, todo desde [RUEDA_RAPIDO]. */
+    fun rodada(velocidad: Float): Float = ((abs(velocidad) - RUEDA) / (RUEDA_RAPIDO - RUEDA)).coerceIn(0f, 1f)
+
+    /** Lo que suena debajo del coche. [antes] es lo que ya sonaba, para no ir y venir entre las llantas y el viento. */
+    fun llanta(piso: Piso3d, lluvia: Boolean, velocidad: Float, antes: SonidoMundo3d): SonidoMundo3d {
+        val viento = Movimiento3d.COCHE_MAX.toFloat() * if (antes === SonidoMundo3d.VIENTO_VELOCIDAD) SIN_VIENTO else CON_VIENTO
+        return when {
+            abs(velocidad) > viento -> SonidoMundo3d.VIENTO_VELOCIDAD
+            lluvia -> SonidoMundo3d.LLANTA_MOJADA
+            piso == Piso3d.PASTO -> SonidoMundo3d.LLANTA_PASTO
+            piso.suelto -> SonidoMundo3d.LLANTA_TIERRA
+            piso == Piso3d.LOSETA -> SonidoMundo3d.LLANTA_ADOQUIN
+            else -> SonidoMundo3d.LLANTA_ASFALTO
+        }
+    }
 
     // ── Distancia y lado ────────────────────────────────────────────────────
     /** Desde aquí un coche ya no se oye. */
@@ -184,7 +210,8 @@ object ReglasSonido3d {
         else -> SonidoMundo3d.CHOQUE_LEVE
     }
 
-    private const val DERRAPE_LATERAL = 11f
+    /** El coche agarra hasta 8 m/s² en curva (`Movimiento3d.giroMaximo`): rechina cuando el volante ya va casi a tope. */
+    private const val DERRAPE_LATERAL = 7f
     private const val DERRAPE_FRENANDO = 12f
     private const val VELOCIDAD_VUELTA = 9f
     private const val VELOCIDAD_FRENON = 12f
@@ -201,13 +228,12 @@ object ReglasSonido3d {
     }
 
     // ── Pasos ───────────────────────────────────────────────────────────────
-    /** Radianes de zancada por metro que usa la animación (`Escena3d`): un paso cada medio ciclo. */
-    private const val ZANCADA = 3.9f
     private const val PASO_MINIMO_MS = 240f
 
-    /** Milisegundos entre pisadas yendo a [velocidad] m/s, al compás de las piernas; corriendo suena una de cada dos para que no sea un tableteo. */
+    /** Milisegundos entre pisadas yendo a [velocidad] m/s, al compás de las piernas ([Animacion3d]); muy rápido suena una de cada dos, para que no sea un tableteo. */
     fun entrePasos(velocidad: Float): Long {
-        val ms = 1000f * PI.toFloat() / (ZANCADA * max(velocidad, 0.9f))
+        val v = max(velocidad, 0.9f)
+        val ms = 1000f * Animacion3d.largoDePaso(v) / v
         return (if (ms < PASO_MINIMO_MS) max(ms * 2f, PASO_MINIMO_MS) else ms).toLong()
     }
 
@@ -216,6 +242,53 @@ object ReglasSonido3d {
     /** Cada minuto real es una hora de juego: la iglesia llama solo tres veces al día y la escuela, entre clase y clase. */
     fun tocaIglesia(hora: Int): Boolean = hora == 7 || hora == 12 || hora == 19
     fun tocaEscuela(hora: Int): Boolean = hora in 7..21 && hora % 2 == 1
+    /** Los puestos descansan de madrugada. */
+    fun puestosAbiertos(hora: Int): Boolean = hora !in 1..5
+    /** Las cortinas de los negocios: al abrir y al cerrar. */
+    fun tocaCortina(hora: Int): Boolean = hora == 9 || hora == 21
+
+    // ── Adornos ─────────────────────────────────────────────────────────────
+    /** De un adorno al siguiente: lo que dura el más largo (4 s), para que nunca haya dos, y un descanso. */
+    const val ENTRE_ADORNOS_MS = 7_000L
+
+    // ── Fondo del lugar ─────────────────────────────────────────────────────
+    private const val EN_PLAZA = 30f
+    private const val FUERA_DE_PLAZA = 35f
+
+    /** El fondo que toca según el lugar, la hora y lo que esté pasando. [antes] es el que ya sonaba. */
+    fun fondo(o: Oyente3d, l: LugarSonido3d, antes: SonidoMundo3d): SonidoMundo3d {
+        val noche = deNoche(o.hora)
+        val plaza = if (antes === SonidoMundo3d.AMBIENTE_PLAZA_TARDE) FUERA_DE_PLAZA else EN_PLAZA
+        return when {
+            o.enCabina -> if (o.lluvia) SonidoMundo3d.AMBIENTE_DENTRO_COCHE_LLUVIA else SonidoMundo3d.AMBIENTE_DENTRO_COCHE
+            noche && o.apagon -> SonidoMundo3d.AMBIENTE_APAGON
+            noche && o.zombis -> SonidoMundo3d.AMBIENTE_ZOMBIS_LEJOS
+            l.tipo == TipoLugar.CAMPUS -> if (noche) SonidoMundo3d.AMBIENTE_NOCHE_GRILLOS else if (o.hora >= 7) SonidoMundo3d.AMBIENTE_CAMPUS else SonidoMundo3d.AMBIENTE_PARQUE_PAJAROS
+            !noche && l.cancha -> SonidoMundo3d.AMBIENTE_CANCHA
+            !noche && l.plaza < plaza -> SonidoMundo3d.AMBIENTE_PLAZA_TARDE
+            l.tipo == TipoLugar.VERDE -> parque(o, noche)
+            l.tipo == TipoLugar.AVENIDA -> avenida(o.hora)
+            else -> if (noche) SonidoMundo3d.AMBIENTE_COLONIA_NOCHE else SonidoMundo3d.AMBIENTE_CALLE_TRANQUILA
+        }
+    }
+
+    private fun parque(o: Oyente3d, noche: Boolean) = when {
+        noche -> SonidoMundo3d.AMBIENTE_NOCHE_GRILLOS
+        o.niebla || o.hora >= 16 -> SonidoMundo3d.AMBIENTE_VIENTO_ARBOLES
+        else -> SonidoMundo3d.AMBIENTE_PARQUE_PAJAROS
+    }
+
+    private fun avenida(hora: Int) = when (hora) {
+        5, 6 -> SonidoMundo3d.AMBIENTE_AVENIDA_AMANECER
+        7, 8, 18, 19 -> SonidoMundo3d.AMBIENTE_HORA_PICO
+        in 9..17 -> SonidoMundo3d.AMBIENTE_AVENIDA_DIA
+        else -> SonidoMundo3d.AMBIENTE_AVENIDA_NOCHE
+    }
+
+    // ── Búsqueda ────────────────────────────────────────────────────────────
+    /** Entre más estrellas, más urgente: una por cada variante, y de ahí en adelante la última. */
+    fun sonidoDeEstrellas(estrellas: Int): SonidoMundo3d =
+        SonidoMundo3d.variante(SonidoMundo3d.SUBE_NIVEL_BUSQUEDA, (estrellas - 1).coerceIn(0, SonidoMundo3d.SUBE_NIVEL_BUSQUEDA.variantes - 1))
 
     // ── Cuándo callar ───────────────────────────────────────────────────────
     /** El jugador murió, falló la misión o está pasando a otro lado: el mundo sigue dibujado detrás, pero ya no se juega en él. */

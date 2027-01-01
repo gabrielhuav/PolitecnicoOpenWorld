@@ -700,4 +700,5 @@
     <string name="survival_profile_generico">Edificio</string>
     <string name="survival_profile_casa">Casa</string>
     <string name="survival_profile_taller">Taller</string>
+    <string name="dyn_outbreak_attack">Un infectado atacó a alguien cerca de aquí</string>
 </resources>

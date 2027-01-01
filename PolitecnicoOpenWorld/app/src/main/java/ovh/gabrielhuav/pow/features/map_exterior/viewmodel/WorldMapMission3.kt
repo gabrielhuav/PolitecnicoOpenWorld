@@ -376,6 +376,7 @@ private fun WorldMapViewModel.tickM3Brote(playerLoc: GeoPoint, now: Long) {
                 lastZombieContactMs = now
                 if (ZombieBiteRules.canBite(now, zombieBiteReadyAtMs, mission3ZombieHitCooldownMs)) {
                     mission3ZombieHitCooldownMs = now
+                    sonarMordida()
                     takeDamage(M3_ZOMBIE_DAMAGE)   // si te mata: triggerWastedSequence → MISIÓN FALLIDA (m3_*)
                 }
             }

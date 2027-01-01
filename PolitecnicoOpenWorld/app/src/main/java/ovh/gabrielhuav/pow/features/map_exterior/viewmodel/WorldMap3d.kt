@@ -26,12 +26,16 @@ import ovh.gabrielhuav.pow.domain.models.map.isoInputToWorldAngle
 import ovh.gabrielhuav.pow.domain.models.survival.SearchProfile
 import ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors
 import ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Atorado3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Calidad3d
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Colonias3d
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.Letrero3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.METROS_POR_GRADO
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Movimiento3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Mundo3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.PaqueteCalles
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.anguloMundoDeJoystick
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.haciaLaCalle
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -63,7 +67,15 @@ internal class Estado3d {
     /** Mundo con el que se ajustó la población; `null` = la de los mapas planos. */
     var poblado: Mundo3d? = null
     var calidad: Calidad3d? = null
+    /** Calles y mundo con los que se trazaron las rutas de las patrullas; `null` = las de los mapas planos. */
+    var redPatrullas: List<MapWay>? = null
+    var mundoPatrullas: Mundo3d? = null
+    var callesPatrullas: List<MapWay>? = null
+    var grafoPatrullas: GrafoCalles? = null
     var ticks = 0
+    /** Mundo y lugar del tick anterior: con un mundo nuevo o un salto de lugar se revisa que no haya quedado dentro de una casa. */
+    var revisado: Mundo3d? = null
+    var antes: GeoPoint? = null
     /** Atropellos de gente de la calle que ya se cobraron (ver `Escena3d.atropellos`). */
     var atropellos = 0
     /** Puertas de los edificios del mundo cargado, ya como objetos con los que se interactúa. */
@@ -73,8 +85,16 @@ internal class Estado3d {
     @Volatile var puestoComida: String? = null
     var puestoBuscadoMs = 0L
     val avisoPrevio = EsperaAviso()
+    /** Cuánto empuja la palanca quien va a pie (0..1; la cruceta cuenta como a fondo) y si con eso va trotando. */
+    @Volatile var palancaAPie = 1f
+    var trota = true
+    /** Dónde va el volante (-1 izquierda, 1 derecha), si el coche está atorado y si el jugador ya pidió bajarse pero falta frenar. */
+    var volante = 0f
+    val atorado = Atorado3d()
+    @Volatile var bajando = false
     /** Nombre del lugar o la calle donde está el jugador, para el letrero de la pantalla. */
     val lugar = MutableStateFlow("")
+    val letrero = Letrero3d()
 }
 
 internal val WorldMapViewModel.en3d: Boolean get() = _uiState.value.mapProvider == MapProvider.WORLD_3D
@@ -124,7 +144,7 @@ internal fun WorldMapViewModel.mundo3dTick(location: GeoPoint) {
     prankedyManager.escalaPaso = pasoNpc
     // En 3D el coche suena con su propio motor (Sonido3d); en los mapas planos sigue el de siempre.
     soundManager.setExternalCarEngine(en3d && s.abierto && motor3d.sonido.disponible)
-    if (!en3d) { quitarChoques3d(); poblar3d(null); return }
+    if (!en3d) { quitarChoques3d(); poblar3d(null); patrullasPorLaCalle(null); return }
     if (!_uiState.value.isRoadNetworkReady) return
     // El juego corre desde el menú: quien solo entra a las peleas no debe pagar la memoria de la ciudad.
     if (!s.abierto && !worldMapForeground) return
@@ -134,15 +154,34 @@ internal fun WorldMapViewModel.mundo3dTick(location: GeoPoint) {
     val mundo = motor.mundo ?: return
     if (!s.aparecio) { s.aparecio = true; if (colocarEnPlaza(location)) return }
     refrescarChoques3d(mundo, motor.version, location)
+    if (sacarDeCasa(mundo, location)) return
     poblar3d(mundo)
+    patrullasPorLaCalle(mundo)
+    if (!_uiState.value.isDriving) { s.bajando = false; s.volante = 0f }
     if (s.ticks % 60 == 0) motor.levantar(mundo, mundo.proy.x(location.longitude), mundo.proy.z(location.latitude))
     if (s.ticks++ % 9 == 0) {
-        // Entre calle y calle se conserva el último nombre; fuera de la zona incluida las calles no traen nombre y se quita.
-        val lugar = mundo.lugar(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude))
-            ?: if (PaqueteCalles.en(location.latitude, location.longitude) == null) "" else s.lugar.value
-        if (lugar != s.lugar.value) s.lugar.value = lugar
+        val x = mundo.proy.x(location.longitude); val z = mundo.proy.z(location.latitude)
+        val nombre = mundo.lugar(x, z, s.letrero.texto)
+        val colonia = if (nombre == null) Colonias3d.cerca(location.latitude, location.longitude) else null
+        if (s.letrero.poner(nombre, colonia, x, z, System.currentTimeMillis())) sonarZonaNueva()
+        s.lugar.value = s.letrero.texto
     }
 }
+
+/** Quien llega de otro mapa, de una partida guardada o de un viaje puede caer dentro de una casa que allá no existía: sale a la calle. */
+private fun WorldMapViewModel.sacarDeCasa(mundo: Mundo3d, location: GeoPoint): Boolean {
+    val s = estado3d; val antes = s.antes
+    val igual = s.revisado === mundo && antes != null && metros(antes, location.latitude, location.longitude) < METROS_SALTO
+    s.revisado = mundo; s.antes = location
+    // En la campaña los guiones ponen al jugador donde lo necesitan.
+    if (igual || inCampaign) return false
+    val libre = mundo.afuera(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude), _uiState.value.isDriving) ?: return false
+    val punto = mundo.proy.geo(libre[0], libre[1])
+    s.antes = punto
+    _uiState.update { it.copy(currentLocation = punto, vehicleSpeed = 0.0) }
+    return true
+}
+private const val METROS_SALTO = 8.0
 
 /** Primera aparición: del punto aproximado a la plaza del campus, mirando hacia donde se ve bien. */
 private fun WorldMapViewModel.colocarEnPlaza(location: GeoPoint): Boolean {
@@ -158,9 +197,26 @@ private fun WorldMapViewModel.poblar3d(mundo: Mundo3d?) {
     if (mundo === estado3d.poblado && motor3d.calidad == estado3d.calidad) return
     estado3d.poblado = mundo; estado3d.calidad = motor3d.calidad
     npcAiManager.densidad3d = if (mundo == null) 0f else if (motor3d.calidad == Calidad3d.BAJA) 0.6f else 1f
+    npcAiManager.sinCoches = mundo?.callesDeCampus.orEmpty()
     npcAiManager.cajones3d = mundo?.takeIf { it.cajones.isNotEmpty() }?.let { Cajones3d(it.cajones) }
     npcAiManager.banquetaDe = mundo?.let { m -> { id -> m.banquetaDe(id) } }
     npcAiManager.aLaVista = mundo?.let { m -> { lat, lon -> motor3d.camara.veria(m.proy.x(lon), m.proy.z(lat), DISTANCIA_APARECER) } }
+}
+
+/**
+ * En 3D las patrullas siguen solo calles de coches: por los andadores y por lo que quedó dentro de un campus se topaban con una barda y nunca
+ * llegaban. Con `null` (mapas planos) usan la red completa.
+ */
+private fun WorldMapViewModel.patrullasPorLaCalle(mundo: Mundo3d?) {
+    val s = estado3d; val red = roadNetwork
+    if (mundo == null) {
+        if (s.mundoPatrullas != null) { s.mundoPatrullas = null; s.redPatrullas = null; s.callesPatrullas = null; s.grafoPatrullas = null; indexedRefForCars = null }
+        return
+    }
+    if (s.mundoPatrullas === mundo && s.redPatrullas === red) return
+    s.mundoPatrullas = mundo; s.redPatrullas = red
+    val calles = red.filter { it.isForCars && it.id !in mundo.callesDeCampus }
+    s.callesPatrullas = calles; s.grafoPatrullas = trazarGrafo(calles); indexedRefForCars = null
 }
 
 /** Puertas de los edificios del campus: id = prefijo + número del edificio. */
@@ -241,10 +297,14 @@ internal fun WorldMapViewModel.caminar3d(location: GeoPoint, angulo: Double) {
     startMovementAction(null)
     val antes = _uiState.value.playerMoveAngle
     if (antes == null || abs(antes - angulo.toFloat()) > 0.02f) _uiState.update { it.copy(playerMoveAngle = angulo.toFloat()) }
-    val metros = (if (_uiState.value.isRunning) Movimiento3d.CORRER else Movimiento3d.CAMINAR) * Movimiento3d.TICK
-    val mundo = motor3d.mundo
+    estado3d.trota = Movimiento3d.trota(estado3d.palancaAPie, estado3d.trota)
+    val metros = (if (_uiState.value.isRunning) Movimiento3d.CORRER else if (estado3d.trota) Movimiento3d.TROTAR else Movimiento3d.CAMINAR) * Movimiento3d.TICK
+    val mundo = motor3d.mundo; val escena = motor3d.escena
     val coches = worldVehicleColliders(location)
-    val destino = Movimiento3d.paso(location, angulo, metros) { isFootMoveBlocked(location, it, coches) || mundo?.topaPie(location, it) == true } ?: return
+    val destino = Movimiento3d.paso(location, angulo, metros) {
+        isFootMoveBlocked(location, it, coches) || mundo != null && (mundo.topaPie(location, it) ||
+            escena.topaGente(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude), mundo.proy.x(it.longitude), mundo.proy.z(it.latitude)))
+    } ?: return
     _uiState.update { it.copy(currentLocation = destino) }
 }
 
@@ -256,17 +316,25 @@ internal fun WorldMapViewModel.conducir3dTick(location: GeoPoint) {
         _uiState.update { it.copy(prankedyBoarding = false) }
         abordando = false
     }
+    val s = estado3d
     val palanca = Movimiento3d.palanca(stickX, stickY)
+    val va = Movimiento3d.metrosPorSegundo(e.vehicleSpeed)
+    // Pidió bajarse yendo rápido: el coche frena solo y, ya despacio, se baja.
+    if (s.bajando && abs(va) <= Movimiento3d.PARA_BAJAR) { s.bajando = false; viewModelScope.launch(Dispatchers.Main) { onInteractButtonPressed() } }
+    val gas = !s.bajando && (isGasPressed || palanca?.gas == true)
+    val freno = if (s.bajando) va > 0.0 else isBrakePressed || palanca?.brake == true
+    // El volante llega poco a poco a donde se le pide y a más velocidad gira menos: así no da latigazos en una recta.
+    val pide = (palanca?.steerAmount ?: steerAmount).coerceIn(0f, 1f) *
+        ((if (isSteeringRightPressed || palanca?.steerRight == true) 1f else 0f) - (if (isSteeringLeftPressed || palanca?.steerLeft == true) 1f else 0f))
+    s.volante = Movimiento3d.volante(s.volante, pide)
+    val cabe = Movimiento3d.giroMaximo(va) / VehicleDriving.steerDegrees(e.vehicleSpeed, Movimiento3d.COCHE_MAX_GRADOS)
     val paso = VehicleDriving.step(
         DriveState(e.vehicleSpeed, e.vehicleRotation),
         DriveInput(
-            gas = isGasPressed || palanca?.gas == true,
-            brake = isBrakePressed || palanca?.brake == true,
-            steerLeft = isSteeringLeftPressed || palanca?.steerLeft == true,
-            steerRight = isSteeringRightPressed || palanca?.steerRight == true,
+            gas = gas, brake = freno, steerLeft = s.volante < 0f, steerRight = s.volante > 0f,
             holdForBoarding = abordando,
             reverseOnly = debeBajarseCercaDeEscom(location),
-            steerAmount = palanca?.steerAmount ?: steerAmount,
+            steerAmount = minOf(abs(s.volante), cabe),
         ),
         Movimiento3d.COCHE_MAX_GRADOS, Movimiento3d.COCHE_ACELERA_GRADOS, Movimiento3d.COCHE_FRENA_GRADOS,
     )
@@ -279,15 +347,18 @@ internal fun WorldMapViewModel.conducir3dTick(location: GeoPoint) {
             val r = rumbo + d
             val libre = pasoCoche3d(location, velocidad * 0.7, r, medidas) ?: continue
             destino = libre; rumbo = r; velocidad *= 0.93
+            sonarRoce((abs(velocidad) / (Movimiento3d.COCHE_MAX_GRADOS * 0.5)).toFloat())
             break
         }
     }
+    val mundo = motor3d.mundo
+    if (mundo != null && s.atorado.revisar(mundo.proy.x(location.longitude), mundo.proy.z(location.latitude), (gas || freno) && !abordando)) {
+        zafar(mundo, location, rumbo, medidas)?.let { ponerCoche(it, 0.0, rumbo); return }
+    }
     if (destino == null) {
-        // De frente contra la pared: rebota un poco para poder girar.
-        if (abs(velocidad) > Movimiento3d.COCHE_MAX_GRADOS * 0.25) {
-            logVehicleCollision("mundo3d")
-            viewModelScope.launch(Dispatchers.Main) { fireImpactEffect() }
-        }
+        // De frente contra la pared: sacude según el golpe y rebota un poco para poder girar.
+        val golpazo = Movimiento3d.sacudida(Movimiento3d.metrosPorSegundo(velocidad))
+        if (golpazo > 0f) { logVehicleCollision("mundo3d"); motor3d.camara.sacudir(golpazo) }
         ponerCoche(location, -velocidad * 0.12, rumbo)
         return
     }
@@ -310,6 +381,30 @@ internal fun WorldMapViewModel.conducir3dTick(location: GeoPoint) {
 }
 
 private const val ESPERA_ABORDAR_MS = 10_000L
+
+/** Lugar a donde empujar un coche atorado: hacia el centro de la calle y, si ahí no cabe, hacia donde quepa. `null` = ni así. */
+private fun WorldMapViewModel.zafar(mundo: Mundo3d, desde: GeoPoint, rumbo: Float, medidas: VehicleDimensions): GeoPoint? {
+    val x = mundo.proy.x(desde.longitude); val z = mundo.proy.z(desde.latitude)
+    val calle = mundo.plan.haciaLaCalle(x, z)
+    for (giro in EMPUJONES) {
+        val a = calle + giro
+        val meta = mundo.proy.geo(x + sin(a) * Atorado3d.EMPUJON, z - cos(a) * Atorado3d.EMPUJON)
+        if (mundo.topaCoche(desde, meta, rumbo, medidas.widthMeters, medidas.lengthMeters)) continue
+        if (resolveVehicleStaticMovement(exteriorCollisions, desde, meta, rumbo, medidas).reachedTarget) return meta
+    }
+    return null
+}
+private val EMPUJONES = floatArrayOf(0f, 0.7f, -0.7f, 1.5f, -1.5f, 2.3f, -2.3f, 3.1f)
+
+/** Bajarse en marcha: a más de 10 km/h primero frena. Verdadero = todavía no se baja. */
+internal fun WorldMapViewModel.frenarParaBajar3d(): Boolean {
+    if (!en3d || abs(Movimiento3d.metrosPorSegundo(_uiState.value.vehicleSpeed)) <= Movimiento3d.PARA_BAJAR) { estado3d.bajando = false; return false }
+    estado3d.bajando = true
+    return true
+}
+
+/** Cuánto empuja la palanca quien va a pie; al soltarla vuelve a 1, que es lo que vale la cruceta. */
+fun WorldMapViewModel.palancaAPie3d(fuerza: Float) { estado3d.palancaAPie = fuerza }
 
 /** Botes, letreros y puestos que el coche se lleva por delante. Devuelve qué fracción de la velocidad conserva. */
 private fun WorldMapViewModel.tumbarCosas(donde: GeoPoint, velocidad: Double, rumbo: Float, medidas: VehicleDimensions): Double {

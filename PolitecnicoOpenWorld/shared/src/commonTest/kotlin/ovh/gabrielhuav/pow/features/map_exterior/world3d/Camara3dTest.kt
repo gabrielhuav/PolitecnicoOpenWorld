@@ -129,9 +129,119 @@ class Camara3dTest {
             assertFalse(pared.contiene(c), "dentro de la pared")
             assertFalse(c.encima)
         }
-        val a = Seguido3d(); val muro = Caja(-30f, 0.35f, 30f, 9f, 40f); val c = asentar(a, entre(muro))
-        assertTrue(sqrt(c.x * c.x + (c.y - 1.52f) * (c.y - 1.52f) + c.z * c.z) >= Camara3d.MINIMO_A_PIE - 0.01f, "a pie")
-        assertFalse(muro.contiene(c)); assertFalse(c.encima, "el jugador se sigue viendo")
+    }
+
+    // ── A pie ───────────────────────────────────────────────────────────────
+    @Test
+    fun a_pie_de_espaldas_a_una_casa_nunca_se_clava_al_piso() {
+        // De lejos a pegado: primero se acerca sin alzarse, al final mira por encima de la cabeza y el cuerpo ya no estorba.
+        var antes: Camara3d? = null
+        for (k in 0..90) {
+            val pared = 4.5f - k * 0.047f; val muro = Caja(-30f, pared, 30f, 20f, 40f); val c = asentar(Seguido3d(), entre(muro))
+            assertFalse(muro.contiene(c), "dentro de la pared a $pared m")
+            assertTrue(c.pitch >= Camara3d.INCLINACION_A_PIE, "a $pared m mira a ${c.pitch}")
+            assertTrue(c.y in 1.5f..2.5f, "a $pared m la lente quedó a ${c.y} m de alto")
+            if (pared > 1.55f) { assertTrue(c.pitch > -0.14f, "se alzó sin necesidad a $pared m: ${c.pitch}"); assertFalse(c.encima) }
+            antes?.let { assertTrue(distancia(it, c) < 0.16f, "entre dos paredes casi iguales brinca ${distancia(it, c)} m (a $pared m)") }
+            antes = c
+        }
+        assertTrue(antes!!.encima, "pegado a la pared ya no se dibuja el cuerpo")
+    }
+
+    @Test
+    fun con_la_casa_de_un_lado_cambia_de_hombro_antes_de_acercarse() {
+        // La pared tapa la espalda solo del lado derecho: desde el hombro izquierdo se ve hasta atrás.
+        val derecha = Caja(0.05f, 1.2f, 30f, 20f, 9f); val c = asentar(Seguido3d(), entre(derecha))
+        assertTrue(c.x < -0.2f, "sigue en el hombro derecho: ${c.x}"); assertTrue(c.z > 3.5f, "se acercó: ${c.z}"); assertTrue(c.pitch > -0.14f)
+        // Caminando con la casa pegada a la derecha, igual.
+        val junto = asentar(Seguido3d(), entre(Caja(0.5f, -30f, 9f, 30f, 9f)))
+        assertTrue(junto.x < -0.2f && junto.z > 3.5f, "junto a la pared quedó en ${junto.x}, ${junto.z}")
+        // Libre otra vez, regresa al derecho sin prisa.
+        val o = Seguido3d(); repeat(20) { junto.actualizar(DT, o, 2f, entre()) }; assertTrue(junto.x < 0f)
+        repeat(120) { junto.actualizar(DT, o, 2f, entre()) }; assertTrue(junto.x > 0.28f, "no volvió: ${junto.x}")
+    }
+
+    @Test
+    fun un_salto_mueve_poco_la_mirada_y_no_sube_a_la_azotea() {
+        for (estorbo in listOf(entre(), entre(Caja(-30f, 1.4f, 30f, 9f, 3.2f)))) {
+            val o = Seguido3d(); val c = asentar(o, estorbo); val y = c.y; var alto = 0f; var antes = c.y; var lejos = 0f
+            for (i in 0..40) {
+                val f = i * DT / 0.62f
+                o.salto = if (f < 1f) 0.62f * 4f * f * (1f - f) else 0f
+                c.actualizar(DT, o, 2f, estorbo)
+                alto = maxOf(alto, c.y - y); lejos = maxOf(lejos, abs(c.pitch)); assertTrue(abs(c.y - antes) < 0.05f, "tirón de ${c.y - antes}"); antes = c.y
+            }
+            assertTrue(alto in 0.05f..0.2f, "subió $alto m"); assertTrue(lejos < 0.62f); assertEquals(y, c.y, 0.02f)
+        }
+    }
+
+    @Test
+    fun caminando_hacia_atras_contra_la_pared_no_da_tirones() {
+        for (v in listOf(1.5f, 3.2f, 6.6f)) {
+            val muro = Caja(-30f, 5f, 30f, 20f, 9f); val e = entre(muro); val o = Seguido3d().apply { velocidad = v; rumbo = 3.14f }; val c = Camara3d()
+            repeat(60) { c.actualizar(1f / 60f, o, 2f, e) }
+            var antes = c.z - o.z; var ay = c.y; var subidas = 0; var sentido = 0
+            while (o.z < 4.7f) {
+                o.z += v / 60f; c.actualizar(1f / 60f, o, 2f, e)
+                val d = c.z - o.z
+                assertTrue(abs(d - antes) < v / 60f + 0.07f, "a $v m/s se movió ${abs(d - antes)} m en un cuadro"); assertFalse(muro.contiene(c))
+                val dy = c.y - ay; if (abs(dy) > 0.002f) { val s = if (dy > 0f) 1 else -1; if (s != sentido) { subidas++; sentido = s } }
+                antes = d; ay = c.y
+            }
+            assertTrue(subidas <= 3, "a $v m/s subió y bajó $subidas veces")
+        }
+    }
+
+    @Test
+    fun girar_junto_a_una_esquina_se_anticipa() {
+        // Con una esquina a la espalda, la cámara empieza a entrar antes de que la pared tape la vista.
+        val esquina = entre(Caja(-30f, 1.5f, -1.2f, 30f, 9f)); val o = Seguido3d(); val c = Camara3d(); var peor = 0f; var antes = 0f
+        for (i in 0..200) {
+            c.mirarA(-i * 0.008f); c.actualizar(1f / 60f, o, 2f, esquina)
+            val d = hypot(c.x - o.x, c.z - o.z)
+            if (i > 0) peor = maxOf(peor, antes - d); antes = d
+        }
+        assertTrue(peor < 1.3f, "entró $peor m de golpe")
+    }
+
+    @Test
+    fun una_columna_se_deja_pasar_pero_no_tapa_a_quien_se_detiene() {
+        val columna = Caja(-0.35f, 1.8f, 0.35f, 2.4f, 9f); val e = entre(columna)
+        fun tapado(c: Camara3d, o: Seguido3d) = e(c.x, c.y, c.z, o.x, 1.5f, o.z) < 1f
+        // Trotando por delante ni se acerca.
+        val o = Seguido3d().apply { x = -6f; velocidad = 3.2f }; val c = Camara3d(); var cerca = 9f
+        while (o.x < 6f) { o.x += 3.2f / 60f; c.actualizar(1f / 60f, o, 2f, e); if (abs(o.x) > 5.9f) continue; cerca = minOf(cerca, c.z - o.z) }
+        assertTrue(cerca > 3.2f, "al pasar se metió a $cerca m")
+        // Parado justo detrás, sí: y se queda ahí sin ir y venir.
+        val p = Seguido3d().apply { x = -0.3f }; val d = Camara3d(); repeat(180) { d.actualizar(1f / 60f, p, 2f, e) }
+        assertFalse(tapado(d, p), "sigue tapado desde ${d.x}, ${d.z}"); assertFalse(d.encima)
+        val z = d.z; repeat(300) { d.actualizar(1f / 60f, p, 2f, e); assertEquals(z, d.z, 0.05f) }
+    }
+
+    // ── Reversa ─────────────────────────────────────────────────────────────
+    private fun Camara3d.atras() = abs(normalizarAngulo(yaw - PI.toFloat())) < 0.15f
+
+    @Test
+    fun de_reversa_un_rato_voltea_a_ver_atras_y_al_avanzar_regresa() {
+        val o = coche(); val c = Camara3d(); val libre = entre(); var antes = 0f
+        fun anda(v: Float, segundos: Float) = repeat((segundos * 60f).toInt()) {
+            o.velocidad = v; c.actualizar(1f / 60f, o, 2f, libre)
+            assertTrue(abs(normalizarAngulo(c.yaw - antes)) < 0.2f, "tirón de ${normalizarAngulo(c.yaw - antes)}"); antes = c.yaw
+        }
+        anda(5f, 2f); assertTrue(abs(c.yaw) < 0.05f)
+        anda(-4f, 0.4f); assertTrue(abs(c.yaw) < 0.05f, "un acomodo corto no la mueve")
+        anda(5f, 1f); anda(-2f, 3f); assertTrue(abs(c.yaw) < 0.05f, "despacio tampoco")
+        anda(-5f, 1.3f); assertTrue(c.atras(), "no volteó: ${c.yaw}")
+        anda(-5f, 2f); anda(0f, 1f); assertTrue(c.atras(), "se regresó sin que avanzara")
+        anda(4f, 1f); assertTrue(abs(c.yaw) < 0.1f, "no regresó: ${c.yaw}")
+    }
+
+    @Test
+    fun si_el_jugador_mueve_la_camara_la_reversa_no_se_la_quita() {
+        val o = coche(); val c = Camara3d(); repeat(60) { c.actualizar(1f / 60f, o, 2f, entre()) }
+        o.velocidad = -5f
+        repeat(60) { c.girar(0.01f, 0f); c.actualizar(1f / 60f, o, 2f, entre()) }
+        assertEquals(0.6f, c.yaw, 0.05f)
     }
 
     @Test

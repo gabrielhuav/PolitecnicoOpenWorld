@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
+import kotlin.math.abs
 import kotlin.math.max
 
 // Atlas de texturas estilo PS1 (WORLD3D/atlas.webp). El orden sale de `tools/mundo3d/celdas.json`, que es la única
@@ -117,18 +118,52 @@ enum class Celda {
     letrero_punto_reunion, letrero_extintor, letrero_caso_sismo, letrero_solo_personal_autorizado,
     letrero_silencio, letrero_no_fumar, letrero_no_correr, letrero_casilleros,
     letrero_canchas, letrero_gimnasio, letrero_enfermeria, letrero_servicios_escolares,
-    letrero_liso;
+    letrero_liso,
+
+    // Y la quinta (barrio.webp): su orden sale de celdas_barrio.json; las dieciséis últimas son calcas, de media celda.
+    casa_n_liso, casa_n_medidor, casa_n_porton_cochera, casa_n_porton_herreria, casa_n_ventana_reja, casa_n_dos_ventanas,
+    casa_n_puerta_servicio, casa_n_patio_reja, alto_n_dos_ventanas, alto_n_ventanal, alto_n_balcon, alto_n_ventana_chica,
+    alto_n_liso, alto_obra_negra,
+    med_n_manchas, med_n_losas, med_n_ventilas, med_n_tubos, med_tabique_castillos, med_block_castillos,
+    med_block_enjarre, med_casa_demolida, med_anuncio_viejo, med_lona,
+    bajo_entrada, bajo_ventana_reja, bajo_cochera, bajo_celosia, bajo_oficina, bajo_servicio,
+    bajo_local_vacio,
+    mural_hormigas_1, mural_hormigas_2, mural_industria_1, mural_industria_2, mural_mercado_1, mural_mercado_2,
+    barda_blanca_vieja, barda_guardapolvo_rojo, barda_block_encalada, barda_firmas, barda_porton, barda_se_vende,
+    banqueta_losas, banqueta_parchada, banqueta_cochera, guarnicion_gris,
+    nave_lamina_ventanas, nave_block_lamina, nave_muro_ciego, nave_porton_corredizo,
+    azotea_parchada, azotea_gris_charcos, azotea_pretiles, patio_cemento, patio_tierra,
+    piel_postes, piel_tendedero,
+    calca_ventana_cuarto, calca_medidores, calca_mufa, calca_aire, calca_carteles, calca_humedad,
+    orilla_mugre, orilla_hierba, mancha_aceite, parche_asfalto,
+    piel_sombrilla_roja_crema, piel_sombrilla_azul_crema, piel_kiosco_techo, piel_kiosco_cielo, piel_mesa_cubierta, piel_semaforo_espalda;
 
     /** Esquina de la celda en el atlas, 0..1, metida medio texel para que nunca sangre la vecina. */
-    val u0: Float get() = (px + 0.5f) / AtlasPs1.ANCHO
-    val v0: Float get() = (py + 0.5f) / AtlasPs1.ALTO
+    val u0: Float get() = if (textura == 4) Barrio3d.u(deBarrio) else (px + 0.5f) / AtlasPs1.ANCHO
+    val v0: Float get() = if (textura == 4) Barrio3d.v(deBarrio) else (py + 0.5f) / AtlasPs1.ALTO
     val lado: Float get() = AtlasPs1.CELDA - 1f
-    /** En cuál de las cuatro texturas vive: 0 atlas, 1 fachadas, 2 objetos, 3 letreros. */
-    val textura: Int get() = ordinal / AtlasPs1.CELDAS
+    /** Lo que mide la celda en su textura, 0..1. */
+    val ku: Float get() = if (textura == 4) Barrio3d.lado(deBarrio) else lado / AtlasPs1.ANCHO
+    val kv: Float get() = if (textura == 4) Barrio3d.lado(deBarrio) else lado / AtlasPs1.ALTO
+    /** En cuál de las cinco texturas vive: 0 atlas, 1 fachadas, 2 objetos, 3 letreros, 4 barrio. */
+    val textura: Int get() = if (ordinal > letrero_liso.ordinal) 4 else ordinal / AtlasPs1.CELDAS
+    private val deBarrio: Int get() = ordinal - letrero_liso.ordinal - 1
     /** Vive en la segunda textura: su malla va siempre en [Capa.FACHADA]. */
     val esFachada: Boolean get() = textura == 1
     private val px: Int get() = ((ordinal shr 4) % 4) * 4 * AtlasPs1.CELDA + (ordinal and 3) * AtlasPs1.CELDA
     private val py: Int get() = (((ordinal shr 4) shr 2) % 2) * 4 * AtlasPs1.CELDA + ((ordinal and 15) shr 2) * AtlasPs1.CELDA
+}
+
+/** Dónde va cada celda de barrio.webp (2048 x 2048): las enteras de 256 pixeles, 8 por fila, y luego las calcas de 128, cuatro por lugar. */
+object Barrio3d {
+    const val ENTERAS = 58
+    private const val MARGEN = 4f
+    private fun lugar(k: Int) = if (k < ENTERAS) k else ENTERAS + (k - ENTERAS) / 4
+    private fun media(k: Int) = k >= ENTERAS
+    private fun orilla(k: Int) = if (media(k)) MARGEN / 2f + 0.5f else MARGEN + 0.5f
+    fun u(k: Int): Float = (lugar(k) % 8 * 256f + (if (media(k)) (k - ENTERAS) % 2 * 128f else 0f) + orilla(k)) / 2048f
+    fun v(k: Int): Float = (lugar(k) / 8 * 256f + (if (media(k)) (k - ENTERAS) % 4 / 2 * 128f else 0f) + orilla(k)) / 2048f
+    fun lado(k: Int): Float = ((if (media(k)) 128f else 256f) - orilla(k) * 2f) / 2048f
 }
 
 object AtlasPs1 {
@@ -144,6 +179,8 @@ object AtlasPs1 {
     const val RUTA_OBJETOS = "WORLD3D/objetos.webp"
     /** Rótulos y señales. Mide la mitad que las demás y no trae transparencia: la lámina la recorta su modelo (letreros.p3d). */
     const val RUTA_LETREROS = "WORLD3D/letreros.webp"
+    /** Casas que se pintan de cualquier color, medianeras, murales enteros, bardas, banquetas y calcas (tanda 04). Mide 2048 x 2048. */
+    const val RUTA_BARRIO = "WORLD3D/barrio.webp"
     /** Cielo de respaldo, con sus nubes pintadas: se usa si faltan los de [Cielos3d]. */
     const val RUTA_CIELO = "WORLD3D/cielo.webp"
     const val RUTA_PERSONAJES = "WORLD3D/personajes.webp"
@@ -176,18 +213,23 @@ object Capa {
     const val OBJETO_CERCA = 10
     /** Rótulos y señales de la cuarta textura: sólidos y solo de cerca. */
     const val LETRERO = 11
-    const val TOTAL = 12
+    /** Lo sólido de la quinta textura: muros, bardas, pisos y azoteas. */
+    const val BARRIO = 12
+    /** Sus calcas recortadas y adornos, solo de cerca. */
+    const val BARRIO_CERCA = 13
+    const val TOTAL = 14
 
     /** Capa que le toca a lo que se pidió en [capa] con una celda de la textura [textura]: cada capa se dibuja con una sola. */
     fun con(capa: Int, textura: Int): Int = when (textura) {
         0 -> capa
         1 -> FACHADA
         3 -> LETRERO
+        4 -> when (capa) { RECORTE, HOJAS, DETALLE, MARCAS, OBJETO_CERCA -> BARRIO_CERCA; else -> BARRIO }
         else -> when (capa) { RECORTE, HOJAS -> HOJAS; DETALLE, MARCAS, OBJETO_CERCA -> OBJETO_CERCA; else -> OBJETO }
     }
 }
 
-/** Significado de `w` en las mallas estáticas. */
+/** Significado de los 3 bits bajos de `w` en las mallas estáticas; los otros 12 llevan la normal (ver [Normal3d]). */
 object Marca3d {
     const val NORMAL = 0
     /** Cristal que se enciende de noche (solo los texeles con alfa 191). */
@@ -196,9 +238,15 @@ object Marca3d {
     const val ENCENDIDO = 2
     /** Se mece con el viento. */
     const val VAIVEN = 3
+    /** Las dos que puede volverse una [VENTANA] al armar la malla: la que nadie prendió y la de luz blanca (tele, tubo). */
+    const val VENTANA_APAGADA = 4
+    const val VENTANA_FRIA = 5
 }
 
-/** Luz horneada por cara. Misma fórmula que `luzCara` de `tools/mundo3d/p3d.mjs`: el día y la noche solo la multiplican. */
+/**
+ * Luz con la que vienen pintados los colores de los archivos y de [Malla3d]. Misma fórmula que `luzCara` de `tools/mundo3d/p3d.mjs`.
+ * El juego la quita al cargar (el vértice se queda con el color parejo y su normal) y pone la del sol de esa hora.
+ */
 object LuzPs1 {
     private const val SX = -0.448_991f
     private const val SY = 0.778_251f
@@ -206,4 +254,18 @@ object LuzPs1 {
     fun cara(nx: Float, ny: Float, nz: Float): Float =
         0.56f + 0.44f * max(0f, nx * SX + ny * SY + nz * SZ) + 0.05f * max(0f, ny)
     val ARRIBA: Float = cara(0f, 1f, 0f)
+
+    /** `luzMovil` de `kit_vehiculos.mjs`: coches, y mitad y mitad con [cara] en los objetos. */
+    fun movil(nx: Float, ny: Float, nz: Float): Float =
+        0.66f + 0.34f * max(0f, ny) - 0.2f * max(0f, -ny) + (1f - abs(ny)) * (0.09f * abs(nx) + 0.05f * max(0f, nz))
+
+    /** `luzObjeto` de `kit_objetos.mjs` y `kit_arte.mjs`. */
+    fun objeto(nx: Float, ny: Float, nz: Float): Float = 0.5f * cara(nx, ny, nz) + 0.5f * movil(nx, ny, nz)
+
+    /** Las láminas de `kit_letreros.mjs` van todas con la misma. */
+    const val LETRERO = 0.96f
+
+    /** `luz` de `personajes.mjs`. */
+    fun persona(nx: Float, ny: Float, nz: Float): Float =
+        0.82f + 0.20f * max(0f, ny) - 0.24f * max(0f, -ny) + 0.10f * max(0f, nz) + 0.08f * max(0f, -nz) - 0.05f * nx
 }

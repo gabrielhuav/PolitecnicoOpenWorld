@@ -76,7 +76,10 @@ class Mundo3d(
     private fun altoVisto(l: Lote): Float = l.alto + if (l.uso == UsoLote.BARDA) 0.5f else Camara3d.PRETIL
 
     /** [libre] para la cámara, hecho una sola vez: `mundo::libre` crearía un objeto en cada cuadro. */
-    val estorbos = Obstaculos3d(::libre)
+    val estorbos = object : Obstaculos3d {
+        override fun libre(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float) = this@Mundo3d.libre(ax, ay, az, bx, by, bz)
+        override fun vista(ax: Float, az: Float, bx: Float, bz: Float) = plan.bultos.vista(ax, az, bx, bz)
+    }
 
     /** Fracción libre (0..1) del segmento a-b antes de tocar un edificio: para que la cámara no atraviese paredes. */
     fun libre(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float): Float {
@@ -139,21 +142,81 @@ class Mundo3d(
         }
     }
 
+    /** Calles del mapa que corren por dentro de un campus: ahí se dibuja el campus y no el asfalto, así que ningún coche las usa. */
+    val callesDeCampus: Set<Long> by lazy {
+        val q = FloatArray(4)
+        plan.calles.filter { c ->
+            val n = max(2, (c.total / 4f).toInt()); var dentro = 0
+            for (i in 0 until n) { c.en((i + 0.5f) * c.total / n, q); if (enCampus(q[0], q[1]) != null) dentro++ }
+            dentro > n * 0.2f
+        }.mapTo(HashSet()) { it.id }
+    }
+
+    /** ¿Este punto quedó dentro de una casa del mundo 3D? Solo cuentan las de la ciudad: a los edificios de los campus se entra por su puerta. */
+    fun dentroDeCasa(x: Float, z: Float): Boolean {
+        plan.lotesEn(celda(x), celda(z))?.let { l -> for (k in l.indices) if (dentroPoligono(l[k].esquinas, x, z)) return true }
+        return plan.huellas.any { (it.clase == ClaseHuella.EDIFICIO || it.clase == ClaseHuella.ESCUELA) && dentroPoligono(it.p, x, z) && !plan.excluido(x, z) }
+    }
+
+    /**
+     * La banqueta ([enCoche]: el arroyo) más cercana y libre para quien quedó dentro de una casa: en el mapa plano, o en una partida de antes,
+     * ahí no había nada. `null` si no está dentro o no hay a dónde.
+     */
+    fun afuera(x: Float, z: Float, enCoche: Boolean = false): FloatArray? {
+        if (!dentroDeCasa(x, z)) return null
+        // Hay manzanas de naves con casas a casi 100 m de la calle más cercana.
+        for (r in 1..140) for (k in 0 until 24) {
+            val a = k * (kotlin.math.PI / 12).toFloat(); val nx = x + kotlin.math.sin(a) * r; val nz = z - kotlin.math.cos(a) * r
+            val orilla = plan.rejilla.borde(nx, nz)
+            if (if (enCoche) orilla > -1.6f else orilla !in 0.4f..3.5f) continue
+            if (dentroDeCasa(nx, nz) || enCampus(nx, nz) != null || plan.bultos.cerca(nx, nz, if (enCoche) 2.2f else 0.5f)) continue
+            if ((0 until 4).all { val b = it * (kotlin.math.PI / 2).toFloat(); libre(nx, 1f, nz, nx + kotlin.math.sin(b) * HOLGADO, 1f, nz + kotlin.math.cos(b) * HOLGADO) >= 1f }) return floatArrayOf(nx, nz)
+        }
+        return null
+    }
+
     fun enCampus(x: Float, z: Float): CampusPuesto? = campus.firstOrNull { dentroPoligono(it.perimetro, x, z) }
 
-    /** Nombre del lugar o la calle donde está el jugador, para el letrero de la pantalla. */
-    fun lugar(x: Float, z: Float): String? {
-        for (c in campus) {
+    /** Lo que tiene nombre en la ciudad, con su caja (x mínima, z mínima, x máxima, z máxima) para descartar rápido lo que queda lejos. */
+    private val callesConNombre by lazy { plan.calles.filter { it.nombre != null }.map { Pair(it, CiudadPlan.limites(it.p)) } }
+    private val plazasYParques: List<Triple<String, FloatArray, FloatArray>> by lazy {
+        val parques = plan.huellas.filter { (it.clase == ClaseHuella.PARQUE || it.clase == ClaseHuella.CANCHA) && it.nombre.substringBefore(' ') in AREAS }.map { Pair(it.nombre, it.p) }
+        // Las plazas que arma el juego no existen en el mapa: llevan el nombre de su calle.
+        val plazas = plan.plazas.mapNotNull { (x, z) ->
+            val piso = plan.zona(CiudadPlan.indice(x), CiudadPlan.indice(z))?.huellas?.firstOrNull { it.clase == ClaseHuella.PLAZA && dentroPoligono(it.p, x, z) }
+            val calle = calleCerca(x, z, ALCANCE_PLAZA, null)
+            if (piso == null || calle == null) null else Pair(nombreDePlaza(calle), piso.p)
+        }
+        (plazas + parques).map { (nombre, p) -> Triple(nombre, p, CiudadPlan.limites(p)) }
+    }
+
+    /**
+     * Nombre de lo que hay en (x, z), para el letrero de la pantalla: un edificio o plaza del campus solo dentro de él; afuera,
+     * el parque o la plaza que se pisa o la calle con nombre más cercana. `null` = nada cerca tiene nombre.
+     * [antes] es lo que decía: en un crucero, donde dos calles quedan igual de cerca, se queda con la que ya estaba.
+     */
+    fun lugar(x: Float, z: Float, antes: String? = null): String? {
+        enCampus(x, z)?.let { c ->
             var mejor: LugarP3d? = null; var d2 = Float.MAX_VALUE
             for (l in c.paquete.cabecera.lugares) {
                 val dx = l.x + c.dx - x; val dz = l.z + c.dz - z; val d = dx * dx + dz * dz
                 if (d < l.r * l.r * 1.3f && d < d2) { mejor = l; d2 = d }
             }
-            if (mejor != null) return mejor.n
-            if (dentroPoligono(c.perimetro, x, z)) return c.paquete.cabecera.nombre
+            return mejor?.n ?: c.paquete.cabecera.nombre
         }
-        val i = plan.rejilla.calleEn(x, z)
-        return if (i >= 0) plan.calles[i].nombre else null
+        for ((nombre, p, l) in plazasYParques) if (x >= l[0] && z >= l[1] && x <= l[2] && z <= l[3] && dentroPoligono(p, x, z)) return nombre
+        return calleCerca(x, z, ALCANCE_CALLE, antes)
+    }
+
+    private fun calleCerca(x: Float, z: Float, alcance: Float, antes: String?): String? {
+        var mejor: String? = null; var d = alcance
+        for ((c, l) in callesConNombre) {
+            val margen = alcance + c.mitad
+            if (x < l[0] - margen || z < l[1] - margen || x > l[2] + margen || z > l[3] + margen) continue
+            val k = metrosALaOrilla(c, x, z) - if (c.nombre == antes) VENTAJA else 0f
+            if (k < d) { mejor = c.nombre; d = k }
+        }
+        return mejor
     }
 
     /** Colisiones de las casas generadas a menos de [r] metros, en lat/lon para el ViewModel. */
@@ -193,6 +256,19 @@ class Mundo3d(
     companion object {
         private const val CELDA = CiudadPlan.CELDA_LOTE
         private const val RADIO_JUGADOR = 0.26f
+        /** Lo que debe quedar libre alrededor de donde se saca a alguien de una casa. */
+        private const val HOLGADO = 0.6f
+        /** Metros desde la orilla de una calle hasta donde todavía se dice su nombre: la banqueta, los patios y media manzana. */
+        private const val ALCANCE_CALLE = 30f
+        private const val ALCANCE_PLAZA = 45f
+        /** Lo que debe acercarse otra calle para quitarle el letrero a la que ya estaba. */
+        private const val VENTAJA = 4f
+        /** El mapa también marca como parque predios con el nombre de quien los usa: solo cuentan los que dicen ser un lugar. */
+        private val AREAS = setOf("Alameda", "Bosque", "Campo", "Deportivo", "Explanada", "Jardín", "Parque", "Plaza", "Unidad", "Zona")
+        /** «Calle Manuel Acuña» → «Plaza Manuel Acuña». */
+        internal fun nombreDePlaza(calle: String): String =
+            "Plaza " + if (calle.substringBefore(' ') in TIPOS_DE_CALLE) calle.substringAfter(' ') else calle
+        private val TIPOS_DE_CALLE = setOf("Avenida", "Calle", "Callejón", "Calzada", "Cerrada", "Boulevard", "Privada", "Prolongación")
         /** Prefijo de las colisiones que agrega el mundo 3D (se quitan juntas al cambiar de vista). */
         const val PREFIJO = "M3D_"
 

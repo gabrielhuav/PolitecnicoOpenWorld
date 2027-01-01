@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CampusFootprint
 import ovh.gabrielhuav.pow.domain.models.map.MapWay
+import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.DAY_NIGHT_CYCLE_MS
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.currentGameHour
@@ -81,12 +82,16 @@ class Motor3d(contexto: Context) {
         private set
     /** También de paso, como la de objetos: rótulos y señales, y el cielo por su nombre y su reducción. */
     private val letreros = DePaso<Int, Imagen3d>({ Texturas3d.leer(AtlasPs1.RUTA_LETREROS, it, ligera = true) }) { it.mapa.recycle() }
+    private val barrio = DePaso<Int, Imagen3d>({ Texturas3d.leer(AtlasPs1.RUTA_BARRIO, it) }) { it.mapa.recycle() }
+    /** La imagen propia del campus en el que se está: solo una a la vez. */
+    private val campus = DePaso<Pair<String, Int>, Imagen3d>({ Texturas3d.leer(it.first, it.second) }) { it.mapa.recycle() }
     private val cielos = DePaso<Pair<String, Int>, CieloLeido>({ CieloLeido(it.first, Texturas3d.leer(Cielos3d.ruta(it.first), it.second)) }) { it.imagen?.mapa?.recycle() }
     /** Faltó memoria y se soltó lo que esperaba a subirse: el renderer lo vuelve a pedir con [reponerTexturas]. */
     @Volatile internal var reponer = false
         private set
     @Volatile private var faltanObjetos = false
     @Volatile private var faltanLetreros = false
+    @Volatile private var faltaBarrio = false
     private val aplicacion = contexto.applicationContext
     private val memoria = object : ComponentCallbacks2 {
         override fun onConfigurationChanged(newConfig: Configuration) = Unit
@@ -106,6 +111,17 @@ class Motor3d(contexto: Context) {
 
     /** Hora fija para depurar (0..24); negativa = la del juego. */
     @Volatile var horaFija = -1f
+
+    /** La hora del juego con sus minutos, para que el sol y sus sombras se muevan parejo y no de hora en hora. [hora] es la que manda. */
+    internal fun horaSeguida(hora: Int): Float {
+        if (horaFija >= 0f) return horaFija
+        val h = currentGameHour().toFloat()
+        // El estado se entera del cambio de hora un momento después que el reloj: ese rato se sigue al reloj.
+        return if ((h - hora + 24.2f) % 24f < 1.4f) h else hora.toFloat()
+    }
+
+    /** Clima fijo para depurar; null = el del juego. */
+    @Volatile var climaFijo: Weather? = null
 
     internal val listas = ConcurrentLinkedQueue<ZonaLista>()
     private val pedidas = ConcurrentHashMap.newKeySet<Long>()
@@ -156,10 +172,11 @@ class Motor3d(contexto: Context) {
             val p = async { Texturas3d.leer(AtlasPs1.RUTA_PERSONAJES, if (entre > 2) 2 else 1) }
             val c = async { Texturas3d.leer(Cielos3d.RUTA_FRANJA, 1) ?: Texturas3d.leer(AtlasPs1.RUTA_CIELO, 1) }
             val l = async { letreros.traer(deLetreros(entre)) }
+            val b = async { barrio.traer(deBarrio(entre)) }
             val g = async { Texturas3d.leer(AtlasPs1.RUTA_GENTE, reduccionGente(entre), ligera = true) }
             Recursos3d.cargar().also {
                 avance = 0.25f
-                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texGente = g.await(); texCielo = c.await(); o.await(); l.await()
+                texFachadas = f.await(); atlas = a.await(); texPersonajes = p.await(); texGente = g.await(); texCielo = c.await(); o.await(); l.await(); b.await()
             }
         }
         avance = 0.4f
@@ -180,6 +197,7 @@ class Motor3d(contexto: Context) {
         atlas = a; texFachadas = f; reduccionLeida = entre; versionTexturas++
         objetos.traer(entre)
         if (deLetreros(entre) != deLetreros(antes)) letreros.traer(deLetreros(entre))
+        if (deBarrio(entre) != deBarrio(antes)) barrio.traer(deBarrio(entre))
         Log.i(ETIQUETA, "Texturas de ${a.mapa.width} para calidad $calidad")
     }
 
@@ -208,6 +226,23 @@ class Motor3d(contexto: Context) {
         if (recursos != null && letreros.anotar(entre)) alcance.launch { letreros.cumplir(entre) }
     }
 
+    /** La de barrio mide 2048 x 2048 (21 MB en la tarjeta): completa solo en ALTA, las demás a 1024 (5,3). */
+    private fun deBarrio(reduccion: Int): Int = minOf(reduccion, 2)
+
+    internal fun tomarBarrio(): Imagen3d? = barrio.tomar()
+
+    internal fun pedirBarrio() {
+        val entre = deBarrio(reduccionLeida)
+        if (recursos != null && barrio.anotar(entre)) alcance.launch { barrio.cumplir(entre) }
+    }
+
+    /** 1024 x 2048 con transparencia (11 MB en la tarjeta); BAJA la lee a la mitad (2,7). */
+    internal val reduccionCampus: Int get() = if (calidad == Calidad3d.BAJA) 2 else 1
+
+    internal fun pedirCampus(hoja: Pair<String, Int>) { if (campus.anotar(hoja)) alcance.launch { campus.cumplir(hoja) } }
+
+    internal fun tomarCampus(): Imagen3d? = campus.tomar()
+
     /** Día de juego para escoger el cielo: el mismo de 8 a 8, y por eso la misma elección si se sale y se vuelve a entrar. */
     internal fun diaDeJuego(): Long { val t = System.currentTimeMillis(); return Cielos3d.dia(t, currentGameHour(t), DAY_NIGHT_CYCLE_MS) }
 
@@ -231,7 +266,8 @@ class Motor3d(contexto: Context) {
     private fun soltarPendientes() {
         if (objetos.vaciar()) faltanObjetos = true
         if (letreros.vaciar()) faltanLetreros = true
-        cielos.vaciar()
+        if (barrio.vaciar()) faltaBarrio = true
+        cielos.vaciar(); campus.vaciar()
         reponer = true
     }
 
@@ -240,6 +276,7 @@ class Motor3d(contexto: Context) {
         reponer = false
         if (faltanObjetos) { faltanObjetos = false; pedirObjetos() }
         if (faltanLetreros) { faltanLetreros = false; pedirLetreros() }
+        if (faltaBarrio) { faltaBarrio = false; pedirBarrio() }
     }
 
     /** Pone al día lo que se oye. Lo llama la superficie unas diez veces por segundo, en el hilo de dibujo. */

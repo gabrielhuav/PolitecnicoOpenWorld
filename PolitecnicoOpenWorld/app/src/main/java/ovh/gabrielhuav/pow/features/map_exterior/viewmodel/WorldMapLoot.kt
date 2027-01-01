@@ -440,7 +440,7 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
     }
     if (taken) {
         if (id.startsWith(LOOT_DROP_PREFIX)) drops.remove(id)
-        soundManager.playEffect(Son.RECOGER_OBJETO)
+        soundManager.playEffect(if (point.kind == LootKind.MUNICION) Son.ARMA_RECARGA else Son.RECOGER_OBJETO)
         lootTaken[id] = SystemClock.elapsedRealtime() + when (point.kind) { LootKind.CONTENEDOR -> CONTAINER_COOLDOWN_MS; LootKind.EDIFICIO -> BuildingSearchRules.COOLDOWN_MS; LootKind.COCHE -> TrunkRules.COOLDOWN_MS; else -> LOOT_COOLDOWN_MS }
         collectiblesManager.clearNearby()
         lootCellKey = Long.MIN_VALUE
@@ -614,6 +614,7 @@ private fun WorldMapViewModel.enterBuildingInterior(point: LootPoint): Boolean {
     val building = searchBuildings?.firstOrNull { it.id == buildingId } ?: return false
     connectInteriorLoot()
     val roomId = GeneratedInteriors.idFor(building.id, building.profile, building.widthM, building.depthM)
+    if (building.profile == SearchProfile.TALLER) soundManager.playVariant(Son.PORTON_LAMINA_1)
     transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$roomId")
     return true
 }
@@ -682,6 +683,7 @@ private fun WorldMapViewModel.drinkFromTap(): TapResult {
 
 /** Trepar por una ventana rota (t87): sin ruido de cristal nuevo, pero puede cortar (algo de vida y sangrado). */
 private fun WorldMapViewModel.climbWindowByHand() {
+    soundManager.playVariant(Son.VIDRIO_PISAR_1)
     if (!WindowRules.cutsOnClimb(kotlin.random.Random.nextDouble())) return
     combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), WindowRules.CUT_DAMAGE).toFloat() }
     survivalManager.setBleeding(true)
@@ -691,6 +693,7 @@ private fun WorldMapViewModel.climbWindowByHand() {
 /** Romper una ventana a mano (t07): hace ruido de cristales y puede cortar (algo de vida y sangrado). */
 private fun WorldMapViewModel.breakWindowByHand() {
     emitSurvivalNoise(NoiseSource.CRISTAL)
+    soundManager.playVariant(Son.VIDRIO_VENTANA_1)
     if (!WindowRules.cutsOnBreak(kotlin.random.Random.nextDouble())) return
     combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), WindowRules.CUT_DAMAGE).toFloat() }
     survivalManager.setBleeding(true)
@@ -934,6 +937,7 @@ internal fun WorldMapViewModel.readMap() {
         .filter { MapReadRules.within(here.latitude, here.longitude, it.latitude, it.longitude) && !lootTaken.containsKey("${BuildingSearchRules.ID_PREFIX}${it.id}") }
         .map { it.profile }
     toggleWorldInventory(false)
+    soundManager.playEffect(Son.UI_MAPA_ABRIR)
     viewModelScope.launch {
         if (profiles.isEmpty()) {
             showSurvivalPrompt(getString(Res.string.survival_map_none))
@@ -1103,7 +1107,7 @@ internal fun WorldMapViewModel.eatRaw() {
     val (pack, needs) = PoisonRules.eatRaw(state.pack, state.needs)
     survivalManager.setPack(pack)
     survivalManager.setNeeds(needs)
-    soundManager.playEffect(Son.COMER)
+    soundManager.playVariant(Son.COMER)
     rollPoison(PoisonRules.rawRisk(skillLevel(Skill.COCINA)), Res.string.survival_raw_ok)
 }
 
@@ -1188,7 +1192,7 @@ internal fun WorldMapViewModel.updateBarrels(seconds: Double) {
 internal fun WorldMapViewModel.equipSurvivalWeapon(kind: WeaponKind) {
     val equipped = WeaponRules.equip(survivalManager.state.value.arsenal, kind) ?: return
     survivalManager.setArsenal(equipped)
-    soundManager.playEffect(Son.ABRIR_MOCHILA)
+    soundManager.playVariant(Son.UI_ARMA_CAMBIAR_1)
 }
 
 /** Crafteo desde el inventario: 2 refrescos + 1 pizza guardados = 1 botiquín. */

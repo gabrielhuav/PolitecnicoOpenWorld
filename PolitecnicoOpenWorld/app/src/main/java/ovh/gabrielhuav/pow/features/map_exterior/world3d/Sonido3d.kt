@@ -98,8 +98,8 @@ internal class Sonido3d(contexto: Context) {
         }
         val q = mezcla.sueltos
         for (i in 0 until q.n) {
-            val s = q.sonido[i].ordinal
-            if (q.espera[i] == 0) banco.tocar(s, q.izquierda[i], q.derecha[i]) else luego(s, q.izquierda[i], q.derecha[i], q.espera[i])
+            val s = q.sonido[i].ordinal; val prioridad = if (q.adorno[i]) 0 else 1
+            if (q.espera[i] == 0) banco.tocar(s, q.izquierda[i], q.derecha[i], prioridad) else luego(s, q.izquierda[i], q.derecha[i], q.espera[i], prioridad)
         }
         // Lo que dura un archivo se sabe hasta que el banco lo lee; el arranque ya se mandó leer aquí arriba.
         mezcla.arranque?.let { mezcla.arranqueDura(banco.largo(it.ordinal)) }
@@ -117,13 +117,14 @@ internal class Sonido3d(contexto: Context) {
     private val izq = FloatArray(EN_ESPERA)
     private val der = FloatArray(EN_ESPERA)
     private val cuando = LongArray(EN_ESPERA)
+    private val prioridades = IntArray(EN_ESPERA)
     private val revisar = Runnable { vencidos() }
 
-    private fun luego(s: Int, i: Float, d: Float, espera: Int) {
+    private fun luego(s: Int, i: Float, d: Float, espera: Int, prioridad: Int) {
         val libre = cuales.indexOf(-1)
         if (libre < 0) return
         banco.tener(s)
-        cuales[libre] = s; izq[libre] = i; der[libre] = d; cuando[libre] = SystemClock.uptimeMillis() + espera
+        cuales[libre] = s; izq[libre] = i; der[libre] = d; cuando[libre] = SystemClock.uptimeMillis() + espera; prioridades[libre] = prioridad
         banco.turno.postAtTime(revisar, cuando[libre])
     }
 
@@ -132,7 +133,7 @@ internal class Sonido3d(contexto: Context) {
         for (k in cuales.indices) {
             if (cuales[k] < 0) continue
             if (pantalla == null) cuales[k] = -1
-            else if (cuando[k] <= ahora) { banco.tocar(cuales[k], izq[k], der[k]); cuales[k] = -1 }
+            else if (cuando[k] <= ahora) { banco.tocar(cuales[k], izq[k], der[k], prioridades[k]); cuales[k] = -1 }
         }
     }
 

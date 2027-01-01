@@ -196,6 +196,7 @@ fun AppNavGraph(
                             onPick = { slot ->
                                 showSaveDialog = false
                                 worldMapViewModel.saveGame(activity, slot)
+                                ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playEffect(ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d.UI_GUARDAR)
                                 android.widget.Toast.makeText(activity, activity.getString(R.string.save_toast_saved, slot), android.widget.Toast.LENGTH_SHORT).show()
                             },
                             onDelete = { slot -> SaveGameRepository(activity).clear(slot) },

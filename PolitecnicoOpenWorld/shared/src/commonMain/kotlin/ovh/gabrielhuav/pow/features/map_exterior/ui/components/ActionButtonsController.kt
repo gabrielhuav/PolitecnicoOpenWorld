@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.GameAction
 import ovh.gabrielhuav.pow.ui.components.ActionButton
 import ovh.gabrielhuav.pow.ui.components.ControllerBaseSize
+import ovh.gabrielhuav.pow.ui.components.CruzTenue
+import ovh.gabrielhuav.pow.ui.components.LocalEstiloTenue
 
 /**
  * 🎮 EL DIAMANTE A/B/X/Y DEL MUNDO ABIERTO — compartido por Android e iOS.
@@ -43,6 +45,18 @@ fun ActionButtonsController(
     tamano: Dp = ControllerBaseSize,
     onActionChanged: (GameAction, Boolean) -> Unit,
 ) {
+    if (LocalEstiloTenue.current != null) {
+        // Mundo 3D: los mismos botones en el mismo lugar, sin el disco de atrás.
+        val t = tamano * PROPORCION_BOTON
+        CruzTenue(
+            tamano, modifier,
+            arriba = { ActionButton("Y", Color(0xFFF1C40F), t) { onActionChanged(GameAction.Y, it) } },
+            izquierda = { ActionButton("X", Color(0xFF3498DB), t) { onActionChanged(GameAction.X, it) } },
+            derecha = { ActionButton("B", Color(0xFFE74C3C), t) { onActionChanged(GameAction.B, it) } },
+            abajo = { ActionButton("A", Color(0xFF2ECC71), t) { onActionChanged(GameAction.A, it) } },
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(tamano)

@@ -361,6 +361,14 @@
     <!-- ─── Diálogos de guardar/cargar (MainActivity) ─── -->
     <string name="save_dialog_load">Cargar partida</string>
     <string name="save_dialog_new_slot">Nueva partida · elige slot</string>
+    <string name="save_slot_empty">Slot %1$d (%2$s) · (vacío)</string>
+    <string name="save_slot_auto_reserved">Autoguardado (reservado)</string>
+    <string name="save_slot_auto">Autoguardado</string>
+    <string name="save_slot_manual">Guardado manual</string>
+    <string name="save_slot_interior">Interior: %1$s</string>
+    <string name="save_slot_world">Mapa global</string>
+    <string name="save_slot_overwrite">Sobrescribir</string>
+    <string name="save_slot_delete_ask">¿Eliminar esta partida?</string>
     <string name="save_toast_saved">Partida guardada (slot %1$d)</string>
     <!-- ─── Transit metrobús (player-facing) ─── -->
     <string name="cd_metrobus_map">Mapa del Metrobús</string>
@@ -671,8 +679,6 @@
     <string name="m3d_view_first">Primera persona</string>
     <string name="m3d_view_top">Vista aérea</string>
     <string name="m3d_jump">Saltar</string>
-    <string name="m3d_turn_left">Girar la cámara a la izquierda</string>
-    <string name="m3d_turn_right">Girar la cámara a la derecha</string>
     <string name="m3d_minimap">Minimapa</string>
     <string name="wm_survival_needs">Necesidades</string>
     <string name="moodle_hambre">Hambre: come algo pronto</string>

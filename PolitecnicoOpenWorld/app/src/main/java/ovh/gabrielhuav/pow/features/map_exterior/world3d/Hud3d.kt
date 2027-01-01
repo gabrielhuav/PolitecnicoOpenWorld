@@ -5,26 +5,22 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,14 +45,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -69,6 +63,11 @@ import kotlinx.coroutines.withContext
 import ovh.gabrielhuav.pow.R
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import ovh.gabrielhuav.pow.ui.components.EstiloTenue
+import ovh.gabrielhuav.pow.ui.components.ReglasTenue
+import ovh.gabrielhuav.pow.ui.components.avisaToque
+import ovh.gabrielhuav.pow.ui.components.botonOscuro
+import ovh.gabrielhuav.pow.ui.components.letraTenue
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -77,13 +76,16 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // Lo que se ve encima del mundo 3D y no existe en los otros mapas: minimapa con vida, nombre del lugar, hora,
-// velocímetro y los botones Vista / Saltar / girar cámara. Los controles de caminar, manejar y pelear son los de siempre.
+// velocímetro y los botones de cámara y de saltar. Los controles de caminar, manejar y pelear son los de siempre, más tenues.
 
 private val DORADO = Color(0xFFFFC83D)
-private val FONDO = Color(0xB3120E1C)
 private val SOMBRA_TEXTO = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(2f, 2f), 3f))
 private val MINIMAPA = 96.dp
-private val ORILLA = 10.dp
+/** Aire entre la orilla de la pantalla y todo lo que va en las esquinas. */
+private val ORILLA = 12.dp
+/** Lo que se dibuja de cada botón de arriba; lo que se toca mide 48 dp, así que ese aire extra se descuenta de la orilla. */
+internal val BOTON_HUD = 40.dp
+internal val ORILLA_TOQUE = ORILLA - (ReglasTenue.TOQUE_DP.dp - BOTON_HUD) / 2
 
 /** Alto que ocupa el minimapa arriba a la izquierda: los demás widgets se ponen debajo. */
 internal val ALTO_BLOQUE_MAPA = MINIMAPA + ORILLA + 8.dp
@@ -95,15 +97,31 @@ private val ALTO_OBJETIVO_VERTICAL = ALTO_BLOQUE_MAPA + 6.dp
 internal fun altoObjetivo3d() = if (LocalConfiguration.current.screenWidthDp < ANCHO_HOLGADO) ALTO_OBJETIVO_VERTICAL else 8.dp
 private const val ANCHO_HOLGADO = 800
 
+/** Los avisos de una o dos líneas: a la altura del objetivo, o debajo de él (mide ~90 dp) o de los iconos de supervivencia. */
 @Composable
-internal fun BoxScope.Hud3d(motor: Motor3d, uiState: WorldMapState, vida: Float, lugar: String, marcadores: List<Marcador3d>) {
+internal fun altoAviso3d(conObjetivo: Boolean, supervivencia: Boolean) = altoObjetivo3d() + if (conObjetivo) 94.dp else if (supervivencia) 78.dp else 0.dp
+/** Cabe entre el nombre del lugar y los botones de arriba. */
+internal val ANCHO_AVISO_3D = 300.dp
+
+/** Qué cámara está puesta. También la cambian el juego y las pruebas, no solo el botón: por eso se pregunta. */
+@Composable
+internal fun recordarVista3d(motor: Motor3d): Vista3d {
+    var vista by remember(motor) { mutableStateOf(motor.camara.vista) }
+    LaunchedEffect(motor) { while (isActive) { vista = motor.camara.vista; delay(200) } }
+    return vista
+}
+
+@Composable
+internal fun BoxScope.Hud3d(
+    motor: Motor3d, uiState: WorldMapState, vida: Float, lugar: String, marcadores: List<Marcador3d>, estilo: EstiloTenue, vista: Vista3d,
+) {
     PantallaCompleta()
     if (uiState.showMissionFailed) return // el aviso ocupa la pantalla
     val vertical = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     Row(Modifier.align(Alignment.TopStart).padding(top = ORILLA, start = ORILLA), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Minimapa3d(motor, uiState, vida, marcadores)
-        // En vertical arriba están los botones de cámara: el letrero empieza más abajo.
-        Column(Modifier.padding(top = if (vertical) 48.dp else 2.dp).widthIn(max = if (vertical) 200.dp else 185.dp)) {
+        // En vertical, a la derecha está el botón de la cámara: el letrero cabe justo antes.
+        Column(Modifier.padding(top = 2.dp).widthIn(max = if (vertical) 175.dp else 185.dp)) {
             if (lugar.isNotBlank()) Text(lugar, color = Color.White, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Black, style = SOMBRA_TEXTO, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(String.format(Locale.US, "%02d:00", uiState.gameHour), color = DORADO, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = SOMBRA_TEXTO)
             if (uiState.wantedLevel > 0) Estrellas3d(uiState.wantedLevel)
@@ -111,9 +129,9 @@ internal fun BoxScope.Hud3d(motor: Motor3d, uiState: WorldMapState, vida: Float,
             Text("© OpenStreetMap", color = Color.White.copy(alpha = 0.55f), fontSize = 8.sp, lineHeight = 10.sp, style = SOMBRA_TEXTO)
         }
     }
-    BotonesCamara3d(motor)
-    if (uiState.isDriving) Velocimetro3d(uiState)
-    else if (!uiState.showWastedScreen) BotonSaltar(motor, uiState, vertical)
+    BotonCamara3d(motor, vista, estilo)
+    // Adentro del coche la velocidad la marca el tablero.
+    if (uiState.isDriving && vista != Vista3d.PRIMERA) Velocimetro3d(uiState)
 }
 
 /** Sin barra de estado mientras se juega en 3D: el mundo ocupa toda la pantalla. Al salir vuelve a verse. */
@@ -144,76 +162,51 @@ private fun Estrellas3d(nivel: Int) {
 
 @Composable
 private fun BoxScope.Velocimetro3d(uiState: WorldMapState) {
-    Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.align(Alignment.BottomCenter).padding(bottom = ORILLA), verticalAlignment = Alignment.Bottom) {
         Text(Movimiento3d.kmh(uiState.vehicleSpeed).toString(), color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black, style = SOMBRA_TEXTO)
         Text(" km/h", color = DORADO, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = SOMBRA_TEXTO, modifier = Modifier.padding(bottom = 7.dp))
     }
 }
 
+/** Un solo botón para las tres cámaras: cada toque pasa a la que sigue y dice cuál es. Girar es arrastrar el dedo. */
 @Composable
-private fun BoxScope.BotonesCamara3d(motor: Motor3d) {
-    var vista by remember { mutableStateOf(motor.camara.vista) }
-    LaunchedEffect(motor) { while (isActive) { vista = motor.camara.vista; delay(300) } }
-    Row(
-        Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 74.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BotonGiro(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.m3d_turn_left)) { motor.camara.girar(-it, 0f) }
-        Column(
-            Modifier.widthIn(min = 84.dp).clip(RoundedCornerShape(12.dp)).background(FONDO).border(1.5.dp, DORADO.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                .clickable { vista = vista.siguiente(); motor.cambiarVista(vista) }.padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(R.string.m3d_view), color = DORADO, fontSize = 13.sp, fontWeight = FontWeight.Black)
-            Text(
-                stringResource(
-                    when (vista) {
-                        Vista3d.TERCERA -> R.string.m3d_view_third
-                        Vista3d.PRIMERA -> R.string.m3d_view_first
-                        Vista3d.CHINATOWN -> R.string.m3d_view_top
-                    },
-                ),
-                color = Color.White, fontSize = 10.sp,
-            )
-        }
-        BotonGiro(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.m3d_turn_right)) { motor.camara.girar(it, 0f) }
-    }
-}
-
-/** A un lado de A/B/X/Y con el teléfono acostado; arriba de ellos en vertical. */
-@Composable
-private fun BoxScope.BotonSaltar(motor: Motor3d, uiState: WorldMapState, vertical: Boolean) {
-    val orilla = if (vertical) 22.dp else ANCHO_BOTONES
-    Box(
-        Modifier.align(if (uiState.swapControls) Alignment.BottomStart else Alignment.BottomEnd)
-            .padding(start = orilla, end = orilla, bottom = if (vertical) 232.dp else 26.dp)
-            .clip(CircleShape).background(FONDO).border(1.5.dp, DORADO.copy(alpha = 0.7f), CircleShape)
-            .clickable { motor.escena.saltar() }.padding(horizontal = 15.dp, vertical = 14.dp),
-    ) { Text(stringResource(R.string.m3d_jump), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black) }
-}
-
-/** Lo que ocupan los botones A/B/X/Y desde la orilla con el teléfono acostado. */
-private val ANCHO_BOTONES = 222.dp
-
-/** Botón que gira la cámara mientras se mantiene apretado. */
-@Composable
-private fun BotonGiro(icono: ImageVector, texto: String, girar: (Float) -> Unit) {
-    var apretado by remember { mutableStateOf(false) }
-    val accion by rememberUpdatedState(girar)
-    LaunchedEffect(apretado) {
-        var antes = 0L
-        while (apretado && isActive) withFrameNanos { t ->
-            if (antes != 0L) accion((t - antes) / 1e9f * 2.1f)
-            antes = t
-        }
-    }
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(FONDO).pointerInput(Unit) {
-            awaitEachGesture { awaitFirstDown().consume(); apretado = true; waitForUpOrCancellation(); apretado = false }
+private fun BoxScope.BotonCamara3d(motor: Motor3d, vista: Vista3d, estilo: EstiloTenue) {
+    val nombre = stringResource(
+        when (vista) {
+            Vista3d.TERCERA -> R.string.m3d_view_third
+            Vista3d.PRIMERA -> R.string.m3d_view_first
+            Vista3d.CHINATOWN -> R.string.m3d_view_top
         },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icono, texto, tint = Color.White) }
+    )
+    var toques by remember { mutableIntStateOf(0) }
+    var diciendo by remember { mutableStateOf(false) }
+    LaunchedEffect(toques) { if (toques > 0) { diciendo = true; delay(DECIR_VISTA_MS); diciendo = false } }
+    Column(
+        // Junto a los tres botones de la orilla, que son igual de anchos.
+        Modifier.align(Alignment.TopEnd).padding(top = ORILLA_TOQUE, end = ORILLA_TOQUE + ReglasTenue.TOQUE_DP.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        IconButton(onClick = { motor.cambiarVista(motor.camara.vista.siguiente()); toques++ }, modifier = Modifier.avisaToque(estilo.controles).botonOscuro(estilo, BOTON_HUD)) {
+            Icon(Icons.Default.Cameraswitch, stringResource(R.string.m3d_view) + ": " + nombre, Modifier.letraTenue(estilo), Color.White)
+        }
+        if (diciendo) Text(nombre, Modifier.padding(end = 4.dp), Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, style = SOMBRA_TEXTO)
+    }
 }
+
+private const val DECIR_VISTA_MS = 1_500L
+
+/** Va pegado a los botones A/B/X/Y, del lado del centro de la pantalla: si el jugador los mueve o los agranda, se va con ellos. */
+@Composable
+internal fun BotonSaltar3d(motor: Motor3d, estilo: EstiloTenue, diamante: Dp, aLaDerecha: Boolean) {
+    val lejos = diamante * ReglasTenue.PASO + (ReglasTenue.toqueDp(diamante.value * ReglasTenue.BOTON).dp + SALTAR) / 2 + 6.dp
+    Box(
+        Modifier.offset(x = if (aLaDerecha) lejos else -lejos, y = diamante * ReglasTenue.PASO * 0.8f).requiredSize(SALTAR)
+            .clip(CircleShape).avisaToque(estilo.controles).clickable { motor.escena.saltar() }.botonOscuro(estilo, SALTAR),
+        contentAlignment = Alignment.Center,
+    ) { Text(stringResource(R.string.m3d_jump), Modifier.letraTenue(estilo), Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, style = SOMBRA_TEXTO) }
+}
+
+private val SALTAR = 50.dp
 
 /** Mapa pequeño dibujado una vez por zona; al moverse solo se recorta y se gira. */
 private class PlanoMini(val imagen: ImageBitmap, val x: Float, val z: Float, val mundo: Mundo3d)

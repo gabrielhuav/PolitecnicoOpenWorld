@@ -37,6 +37,7 @@ class Actor3d(val id: String, var clase: ClaseActor) {
     /** Metros por segundo, con signo en coches (negativo = reversa). */
     var velocidad = 0f
     var pose = Pose3d.QUIETO
+    /** Cuánto lleva de la postura y de cuál viene; ver [Animacion3d.avance]. */
     var avance = 0f
     var fase = 0f
     var rueda = 0f; var cabeceo = 0f; var balanceo = 0f
@@ -53,6 +54,10 @@ class Actor3d(val id: String, var clase: ClaseActor) {
     /** Cómo se ve esta persona mientras exista; ver [ReglasGente]. */
     internal var traje: Traje? = null
     internal var poseDesde = 0f
+    internal var poseAntes = Pose3d.QUIETO
+    /** Segundo en que se quedó sin hacer nada (negativo = está en algo) y un número suyo, para que no todos hagan lo mismo a la vez. */
+    internal var quietoDesde = -1f
+    internal var quien = ReglasGente.mezclar(id.hashCode()) and 1023
     internal var velAntes = 0f; internal var rumboAntes = 0f
     internal var nuevo = true
     /** Cuánto se hizo a un lado para rodear un bulto, y ese corrimiento en x, z (solo afecta al dibujo). */
@@ -98,7 +103,35 @@ class Actor3d(val id: String, var clase: ClaseActor) {
 
     internal fun girarA(r: Float, dt: Float, tau: Float) { rumbo = normalizarAngulo(rumbo + normalizarAngulo(r - rumbo) * suavizado(dt, tau)) }
 
-    internal fun ponerPose(p: Pose3d, t: Float) { if (p != pose) { pose = p; poseDesde = t } }
+    internal fun ponerPose(p: Pose3d, t: Float) {
+        if (p == pose) return
+        // De un gesto que ya terminó se vuelve como si nada: las manos ya bajaron.
+        poseAntes = if (gesticula(pose) && t - poseDesde > Animacion3d.SEGUNDOS_GESTO * 0.85f) Pose3d.QUIETO else pose
+        pose = p; poseDesde = t
+        if (p != Pose3d.QUIETO && !gesticula(p)) quietoDesde = -1f
+    }
+
+    private fun gesticula(p: Pose3d) = p == Pose3d.REVISAR || p == Pose3d.ACOMODARSE
+
+    /** Camina o corre según su velocidad; si espera, de vez en cuando hace algo. */
+    internal fun andar(t: Float): Pose3d {
+        val p = Animacion3d.andar(velocidad, pose)
+        if (p != Pose3d.QUIETO) return p
+        if (quietoDesde < 0f) quietoDesde = t
+        return Animacion3d.reposo(t - quietoDesde, quien)
+    }
+
+    /** Anota en [avance] en qué parte de su postura va. Se llama después de [ponerPose]. */
+    internal fun animar(t: Float) {
+        val d = t - poseDesde
+        avance = when (pose) {
+            Pose3d.CAIDO -> min(1f, d / Animacion3d.SEGUNDOS_CAIDA)
+            Pose3d.GOLPEAR -> Animacion3d.avance(if (d < Animacion3d.SEGUNDOS_GOLPE) poseAntes else pose, 0f, (d / Animacion3d.SEGUNDOS_GOLPE) % 1f)
+            Pose3d.REVISAR, Pose3d.ACOMODARSE -> Animacion3d.avance(Pose3d.QUIETO, 0f, d / Animacion3d.SEGUNDOS_GESTO)
+            Pose3d.SALTAR -> Animacion3d.avance(poseAntes, 0f, d / Escena3d.DURACION_SALTO)
+            else -> Animacion3d.avance(poseAntes, Animacion3d.fuerza(velocidad), 1f - d / Animacion3d.MEZCLA)
+        }
+    }
 
     companion object { private const val SALTO = 14f }
 }
@@ -128,6 +161,32 @@ class Escena3d {
     @Volatile var atropellos = 0
         private set
     private val nuevos = PowListaConcurrente<Resto3d>()
+    // Gente junto al jugador (x, z), para que no camine a través de ella: la llena el dibujo y la lee el juego. Son dos que se turnan: nadie lee la que se escribe.
+    private var cuerposNuevos = FloatArray(CUERPOS * 2) { LEJISIMOS }
+    @Volatile private var cuerpos = FloatArray(CUERPOS * 2) { LEJISIMOS }
+
+    private fun anotarCuerpos() {
+        val l = cuerposNuevos; var n = 0
+        for (i in actores.indices) {
+            val a = actores[i]
+            if (n == CUERPOS || a.clase != ClaseActor.PERSONA || a === companero || a.pose !in FIRMES) continue
+            val dx = a.x - jugador.x; val dz = a.z - jugador.z
+            if (dx * dx + dz * dz < 9f) { l[n * 2] = a.x; l[n * 2 + 1] = a.z; n++ }
+        }
+        while (n < CUERPOS) { l[n * 2] = LEJISIMOS; n++ }
+        cuerposNuevos = cuerpos; cuerpos = l
+    }
+
+    /** ¿Un paso a pie del jugador de (ax, az) a (bx, bz) se mete en alguien? Alejarse siempre se puede: nadie lo deja encerrado. */
+    fun topaGente(ax: Float, az: Float, bx: Float, bz: Float): Boolean {
+        val l = cuerpos
+        for (i in 0 until CUERPOS) {
+            val x = l[i * 2]; val z = l[i * 2 + 1]
+            val d = (x - bx) * (x - bx) + (z - bz) * (z - bz)
+            if (d < CUERPO * CUERPO && d < (x - ax) * (x - ax) + (z - az) * (z - az)) return true
+        }
+        return false
+    }
     val actores = ArrayList<Actor3d>(96)
     private val porId = HashMap<String, Actor3d>(128)
     val jugador = Actor3d("jugador", ClaseActor.PERSONA)
@@ -142,6 +201,14 @@ class Escena3d {
         private set
     /** Segundo en que empezó el salto; negativo = en el suelo. */
     var saltoDesde = -1f
+    /** Altura del piso bajo el jugador, ya suave. El salto va aparte: ni la cámara ni la sombra suben con él. */
+    private var pisoJugador = 0f
+    /** Al subir o bajar del coche no brinca de lugar: lo que le falta por recorrer (x, z) y desde cuándo y en cuánto tiempo lo hace. */
+    private var conducia: Boolean? = null
+    private var faltaX = 0f; private var faltaZ = 0f; private var falta = 0f
+    private var trasladoDesde = -1f; private var trasladoDura = SEGUNDOS_BAJAR
+    /** Hacia dónde caminaba antes de subirse: al bajar ya no dice nada. */
+    private var anguloViejo: Float? = null
 
     fun saltar() { if (saltoDesde < 0f) saltoDesde = tiempo }
 
@@ -150,6 +217,10 @@ class Escena3d {
     private val distancias = FloatArray(TOPE_VECINOS)
     private var nCercanos = 0
     private val deVecino = HashMap<Vecino3d, Actor3d>()
+    private val caminantes = Caminantes3d()
+    /** Cuántos vecinos recorren su banqueta ahora mismo. */
+    val paseantes: Int get() = caminantes.elegidos.size
+    private var topeCaminantes = 0
 
     /**
      * Modelos que se pueden dibujar. Lo pone el renderer cuando tiene `gente.p3d` y su textura en la tarjeta gráfica: mientras esté vacío
@@ -193,7 +264,7 @@ class Escena3d {
 
     fun reiniciar() {
         restos.clear()
-        actores.clear(); porId.clear(); deVecino.clear(); nCercanos = 0
+        actores.clear(); porId.clear(); deVecino.clear(); nCercanos = 0; caminantes.olvidar(); conducia = null; trasladoDesde = -1f
         jugador.nuevo = true; coche.nuevo = true; companero.nuevo = true
     }
 
@@ -228,7 +299,10 @@ class Escena3d {
         companero(e, mundo, dt)
         restos(mundo, dt)
         if (cuadro % 16 == 1) elegirVecinos(mundo, calidad)
+        if (cuadro % 8 == 2) elegirCaminantes(mundo, calidad)
         for (i in 0 until nCercanos) vecino(cercanos[i] ?: continue, e, mundo, dt)
+        for (i in caminantes.elegidos.indices) vecino(caminantes.elegidos[i], e, mundo, dt)
+        anotarCuerpos()
         if (cuadro % 120 == 0) { val it = porId.values.iterator(); while (it.hasNext()) if (cuadro - it.next().visto > 120) it.remove() }
         if (cuadro % REVISAR_TRAJES == 0) olvidarTrajes(lista)
     }
@@ -294,6 +368,12 @@ class Escena3d {
         }.also { it.visto = revision }
     }
 
+    /** Quien recorre su banqueta viste según la calle; dos de la misma cuadra nunca salen iguales. */
+    private fun vestirCaminante(v: Vecino3d, mundo: Mundo3d): Traje =
+        trajesVecinos.getOrPut((v.persona * 1_048_576L + v.orden) * 4L + 3L) {
+            Traje(NpcType.PERSON, ReglasGente.caminante(lugarDe(mundo, v.x, v.z), momento(), v.persona, v.orden), ReglasGente.deAntes("$CAMINANTE${v.persona}_${v.orden}", false))
+        }.also { it.visto = revision }
+
     /** Modelo del puesto del que [v] es el encargado; `null` si es cliente o no tiene puesto. El encargado es el primero de su gente. */
     private fun puestoQueAtiende(v: Vecino3d, mundo: Mundo3d): String? {
         for (i in CiudadPlan.indice(v.x - JUNTO_AL_PUESTO)..CiudadPlan.indice(v.x + JUNTO_AL_PUESTO)) {
@@ -307,6 +387,7 @@ class Escena3d {
 
     private fun elegirVecinos(mundo: Mundo3d, calidad: Calidad3d) {
         val tope = min(TOPE_VECINOS, calidad.maxPersonas / 2)
+        topeCaminantes = Caminantes3d.tope(calidad)
         val r = min(calidad.lejosDetalle, ALCANCE_VECINOS); val x = jugador.x; val z = jugador.z
         nCercanos = 0
         for (i in CiudadPlan.indice(x - r)..CiudadPlan.indice(x + r)) for (j in CiudadPlan.indice(z - r)..CiudadPlan.indice(z + r)) {
@@ -323,25 +404,98 @@ class Escena3d {
         while (it.hasNext()) if (cuadro - it.next().visto > OLVIDAR_VECINO) it.remove()
     }
 
+    /** Los que recorren la banqueta ocupan lo que dejan libre los de los puestos. */
+    private fun elegirCaminantes(mundo: Mundo3d, calidad: Calidad3d) {
+        val camara = seguido.camara
+        caminantes.elegir(mundo, jugador.x, jugador.z, min(calidad.lejosDetalle, ALCANCE_CAMINANTES), max(0, topeCaminantes - nCercanos), ReglasGente.densidad(hora), tiempo) { x, z, hasta ->
+            camara == null || camara.veria(x, z, hasta)
+        }
+    }
+
     private fun vecino(v: Vecino3d, e: WorldMapState, mundo: Mundo3d, dt: Float) {
         val a = deVecino.getOrPut(v) {
             Actor3d("vecino", ClaseActor.PERSONA).also {
-                it.traje = vestirVecino(v, mundo); it.x = v.x; it.y = v.y; it.z = v.z; it.rumbo = v.rumbo; it.pose = v.pose
+                it.quien = ReglasGente.mezclar((v.x * 7f).toInt() * 31 + (v.z * 7f).toInt()) and 1023
+                it.traje = if (v.ruta != null) vestirCaminante(v, mundo) else vestirVecino(v, mundo); it.x = v.x; it.y = v.y; it.z = v.z; it.rumbo = v.rumbo; it.pose = v.pose
                 it.fase = (v.x * 1.7f + v.z * 2.3f) % 6.28f; it.farol = mundo.plan.luzFarol(v.x, v.z); it.tx = v.rumbo
             }
         }
         a.visto = cuadro
         a.traje?.let { a.modelo = modeloDe(it) }
         if (a.huye < 0f && (v.sinPuesto || peligro(a, e))) espantar(a)
-        if (a.huye >= 0f) { if (!huir(a, v, dt)) return } else if (v.vuelta > 0f) {
+        val ruta = v.ruta
+        if (a.huye >= 0f) { if (!huir(a, v, dt)) return } else if (ruta != null) pasear(a, ruta, mundo, dt) else if (v.vuelta > 0f) {
             // `tx` guarda aquí el ángulo de quien camina en círculo.
             a.tx = normalizarAngulo(a.tx + v.paso * dt / v.vuelta)
             a.x = v.x + sin(a.tx) * v.vuelta; a.z = v.z - cos(a.tx) * v.vuelta
             a.rumbo = normalizarAngulo(a.tx + if (v.paso > 0f) MEDIO_PI else -MEDIO_PI)
-            a.fase += abs(v.paso) * dt * PASO
+            a.velocidad = abs(v.paso); a.fase += Animacion3d.zancada(a.velocidad, dt)
             if ((cuadro and 15) == 0) a.farol = mundo.plan.luzFarol(a.x, a.z)
-        }
+        } else if (v.pose == Pose3d.QUIETO) a.ponerPose(a.andar(tiempo), tiempo)
+        a.animar(tiempo)
         actores.add(a)
+    }
+
+    /** Un cuadro de quien recorre su banqueta: sigue su ruta, rodea los bultos y cede el paso. */
+    private fun pasear(a: Actor3d, ruta: RutaAcera3d, mundo: Mundo3d, dt: Float) {
+        ruta.en(tiempo)
+        // (tx, tz) = su lugar en la ruta, sin lo que se hizo a un lado. En las vueltas la banqueta da un quiebre: lo alcanza a paso vivo.
+        val nuevo = a.nuevo; a.nuevo = false
+        val ex = ruta.x - a.tx; val ez = ruta.z - a.tz; val k = if (nuevo) 1f else alcanza(ex, ez, ruta.paso * 1.6f * dt)
+        a.tx += ex * k; a.tz += ez * k
+        // (vx, vz) = cuánto se hizo a un lado por un bulto o por otra persona. Va en metros del mundo: al darse la vuelta no cambia de lado.
+        val quita = mundo.plan.bultos.rodeo(a.tx, a.tz, ruta.dx, ruta.dz); val cede = porDonde(a, ruta.dx, ruta.dz, ceder(a, ruta.dx, ruta.dz), mundo)
+        val lx = -ruta.dz * (quita + cede) - a.vx; val lz = ruta.dx * (quita + cede) - a.vz
+        val q = if (nuevo) 1f else min(suavizado(dt, 0.2f), alcanza(lx, lz, AL_LADO * dt))
+        a.vx += lx * q; a.vz += lz * q
+        a.x = a.tx + a.vx; a.z = a.tz + a.vz
+        a.girarA(atan2(ruta.dx, -ruta.dz), dt, 0.2f)
+        a.velocidad = if (ruta.andando) ruta.paso else 0f
+        a.fase += Animacion3d.zancada(a.velocidad, dt)
+        ambiente(a, mundo)
+        a.ponerPose(a.andar(tiempo), tiempo)
+    }
+
+    /** Qué parte de (x, z) se recorre sin pasar de [tope] metros. */
+    private fun alcanza(x: Float, z: Float, tope: Float): Float { val d = sqrt(x * x + z * z); return if (d <= tope) 1f else tope / d }
+
+    /** Metros que se hace a un lado por quien viene de frente o está parado en medio; el jugador cuenta. Positivo = a su derecha. */
+    private fun ceder(a: Actor3d, dx: Float, dz: Float): Float {
+        var cede = estorba(a, jugador, dx, dz)
+        for (i in actores.indices) { val o = actores[i]; if (o !== a && o.clase != ClaseActor.COCHE) { val k = estorba(a, o, dx, dz); if (abs(k) > abs(cede)) cede = k } }
+        // Tampoco se cruza entre la cámara y el jugador: taparía la pantalla.
+        val c = seguido.camara
+        if (c != null && c.vista == Vista3d.TERCERA && !seguido.conduciendo) for (i in 1..4) {
+            val f = i / 4f; val k = estorba(a, jugador.x + (c.x - jugador.x) * f, jugador.z + (c.z - jugador.z) * f, dx, dz)
+            if (abs(k) > abs(cede)) cede = k
+        }
+        return cede
+    }
+
+    /** Si hacia donde iba a hacerse a un lado hay una pared, pasa por el otro; y si tampoco, sigue derecho. */
+    private fun porDonde(a: Actor3d, dx: Float, dz: Float, cede: Float, mundo: Mundo3d): Float {
+        if (cede == 0f || abre(a, dx, dz, cede, mundo)) return cede
+        val otro = cede + if (cede < 0f) HOLGURA * 2f else -HOLGURA * 2f
+        return if (abre(a, dx, dz, otro, mundo)) otro else 0f
+    }
+
+    private fun abre(a: Actor3d, dx: Float, dz: Float, k: Float, mundo: Mundo3d): Boolean {
+        val l = k + if (k < 0f) -0.25f else 0.25f
+        return mundo.libre(a.tx, 1f, a.tz, a.tx - dz * l, 1f, a.tz + dx * l) >= 1f
+    }
+
+    private fun estorba(a: Actor3d, o: Actor3d, dx: Float, dz: Float): Float =
+        // De la pareja que va al lado no se aparta: va igual de rápido y hacia donde mismo.
+        if (o.velocidad > 0.3f && abs(normalizarAngulo(o.rumbo - a.rumbo)) < 0.5f) 0f else estorba(a, o.x, o.z, dx, dz)
+
+    private fun estorba(a: Actor3d, ox: Float, oz: Float, dx: Float, dz: Float): Float {
+        val x = ox - a.tx; val z = oz - a.tz
+        val frente = x * dx + z * dz
+        if (frente < -0.4f || frente > 1.8f) return 0f
+        val lado = z * dx - x * dz
+        if (abs(lado) > HOLGURA) return 0f
+        // El lado se escoge por donde va de veras, no por su ruta: si ya se quitó, no se cruza de regreso.
+        return if (lado - (a.vz * dx - a.vx * dz) > 0.02f) lado - HOLGURA else lado + HOLGURA
     }
 
     /** ¿El jugador le echa el coche encima o reparte golpes junto a él? */
@@ -370,7 +524,7 @@ class Escena3d {
     private fun huir(a: Actor3d, v: Vecino3d, dt: Float): Boolean {
         val t = tiempo - a.huye
         if (!a.atropellado && t < SEGUNDOS_HUIDA) {
-            a.x += a.hx * dt * 5.6f; a.z += a.hz * dt * 5.6f; a.y = v.y.coerceAtLeast(0.1f); a.fase += 5.6f * dt * PASO
+            a.x += a.hx * dt * 5.6f; a.z += a.hz * dt * 5.6f; a.y = v.y.coerceAtLeast(0.1f); a.fase += Animacion3d.zancada(5.6f, dt)
             a.ponerPose(Pose3d.HUIR, tiempo)
             if (seguido.conduciendo && abs(coche.velocidad) > 3f) {
                 val dx = a.x - jugador.x; val dz = a.z - jugador.z; val fx = sin(coche.rumbo); val fz = -cos(coche.rumbo)
@@ -381,12 +535,11 @@ class Escena3d {
             }
         }
         val dura = if (a.atropellado) SEGUNDOS_TIRADO else SEGUNDOS_HUIDA
-        a.avance = min(1f, (tiempo - a.poseDesde) / 0.55f)
         // Al final parpadea y desaparece, como en los juegos de la época.
         if (t < dura) return dura - t > 0.7f || (cuadro shr 2) and 1 == 0
         val dx = v.x - jugador.x; val dz = v.z - jugador.z
         if (!v.sinPuesto && t > SEGUNDOS_VUELVE && dx * dx + dz * dz > 30f * 30f) {
-            a.huye = -1f; a.atropellado = false; a.x = v.x; a.y = v.y; a.z = v.z; a.rumbo = v.rumbo; a.pose = v.pose
+            a.huye = -1f; a.atropellado = false; a.nuevo = true; a.x = v.x; a.y = v.y; a.z = v.z; a.rumbo = v.rumbo; a.pose = v.pose
         }
         return false
     }
@@ -433,7 +586,7 @@ class Escena3d {
             n.type == NpcType.POLICE_COP && n.policeCanShoot -> "granadero"
             else -> modeloDe(a.traje?.takeIf { it.tipo == n.type } ?: vestir(a, n, mundo, ahora).also { a.traje = it })
         }
-        a.fase += v * dt * PASO
+        a.fase += Animacion3d.zancada(v, dt)
         val p = when {
             n.isDying || now(n.downedUntil, ahora) -> Pose3d.CAIDO
             n.type == NpcType.ZOMBIE -> Pose3d.ZOMBI
@@ -441,12 +594,10 @@ class Escena3d {
             now(n.callingUntil, ahora) && v < 0.4f -> Pose3d.TELEFONO
             n.type == NpcType.POLICE_COP && n.policeCanShoot && v < 1.2f -> { a.girarA(atan2(jugador.x - a.x, -(jugador.z - a.z)), dt, 0.12f); Pose3d.APUNTAR }
             now(n.aggroUntil, ahora) && v < 1f -> Pose3d.GOLPEAR
-            v > 2.9f -> Pose3d.CORRER
-            v > 0.25f -> Pose3d.CAMINAR
-            else -> Pose3d.QUIETO
+            else -> a.andar(tiempo)
         }
         a.ponerPose(p, tiempo)
-        a.avance = if (p == Pose3d.GOLPEAR) ((tiempo - a.poseDesde) / 1.3f) % 1f else min(1f, (tiempo - a.poseDesde) / 0.55f)
+        a.animar(tiempo)
     }
 
     private fun now(hasta: Long, ahora: Long) = hasta > ahora
@@ -455,21 +606,43 @@ class Escena3d {
         val l = e.currentLocation ?: return
         val nx = mundo.proy.x(l.longitude); val nz = mundo.proy.z(l.latitude)
         val a = jugador
+        a.x -= faltaX * falta; a.z -= faltaZ * falta; falta = 0f
+        if (conducia != e.isDriving) trasladar(e, nx, nz)
         a.muestra(l.latitude, l.longitude, nx, nz)
         a.mover(dt, if (e.isDriving) 0.09f else 0.11f)
+        if (trasladoDesde >= 0f) {
+            val f = (tiempo - trasladoDesde) / trasladoDura
+            if (f >= 1f) trasladoDesde = -1f else { falta = 1f - f * f * (3f - 2f * f); a.x += faltaX * falta; a.z += faltaZ * falta }
+        }
         val suelo = mundo.suelo(a.x, a.z)
-        a.y += (suelo - a.y) * suavizado(dt, 0.07f)
+        pisoJugador += (suelo - pisoJugador) * suavizado(dt, 0.07f); a.y = pisoJugador
         if (cuadro and 7 == 0) a.farol = mundo.plan.luzFarol(a.x, a.z)
         a.modelo = modeloSkin(e.selectedSkin)
         if (e.isDriving) enCoche(e, dt) else aPie(e, dt)
         val s = seguido
-        s.x = a.x; s.z = a.z; s.y = a.y
+        s.x = a.x; s.z = a.z; s.y = pisoJugador; s.salto = a.y - pisoJugador
+    }
+
+    /** Se acaba de subir o de bajar: sale de donde estaba hacia su nuevo lugar en vez de aparecer ahí. */
+    private fun trasladar(e: WorldMapState, nx: Float, nz: Float) {
+        val a = jugador
+        if (conducia != null && !a.nuevo) {
+            faltaX = a.x - nx; faltaZ = a.z - nz
+            trasladoDesde = if (faltaX * faltaX + faltaZ * faltaZ < 8f * 8f) tiempo else -1f
+            trasladoDura = if (e.isDriving) SEGUNDOS_SUBIR else SEGUNDOS_BAJAR
+            a.nuevo = true; a.lat = Double.NaN
+            anguloViejo = if (e.isDriving) null else e.playerMoveAngle
+        }
+        conducia = e.isDriving
     }
 
     private fun enCoche(e: WorldMapState, dt: Float) {
         val c = coche; val a = jugador
-        c.x = a.x; c.y = a.y; c.z = a.z; c.farol = a.farol
-        c.girarA((e.vehicleRotation * PI / 180.0).toFloat(), dt, 0.05f)
+        val rumbo = (e.vehicleRotation * PI / 180.0).toFloat()
+        // El coche no sale del cuerpo del jugador: está en su lugar desde que se sube, y solo la cámara llega poco a poco.
+        c.x = a.x - faltaX * falta; c.y = a.y; c.z = a.z - faltaZ * falta; c.farol = a.farol
+        if (c.nuevo) { c.nuevo = false; c.rumbo = normalizarAngulo(rumbo); c.rumboAntes = c.rumbo; c.velAntes = 0f; c.cabeceo = 0f; c.balanceo = 0f }
+        c.girarA(rumbo, dt, 0.05f)
         c.modelo = if (e.isDrivingPoliceCar) "patrulla" else modeloCoche(e.currentVehicleModel ?: CarModel.SEDAN, e.currentVehicleId.orEmpty())
         c.color = (e.currentVehicleColor ?: 0xFFFFFF) and 0xFFFFFF
         c.torreta = e.isDrivingPoliceCar && e.wantedLevel == 0
@@ -487,23 +660,25 @@ class Escena3d {
         val a = jugador
         val v = sqrt(a.vx * a.vx + a.vz * a.vz)
         a.velocidad = v
-        e.playerMoveAngle?.let { a.girarA(rumboDeAnguloMatematico(it.toDouble()), dt, 0.09f) }
-        a.fase += v * dt * PASO
+        val saliendo = trasladoDesde >= 0f
+        if (saliendo) a.girarA(atan2(-faltaX, faltaZ), dt, 0.08f) else {
+            if (anguloViejo != e.playerMoveAngle || v > 0.6f) anguloViejo = null
+            if (anguloViejo == null) e.playerMoveAngle?.let { a.girarA(rumboDeAnguloMatematico(it.toDouble()), dt, 0.09f) }
+        }
+        a.fase += Animacion3d.zancada(if (saliendo) PASO_AL_BAJAR else v, dt)
         var pose = when {
             e.showWastedScreen -> Pose3d.CAIDO
             e.playerAction == PlayerAction.SPECIAL -> Pose3d.GOLPEAR
-            v > 3.2f || (e.playerAction == PlayerAction.RUN && v > 1.5f) -> Pose3d.CORRER
-            v > 0.25f -> Pose3d.CAMINAR
-            else -> Pose3d.QUIETO
+            saliendo -> Pose3d.CAMINAR
+            else -> a.andar(tiempo)
         }
         if (saltoDesde >= 0f) {
             val f = (tiempo - saltoDesde) / DURACION_SALTO
             if (f >= 1f) saltoDesde = -1f
-            else { a.y += ALTO_SALTO * 4f * f * (1f - f) * 0.35f; if (pose != Pose3d.CAIDO) { pose = Pose3d.SALTAR; a.avance = f } }
+            else { a.y = pisoJugador + ALTO_SALTO * 4f * f * (1f - f); if (pose != Pose3d.CAIDO) pose = Pose3d.SALTAR }
         }
         a.ponerPose(pose, tiempo)
-        if (pose == Pose3d.GOLPEAR) a.avance = ((tiempo - a.poseDesde) / 1.05f) % 1f
-        else if (pose != Pose3d.SALTAR) a.avance = min(1f, (tiempo - a.poseDesde) / 0.55f)
+        a.animar(tiempo)
         seguido.conduciendo = false; seguido.velocidad = v; seguido.rumbo = a.rumbo
         seguido.ojos = 1.62f; seguido.asientoAdelante = 0.12f; seguido.asientoDerecha = 0f; seguido.alto = 1.75f
         coche.nuevo = true
@@ -520,22 +695,35 @@ class Escena3d {
         a.muestra(l.latitude, l.longitude, x, z)
         a.mover(dt, 0.14f)
         val v = sqrt(a.vx * a.vx + a.vz * a.vz)
-        a.velocidad = v; a.modelo = "prankedy"; a.fase += v * dt * PASO
+        a.velocidad = v; a.modelo = "prankedy"; a.fase += Animacion3d.zancada(v, dt)
         if (v > 0.25f) a.girarA(atan2(a.vx, -a.vz), dt, 0.14f)
-        a.ponerPose(if (e.prankedyProjectileActive) Pose3d.GOLPEAR else if (v > 2.9f) Pose3d.CORRER else if (v > 0.25f) Pose3d.CAMINAR else Pose3d.QUIETO, tiempo)
-        a.avance = ((tiempo - a.poseDesde) / 1.2f) % 1f
+        a.ponerPose(if (e.prankedyProjectileActive) Pose3d.GOLPEAR else a.andar(tiempo), tiempo)
+        a.animar(tiempo)
         a.rodear(mundo.plan.bultos, dt)
         ambiente(a, mundo)
         actores.add(a)
     }
 
     companion object {
-        /** Radianes de paso por metro recorrido (un ciclo completo = dos pasos ≈ 1.6 m). */
-        private const val PASO = 3.9f
         private const val SEGUNDOS_TICK = 0.033
         private const val JUNTOS = 0.9f
         const val DURACION_SALTO = 0.62f
         private const val TOPE_VECINOS = 24
+        /** Subirse y bajarse del coche: cuánto tarda el jugador en cruzar la puerta y a qué paso mueve los pies. */
+        private const val SEGUNDOS_BAJAR = 0.5f
+        private const val SEGUNDOS_SUBIR = 0.35f
+        private const val PASO_AL_BAJAR = 1.6f
+        private const val CAMINANTE = "CAMINA_"
+        /** Cuánta gente cercana le estorba el paso al jugador, a qué distancia, y quiénes: los que están en calma y de pie. */
+        private const val CUERPOS = 12
+        private const val CUERPO = 0.48f
+        private const val LEJISIMOS = 1e6f
+        private val FIRMES = setOf(Pose3d.QUIETO, Pose3d.ATENDER, Pose3d.CAMINAR, Pose3d.REVISAR, Pose3d.ACOMODARSE, Pose3d.TELEFONO)
+        private const val ALCANCE_CAMINANTES = 75f
+        /** Separación con la que dos personas se cruzan sin encimarse. */
+        private const val HOLGURA = 0.55f
+        /** A cuántos metros por segundo se hace a un lado un vecino. */
+        private const val AL_LADO = 0.8f
         private const val TOPE_RESTOS = 14
         private const val SEGUNDOS_RESTO = 7f
         private const val ALCANCE_VECINOS = 62f
@@ -543,7 +731,8 @@ class Escena3d {
         private const val SEGUNDOS_HUIDA = 3.6f
         private const val SEGUNDOS_TIRADO = 9f
         private const val SEGUNDOS_VUELVE = 25f
-        private const val ALTO_SALTO = 1.05f
+        /** Metros que sube un salto: lo que da su duración con la gravedad de verdad, y un poco más. */
+        const val ALTO_SALTO = 0.62f
         /** Cuadros sin dibujarse tras los que se olvida a un vecino, y cada cuántos se revisa quién sigue existiendo. */
         private const val OLVIDAR_VECINO = 900
         private const val REVISAR_TRAJES = 600

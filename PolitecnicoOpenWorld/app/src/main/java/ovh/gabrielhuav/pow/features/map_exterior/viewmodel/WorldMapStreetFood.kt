@@ -126,10 +126,12 @@ internal fun WorldMapViewModel.buyStreetFood(food: StreetFood): FoodSale {
         food, StreetFoodRules.menuOf(menu), _uiState.value.playerMoney, sv.enabled, BlackoutRules.active(DayRules.daysSurvived(sv.activeMs)),
         sv.needs, sv.infection, playerHealth, maxPlayerHealth,
     )
+    if (venta == FoodSale.NO_MONEY) soundManager.playEffect(Son.SIN_DINERO)
+    else if (venta == FoodSale.NOT_NEEDED || venta == FoodSale.BLACKOUT) soundManager.playEffect(Son.ERROR)
     if (venta != FoodSale.SOLD) return venta
     // Quien cierra el menú es quien cobra: así, aunque lleguen dos toques, se paga una vez.
     if (_uiState.getAndUpdate { it.copy(streetFoodStall = null) }.streetFoodStall == null) return FoodSale.CLOSED
-    addMoney(-food.price)
+    addMoney(-food.price, suena = false)
     if (sv.enabled) survivalManager.eat(food)
     heal(food.health)
     sonarCompra(food)

@@ -134,6 +134,7 @@ internal fun WorldMapViewModel.updateBarricadeWear(seconds: Double) {
         }
         if (zombies == 0) continue
         val next = DoorRules.damaged(door, zombies, seconds)
+        if (door.state == DoorState.BARRICADED) sonarTablas(at, rota = next.state != door.state)
         updated[id] = next
         changed = true
         if (next.state != door.state) broke = true

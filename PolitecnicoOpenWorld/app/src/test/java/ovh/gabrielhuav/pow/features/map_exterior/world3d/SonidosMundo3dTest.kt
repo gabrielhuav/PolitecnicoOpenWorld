@@ -17,9 +17,9 @@ class SonidosMundo3dTest {
 
     @Test
     fun caben_en_el_presupuesto_de_la_app() {
-        // Los 205 de la tanda T12 más choque.ogg pesan 5.94 MB. Si hace falta más, súbelo a propósito y mide el paquete.
+        // Los de la tanda T12, los del pedido 03 y choque.ogg: 488 archivos y 13.33 MB. Si hace falta más, súbelo a propósito y mide el paquete.
         val total = carpeta.listFiles()!!.sumOf { it.length() }
-        assertTrue("$total bytes", total < 6_100_000)
+        assertTrue("$total bytes", total < 13_500_000)
     }
 
     @Test
@@ -33,29 +33,55 @@ class SonidosMundo3dTest {
         }
     }
 
-    /** Lo peor que puede pedir la mezcla a la vez: 12 bucles, todos de los más pesados, tiene que dejar lugar a los sueltos. */
+    private fun peso(s: SonidoMundo3d) = LargoOgg.bytes(File(carpeta, s.archivo).readBytes())
+    private val trafico get() = FamiliaMotor.entries.map { peso(it.media) }.sortedDescending().take(ReglasSonido3d.TRAFICO).sum()
+    /** Fondo, lo de junto, clima, sirena y helicóptero, todos de los más pesados, y el que se va apagando cuando uno cambia. */
+    private val deFondo get() = SonidoMundo3d.entries.filter { it.bucle }.map(::peso).sortedDescending().take(6).sum()
+
+    private fun familias(vararg primeros: SonidoMundo3d) = primeros.sumOf { p -> (0 until p.variantes).sumOf { peso(SonidoMundo3d.variante(p, it)) } }
+
+    /** Si los bucles y las variantes de lo que se está haciendo caben juntos, cada archivo se lee una vez y no a cada golpe. */
     @Test
-    fun los_bucles_que_suenan_juntos_caben_en_memoria() {
-        fun peso(s: SonidoMundo3d) = LargoOgg.bytes(File(carpeta, s.archivo).readBytes())
+    fun manejando_caben_los_bucles_y_todos_los_choques() {
         val motores = FamiliaMotor.entries.maxOf { f -> setOf(f.ralenti, f.media, f.alta).sumOf(::peso) }
-        val trafico = FamiliaMotor.entries.map { peso(it.media) }.sortedDescending().take(ReglasSonido3d.TRAFICO).sum()
-        val deFondo = SonidoMundo3d.entries.filter { it.name.startsWith("AMBIENTE_") }.map(::peso).sortedDescending().take(4).sum()
-        val resto = peso(SonidoMundo3d.SIRENA_POLICIA_LEJANA) + peso(SonidoMundo3d.ALARMA_COCHE)
-        val total = motores + trafico + deFondo + resto
-        assertTrue("$total bytes", total < BancoSonidos3d.TOPE_BYTES * 9 / 10)
+        val bucles = motores + trafico + peso(SonidoMundo3d.LLANTA_ASFALTO) + deFondo
+        val choques = familias(
+            SonidoMundo3d.CHOQUE_LEVE, SonidoMundo3d.CHOQUE_MEDIO, SonidoMundo3d.CHOQUE_FUERTE, SonidoMundo3d.CHOQUE, SonidoMundo3d.CHOQUE_CONTRA_LAMINA,
+            SonidoMundo3d.VIDRIO_ROTO, SonidoMundo3d.FARO_ROTO, SonidoMundo3d.DERRAPE_CORTO, SonidoMundo3d.DERRAPE_LARGO, SonidoMundo3d.DEFENSA_CAE, SonidoMundo3d.TOPE_1, SonidoMundo3d.BACHE_1,
+        )
+        assertTrue("$bucles + $choques bytes", bucles + choques < BancoSonidos3d.TOPE_BYTES)
     }
 
-    /** Sonidos que esperan a que se conecte la pantalla o la acción que los pide. */
-    private val porConectar = setOf<String>(
-    )
+    @Test
+    fun a_pie_caben_los_bucles_y_toda_la_pelea() {
+        val pelea = familias(
+            SonidoMundo3d.GOLPE_PUNO_1, SonidoMundo3d.GOLPE_PATADA_1, SonidoMundo3d.GOLPE_FALLADO_1, SonidoMundo3d.CAIDA_CUERPO_1, SonidoMundo3d.BATE,
+            SonidoMundo3d.DISPARO_CERCANO_1, SonidoMundo3d.DISPARO_LEJANO_1, SonidoMundo3d.PASO_CAMINANDO_CONCRETO_1, SonidoMundo3d.PASO_CORRIENDO_CONCRETO_1,
+        )
+        assertTrue("$trafico + $deFondo + $pelea bytes", trafico + deFondo + pelea < BancoSonidos3d.TOPE_BYTES)
+    }
 
-    /** Un archivo que ningún código pide solo engorda la app. */
+    /** El siguiente adorno espera a que acabe el anterior, sea cual sea. */
+    @Test
+    fun los_adornos_acaban_antes_del_siguiente() {
+        for (p in listOf(
+            SonidoMundo3d.TRUENO_1, SonidoMundo3d.AVION_PASA, SonidoMundo3d.LICUADORA, SonidoMundo3d.CUCHILLO_TABLA_1, SonidoMundo3d.PLANCHA_VOLTEAR_1, SonidoMundo3d.CAMPANA_PALETERO_1,
+            SonidoMundo3d.SILBATO_GLOBERO, SonidoMundo3d.SILBATO_AFILADOR, SonidoMundo3d.SILBATO_CAMOTES_VAPOR, SonidoMundo3d.AVE_CANTO_1, SonidoMundo3d.PALOMA_ARRULLO_1,
+            SonidoMundo3d.PERRO_LADRA_1, SonidoMundo3d.PERRO_LEJANO_1, SonidoMundo3d.CORTINA_LOCAL_1, SonidoMundo3d.CLAXON_LEJANO_1, SonidoMundo3d.ACELERONES_1,
+            SonidoMundo3d.RADIO_POLICIA_ESTATICA_1, SonidoMundo3d.CAMPANA_IGLESIA, SonidoMundo3d.CAMPANA_ESCOLAR,
+        )) for (i in 0 until p.variantes) {
+            val s = SonidoMundo3d.variante(p, i)
+            assertTrue(s.name, LargoOgg.milisegundos(File(carpeta, s.archivo).readBytes()) < ReglasSonido3d.ENTRE_ADORNOS_MS)
+        }
+    }
+
+    /** Un archivo que ningún código pide solo engorda la app. De cada familia basta el primero: los demás salen de él (`Variantes3d`). */
     @Test
     fun todos_los_sonidos_los_pide_alguien() {
         val codigo = (File("src/main/java").walk() + File("../shared/src/commonMain").walk()).filter { it.extension == "kt" && it.name != "SonidoMundo3d.kt" }
             .joinToString("\n") { it.readText() }
-        val variantes = Regex("_[2-4]$")
-        val sueltos = SonidoMundo3d.entries.filter { it.name !in porConectar && !variantes.containsMatchIn(it.name) && !Regex("\\b${it.name}\\b").containsMatchIn(codigo) }
-        assertTrue("Nadie pide: ${sueltos.map { it.name }}", sueltos.isEmpty())
+        val pedidos = Regex("\\b(?:SonidoMundo3d|Son|MusicaMundo3d)\\.([A-Z][A-Z0-9_]*)").findAll(codigo).map { it.groupValues[1] }.toSet()
+        val primeros = SonidoMundo3d.entries.distinctBy { it.familia }.map { it.name } + (MusicaMundo3d.entries - MusicaMundo3d.RADIO.toSet()).map { it.name }
+        assertEquals("Nadie los pide", emptySet<String>(), primeros.toSet() - pedidos)
     }
 }

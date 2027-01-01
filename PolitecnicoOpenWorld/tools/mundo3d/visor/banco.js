@@ -11,13 +11,13 @@ const m = new Ligero($('c'), { lineas: num('lineas', 400), lejos: num('lejos', 3
 const v = `?t=${Date.now()}`, opcional = (p) => p.catch((e) => { console.warn(String(e)); return null; });
 /** ?campus=escom revisa la ESCOM; sin nada, la UAM Azcapotzalco. */
 const ID = q.get('campus') || 'uam_azc';
-const [atlas, cielo, tper, campus, kit, gente, ciudad, calles, fachadas, objetos] = await Promise.all([
+const [atlas, cielo, tper, campus, kit, gente, ciudad, calles, fachadas, objetos, barrio] = await Promise.all([
   imagen(A + 'atlas.webp' + v), imagen(A + 'cielo.webp' + v), imagen(A + 'personajes.webp' + v),
   paquete(A + ID + '.p3d' + v), paquete(A + 'kit.p3d' + v), paquete(A + 'personajes.p3d' + v),
   opcional(paquete(SALIDA + (ID === 'uam_azc' ? 'ciudad' : 'ciudad_' + ID) + '.p3d' + v)), fetch(A + 'calles_' + ID + '.json' + v).then((r) => r.json()),
-  imagen(A + 'fachadas.webp' + v), imagen(A + 'objetos.webp' + v),
+  imagen(A + 'fachadas.webp' + v), imagen(A + 'objetos.webp' + v), imagen(A + 'barrio.webp' + v),
 ]);
-m.atlas = m.textura(atlas); m.fachadas = m.textura(fachadas); m.objetos = m.textura(objetos); m.texCielo = m.textura(cielo, true);
+m.atlas = m.textura(atlas); m.fachadas = m.textura(fachadas); m.objetos = m.textura(objetos); m.barrio = m.textura(barrio); m.texCielo = m.textura(cielo, true);
 m.agregar(campus); if (ciudad) m.agregar(ciudad);
 m.registrar(kit, m.atlas); m.registrar(gente, m.textura(tper));
 
@@ -141,7 +141,7 @@ function escena(dt) {
   }
   const cam = camara(), mio = yo.coche ? { modelo: yo.coche, coche: true, x: yo.x, y: yo.y, z: yo.z, rumbo: yo.rumbo, tinte: 0xC83232 } : { modelo: q.get('skin') || 'escomboy', x: yo.x, y: yo.y, z: yo.z, rumbo: yo.rumbo, huesos: andar(yo.fase, yo.vel > 0) };
   const cerca = actores.filter((a) => Math.abs(a.x - cam.x) < 230 && Math.abs(a.z - cam.z) < 230);
-  m.dibujar(cam, ambiente(e.hora), dt, { actores: e.vista === 'primera' ? cerca : [...cerca, mio], corte: e.vista === 'chinatown' ? yo : null });
+  m.dibujar(cam, ambiente(e.hora), dt, { actores: e.vista === 'primera' ? cerca : [...cerca, mio], corte: e.vista === 'chinatown' ? yo : null, seguido: yo, deGolpe: !dt });
 }
 
 function cuadro(t) {

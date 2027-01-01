@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.ui
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,8 +12,13 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,11 +28,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.ActionButtonsController
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.DPadController
+import ovh.gabrielhuav.pow.ui.components.ControllerBaseSize
+import ovh.gabrielhuav.pow.ui.components.ControlesTenues
+import ovh.gabrielhuav.pow.ui.components.EstiloTenue
 import ovh.gabrielhuav.pow.ui.components.JoystickController
+import ovh.gabrielhuav.pow.ui.components.LocalEstiloTenue
+import ovh.gabrielhuav.pow.ui.components.ReglasTenue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -49,8 +63,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onClaimCollectiblePressed
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onInteractButtonPressed
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.palancaAPie3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.shoveNearbyZombies
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.toggleWorldInventory
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.BotonSaltar3d
 import ovh.gabrielhuav.pow.features.settings.models.ControlSlotLayout
 import ovh.gabrielhuav.pow.features.settings.models.ControlType
 
@@ -60,8 +76,25 @@ private const val Y_HOLD_INVENTORY_MS = 450L
 private const val X_HOLD_SHOVE_MS = 450L
 
 /** Aplica el ajuste del editor de controles (desplazamiento y opacidad); la escala se aplica aparte. */
-private fun Modifier.controlSlot(slot: ControlSlotLayout): Modifier =
-    offset(x = slot.offsetXDp.dp, y = slot.offsetYDp.dp).alpha(slot.opacity)
+private fun Modifier.controlSlot(slot: ControlSlotLayout, en3d: Boolean = false): Modifier {
+    val puesto = offset(x = slot.offsetXDp.dp, y = slot.offsetYDp.dp)
+    // `alpha` recorta a la caja, y en 3D un control agrandado se sale de ella.
+    return if (!en3d) puesto.alpha(slot.opacity)
+    else puesto.graphicsLayer { alpha = slot.opacity; compositingStrategy = CompositingStrategy.ModulateAlpha }
+}
+
+/**
+ * Pone un control con su tamaño. En los mapas de siempre se escala el de fábrica. En 3D ([estilo] no nulo) se hace del tamaño
+ * de verdad, al centro de la misma caja de siempre: así lo que el jugador acomodó en el editor no se mueve de lugar.
+ */
+@Composable
+private fun ControlConTamano(estilo: EstiloTenue?, escala: Float, modifier: Modifier = Modifier, control: @Composable (Modifier, Dp) -> Unit) {
+    if (estilo == null) { control(modifier.scale(escala), ControllerBaseSize); return }
+    val t = ReglasTenue.tamanoDp(escala).dp
+    Box(modifier.size(ControllerBaseSize), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalEstiloTenue provides estilo) { control(Modifier.requiredSize(t), t) }
+    }
+}
 
 /**
  * Controles en pantalla del mundo abierto (extraído de WorldMapScreen.kt para reducir su
@@ -77,12 +110,16 @@ private fun Modifier.controlSlot(slot: ControlSlotLayout): Modifier =
  *
  * @param optionsExpanded si el menú de Opciones está abierto (desplaza el control de la
  *   derecha a la izquierda — en horizontal Y en vertical — para no taparlo).
+ * @param tenues solo en el mundo 3D: los controles se dibujan casi transparentes y se apagan sin tocarlos.
+ * @param adentroDelCoche cámara en primera persona manejando: la palanca se encima con el tablero y va todavía más tenue.
  */
 @Composable
 fun BoxScope.WorldMapControls(
     uiState: WorldMapState,
     viewModel: WorldMapViewModel,
-    optionsExpanded: Boolean
+    optionsExpanded: Boolean,
+    tenues: ControlesTenues? = null,
+    adentroDelCoche: Boolean = false,
 ) {
 
     val configuration = LocalConfiguration.current
@@ -112,6 +149,10 @@ fun BoxScope.WorldMapControls(
     val layout = uiState.controlsLayout
     val moveScale = effectiveScale * layout.movement.scale
     val actionScale = effectiveScale * layout.actions.scale
+    val en3d = tenues != null
+    val fuerzaPalanca = if (adentroDelCoche) 0.5f else 1f
+    val estiloMover = tenues?.let { remember(it, fuerzaPalanca, layout.movement.opacity) { EstiloTenue(it, fuerzaPalanca, !ReglasTenue.seAtenua(layout.movement.opacity)) } }
+    val estiloBotones = tenues?.let { remember(it, layout.actions.opacity) { EstiloTenue(it, 1f, !ReglasTenue.seAtenua(layout.actions.opacity)) } }
 
     if (uiState.globalZombieMode) {
         androidx.compose.material3.Button(
@@ -131,38 +172,42 @@ fun BoxScope.WorldMapControls(
             val drivingDpad = @Composable { m: Modifier ->
                 // Respeta la preferencia de control: JOYSTICK = joystick de dirección (izq/der);
                 // D-pad = flechitas. Gas/freno siempre en el diamante A/B/X/Y (drivingActions).
-                if (uiState.controlType == ControlType.JOYSTICK)
+                ControlConTamano(estiloMover, moveScale, m.controlSlot(layout.movement, en3d)) { mod, t ->
+                  if (uiState.controlType == ControlType.JOYSTICK)
                     VehicleJoystickController(
-                        modifier = m.controlSlot(layout.movement).scale(moveScale),
+                        modifier = mod, tamano = t,
                         onSteerLeft = { viewModel.steerLeft(it) },
                         onSteerRight = { viewModel.steerRight(it) },
                         onSteerAmount = { viewModel.steerAmount(it) },
                         onDirection = { x, y -> viewModel.driveStick(x, y) }
                     )
-                else
+                  else
                     VehicleDPadController(
-                        modifier = m.controlSlot(layout.movement).scale(moveScale),
+                        modifier = mod, tamano = t,
                         onUp = { /* sin uso en conducción */ },
                         onDown = { /* sin uso en conducción */ },
                         onLeft = { viewModel.steerLeft(it) },
                         onRight = { viewModel.steerRight(it) }
                     )
+                }
             }
             // MISMO diamante Xbox que a pie (control unificado, 2026-07-03):
             // Y SALIR del coche · A gas · B freno · X freno de mano.
             // 🆕 2026-07-12: se RETIRÓ el "mantener Y 3 s → menú de teletransporte" (petición del
             // dueño): el teletransporte ya tiene su propio botón en el menú Mapa. NO recrearlo.
             val drivingActions = @Composable { m: Modifier ->
-                VehicleActionButtonsController(
-                    modifier = m.controlSlot(layout.actions).scale(actionScale),
-                    onAccelerate = { viewModel.accelerate(it) },
-                    onBrake = { viewModel.brake(it) },
-                    onHandbrake = { viewModel.brake(it) },
-                    onExit = { isPressed ->
-                        if (isPressed) viewModel.onInteractButtonPressed()
-                    },
-                    onHorn = { viewModel.honkHorn() }
-                )
+                ControlConTamano(estiloBotones, actionScale, m.controlSlot(layout.actions, en3d)) { mod, t ->
+                    VehicleActionButtonsController(
+                        modifier = mod, tamano = t,
+                        onAccelerate = { viewModel.accelerate(it) },
+                        onBrake = { viewModel.brake(it) },
+                        onHandbrake = { viewModel.brake(it) },
+                        onExit = { isPressed ->
+                            if (isPressed) viewModel.onInteractButtonPressed()
+                        },
+                        onHorn = { viewModel.honkHorn() }
+                    )
+                }
             }
             // El control de la DERECHA (segundo) recibe el desplazamiento.
             if (uiState.swapControls) { drivingActions(Modifier); drivingDpad(rightShiftMod) } else { drivingDpad(Modifier); drivingActions(rightShiftMod) }
@@ -186,10 +231,10 @@ fun BoxScope.WorldMapControls(
                     // `m` (el desplazamiento por el menú de Opciones) va en la COLUMNA, no en el
                     // control: así los gatillos se mueven CON él. Con los gatillos apagados la
                     // columna envuelve un único hijo → el layout queda igual que antes.
-                    Column(modifier = m.controlSlot(layout.movement), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(modifier = m.controlSlot(layout.movement, en3d), horizontalAlignment = Alignment.CenterHorizontally) {
                         shoulders(!uiState.swapControls)
                         if (uiState.controlType == ControlType.DPAD) {
-                            DPadController(modifier = Modifier.scale(moveScale), onDirectionPressed = { direction ->
+                            ControlConTamano(estiloMover, moveScale) { mod, t -> DPadController(modifier = mod, tamano = t, onDirectionPressed = { direction ->
                                 if (uiState.mapProvider.isLocalWorld) {
                                     val angle = when (direction) {
                                         Direction.UP -> PI / 2.0
@@ -199,11 +244,11 @@ fun BoxScope.WorldMapControls(
                                     }
                                     viewModel.moveCharacterByAngle(viewModel.anguloDeMundo(angle))
                                 } else viewModel.moveCharacter(direction)
-                            })
+                            }) }
                         } else {
-                            JoystickController(modifier = Modifier.scale(moveScale), onMove = { angle ->
+                            ControlConTamano(estiloMover, moveScale) { mod, t -> JoystickController(modifier = mod, tamano = t, onRelease = { viewModel.palancaAPie3d(1f) }, onFuerza = { viewModel.palancaAPie3d(it) }, onMove = { angle ->
                                 viewModel.moveCharacterByAngle(viewModel.anguloDeMundo(angle))
-                            })
+                            }) }
                         }
                     }
                 }
@@ -214,22 +259,27 @@ fun BoxScope.WorldMapControls(
                 var yPressedAtMs by remember { mutableStateOf(0L) }
                 var xHoldJob by remember { mutableStateOf<Job?>(null) }
                 val actionComponent = @Composable { m: Modifier ->
-                  Column(modifier = m.controlSlot(layout.actions), horizontalAlignment = Alignment.CenterHorizontally) {
+                  Column(modifier = m.controlSlot(layout.actions, en3d), horizontalAlignment = Alignment.CenterHorizontally) {
                     shoulders(uiState.swapControls)
                     // t20: pista de la acción de Y cuando hay un coche al alcance.
-                    if (uiState.nearCar && !uiState.isDriving) {
-                        androidx.compose.material3.Text(
+                    val pistaDeCoche = @Composable { lugar: Modifier ->
+                        if (uiState.nearCar && !uiState.isDriving) androidx.compose.material3.Text(
                             stringResource(ovh.gabrielhuav.pow.R.string.ctx_board_car),
                             color = androidx.compose.ui.graphics.Color.White,
                             fontSize = 12.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                            modifier = Modifier
+                            modifier = lugar
                                 .background(androidx.compose.ui.graphics.Color(0xCC1A1A22), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
-                    ActionButtonsController(
-                        modifier = Modifier.scale(actionScale),
+                    // En 3D la pista va pegada a la Y y no ocupa alto: al aparecer no empuja los botones ni la palanca.
+                    val arribaDeY = ControllerBaseSize / 2 - ReglasTenue.tamanoDp(actionScale).dp * (ReglasTenue.PASO + ReglasTenue.BOTON / 2f) - 4.dp
+                    pistaDeCoche(if (en3d) Modifier.requiredHeight(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).offset(y = arribaDeY) else Modifier)
+                    ControlConTamano(estiloBotones, actionScale) { mod, t ->
+                      if (estiloBotones != null && !uiState.showWastedScreen) BotonSaltar3d(viewModel.motor3d, estiloBotones, t, aLaDerecha = uiState.swapControls)
+                      ActionButtonsController(
+                        modifier = mod, tamano = t,
                         onActionChanged = { action, isPressed ->
                             if (action == GameAction.X) {
                                 xHoldJob?.cancel()
@@ -259,7 +309,8 @@ fun BoxScope.WorldMapControls(
                             }
                             viewModel.updateActionState(action, isPressed)
                         },
-                    )
+                      )
+                    }
                   }
                 }
                 // El control de la DERECHA (segundo) recibe el desplazamiento.

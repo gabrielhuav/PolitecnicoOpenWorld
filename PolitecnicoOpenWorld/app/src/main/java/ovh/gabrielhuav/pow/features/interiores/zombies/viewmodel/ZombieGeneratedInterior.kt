@@ -18,6 +18,7 @@ import ovh.gabrielhuav.pow.domain.models.survival.CookResult
 import ovh.gabrielhuav.pow.domain.models.survival.SearchGain
 import ovh.gabrielhuav.pow.domain.models.survival.TapResult
 import ovh.gabrielhuav.pow.domain.models.zombie.GeneratedInteriors
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
 import ovh.gabrielhuav.pow.shared.recursos.Res
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_bed_not_tired
 import ovh.gabrielhuav.pow.shared.recursos.zinterior_bed_slept
@@ -108,6 +109,9 @@ internal fun interiorIsDark(buildingId: Long): Boolean {
     val day = InteriorLootBridge.currentDay?.invoke() ?: return false
     return PowerRules.isDark(day, android.os.SystemClock.elapsedRealtime(), InteriorLootBridge.poweredUntil[buildingId] ?: 0L)
 }
+
+/** Hasta cuándo (reloj real) tiene gasolina la planta de luz de la sala [roomId]; 0 si no hay o nunca se encendió. */
+internal fun generatorUntil(roomId: String): Long = GeneratedInteriors.parse(roomId)?.let { InteriorLootBridge.poweredUntil[it.buildingId] } ?: 0L
 
 /** ¿Se ve el superviviente del edificio [buildingId]? Hay uno en la planta y aún no se rescató. */
 internal fun survivorVisible(buildingId: Long): Boolean = buildingId !in InteriorLootBridge.rescued
@@ -261,6 +265,8 @@ internal fun ZombieInteriorViewModel.searchNearbyFurniture(): Boolean {
         val result = PowerRules.check(InteriorLootBridge.currentDay?.invoke() ?: 1, now, until, InteriorLootBridge.cansCarried?.invoke() ?: 0)
         if (result == GeneratorResult.STARTED && InteriorLootBridge.spendCan?.invoke() == true) {
             InteriorLootBridge.poweredUntil[spec.buildingId] = PowerRules.poweredUntil(now)
+            soundManager.playEffect(SonidoMundo3d.PLANTA_LUZ_ARRANCA)
+            soundManager.playEffect(SonidoMundo3d.LUZ_REGRESA, delayMs = 1_000L)
             _state.update { it.copy(generatedRevision = it.generatedRevision + 1) }
         }
         showKeyRes(when (result) {

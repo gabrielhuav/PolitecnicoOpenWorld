@@ -263,6 +263,12 @@ object ReglasGente {
     /** Horas de sol: de noche ninguna lista trae niños. */
     fun esDeDia(hora: Int): Boolean = hora in 7..18
 
+    /** Qué parte de la gente que recorre las banquetas anda en la calle a esa hora. */
+    fun densidad(hora: Int): Float = when (hora.mod(24)) { in 7..20 -> 1f; in 21..23 -> 0.25f; 6 -> 0.35f; else -> 0.09f }
+
+    /** Quien recorre la banqueta de una calle: [orden] distinto = persona distinta. */
+    fun caminante(lugar: LugarGente, momento: Momento, calle: Int, orden: Int): String = quienes(lugar, momento, adulto = false).elegir(calle, orden)
+
     fun momento(hora: Int, finDeSemana: Boolean): Momento =
         if (finDeSemana) { if (esDeDia(hora)) Momento.FIN_DIA else Momento.FIN_NOCHE } else if (esDeDia(hora)) Momento.DIA else Momento.NOCHE
 

@@ -50,21 +50,24 @@ internal class Cielo3d {
             color(amb, e1)
             val u0 = i * VUELTAS / LADOS; val u1 = (i + 1) * VUELTAS / LADOS
             val w0 = (1f - e0 / ALTO_PINTADO).coerceIn(0f, 1f); val w1 = (1f - e1 / ALTO_PINTADO).coerceIn(0f, 1f)
-            val o0 = PINTADO[k] * fuerza; val o1 = PINTADO[k + 1] * fuerza
+            val o0 = pintado(k, amb) * fuerza; val o1 = pintado(k + 1, amb) * fuerza
             v(a0, e0, u0, w0, r0, g0, b0, o0); v(a1, e0, u1, w0, r0, g0, b0, o0); v(a1, e1, u1, w1, c[0], c[1], c[2], o1)
             v(a0, e0, u0, w0, r0, g0, b0, o0); v(a1, e1, u1, w1, c[0], c[1], c[2], o1); v(a0, e1, u0, w1, c[0], c[1], c[2], o1)
         }
         emitir()
     }
 
+    /** Con neblina, lo bajo del cielo es del mismo color que la niebla: si no, los edificios se recortan contra él. */
+    private fun pintado(k: Int, amb: Ambiente3d): Float = if (k <= 4) PINTADO[k] * (1f - 0.7f * amb.bruma) else PINTADO[k]
+
     /** Cerros y ciudad lejana (el de respaldo trae también nubes); de noche las ventanitas se quedan más claras porque la textura ya las trae. */
     fun franja(amb: Ambiente3d) {
         n = 0
-        val r = amb.lejos[0]; val g = amb.lejos[1]; val bl = amb.lejos[2]
+        val r = amb.lejos[0]; val g = amb.lejos[1]; val bl = amb.lejos[2]; val a = 1f - 0.92f * amb.bruma
         for (i in 0 until LADOS) {
             val a0 = i * PASO; val a1 = (i + 1) * PASO; val u0 = i / LADOS.toFloat(); val u1 = (i + 1) / LADOS.toFloat()
-            v(a0, BAJO, u0, 1f, r, g, bl, 1f); v(a1, BAJO, u1, 1f, r, g, bl, 1f); v(a1, ALTO, u1, 0f, r, g, bl, 1f)
-            v(a0, BAJO, u0, 1f, r, g, bl, 1f); v(a1, ALTO, u1, 0f, r, g, bl, 1f); v(a0, ALTO, u0, 0f, r, g, bl, 1f)
+            v(a0, BAJO, u0, 1f, r, g, bl, a); v(a1, BAJO, u1, 1f, r, g, bl, a); v(a1, ALTO, u1, 0f, r, g, bl, a)
+            v(a0, BAJO, u0, 1f, r, g, bl, a); v(a1, ALTO, u1, 0f, r, g, bl, a); v(a0, ALTO, u0, 0f, r, g, bl, a)
         }
         emitir()
     }
@@ -73,19 +76,18 @@ internal class Cielo3d {
     fun astros(r: Rafaga3d, amb: Ambiente3d, der: FloatArray, arr: FloatArray, pintado: Float) {
         val h = amb.hora; val claro = 1f - amb.cubierto
         if (claro < 0.02f) return
-        val sol = ((h - 6f) / 13f * PI).toFloat()
         r.celda(Celda.halo)
-        if (h in 5.6f..19.4f) {
-            val alto = sin(sol) * 0.95f
-            r.color(1f, 0.90f - 0.25f * (1f - alto), 0.72f - 0.45f * (1f - alto).coerceIn(0f, 1f), 0.95f * claro)
-            r.cartel(cos(sol), max(-0.05f, alto), 0.32f, 0.17f, der, arr)
-            r.color(1f, 0.96f, 0.85f, claro); r.cartel(cos(sol), max(-0.05f, alto), 0.32f, 0.075f, der, arr)
+        if (h in 5.8f..19.7f) {
+            // El disco va donde dicen las sombras: los dos salen de [Ambiente3d.discoSol].
+            val s = amb.discoSol; val alto = max(0f, s[1]); val y = max(-0.05f, s[1])
+            r.color(1f, 0.66f + 0.30f * alto, 0.34f + 0.50f * alto, 0.95f * claro); r.cartel(s[0], y, s[2], 0.20f, der, arr)
+            r.color(1f, 0.90f + 0.08f * alto, 0.70f + 0.25f * alto, claro); r.cartel(s[0], y, s[2], 0.07f, der, arr)
         }
         if (amb.noche < 0.4f) return
         val k = (amb.noche - 0.4f) / 0.6f * claro
-        val t = (((h + 24f - 18f) % 24f) / 13f * PI).toFloat()
-        r.color(0.75f, 0.82f, 1f, 0.8f * k); r.cartel(cos(t) * 0.9f, max(0.1f, sin(t)), -0.45f, 0.10f, der, arr)
-        r.color(0.95f, 0.97f, 1f, k); r.cartel(cos(t) * 0.9f, max(0.1f, sin(t)), -0.45f, 0.05f, der, arr)
+        val l = amb.discoLuna; val ly = max(0.1f, l[1])
+        r.color(0.60f, 0.72f, 1f, 0.55f * k); r.cartel(l[0], ly, l[2], 0.13f, der, arr)
+        r.color(0.95f, 0.97f, 1f, k); r.cartel(l[0], ly, l[2], 0.045f, der, arr)
         r.celda(Celda.liso)
         for (i in 0 until ESTRELLAS) {
             val e = ESTRELLA; val o = i * 3
@@ -98,7 +100,7 @@ internal class Cielo3d {
         const val LADOS = 20
         const val PASO = (2 * PI / LADOS).toFloat()
         const val BAJO = -0.045f
-        const val ALTO = 0.46f
+        const val ALTO = 0.33f
         val ANILLOS = floatArrayOf(-1.5f, -0.02f, 0.05f, 0.14f, 0.30f, 0.55f, 0.80f, 1.20f, 1.5707f)
         /** Cuánto tapa el cielo pintado en cada anillo, y las medidas de su imagen (`lote_cielos.py`). */
         val PINTADO = floatArrayOf(0f, 0f, 0.45f, 0.65f, 1f, 1f, 1f, 0f, 0f)

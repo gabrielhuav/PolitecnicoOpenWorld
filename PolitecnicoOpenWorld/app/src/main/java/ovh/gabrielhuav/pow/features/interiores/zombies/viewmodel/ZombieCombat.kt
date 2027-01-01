@@ -15,6 +15,8 @@ import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieType
 import ovh.gabrielhuav.pow.domain.models.zombie.ZoneType
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
+import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
 import kotlin.math.hypot
 import kotlin.random.Random
 
@@ -37,6 +39,7 @@ fun ZombieInteriorViewModel.performPlayerAttack() {
     lastPlayerAttackMs = now
 
     val s = _state.value
+    if (s.selectedSkin == PlayerSkin.robot) soundManager.playEffect(SonidoMundo3d.COMBATE_ROBOT_ATAQUE)
     // 🆕 MIEDO AL COMBATE (paridad con el exterior, 2026-07-11): cada golpe ASUSTA a los NPCs
     // ambientales cercanos, CONECTE O NO — igual que triggerFear en el mapa global.
     scareAmbientNpcs(s.playerX, s.playerY, now)
@@ -60,6 +63,7 @@ fun ZombieInteriorViewModel.performPlayerAttack() {
     val (kx, ky) = knockbackZombie(target.x, target.y, s.playerX, s.playerY, room, MELEE_KNOCKBACK)
     val newHealth = target.health - PLAYER_PUNCH_DAMAGE * playerDamageFactor()
     if (newHealth <= 0f) {
+        soundManager.playVariant(SonidoMundo3d.ZOMBI_CAE_1)
         _state.update { cur ->
             cur.copy(zombies = cur.zombies.map {
                 if (it.id == target.id) it.copy(health = 0f, isDying = true, x = kx, y = ky) else it
@@ -119,9 +123,9 @@ internal fun ZombieInteriorViewModel.hitNearestAmbientNpc(px: Float, py: Float, 
 // ─── COMBATE A DISTANCIA ───────────────────────────────
 internal fun ZombieInteriorViewModel.fireProjectile() {
     if (_state.value.showWastedScreen) return // muerto: no dispara
-    soundManager.playShoot()
     val now = System.currentTimeMillis()
     if (now - lastRangedShotMs < RANGED_COOLDOWN_MS) return
+    soundManager.playVariant(SonidoMundo3d.DISPARO_CERCANO_1)
     lastRangedShotMs = now
     attackAnimUntilMs = now + ATTACK_ANIM_MS
 

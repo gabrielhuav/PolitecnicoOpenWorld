@@ -24,6 +24,36 @@ class CochesKitTest {
     }
 
     @Test
+    fun `el cofre se mide en la malla y queda delante y debajo de los ojos`() {
+        val kit = PaqueteP3d.leer(File("src/main/assets/WORLD3D/kit.p3d").readBytes())!!
+        val con = pedidos.associateWith { Cofre3d.medir(kit.modelo(it)!!) }
+        println("sin cofre: ${con.filterValues { it == null }.keys}")
+        for (n in listOf("tsuru", "vocho").filter { it in pedidos }) assertNotNull("$n sí tiene cofre", con[n])
+        assertTrue("casi ninguno tiene cofre", con.values.count { it != null } >= pedidos.size / 2)
+        for ((n, c) in con) {
+            val p = c?.puntos ?: continue; val m = modelos.getValue(n)
+            for (i in 0 until p.size / 3) {
+                assertTrue("$n: un punto cae fuera de la lámina", p[i * 3 + 1] > 0.3f)
+                assertTrue("$n: estorba la vista (${p[i * 3 + 1]} m de alto, ojos a ${m.asiento[1]})", p[i * 3 + 1] < m.asiento[1] + 0.1f && p[i * 3 + 2] > m.asiento[2])
+            }
+        }
+    }
+
+    @Test
+    fun `el vidrio del retrovisor queda junto a la puerta de quien maneja`() {
+        val kit = PaqueteP3d.leer(File("src/main/assets/WORLD3D/kit.p3d").readBytes())!!
+        val con = pedidos.associateWith { Retrovisor3d.medir(kit.modelo(it)!!) }
+        println("sin retrovisor: ${con.filterValues { it == null }.keys}")
+        assertTrue("casi todos tienen retrovisor", con.values.count { it != null } >= pedidos.size * 3 / 4)
+        for ((n, r) in con) {
+            if (r == null) continue
+            val m = modelos.getValue(n)
+            assertTrue("$n: queda del lado del asiento y afuera de la puerta", r.adentro > m.asiento[0] && r.afuera < m.max[0])
+            assertTrue("$n: va adelante de los ojos", r.zAfuera > m.asiento[2] && r.zAdentro >= r.zAfuera && r.arriba > r.abajo + 0.04f)
+        }
+    }
+
+    @Test
     fun `las ruedas giran en su eje y hay lugar para quien maneja`() {
         for (n in pedidos.flatMap { listOf(it, it + "_fino") }) {
             val m = modelos.getValue(n)

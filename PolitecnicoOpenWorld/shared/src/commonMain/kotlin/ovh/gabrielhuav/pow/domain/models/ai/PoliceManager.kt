@@ -72,6 +72,7 @@ class PoliceManager {
         const val STUCK_TIME_MS = 1500L        // si no avanza 1.5 s, se considera atascada
         const val STUCK_EPS = 0.00002          // ~2 m: umbral para detectar que no se movió
         const val WAYPOINT_REACH = 0.00012     // ~13 m: distancia para pasar al siguiente nodo
+        const val NODO_3D = 0.000027           // ~3 m: en 3D la patrulla da la vuelta en la esquina, no antes
         const val PROGRESS_CHECK_MS = 6000L    // cada cuánto se evalúa si AVANZA hacia ti
         const val MIN_PROGRESS = 0.00025       // ~28 m: si no se acercó al menos esto, da vueltas
         const val DETOUR_DIST = 0.0013         // ~145 m: a qué distancia se manda el desvío
@@ -175,8 +176,9 @@ class PoliceManager {
         val needRoute = pathfind != null &&
             (route0 == null || route0.isEmpty() || now - (carRouteTime[id] ?: 0L) > ROUTE_TTL_MS)
         if (needRoute && pathfind != null) {
-            carRoute[id] = pathfind(unit.location, GeoPoint(tLat, tLon))
-            carRouteIdx[id] = 0
+            val nueva = pathfind(unit.location, GeoPoint(tLat, tLon))
+            carRoute[id] = nueva
+            carRouteIdx[id] = if (directoCerca) primerNodo(nueva) else 0
             carRouteTime[id] = now
         }
 
@@ -188,7 +190,7 @@ class PoliceManager {
         }
 
         // Avanza el cursor saltando los nodos ya alcanzados (deja el último como meta final).
-        val reach = maxOf(WAYPOINT_REACH, speed * 4.0)
+        val reach = if (directoCerca) maxOf(NODO_3D, speed * 2.0) else maxOf(WAYPOINT_REACH, speed * 4.0)
         var idx = (carRouteIdx[id] ?: 0).coerceIn(0, route.size - 1)
         while (idx < route.size - 1 &&
             dist(unit.location.latitude, unit.location.longitude, route[idx].latitude, route[idx].longitude) < reach) {
@@ -196,10 +198,22 @@ class PoliceManager {
         }
         carRouteIdx[id] = idx
         val wp = route[idx]
+        // En 3D va de nodo a nodo por el asfalto: el ajuste a la calle más cercana la pasaba de un sentido al otro y nunca avanzaba.
+        if (directoCerca) return stepOnRoad(unit.location, wp.latitude, wp.longitude, minOf(speed, dist(unit.location.latitude, unit.location.longitude, wp.latitude, wp.longitude)), null)
         // Apuntamos al SIGUIENTE nodo de la ruta (que ya está sobre la calle) y además
         // hacemos snap: como el objetivo va por la calle, el snap mantiene a la unidad
         // SOBRE el asfalto (no vuela edificios) sin el rebote/atasco de antes.
         return stepOnRoad(unit.location, wp.latitude, wp.longitude, speed, snap)
+    }
+
+    /**
+     * Por dónde empezar una ruta recién calculada: su primer nodo es el más cercano, que puede haber quedado atrás. Regresar por él cada vez
+     * que se recalcula (1.5 s) dejaba a las patrullas del 3D yendo y viniendo sin llegar.
+     */
+    private fun primerNodo(r: List<GeoPoint>): Int {
+        if (r.size < 4) return 0
+        fun d(a: GeoPoint, b: GeoPoint) = dist(a.latitude, a.longitude, b.latitude, b.longitude)
+        return if (d(r[0], r[2]) < d(r[1], r[2])) 2 else 1
     }
 
     // Avanza desde 'from' hacia (toLat,toLon) a 'speed', ajustando el resultado a la calle

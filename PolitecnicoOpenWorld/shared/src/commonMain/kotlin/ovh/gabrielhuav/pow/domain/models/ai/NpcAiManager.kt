@@ -212,7 +212,12 @@ class NpcAiManager {
     @Volatile var aLaVista: ((Double, Double) -> Boolean)? = null
     /** Grados desde el centro de la calle hasta la mitad de su banqueta, por id de vía; `null` = los peatones van por el centro. */
     @Volatile var banquetaDe: ((Long) -> Double)? = null
+    /** Calles por donde no pasan coches aunque el mapa diga que sí: las que quedaron dentro de un campus 3D cruzarían bardas y pasto. */
+    @Volatile var sinCoches: Set<Long> = emptySet()
+    internal fun leToca(tipo: NpcType, w: MapWay): Boolean = (tipo == NpcType.CAR && w.isForCars && w.id !in sinCoches) || (tipo == NpcType.PERSON && w.isForPeople)
     private val en3d get() = densidad3d > 0f
+    /** En 3D casi todos son coches de diario; los mapas planos siguen con su sorteo parejo. */
+    private fun otroCoche(): CarModel = if (en3d) Trafico3d.modelo(kotlin.random.Random.nextInt()) else CarModel.entries.random()
     /** Estacionamientos del campus 3D cargado; `null` en los demás mapas. Al cambiarlo se quitan los coches del anterior. */
     @Volatile var cajones3d: Cajones3d? = null
     private var cajonesPuestos: Cajones3d? = null
@@ -980,7 +985,7 @@ class NpcAiManager {
         val dLon = globalPos.longitude - globalPrev.longitude
         val dLat = globalPos.latitude - globalPrev.latitude
         val angle = -((atan2(dLat, dLon)) * 180.0 / PI).toFloat()
-        val carModel = CarModel.entries.random()
+        val carModel = otroCoche()
         if (!canPlaceVehicleWithoutCoveringPoint(
                 center = globalPos,
                 headingDegrees = (angle + 90f) % 360f,
@@ -1133,7 +1138,7 @@ class NpcAiManager {
         val speed   = if (npcType == NpcType.CAR) carSpeed else personSpeed
 
         val validWays = closeWays.filter { way ->
-            val matchType = (npcType == NpcType.CAR && way.isForCars) || (npcType == NpcType.PERSON && way.isForPeople)
+            val matchType = leToca(npcType, way)
             matchType && !isNativeWayOverlappingCustom(way, activeLandmarks)
         }
 
@@ -1175,7 +1180,7 @@ class NpcAiManager {
             targetNodeIndex = startIndex + dir,
             moveDirection = dir,
             carColor = ovh.gabrielhuav.pow.domain.models.map.CarPaints.pick(Random.nextInt()),
-            carModel = CarModel.entries.random(),
+            carModel = otroCoche(),
             isRemote = false,
             visualConfig = visualConfig,
             trait = rollTrait(),

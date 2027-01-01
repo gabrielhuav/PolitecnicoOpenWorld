@@ -182,6 +182,7 @@ private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String 
     }
     extras["pitch"]?.toDoubleOrNull()?.let { motor.camara.girar(0f, Math.toRadians(it).toFloat()) }
     extras["hora"]?.toFloatOrNull()?.let { motor.horaFija = it }
+    extras["clima"]?.let { c -> motor.climaFijo = ovh.gabrielhuav.pow.domain.models.survival.Weather.entries.firstOrNull { it.name.equals(c, true) } }
     extras["lineas"]?.toIntOrNull()?.let { motor.lineasPrueba = it }
     extras["calidad"]?.let { c ->
         ovh.gabrielhuav.pow.features.map_exterior.world3d.Calidad3d.entries.firstOrNull { it.name.equals(c, true) }?.let { motor.calidad = it }
@@ -203,8 +204,10 @@ private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String 
         return "atropellar a ${gente.id} a $m m, vida ${gente.health}"
     }
     extras["persona"]?.let { id -> return "persona $id vida ${remoteEntities[id]?.health}" }
-    extras["estrellas"]?.toIntOrNull()?.let { wantedManager.setWantedLevel(it.coerceIn(0, 5)) }
+    extras["estrellas"]?.toIntOrNull()?.let { wantedManager.setWantedLevel(it.coerceIn(0, 5), System.currentTimeMillis()) }
     val aqui = _uiState.value.currentLocation
     val px = aqui?.let { mundo.proy.x(it.longitude) }; val pz = aqui?.let { mundo.proy.z(it.latitude) }
+    val policias = policeManager.activeUnits()
+    if (policias.isNotEmpty() && aqui != null) Log.d(TAG, "policía: " + policias.joinToString { "${it.type} a ${it.location.distanceMetersTo(aqui).toInt()} m${if (it.isMoving) "" else " parada"}" })
     return "vista ${motor.camara.vista} en x=$px z=$pz fps=${motor.fps} calidad=${motor.calidad}"
 }

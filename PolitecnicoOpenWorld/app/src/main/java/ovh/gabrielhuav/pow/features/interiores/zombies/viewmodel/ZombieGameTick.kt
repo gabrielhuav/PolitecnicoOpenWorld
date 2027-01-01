@@ -13,6 +13,8 @@ import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoom
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
 import ovh.gabrielhuav.pow.domain.models.zombie.ZombieType
 import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerAction
+import ovh.gabrielhuav.pow.features.map_exterior.ui.components.PlayerSkin
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
 import kotlin.math.abs
 import kotlin.math.hypot
 import ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules
@@ -40,7 +42,7 @@ internal fun ZombieInteriorViewModel.tick() {
 
         val zombieNear = s.zombies.any { !it.isDying && hypot(it.x - s.playerX, it.y - s.playerY) < 300f }
         if (zombieNear && now - lastZombieSoundMs > 5000L) {
-            soundManager.playZombieNear()
+            soundManager.playVariant(SonidoMundo3d.ZOMBI_GEMIDO_1)
             lastZombieSoundMs = now
         }
 
@@ -57,6 +59,8 @@ internal fun ZombieInteriorViewModel.contactBiteLands(now: Long, inContact: Bool
     lastContactMs = now
     if (!ZombieBiteRules.canBite(now, biteReadyAtMs, lastBiteMs, ZOMBIE_DAMAGE_COOLDOWN_MS)) return false
     lastBiteMs = now
+    soundManager.playVariant(SonidoMundo3d.ZOMBI_ATAQUE_1)
+    if (_state.value.selectedSkin == PlayerSkin.robot) soundManager.playEffect(SonidoMundo3d.COMBATE_ROBOT_DOLOR)
     return true
 }
 
@@ -289,6 +293,7 @@ internal fun ZombieInteriorViewModel.tickOffline(s: ZombieGameState, now: Long) 
             showKeyRes(Res.string.zinterior_salon_empty)
         }
 
+        if (deadZombieIds.isNotEmpty()) soundManager.playVariant(SonidoMundo3d.ZOMBI_CAE_1)
         deadZombieIds.forEach { id ->
             val deadZombie = workingZombies.firstOrNull { it.id == id }
             if (deadZombie != null) {

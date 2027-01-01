@@ -359,6 +359,14 @@
     <!-- ─── Save/load dialogs (MainActivity) ─── -->
     <string name="save_dialog_load">Load game</string>
     <string name="save_dialog_new_slot">New game · choose slot</string>
+    <string name="save_slot_empty">Slot %1$d (%2$s) · (empty)</string>
+    <string name="save_slot_auto_reserved">Autosave (reserved)</string>
+    <string name="save_slot_auto">Autosave</string>
+    <string name="save_slot_manual">Manual save</string>
+    <string name="save_slot_interior">Interior: %1$s</string>
+    <string name="save_slot_world">World map</string>
+    <string name="save_slot_overwrite">Overwrite</string>
+    <string name="save_slot_delete_ask">Delete this game?</string>
     <string name="save_toast_saved">Game saved (slot %1$d)</string>
     <!-- ─── Metrobus transit (player-facing) ─── -->
     <string name="cd_metrobus_map">Metrobus map</string>
@@ -669,8 +677,6 @@
     <string name="m3d_view_first">First person</string>
     <string name="m3d_view_top">Top-down view</string>
     <string name="m3d_jump">Jump</string>
-    <string name="m3d_turn_left">Turn the camera left</string>
-    <string name="m3d_turn_right">Turn the camera right</string>
     <string name="m3d_minimap">Minimap</string>
     <string name="wm_survival_needs">Needs</string>
     <string name="moodle_hambre">Hunger: eat something soon</string>

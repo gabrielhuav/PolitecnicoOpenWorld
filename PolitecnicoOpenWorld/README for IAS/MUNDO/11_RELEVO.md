@@ -3,6 +3,13 @@
 > Para el agente que continúe (ChatGPT u otro). **Empieza solo cuando el dueño te lo diga**: mientras Claude trabaja en el código, dos
 > agentes escribiendo a la vez se pisan. Lee antes [`09_MUNDO_3D.md`](09_MUNDO_3D.md) y [`10_FASES_MUNDO_3D.md`](10_FASES_MUNDO_3D.md).
 
+## Reanudación del 1 de enero de 2027, 01:40
+
+Los agentes anteriores trabajaron horas y se detuvieron por límite de uso; TODO lo que hicieron sigue en disco sin guardar en git. Empieza por ver qué hay (git status, git diff de tus archivos, archivos nuevos, fotos en salida/), NO lo rehagas: termina lo que falta, arregla lo roto y comprueba.
+COMPILAR: usa siempre bash tools/mundo3d/telefono/compilar.sh <argumentos> en lugar de ./gradlew (hace fila: dos Gradle a la vez se rompen entre sí; con espera larga ponlo con 10 min de límite o en segundo plano).
+HORA LÍMITE: la PC se apaga a las 4:30. Mira la hora con date; no empieces nada nuevo después de las 3:20 y entrega tu informe a más tardar a las 3:35 con el árbol compilando. Una cosa bien acabada vale más que tres a medias. Sé económico: no releas archivos enteros sin necesidad ni generes fotos que no vas a mirar.
+Quien tenga «movimiento y gente»: entrega a más tardar a las 2:45 para que dé tiempo a la prueba jugada.
+
 ## Dónde
 - Carpeta: esta misma copia de trabajo (`.claude/worktrees/fix-campana-hito0-salon2009-escolta-6ee21e/PolitecnicoOpenWorld`).
 - Rama `claude/fix-campana-hito0-salon2009-escolta-6ee21e`, **PR #216, el único abierto**. Todo va ahí; no abras otro ni otra rama.
@@ -113,3 +120,10 @@ GitHub mide el paquete firmado completo y falla si pasa de 500 000 000 bytes. El
 - En la UAM los marcos, rejas y puertas son guinda; en la muestra se pidieron oscuros por error y se repintan en `ventana_uam`.
 - Compara siempre con una foto de antes en el mismo punto: `esc --es x 404 --es z 40 --es mirar 0 --es hora 9`, `416 40 180` y `417 70 330`.
 - `--es lineas 540` cambia el alto de la imagen interna (0 = la de la calidad). En el Xiaomi, 540 líneas corre igual que 360.
+
+## Pausa por límite de uso (31 dic, 23:20)
+- El dueño pidió parar al 85 % del límite de 5 horas; se reinicia a la 1:40. Después se reanuda lo pendiente.
+- **Decidido por el dueño:** colores de las casas más vivos que el 70/25/5 actual (probar 60/30/10) y recuperar los murales, como el del sonidero y el de junto a la casa morada.
+- Interiores 3D: el contrato (etapa 0) está hecho; 1A y 1B quedaron a medias en el árbol. Se reanuda el flujo `interiores-3d-base`.
+- Campus: los paquetes nuevos están en `tools/mundo3d/salida/campus/` y aún no están en el juego.
+- Audios del lote 03: conectados; faltan commit y oírlos en un teléfono.

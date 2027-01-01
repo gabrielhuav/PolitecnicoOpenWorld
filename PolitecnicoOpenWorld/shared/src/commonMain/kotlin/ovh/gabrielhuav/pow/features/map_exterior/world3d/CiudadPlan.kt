@@ -81,6 +81,7 @@ class RejillaCalles(calles: List<Calle3d>) {
     /** Por segmento: 1 = ahí empieza la calle, 2 = ahí termina. Esas puntas se dibujan planas; en un doblez se cuenta redondo. */
     private val puntas = ListaEnteros(4096)
     private val conAutos = BooleanArray(calles.size) { calles[it].autos }
+    private val aceras = FloatArray(calles.size) { calles[it].acera }
     private var i0 = 0; private var j0 = 0; private var ni = 0; private var nj = 0
     private var lado = LADO
     private val inicio: IntArray
@@ -179,6 +180,19 @@ class RejillaCalles(calles: List<Calle3d>) {
         return false
     }
 
+    /** ¿Un arroyo, un andador o su banqueta cubren de verdad (x, z)? Sin holgura: lo que esto niega, se ve. */
+    fun cubre(x: Float, z: Float): Boolean {
+        val c = celdaEn(x, z)
+        if (c < 0) return false
+        for (k in inicio[c] until inicio[c + 1]) {
+            val g = ids[k]; val t = s[g * 5 + 4] + aceras[deCalle[g]] - 0.05f
+            if (d2(g, x, z) >= t * t) continue
+            val o = g * 5; val dx = s[o + 2] - s[o]; val dz = s[o + 3] - s[o + 1]; val p = (x - s[o]) * dx + (z - s[o + 1]) * dz
+            if ((p >= 0f || puntas[g] and 1 == 0) && (p <= dx * dx + dz * dz || puntas[g] and 2 == 0)) return true
+        }
+        return false
+    }
+
     /** ¿Hay una calle a menos de [r] metros de su borde? Igual que `borde(x, z) < r`, pero se detiene en la primera. */
     fun cerca(x: Float, z: Float, r: Float): Boolean {
         val c = celdaEn(x, z)
@@ -190,14 +204,14 @@ class RejillaCalles(calles: List<Calle3d>) {
         return false
     }
 
-    /** Índice de la calle cuyo centro queda más cerca (dentro de su arroyo + [ALCANCE]); -1 = ninguna. Con [conArroyo] no cuentan los andadores. */
-    fun calleEn(x: Float, z: Float, conArroyo: Boolean = false): Int {
+    /** Índice de la calle cuyo centro queda más cerca (dentro de su arroyo + [ALCANCE]); -1 = ninguna. Con [conArroyo] no cuentan los andadores, y [excepto] nunca. */
+    fun calleEn(x: Float, z: Float, conArroyo: Boolean = false, excepto: Int = -1): Int {
         val c = celdaEn(x, z)
         if (c < 0) return -1
         var m = Float.MAX_VALUE; var r = -1
         for (k in inicio[c] until inicio[c + 1]) {
             val g = ids[k]
-            if (conArroyo && !conAutos[deCalle[g]]) continue
+            if ((conArroyo && !conAutos[deCalle[g]]) || deCalle[g] == excepto) continue
             val d = sqrt(d2(g, x, z)) - s[g * 5 + 4]
             if (d < m) { m = d; r = deCalle[g] }
         }
@@ -241,12 +255,56 @@ class Lote(
 ) {
     /** Alto del costado izquierdo y derecho que ya tapa la construcción de junto (0 = se ve completo). */
     var tapaIzq = 0f; var tapaDer = 0f
+    /** Qué tan vivos son sus colores; nunca hay dos de acento juntas. */
+    internal var tono = ArteCiudad.Tono.APAGADO
+    /** Su mural, anuncio o grafiti, el único que lleva, con la cara (0 = frente, 1 = derecha, 3 = izquierda) y el módulo donde va. */
+    internal var ilustrado: Celda? = null
+    /** Su fachada, si [CiudadPlan] le escogió una vistosa; si no, la que le toca por su semilla. */
+    internal var vestido: ArteCiudad.Fachada? = null
+    internal val fachada: ArteCiudad.Fachada get() = vestido ?: ArteCiudad.fachada(semilla, uso == UsoLote.EDIFICIO, tono)
+    internal var cara = 0
+    internal var modulo = 0
+    /** Módulos que ocupa su mural: los de ocho metros y los pintados a dos pisos en un edificio llevan dos. */
+    internal var largoMural = 1
+    /** ¿Va a dos pisos de alto? */
+    internal var muralAlto = false
+    internal fun enMural(i: Int): Boolean = ilustrado != null && i >= modulo && i < modulo + largoMural
+    /** ¿Le toca el balcón vistoso de su fachada? */
+    internal var balcon = false
+    /** ¿Su entrada lleva el rótulo «EDIFICIO 5» de la textura? Uno sí; en los de junto se vería copiado. */
+    internal var rotulado = false
+    /** Pura barda de frente, sin terreno atrás: cierra el hueco entre dos construcciones. */
+    val cierre: Boolean get() = fondo < 1f
+    /** Su fachada trae el letrero «cuidado con el perro»; lo apunta [CiudadMallas] al dibujarlo. */
+    @Volatile var conPerro = false
 
     /** Anota qué costados se tapan entre dos lotes pegados y alineados: esas paredes no se dibujan. */
     fun juntoA(o: Lote) {
         if (ux * o.ux + uz * o.uz < 0.9999f) return
         val a = esquinas; val b = o.esquinas
         if (pegados(a, 2, b, 0)) { tapaDer = tapa(o); o.tapaIzq = o.tapa(this) } else if (pegados(a, 0, b, 2)) { tapaIzq = tapa(o); o.tapaDer = o.tapa(this) }
+    }
+
+    /** El azar con el que [CiudadMallas] lo dibuja. En un negocio, lo primero que sale de ahí es en qué módulo va el local. */
+    internal fun azar(): Azar = Azar(semilla xor 0x5DEECE66DL)
+
+    /** El portón de una barda (-1 = no lleva): lejos de su mural. De un solo módulo lleva una cosa o la otra. */
+    internal val porton: Int get() {
+        val n = modulos(ancho); val sorteo = ArteCiudad.cual(semilla, 221, 12)
+        return if (ancho < 3f || (ilustrado != null && n <= largoMural)) -1 else if (ilustrado != null) (modulo + largoMural + sorteo % (n - largoMural)) % n else if (n == 3) 1 else sorteo % min(n, 2)
+    }
+
+    /** ¿Por el módulo [i] del frente se entra: la puerta de la casa, la del local o el portón? */
+    internal fun esPuerta(i: Int): Boolean {
+        val n = modulos(ancho)
+        return when (uso) {
+            // Con mural en el frente, la puerta va en el módulo que sigue.
+            UsoLote.CASA -> i == if (ilustrado != null && cara == 0 && n > largoMural) (modulo + largoMural) % n else ArteCiudad.cual(semilla, 212, n)
+            UsoLote.NEGOCIO -> i == azar().n(n) || i == ArteCiudad.cual(semilla, 212, n)
+            UsoLote.EDIFICIO, UsoLote.BODEGA -> i == n / 2
+            // Una barda larga lleva puerta cada dos módulos.
+            UsoLote.BARDA -> porton.let { it >= 0 && !enMural(i) && (i == it || (n > 3 && (i - it) % 2 == 0)) }
+        }
     }
 
     private fun tapa(o: Lote): Float = if (o.fondo >= fondo - 0.05f) o.alto else 0f
@@ -264,7 +322,11 @@ class Lote(
         )
     }
 
-    companion object { const val ALTO_PISO = 3f }
+    companion object {
+        const val ALTO_PISO = 3f
+        /** En cuántos módulos de unos 4 m se reparte un muro de [largo] metros. */
+        fun modulos(largo: Float): Int = max(1, (largo / 4f + 0.4f).toInt())
+    }
 }
 
 /** Adorno del kit colocado en la calle. [detalle] = solo se dibuja de cerca. */
@@ -289,7 +351,13 @@ class Objeto3d(val modelo: String, val x: Float, val y: Float, val z: Float, val
 class Cable3d(val ax: Float, val az: Float, val bx: Float, val bz: Float)
 
 /** Rectángulo pintado en el piso (paso de cebra, coladera, tope). (dx, dz) = dirección de la calle. */
-class Pinta3d(val celda: Celda, val x: Float, val z: Float, val dx: Float, val dz: Float, val largo: Float, val ancho: Float, val y: Float = 0.055f, val giro: Boolean = false)
+class Pinta3d(val celda: Celda, val x: Float, val z: Float, val dx: Float, val dz: Float, val largo: Float, val ancho: Float, val y: Float = 0.055f, val giro: Boolean = false, val rgb: Int = 0xF4F0E6) {
+    /** Sus cuatro esquinas (x, z), en orden. */
+    val esquinas: FloatArray get() = floatArrayOf(
+        x + dz * ancho / 2f - dx * largo / 2f, z - dx * ancho / 2f - dz * largo / 2f, x - dz * ancho / 2f - dx * largo / 2f, z + dx * ancho / 2f - dz * largo / 2f,
+        x - dz * ancho / 2f + dx * largo / 2f, z + dx * ancho / 2f + dz * largo / 2f, x + dz * ancho / 2f + dx * largo / 2f, z - dx * ancho / 2f + dz * largo / 2f,
+    )
+}
 
 /** Huella real de OpenStreetMap en metros locales. */
 class Huella3d(val id: Long, val p: FloatArray, val alto: Float, val clase: ClaseHuella, val nombre: String = "") {
@@ -356,6 +424,8 @@ class CiudadPlan(
     /** Salida reutilizable de [Calle3d.en]. Va antes del `init`, que ya la usa. */
     private val q = FloatArray(4)
     private val caja = FloatArray(6)
+    /** Huecos del corazón de las manzanas que esperan árboles. */
+    private val siembra = ArrayList<Pair<FloatArray, Azar>>()
 
     init {
         for (h in huellas) registrarHuella(h)
@@ -365,10 +435,15 @@ class CiudadPlan(
         for (h in huellas) if (h.clase == ClaseHuella.TECHO) columnas(h)
         for (i in orden) lotesDe(i)
         corazones()
+        for (i in orden) cerrar(i)
+        // Hasta que ya está todo construido: si no, una casa que llega después se queda con el árbol adentro.
+        for ((p, az) in siembra) sembrar(p[0], p[1], az)
+        ilustrar()
         // De lo que no puede faltar a lo que cabe donde sobre lugar: cada cosa respeta a las que ya están.
         for (i in orden) if (amueblada(calles[i])) postes(calles[i], i)
         for (p in puertas) puestosDePuerta(p)
         for (i in orden) if (amueblada(calles[i])) mobiliarioDe(i)
+        for (i in orden) if (amueblada(calles[i])) rellenar(i)
         for (h in huellas) if (h.clase == ClaseHuella.PARQUE) parque(h) else if (h.clase == ClaseHuella.CANCHA) cancha(h)
     }
 
@@ -594,7 +669,8 @@ class CiudadPlan(
         c.en(s, q)
         if (rejilla.borde(q[0], q[1], ci) < 0.4f) return
         val zona = zonaDe(q[0], q[1])
-        zona.pintas.add(Pinta3d(Celda.cebra, q[0], q[1], q[2], q[3], 2.6f, c.mitad * 2f - 0.4f, giro = true))
+        val cebra = Pinta3d(Celda.cebra, q[0], q[1], q[2], q[3], 2.6f, c.mitad * 2f - 0.4f, giro = true)
+        if (!despejar(cebra)) zona.pintas.add(cebra)
         // Loseta podotáctil a la orilla de cada banqueta.
         if (c.acera > 0f) for (lado in SENTIDOS) {
             val x = q[0] - q[3] * lado * (c.mitad + 0.62f); val z = q[1] + q[2] * lado * (c.mitad + 0.62f)
@@ -611,6 +687,17 @@ class CiudadPlan(
             az.prob(0.45f) -> poner("senal_alto", px, pz, rumbo, dibujo = Rotulos3d.deCruce(c.p[i * 2], c.p[i * 2 + 1]))
             az.prob(0.4f) -> poner("placa_calle", px, pz, rumbo)
         }
+    }
+
+    /** Donde dos calles llegan casi juntas al cruce sus pasos de cebra caen uno sobre otro: ahí no va ninguno. Cierto si quitó el que ya estaba. */
+    private fun despejar(cebra: Pinta3d): Boolean {
+        for (a in SENTIDOS) for (b in SENTIDOS) {
+            val l = zona(indice(cebra.x + a * CEBRA), indice(cebra.z + b * CEBRA))?.pintas ?: continue
+            val otra = l.firstOrNull { it.celda == Celda.cebra && seEnciman(it.esquinas, cebra.esquinas) } ?: continue
+            l.removeAll { it === otra || (it.celda == Celda.piso_loseta_podotactil_amarilla && abs(it.x - otra.x) + abs(it.z - otra.z) < otra.ancho) }
+            return true
+        }
+        return false
     }
 
     // ── Lotes ───────────────────────────────────────────────────────────────
@@ -668,9 +755,9 @@ class CiudadPlan(
         val v = r.f()
         return when {
             barrio == 0 -> UsoLote.EDIFICIO
-            barrio == 1 && v < 0.5f -> if (ancho >= 8f) UsoLote.BODEGA else UsoLote.BARDA
-            t == TipoCalle.AVENIDA -> if (v < 0.58f) UsoLote.NEGOCIO else if (v < 0.80f && ancho >= 8f) UsoLote.EDIFICIO else if (v < 0.94f) UsoLote.CASA else UsoLote.BARDA
-            else -> if (v < 0.66f) UsoLote.CASA else if (v < 0.87f) UsoLote.NEGOCIO else if (v < 0.91f && ancho >= 8f) UsoLote.EDIFICIO else UsoLote.BARDA
+            barrio == 1 && v < 0.16f -> if (ancho >= 8f) UsoLote.BODEGA else UsoLote.BARDA
+            t == TipoCalle.AVENIDA -> if (v < 0.58f) UsoLote.NEGOCIO else if (v < 0.80f && ancho >= 8f) UsoLote.EDIFICIO else if (v < 0.95f) UsoLote.CASA else UsoLote.BARDA
+            else -> if (v < 0.66f) UsoLote.CASA else if (v < 0.87f) UsoLote.NEGOCIO else if (v < 0.91f && ancho >= 8f) UsoLote.EDIFICIO else if (v < 0.94f) UsoLote.CASA else UsoLote.BARDA
         }
     }
 
@@ -689,11 +776,7 @@ class CiudadPlan(
         return libre
     }
 
-    private fun enLote(x: Float, z: Float): Boolean {
-        val l = lotesEn(celdaLote(x), celdaLote(z)) ?: return false
-        for (k in l.indices) if (dentroPoligono(l[k].esquinas, x, z)) return true
-        return false
-    }
+    private fun enLote(x: Float, z: Float): Boolean = loteEn(x, z) != null
 
     private fun encimaDeOtro(cx: Float, cz: Float, ux: Float, uz: Float, ancho: Float, fondo: Float): Boolean {
         val m = ancho / 2f - 0.15f
@@ -730,6 +813,7 @@ class CiudadPlan(
 
     private fun guardar(l: Lote) {
         nLotes++
+        if (l.uso != UsoLote.BARDA && l.uso != UsoLote.BODEGA) l.tono = ArteCiudad.tono(l.semilla).let { if (it == ArteCiudad.Tono.ACENTO && juntoAOtroAcento(l)) ArteCiudad.Tono.MEDIO else it }
         zonaDe(l.cx - l.nx * l.fondo / 2f, l.cz - l.nz * l.fondo / 2f).lotes.add(l)
         val e = l.esquinas
         val x0 = minOf(e[0], e[2], e[4], e[6]); val x1 = maxOf(e[0], e[2], e[4], e[6])
@@ -738,6 +822,185 @@ class CiudadPlan(
             lotesPorCelda.obtener(RejillaCalles.clave(i, j)) { ArrayList(6) }.add(l)
         }
     }
+
+    private fun juntoAOtroAcento(l: Lote): Boolean {
+        val x = l.cx - l.nx * l.fondo / 2f; val z = l.cz - l.nz * l.fondo / 2f
+        for (i in celdaLote(x - CELDA_LOTE)..celdaLote(x + CELDA_LOTE)) for (j in celdaLote(z - CELDA_LOTE)..celdaLote(z + CELDA_LOTE)) lotesEn(i, j)?.forEach { o ->
+            if (o.tono != ArteCiudad.Tono.ACENTO) return@forEach
+            val dx = o.cx - o.nx * o.fondo / 2f - x; val dz = o.cz - o.nz * o.fondo / 2f - z
+            if (dx * dx + dz * dz < CELDA_LOTE * CELDA_LOTE) return true
+        }
+        return false
+    }
+
+    /**
+     * Para qué se usa el terreno que asoma en (x, z): patio de concreto pegado a lo construido y alrededor de las casas, pasto en los
+     * parques y en los jardines de los edificios, tierra donde no hay nada o solo hay naves y bardas.
+     */
+    internal fun terreno(x: Float, z: Float): ArteCiudad.Terreno {
+        var casa = JARDIN; var edificio = JARDIN
+        for (i in indice(x - JARDIN)..indice(x + JARDIN)) for (j in indice(z - JARDIN)..indice(z + JARDIN)) huellasPorCelda[RejillaCalles.clave(i, j)]?.forEach { h ->
+            if (h.clase == ClaseHuella.AGUA || h.clase == ClaseHuella.CANCHA) return@forEach
+            var d = if (dentroPoligono(h.p, x, z)) 0f else JARDIN
+            for (k in h.p.indices step 2) { val n = (k + 2) % h.p.size; d = min(d, sqrt(distancia2Segmento(x, z, h.p[k], h.p[k + 1], h.p[n], h.p[n + 1]))) }
+            if (h.clase == ClaseHuella.PARQUE) { if (d < ORILLA) return ArteCiudad.Terreno.PASTO } else if (h.clase == ClaseHuella.EDIFICIO) edificio = min(edificio, d) else casa = min(casa, d)
+        }
+        for (i in celdaLote(x - JARDIN)..celdaLote(x + JARDIN)) for (j in celdaLote(z - JARDIN)..celdaLote(z + JARDIN)) lotesEn(i, j)?.forEach { l ->
+            if (l.uso == UsoLote.BARDA || l.uso == UsoLote.BODEGA) return@forEach
+            val dx = x - l.cx; val dz = z - l.cz
+            val a = max(0f, abs(dx * l.ux + dz * l.uz) - l.ancho / 2f); val t = -(dx * l.nx + dz * l.nz); val b = max(0f, max(-t, t - l.fondo)); val d = sqrt(a * a + b * b)
+            if (l.uso == UsoLote.EDIFICIO) edificio = min(edificio, d) else casa = min(casa, d)
+        }
+        return when {
+            casa < PATIO || edificio < PATIO -> ArteCiudad.Terreno.PATIO
+            // Camellones y jardineras de la calle.
+            rejilla.cerca(x, z, ORILLA) -> if (min(casa, edificio) < ORILLA + 1f) ArteCiudad.Terreno.PATIO else ArteCiudad.Terreno.PASTO
+            else -> if (edificio < min(casa, JARDIN)) ArteCiudad.Terreno.PASTO else ArteCiudad.Terreno.TIERRA
+        }
+    }
+
+    /** ¿Asoma el terreno en (x, z)? Ahí puede crecer hierba. */
+    internal fun pelon(x: Float, z: Float): Boolean = !rejilla.cerca(x, z, 3.2f) && !enLote(x, z) && !enHuella(x, z) && !excluido(x, z)
+
+    /** ¿Se ve el terreno en (x, z)? A diferencia de [pelon], que se aparta de la calle para no sembrarle hierba en la orilla, aquí cuenta hasta el último palmo. */
+    internal fun asoma(x: Float, z: Float): Boolean = !rejilla.cubre(x, z) && !enLote(x, z) && !enHuella(x, z) && !excluido(x, z)
+
+    /**
+     * Cierra con una barda los huecos del paño que dejan ver las traseras de la manzana. Los huecos largos conservan pasos abiertos, y
+     * frente a un campus no se cierra nada: ahí hay puertas.
+     */
+    private fun cerrar(ci: Int) {
+        val c = calles[ci]
+        if (c.tipo == TipoCalle.SERVICIO || c.total < 10f) return
+        for (lado in SENTIDOS) {
+            var desde = -1f; var s = 0.5f
+            while (s <= c.total) {
+                val hueco = s < c.total - 0.5f && abierto(c, ci, s, lado)
+                if (hueco && desde < 0f) desde = s
+                if (desde >= 0f && (!hueco || s - desde >= BARDA_LARGA)) {
+                    val fin = if (hueco) s else s - 0.5f
+                    if (fin - desde >= 0.5f) bardaDeCierre(c, desde - 0.3f, fin + 0.3f, lado)
+                    desde = -1f
+                    if (hueco) s += PASO_ABIERTO
+                }
+                s += 0.5f
+            }
+        }
+    }
+
+    /** ¿Se ve la manzana por el paño de la banqueta a [s] metros del inicio de la calle? */
+    private fun abierto(c: Calle3d, ci: Int, s: Float, lado: Int): Boolean {
+        c.en(s, q)
+        val mx = -q[3] * lado; val mz = q[2] * lado; val d = c.mitad + max(c.acera, 0.4f)
+        val x = q[0] + mx * (d + 0.3f); val z = q[1] + mz * (d + 0.3f)
+        if (rejilla.borde(x, z, ci) < LIBRE_CIERRE || rejilla.cerca(x, z, min(d - c.mitad, 2f)) || enHuella(x, z) || enLote(x, z)) return false
+        // Ni frente a un campus ni donde atrás hay otra calle (un camellón), una cancha o un parque: eso sí vale la pena verlo.
+        for (k in 0..5) { val px = x + mx * k * 3f; val pz = z + mz * k * 3f; if (excluido(px, pz) || rejilla.borde(px, pz, ci) < 0.5f || abiertoAlPublico(px, pz)) return false }
+        return puertas.none { (it[0] - x) * (it[0] - x) + (it[1] - z) * (it[1] - z) < LEJOS_DE_PUERTA * LEJOS_DE_PUERTA }
+    }
+
+    private fun abiertoAlPublico(x: Float, z: Float): Boolean = huellasPorCelda[RejillaCalles.clave(indice(x), indice(z))]?.any { it.clase in DE_PISO && dentroPoligono(it.p, x, z) } == true
+
+    private fun bardaDeCierre(c: Calle3d, desde: Float, hasta: Float, lado: Int) {
+        c.en(desde, q)
+        val d = c.mitad + max(c.acera, 0.4f) + 0.06f
+        val ax = q[0] - q[3] * lado * d; val az = q[1] + q[2] * lado * d
+        c.en(hasta, q)
+        val bx = q[0] - q[3] * lado * d; val bz = q[1] + q[2] * lado * d
+        val ancho = sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az))
+        if (ancho < 0.8f) return
+        // De izquierda a derecha visto desde la calle: del lado derecho del recorrido, al revés de como avanza.
+        val ux = (ax - bx) / ancho * lado; val uz = (az - bz) / ancho * lado
+        val cx = (ax + bx) / 2f; val cz = (az + bz) / 2f
+        // Donde la calle dobla la cuerda puede meterse a la banqueta o a una casa: ahí se deja como estaba.
+        for (k in -4..4) { val x = cx + ux * ancho * k / 8f; val z = cz + uz * ancho * k / 8f; if (rejilla.cerca(x, z, max(c.acera, 0.4f) - 0.25f) || excluido(x, z)) return }
+        guardar(Lote(cx, cz, ux, uz, ancho, 0.3f, UsoLote.BARDA, 1, Azar(c.id * 211 + (desde * 2f).toLong() * 7919L + lado).largo()))
+    }
+
+    // ── Lo que llama la atención ────────────────────────────────────────────
+    private class Vistoso(val celda: Celda, val x: Float, val z: Float)
+
+    /** Reparte murales, grafiti y balcones: uno por lote y nunca dos iguales a menos de [ENTRE_IGUALES] metros. */
+    private fun ilustrar() {
+        val hechos = MapaCeldas<ArrayList<Vistoso>>(1024)
+        // Primero los que pidió el dueño, en la casa que hoy está donde los extrañó.
+        for ((x, z, c) in PEDIDOS) lotesCerca(x, z, 5f).filter { it.uso == UsoLote.CASA && !it.interior && Lote.modulos(it.ancho) > 1 }.minByOrNull { (it.cx - x) * (it.cx - x) + (it.cz - z) * (it.cz - z) }?.let {
+            it.modulo = 0; it.ilustrado = c; apuntar(c, it.cx, it.cz, hechos)
+        }
+        for (z in zonas.valores()) for (l in z.lotes) if (l.uso != UsoLote.BODEGA && !l.interior && l.ilustrado == null) mural(l, hechos)
+        vestir()
+        for (z in zonas.valores()) for (l in z.lotes) {
+            if (l.uso == UsoLote.EDIFICIO && !l.interior && solo(Celda.entrada_deptos, l.cx, l.cz, hechos, ENTRE_RELLANOS)) { l.rotulado = true; apuntar(Celda.entrada_deptos, l.cx, l.cz, hechos) }
+            if (l.uso == UsoLote.BARDA || l.uso == UsoLote.BODEGA || l.pisos < 2) continue
+            val b = l.fachada.balcon ?: continue
+            if (solo(b, l.cx, l.cz, hechos)) { l.balcon = true; apuntar(b, l.cx, l.cz, hechos) }
+        }
+    }
+
+    /** Las casas que más se miran (la de la esquina, la del mural y las de junto) llevan fachada con cantera, arco o macetas, distinta de sus vecinas. */
+    private fun vestir() {
+        for ((x, z, f) in VESTIDOS) casaEn(x, z)?.vestido = f
+        for (z in zonas.valores()) for (l in z.lotes) {
+            if (!esCasa(l) || l.vestido != null) continue
+            val cerca = lotesCerca(l.cx, l.cz, CERCA_DE_MURAL).filter { it !== l && !it.interior && it.uso != UsoLote.BODEGA }
+            val seMira = l.ilustrado != null || cerca.any { it.ilustrado != null && it.cara == 0 && it.nx * l.nx + it.nz * l.nz > 0.9f } || daALaCalle(l, 1) || daALaCalle(l, 3)
+            if (!seMira || ArteCiudad.esRica(l.fachada)) continue
+            l.vestido = ArteCiudad.rica(l.semilla, l.tono, cerca.filter { esCasa(it) }.map { it.fachada })
+        }
+    }
+
+    private fun esCasa(l: Lote): Boolean = !l.interior && (l.uso == UsoLote.CASA || l.uso == UsoLote.NEGOCIO)
+    private fun casaEn(x: Float, z: Float): Lote? = lotesCerca(x, z, 5f).filter(::esCasa).minByOrNull { (it.cx - x) * (it.cx - x) + (it.cz - z) * (it.cz - z) }
+
+    private fun mural(l: Lote, hechos: MapaCeldas<ArrayList<Vistoso>>) {
+        val frente = Lote.modulos(l.ancho); val lado = Lote.modulos(l.fondo)
+        val opciones: List<Celda>
+        when {
+            l.uso == UsoLote.BARDA -> {
+                if (l.ancho < 3f || ArteCiudad.cual(l.semilla, 220, 100) >= if (frente > 1) 85 else 50) return
+                l.cara = 0; l.modulo = ArteCiudad.cual(l.semilla, 221, frente); opciones = ArteCiudad.EN_BARDA
+            }
+            // En la esquina, el costado que da a la otra calle; si no hay, la cortina de un edificio.
+            l.fondo > 7f && ArteCiudad.cual(l.semilla, 220, 100) < 85 && (daALaCalle(l, 1) || daALaCalle(l, 3)) -> {
+                l.cara = if (daALaCalle(l, 1)) 1 else 3; l.modulo = if (l.cara == 1) 0 else lado - 1; opciones = ArteCiudad.EN_COSTADO
+            }
+            // Una casa con dos módulos o más presta uno de su frente.
+            l.uso == UsoLote.CASA && frente > 1 && ArteCiudad.cual(l.semilla, 222, 100) < 14 -> { l.cara = 0; l.modulo = ArteCiudad.cual(l.semilla, 221, frente); opciones = ArteCiudad.EN_CASA }
+            l.uso == UsoLote.EDIFICIO && frente > 2 && ArteCiudad.cual(l.semilla, 222, 100) < 40 -> { l.cara = 0; l.modulo = if (ArteCiudad.cual(l.semilla, 221, 2) == 0) 0 else frente - 1; opciones = ArteCiudad.EN_CORTINA }
+            else -> return
+        }
+        val e = l.esquinas; val i = l.cara * 2; val j = (i + 2) % 8
+        val f = (l.modulo + 0.5f) / if (l.cara == 0) frente else lado
+        val x = e[i] + (e[j] - e[i]) * f; val z = e[i + 1] + (e[j + 1] - e[i + 1]) * f
+        val primero = ArteCiudad.cual(l.semilla, 223, opciones.size)
+        for (k in opciones.indices) {
+            val c = opciones[(primero + k) % opciones.size]
+            val n = if (l.cara == 0) frente else lado; val doble = ArteCiudad.mitad(c) != null
+            if (doble && n < 2) continue
+            if (!solo(c, x, z, hechos)) continue
+            l.ilustrado = c; apuntar(c, x, z, hechos)
+            l.muralAlto = !doble && l.cara != 0 && l.pisos > 2 && n > 1
+            if (doble || l.muralAlto) { l.largoMural = 2; l.modulo = min(l.modulo, n - 2) }
+            return
+        }
+    }
+
+    /** ¿El costado [cara] queda a la vista de otra calle? */
+    private fun daALaCalle(l: Lote, cara: Int): Boolean {
+        if ((if (cara == 1) l.tapaDer else l.tapaIzq) > 0f) return false
+        val s = if (cara == 1) 1f else -1f; val a = (l.ancho / 2f + 1.5f) * s
+        val x = l.cx + l.ux * a - l.nx * l.fondo / 2f; val z = l.cz + l.uz * a - l.nz * l.fondo / 2f
+        return rejilla.cerca(x, z, 3.5f) && !enLote(x, z)
+    }
+
+    private fun solo(c: Celda, x: Float, z: Float, hechos: MapaCeldas<ArrayList<Vistoso>>, r: Float = ENTRE_IGUALES): Boolean {
+        for (i in indice(x - r)..indice(x + r)) for (j in indice(z - r)..indice(z + r)) {
+            if (hechos[RejillaCalles.clave(i, j)]?.any { it.celda == c && (it.x - x) * (it.x - x) + (it.z - z) * (it.z - z) < r * r } == true) return false
+        }
+        return true
+    }
+
+    private fun apuntar(c: Celda, x: Float, z: Float, hechos: MapaCeldas<ArrayList<Vistoso>>) { hechos.obtener(RejillaCalles.clave(indice(x), indice(z))) { ArrayList() }.add(Vistoso(c, x, z)) }
 
     // ── Corazón de las manzanas ─────────────────────────────────────────────
     /** Naves, vecindades y árboles donde no llega ninguna calle: sin esto el centro de las manzanas sería un llano vacío. */
@@ -761,14 +1024,18 @@ class CiudadPlan(
             val cx = x + guia.nx * fondo / 2f; val cz = z + guia.nz * fondo / 2f
             if (!cabe(x, z, guia, ancho, fondo) || encimaDeOtro(cx, cz, guia.ux, guia.uz, ancho, fondo)) continue
             val v = az.f(); val grande = ancho > 12f
-            val naves = if (grande) 0.62f else 0.1f
-            val uso = if (v < naves) UsoLote.BODEGA else if (grande && v < 0.8f) UsoLote.EDIFICIO else UsoLote.CASA
+            val naves = if (grande) 0.2f else 0.04f
+            val uso = if (v < naves) UsoLote.BODEGA else if (grande && v < 0.45f) UsoLote.EDIFICIO else UsoLote.CASA
             guardar(Lote(cx, cz, guia.ux, guia.uz, ancho, fondo, uso, if (uso == UsoLote.EDIFICIO) 4 + az.n(2) else 1 + az.n(2), az.largo(), interior = true))
             return
         }
+        siembra.add(Pair(floatArrayOf(x, z), az))
+    }
+
+    private fun sembrar(x: Float, z: Float, az: Azar) {
         for (i in 0..az.n(3)) {
             val px = x + az.entre(-6f, 6f); val pz = z + az.entre(-6f, 6f)
-            if (rejilla.cerca(px, pz, 2f) || excluido(px, pz) || enHuella(px, pz) || encimaDeOtro(px, pz, 1f, 0f, 2f, 2f)) continue
+            if (rejilla.cerca(px, pz, 2f) || excluido(px, pz) || enHuella(px, pz) || encimaDeOtro(px, pz + 1f, 1f, 0f, 2f, 2f)) continue
             poner(if (juntoACampus(px, pz)) ArteCiudad.arbolAngosto(az.f()) else ArteCiudad.arbolDePatio(az.f()), px, pz, az.entre(0f, 6.28f), az.entre(0.8f, 1.2f), detalle = false, y = 0f)
         }
     }
@@ -865,6 +1132,43 @@ class CiudadPlan(
         }
     }
 
+    /** En los tramos pelones de banqueta pone lo que iría ahí: árbol, maceta, bote o banca, según de qué sea el lote y en su orilla, lejos de la puerta. */
+    private fun rellenar(ci: Int) {
+        val c = calles[ci]
+        for (lado in SENTIDOS) {
+            val az = Azar(c.id * 173 + lado)
+            var s = 2f; var vacio = az.entre(0f, 6f)
+            while (s < c.total - 2f) {
+                c.en(s, q)
+                val mx = -q[3] * lado; val mz = q[2] * lado; val x = q[0] + mx * (c.mitad + 0.8f); val z = q[1] + mz * (c.mitad + 0.8f)
+                vacio = if (bultos.cerca(x, z, 1.8f)) 0f else vacio + 2f
+                if (vacio > TRAMO_PELON) {
+                    val l = loteEn(x + mx * (c.acera + 0.6f), z + mz * (c.acera + 0.6f))
+                    // De la mitad del lote a su orilla más cercana: por ahí no hay puertas.
+                    val a = if (l == null) 0f else (x - l.cx) * l.ux + (z - l.cz) * l.uz
+                    val t = if (l == null) s else s + (if (a > 0f) l.ancho / 2f - a else -l.ancho / 2f - a) * (l.ux * q[2] + l.uz * q[3]).let { if (it < 0f) -1f else 1f }
+                    vacio = if (adornar(c, ci, t, lado, l?.uso, az)) 2f else TRAMO_PELON - 4f
+                }
+                s += 2f
+            }
+        }
+    }
+
+    private fun adornar(c: Calle3d, ci: Int, s: Float, lado: Int, uso: UsoLote?, az: Azar): Boolean {
+        val v = az.f()
+        val arbol = when (uso) { UsoLote.CASA -> 0.3f; UsoLote.NEGOCIO -> 0.15f; UsoLote.EDIFICIO -> 0.35f; else -> 0.45f }
+        if (v < arbol) return arbolEnAcera(c, ci, s, lado, az)
+        val que = when (uso) {
+            UsoLote.NEGOCIO -> if (v < 0.5f) "bote_basura" else if (v < 0.8f) "jardinera" else "senal_no_estacionar"
+            UsoLote.EDIFICIO -> if (v < 0.8f && c.acera > 2.5f) "banca" else "jardinera"
+            UsoLote.CASA -> if (v < 0.85f) "jardinera" else "bote_basura"
+            else -> if (v < 0.65f) "bulto_basura" else if (v < 0.85f) "tambo" else "telefono"
+        }
+        return enAcera(c, ci, s, lado, 0.6f, que, 1f, true)
+    }
+
+    private fun loteEn(x: Float, z: Float): Lote? = lotesEn(celdaLote(x), celdaLote(z))?.firstOrNull { dentroPoligono(it.esquinas, x, z) }
+
     private fun postes(c: Calle3d, ci: Int) {
         val az = Azar(c.id * 77 + 5)
         var s = az.entre(5f, 14f); var lado = 1; var antes: FloatArray? = null; var k = 0
@@ -873,7 +1177,7 @@ class CiudadPlan(
             c.en(s, q)
             val tx = q[2]; val tz = q[3]
             val ox = q[0] - tz * lado * (c.mitad + 0.45f); val oz = q[1] + tx * lado * (c.mitad + 0.45f)
-            if (rejilla.borde(ox, oz, ci) > 0.5f && !excluido(ox, oz)) {
+            if (rejilla.borde(ox, oz, ci) > 0.5f && !excluido(ox, oz) && !estorbado(ox, oz)) {
                 // El brazo del farol mira hacia el arroyo.
                 poner("poste_luz", ox, oz, rumboDe(tz * lado, -tx * lado), detalle = false)
                 farol(ox + tz * lado * 1.4f, oz - tx * lado * 1.4f)
@@ -883,7 +1187,7 @@ class CiudadPlan(
                 if (s2 < c.total - 2f) {
                     c.en(s2, q)
                     val px = q[0] - q[3] * ladoCables * (c.mitad + 0.45f); val pz = q[1] + q[2] * ladoCables * (c.mitad + 0.45f)
-                    if (rejilla.borde(px, pz, ci) > 0.4f && !excluido(px, pz)) {
+                    if (rejilla.borde(px, pz, ci) > 0.4f && !excluido(px, pz) && !estorbado(px, pz)) {
                         poner("poste_cables", px, pz, rumboDe(q[3] * ladoCables, -q[2] * ladoCables), detalle = false)
                         antes?.let { a -> zonaDe((a[0] + px) / 2f, (a[1] + pz) / 2f).cables.add(Cable3d(a[0], a[1], px, pz)) }
                         antes = floatArrayOf(px, pz)
@@ -898,11 +1202,14 @@ class CiudadPlan(
     internal fun juntoACampus(x: Float, z: Float): Boolean = SENTIDOS.any { a -> SENTIDOS.any { b -> excluido(x + a * COPA, z + b * COPA) } }
 
     /** Árbol de banqueta: la especie la ponen la colonia y la calle ([ArteCiudad.arbolDeCalle]). */
-    private fun arbolEnAcera(c: Calle3d, ci: Int, s: Float, lado: Int, az: Azar) {
+    private fun arbolEnAcera(c: Calle3d, ci: Int, s: Float, lado: Int, az: Azar): Boolean {
         val v = az.f(); val k = az.entre(0.75f, 1.1f); val giro = az.entre(0f, 6.28f)
         c.en(s, q)
         val x = q[0] - q[3] * lado * (c.mitad + 0.75f); val z = q[1] + q[2] * lado * (c.mitad + 0.75f)
-        colocar(c, ci, s, lado, 0.75f, if (juntoACampus(x, z)) ArteCiudad.arbolAngosto(v) else ArteCiudad.arbolDeCalle(c, x, z, v), k, false, giro)
+        if (!colocar(c, ci, s, lado, 0.75f, if (juntoACampus(x, z)) ArteCiudad.arbolAngosto(v) else ArteCiudad.arbolDeCalle(c, x, z, v), k, false, giro)) return false
+        // Su cajete de tierra, donde ninguna otra banqueta llega a la misma altura.
+        if (rejilla.borde(x, z, ci) > SIN_OTRA_BANQUETA) zonaDe(x, z).pintas.add(Pinta3d(Celda.piso_tierra_hojas, x, z, q[2], q[3], 1.2f, 1.1f, y = suelos.altoAcera(ci) + 0.01f, rgb = 0xA8B4CC))
+        return true
     }
 
     /**
@@ -923,7 +1230,8 @@ class CiudadPlan(
         val mx = -tz * lado; val mz = tx * lado
         val x = q[0] + mx * (c.mitad + d); val z = q[1] + mz * (c.mitad + d)
         val arbol = modelo.startsWith("arbol")
-        if (rejilla.borde(x, z, ci) < 1.4f || excluido(x, z) || enHuella(x, z) || bultos.cerca(x, z, if (arbol) 0.9f else HUECOS[modelo] ?: 0.35f)) return false
+        if (rejilla.borde(x, z, ci) < 1.4f || excluido(x, z) || enHuella(x, z) || estorbado(x, z) || bultos.cerca(x, z, if (arbol) 0.9f else HUECOS[modelo] ?: 0.35f)) return false
+        if (!modelo.startsWith("senal") && tapaPuerta(x, z, mx, mz, c.acera - d + 0.6f, if (arbol) 0.3f else if (modelo == "puesto_tianguis") MEDIO_TIANGUIS else HUECOS[modelo] ?: 0.35f)) return false
         // Donde la calle dobla, las fachadas se meten a la banqueta: un puesto quedaría dentro de la sala de alguien.
         if (modelo in HUECOS && (enLote(x + mx * 0.75f, z + mz * 0.75f) || enLote(x + tx + mx * 0.6f, z + tz + mz * 0.6f) || enLote(x - tx + mx * 0.6f, z - tz + mz * 0.6f))) return false
         // Los puestos atienden hacia la banqueta, salvo el tianguis; las señales miran a quien viene por la calle.
@@ -938,12 +1246,26 @@ class CiudadPlan(
         return true
     }
 
-    /** Hilera de puestos de lona rosa sobre una banqueta, de cara a la calle. */
+    /** ¿Cae (x, z) en un arroyo o dentro de una construcción? Donde la calle dobla pasa, y ahí no va ni un poste. */
+    private fun estorbado(x: Float, z: Float): Boolean = rejilla.enArroyo(x, z) || enLote(x, z) ||
+        huellasPorCelda[RejillaCalles.clave(indice(x), indice(z))]?.any { it.clase !in DE_PISO && it.clase != ClaseHuella.AGUA && dentroPoligono(it.p, x, z) } == true
+
+    /** ¿Algo de medio ancho [r] puesto en (x, z) queda enfrente de una puerta? (mx, mz) = hacia las casas, que empiezan a menos de [hasta] metros. */
+    private fun tapaPuerta(x: Float, z: Float, mx: Float, mz: Float, hasta: Float, r: Float): Boolean {
+        for (k in -1..1) {
+            val l = loteEn(x + mx * hasta - mz * r * k, z + mz * hasta + mx * r * k) ?: continue
+            val n = Lote.modulos(l.ancho); val s = (x - l.cx) * l.ux + (z - l.cz) * l.uz + l.ancho / 2f
+            for (i in 0 until n) if (abs(s - (i + 0.5f) * l.ancho / n) < r + MEDIA_PUERTA && l.esPuerta(i)) return true
+        }
+        return false
+    }
+
+    /** Hilera de puestos de lona rosa sobre una banqueta, de cara a la calle. Las puertas de las casas quedan libres. */
     private fun tianguis(c: Calle3d, ci: Int, az: Azar) {
         val lado = if (az.prob(0.5f)) 1 else -1
         var s = az.entre(12f, 20f)
         val fin = min(c.total - 10f, s + 42f)
-        while (s < fin) { enAcera(c, ci, s, lado, 1.35f, "puesto_tianguis", 1f, true); s += 3.7f }
+        while (s < fin) s += if (enAcera(c, ci, s, lado, 1.35f, "puesto_tianguis", 1f, true)) 3.9f else 0.9f
     }
 
     /** Índice de la calle con banqueta más cercana a un punto y los metros recorridos hasta ahí (en [q]). -1 si no hay a la mano. */
@@ -1196,6 +1518,34 @@ class CiudadPlan(
         /** Altura de banquetas y del nivel de los campus; las calles van en 0. */
         const val ALTO_ACERA = 0.12f
         private const val PIEZA = 4f
+        /** Metros mínimos entre dos murales, grafiti o balcones iguales. */
+        internal const val ENTRE_IGUALES = 46f
+        /** x, z y mural: el de los estudiantes junto a la casa morada y el del baile sonidero. Son metros desde la plaza de la UAM; en otra parte no hay casa ahí y no pasa nada. */
+        private val PEDIDOS = listOf(Triple(417f, 46f, Celda.muro_mural_estudiantes), Triple(205f, 306f, Celda.barda_sonidero))
+        /** La morada del arco, junto al mural de los estudiantes, y la crema de cantera que lo lleva: así estaban y así le gustaron. */
+        private val VESTIDOS by lazy { listOf(Triple(417f, 46f, ArteCiudad.CREMA), Triple(417f, 39f, ArteCiudad.MORADA)) }
+        /** Hasta cuántos metros de un mural de frente una casa cuenta como de junto. */
+        private const val CERCA_DE_MURAL = 11f
+        /** Lo mismo para dos entradas con el mismo número de edificio. */
+        internal const val ENTRE_RELLANOS = 150f
+        /** De la mitad de un paso de cebra a su esquina, y otro tanto para el de junto. */
+        private const val CEBRA = 14f
+        /** Medio ancho de la puerta que no se tapa. */
+        private const val MEDIA_PUERTA = 0.5f
+        /** Medio frente sólido de un puesto de tianguis. Van en hilera: con menos, entre dos seguidos no se pasaba a la puerta. */
+        private const val MEDIO_TIANGUIS = 1.55f
+        /** Metros de patio de concreto al pie de una construcción, de jardín alrededor de un edificio y de orilla de una calle o de un parque. */
+        private const val PATIO = 4.5f
+        private const val JARDIN = 20f
+        private const val ORILLA = 5f
+        /** Barda de cierre más larga, el paso que se deja entre dos y lo que se aleja de otra calle (cabe su banqueta) y de la puerta de un campus. */
+        private const val BARDA_LARGA = 12f
+        private const val PASO_ABIERTO = 2.5f
+        private const val LIBRE_CIERRE = 3.1f
+        private const val LEJOS_DE_PUERTA = 25f
+        /** Metros de banqueta sin nada a partir de los que se le busca algo. */
+        private const val TRAMO_PELON = 9f
+        private const val SIN_OTRA_BANQUETA = 4.6f
         private const val PASO_COLUMNA = 8f
         /** Lo que una columna se mete desde la orilla del techo: la primera que quede a [LIBRE_COLUMNA] metros del arroyo. */
         private val METIDAS = floatArrayOf(0.5f, 1.5f, 2.5f, 3.5f, 5f)

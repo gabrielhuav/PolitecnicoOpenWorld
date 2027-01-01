@@ -104,6 +104,20 @@ class ReglasGenteTest {
     }
 
     @Test
+    fun quien_recorre_la_banqueta_es_adulto_y_los_de_una_cuadra_no_se_repiten() {
+        for (lugar in LugarGente.entries) for (momento in Momento.entries) for (calle in 0..120) {
+            val grupo = (0..2).map { ReglasGente.caminante(lugar, momento, calle, it) }
+            assertTrue(grupo.none { it in ReglasGente.NINOS }, "$lugar $momento: $grupo"); assertEquals(3, grupo.toSet().size, "$lugar $momento $calle: $grupo")
+        }
+    }
+
+    @Test
+    fun de_dia_anda_toda_la_gente_de_noche_menos_y_de_madrugada_casi_nadie() {
+        assertEquals(1f, ReglasGente.densidad(13)); assertEquals(0.25f, ReglasGente.densidad(22)); assertEquals(0.09f, ReglasGente.densidad(3)); assertEquals(0.09f, ReglasGente.densidad(24))
+        for (h in 0..23) assertTrue(ReglasGente.densidad(h) in 0.05f..1f)
+    }
+
+    @Test
     fun la_policia_y_los_zombis_no_salen_entre_los_vecinos() {
         val zombis = ids.map(ReglasGente::zombi).toSet(); val policias = ids.map(ReglasGente::policia).toSet()
         assertEquals(4, zombis.size); assertEquals(3, policias.size)

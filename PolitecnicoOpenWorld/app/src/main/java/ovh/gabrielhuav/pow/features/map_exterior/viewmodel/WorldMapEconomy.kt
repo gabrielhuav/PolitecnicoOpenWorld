@@ -32,10 +32,11 @@ object MissionRewards {
 
 /**
  * Suma (o resta) dinero y lo avisa por el HUD (interactionPrompt breve, se auto-limpia).
- * Thread-safe (update atómico); llamable desde el game loop o el hilo Main.
+ * Thread-safe (update atómico); llamable desde el game loop o el hilo Main. [suena] = false si quien lo llama ya hizo sonar el pago.
  */
-internal fun WorldMapViewModel.addMoney(amount: Int) {
+internal fun WorldMapViewModel.addMoney(amount: Int, suena: Boolean = true) {
     if (amount == 0) return
+    if (suena) sonarDinero(amount)
     val prompt = if (amount > 0) "💵 +$" + amount else "💵 -$" + (-amount)
     _uiState.update {
         it.copy(

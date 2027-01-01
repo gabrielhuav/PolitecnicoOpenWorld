@@ -17,6 +17,7 @@ internal fun WorldMapViewModel.takeDamage(amount: Float) {
         // al cuerpo seguían llamando takeDamage durante el WASTED y el 💥 aparecía "a cada rato"
         // al morir (y re-disparaban la secuencia).
         if (_uiState.value.showWastedScreen || playerHealth <= 0f) return
+        sonarDolor()
         combatManager.updateHealth { (it - amount).coerceAtLeast(0f) }
         damagePulseTrigger++
         if (playerHealth > 0f) fireImpactEffect() // 💥 solo si SOBREVIVES (no en el golpe mortal)

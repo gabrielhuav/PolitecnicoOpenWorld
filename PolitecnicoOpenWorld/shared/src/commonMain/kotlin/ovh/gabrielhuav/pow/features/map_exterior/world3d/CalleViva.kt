@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 // Lo que hace que la calle se sienta viva y sólida: quién atiende cada puesto, quién baila frente al sonidero, y los
 // bultos (postes, árboles, puestos) que el jugador no atraviesa y la gente rodea.
@@ -20,6 +21,12 @@ class Vecino3d(
 ) {
     /** Le tumbaron el puesto: corre y no vuelve hasta que se lo levanten. */
     @Volatile var sinPuesto = false
+    /** Por dónde camina quien recorre su banqueta; `null` = se queda en su lugar. Ver [Caminantes3d]. */
+    internal var ruta: RutaAcera3d? = null
+    /** Sale a la calle cuando la densidad de la hora pasa de este número (0..1). */
+    internal var turno = 0f
+    /** Con qué se escoge cómo viste: los de una misma calle llevan [orden] distinto. */
+    internal var persona = 0; internal var orden = 0
 }
 
 /**
@@ -30,9 +37,9 @@ internal class Oficio(val lx: Float, val lz: Float, val giro: Float, val pose: P
 
 /**
  * Círculo sólido en el suelo. ([px], [pz]) = hacia dónde conviene rodearlo; 0, 0 = por donde quede más cerca.
- * [blando] = detiene a quien va a pie, pero un coche se lo lleva por delante.
+ * [blando] = detiene a quien va a pie, pero un coche se lo lleva por delante. [tapa] = es alto y ancho: detrás de él no se ve a nadie.
  */
-class Bulto3d(val x: Float, val z: Float, val r: Float, val px: Float = 0f, val pz: Float = 0f, val blando: Boolean = false) {
+class Bulto3d(val x: Float, val z: Float, val r: Float, val px: Float = 0f, val pz: Float = 0f, val blando: Boolean = false, val tapa: Boolean = false) {
     /** Lo tumbaron: ya no estorba. */
     @Volatile var quitado = false
 }
@@ -60,8 +67,32 @@ class Bultos3d {
         val c = -cos(rumbo); val s = sin(rumbo); val blando = modelo in DERRIBABLES
         return Array(f.size / 3) { i ->
             val lx = f[i * 3] * k; val lz = f[i * 3 + 1] * k
-            Bulto3d(x + lx * c + lz * s, z - lx * s + lz * c, f[i * 3 + 2] * k, px, pz, blando).also(::agregar)
+            Bulto3d(x + lx * c + lz * s, z - lx * s + lz * c, f[i * 3 + 2] * k, px, pz, blando, tapa(modelo, f[i * 3 + 2] * k)).also(::agregar)
         }
+    }
+
+    private fun tapa(modelo: String, r: Float) = modelo.startsWith("puesto_") || modelo == "parabus" || modelo.startsWith("bafles") || (r >= 0.45f && modelo.startsWith("arbol"))
+
+    /** Fracción libre (0..1) del segmento a-b antes de un puesto o un tronco grueso. Para tramos cortos: solo mira las celdas de las puntas. */
+    fun vista(ax: Float, az: Float, bx: Float, bz: Float): Float {
+        val m = vista(ax, az, bx, bz, ax, az, 1f)
+        return if (celda(ax) == celda(bx) && celda(az) == celda(bz)) m else vista(ax, az, bx, bz, bx, bz, m)
+    }
+
+    private fun vista(ax: Float, az: Float, bx: Float, bz: Float, cx: Float, cz: Float, hasta: Float): Float {
+        val l = celdas[RejillaCalles.clave(celda(cx), celda(cz))] ?: return hasta
+        val dx = bx - ax; val dz = bz - az; val d2 = dx * dx + dz * dz; var m = hasta
+        if (d2 < 1e-6f) return m
+        for (k in l.indices) {
+            val b = l[k]
+            if (!b.tapa || b.quitado) continue
+            val qx = ax - b.x; val qz = az - b.z; val p = (qx * dx + qz * dz) / d2
+            val raiz = p * p - (qx * qx + qz * qz - b.r * b.r) / d2
+            if (raiz < 0f) continue
+            val t = -p - sqrt(raiz)
+            if (t in 0f..m) m = t
+        }
+        return m
     }
 
     /** ¿Hay algún bulto a menos de [r] metros de su orilla? */

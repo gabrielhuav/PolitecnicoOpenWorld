@@ -22,6 +22,8 @@ import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.campaign.side.SideMissions
 import ovh.gabrielhuav.pow.domain.models.map.ActiveCollectible
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import ovh.gabrielhuav.pow.ui.components.ControlesTenues
+import ovh.gabrielhuav.pow.ui.components.avisaToque
 import kotlin.math.min
 
 /**
@@ -75,7 +77,7 @@ internal class Superficie3d(contexto: Context, private val motor: Motor3d, rende
  * recompone nada por cuadro. Arrastrar en cualquier parte libre gira la cámara.
  */
 @Composable
-internal fun MundoVista3d(motor: Motor3d, estado: () -> WorldMapState, uiState: WorldMapState, marcadores: List<Marcador3d>) {
+internal fun MundoVista3d(motor: Motor3d, estado: () -> WorldMapState, uiState: WorldMapState, marcadores: List<Marcador3d>, tenues: ControlesTenues? = null) {
     val render = remember(motor) { Render3d(motor, estado) }
     val duenio = LocalLifecycleOwner.current
     val superficie = remember { arrayOfNulls<Superficie3d>(1) }
@@ -102,7 +104,8 @@ internal fun MundoVista3d(motor: Motor3d, estado: () -> WorldMapState, uiState: 
         modifier = Modifier.fillMaxSize(),
         onRelease = { it.animar(false) },
     )
-    Box(Modifier.fillMaxSize().girarCamara(motor.camara))
+    // Tocar el mundo también prende los controles: así quien los perdió de vista los encuentra.
+    Box(Modifier.fillMaxSize().then(if (tenues != null) Modifier.avisaToque(tenues) else Modifier).girarCamara(motor.camara))
 }
 
 /** Un dedo sobre el mundo gira la cámara; los botones y la palanca van encima y no pasan por aquí. */

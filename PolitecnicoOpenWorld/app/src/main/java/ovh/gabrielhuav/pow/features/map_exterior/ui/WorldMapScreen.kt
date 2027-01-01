@@ -137,6 +137,8 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setDebugEditTool
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showAssetPicker
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.lugar3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.showInitialHealthBar
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.BOTON_HUD
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.ORILLA_TOQUE
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.ALTO_BLOQUE_MAPA
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.altoObjetivo3d
 import ovh.gabrielhuav.pow.features.map_exterior.world3d.Hud3d
@@ -160,6 +162,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import ovh.gabrielhuav.pow.ui.components.IconoPow
 import ovh.gabrielhuav.pow.ui.components.TextoConIcono
+import ovh.gabrielhuav.pow.ui.components.avisaToque
+import ovh.gabrielhuav.pow.ui.components.botonOscuro
+import ovh.gabrielhuav.pow.ui.components.letraTenue
 
 // ─── CULLING DE NPCs POR DISTANCIA ──────────────────────────────────────────
 // Los NPC siguen viviendo en memoria/simulación; solo dibujamos los que caen
@@ -590,6 +595,8 @@ fun WorldMapScreen(
             return@Box
         }
 
+        // En el mundo 3D los controles son casi transparentes y se apagan si nadie toca la pantalla; un aviso los prende.
+        val tenues = if (uiState.mapProvider == MapProvider.WORLD_3D) ovh.gabrielhuav.pow.ui.components.recordarTenues(uiState.isDriving, uiState.nearCar, uiState.interactionPrompt) else null
         val marcadores3d = ovh.gabrielhuav.pow.features.map_exterior.world3d.recordarMarcadores3d(uiState, allCollectibles, MEDKIT_POINT, viewModel.motor3d.mundo?.puertas.orEmpty())
         // ───── CAPA 1: MAPA ────────────────────────────────────────────────────
         when (uiState.mapProvider) {
@@ -634,7 +641,7 @@ fun WorldMapScreen(
                 )
             }
             MapProvider.WORLD_3D -> ovh.gabrielhuav.pow.features.map_exterior.world3d.MundoVista3d(
-                motor = viewModel.motor3d, estado = { viewModel.uiState.value }, uiState = uiState, marcadores = marcadores3d,
+                motor = viewModel.motor3d, estado = { viewModel.uiState.value }, uiState = uiState, marcadores = marcadores3d, tenues = tenues,
             )
             MapProvider.OSM -> {
                 NativeOsmMap(
@@ -786,6 +793,7 @@ fun WorldMapScreen(
 
         LowHealthAura(health = viewModel.playerHealth)
         ovh.gabrielhuav.pow.features.audio.SonidoDePocaVida(viewModel.playerHealth)
+        ovh.gabrielhuav.pow.features.audio.SonidoDeMisionFallida(uiState.showMissionFailed)
 
         // ─── 💥 FX DE IMPACTO/COLISIÓN ───────────────────────────────────────────
         // Destello de "💥" en el centro cuando un NPC te golpea o cuando atropellas a alguien.
@@ -1080,9 +1088,11 @@ fun WorldMapScreen(
             )
         }
 
-        if (es3d) {
+        val estiloHud = tenues?.let { remember(it) { ovh.gabrielhuav.pow.ui.components.EstiloTenue(it) } }
+        val vista3d = if (estiloHud != null) ovh.gabrielhuav.pow.features.map_exterior.world3d.recordarVista3d(viewModel.motor3d) else null
+        if (estiloHud != null && vista3d != null) {
             val lugar by viewModel.lugar3d.collectAsState()
-            Hud3d(viewModel.motor3d, uiState, viewModel.playerHealth, lugar, marcadores3d)
+            Hud3d(viewModel.motor3d, uiState, viewModel.playerHealth, lugar, marcadores3d, estiloHud, vista3d)
         }
         // En 3D los widgets van debajo del minimapa, que ya trae hora y velocidad.
         Column(modifier = Modifier.align(Alignment.TopStart).padding(top = if (es3d) ALTO_BLOQUE_MAPA else 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1228,20 +1238,29 @@ fun WorldMapScreen(
         // que contiene submenús anidados ("menú de menús"). Así no hay botones
         // sueltos que se sobrepongan con el mapa. Acordeón: abrir un submenú cierra
         // el otro. Al arrastrar el mapa, se abre solo en el submenú "Mapa".
-        Column(modifier = Modifier.align(Alignment.TopEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+        // En 3D van oscuros y tenues, a la misma orilla que el minimapa (cada botón trae 4 dp de aire para que mida 48 lo que se toca).
+        val fondoBoton = if (estiloHud != null) Modifier.botonOscuro(estiloHud, BOTON_HUD) else Modifier.background(Color.White.copy(alpha = 0.8f), CircleShape)
+        val dibujoBoton = if (estiloHud != null) Modifier.letraTenue(estiloHud) else Modifier
+        val tintaBoton = if (estiloHud != null) Color.White else Color.Black
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(if (es3d) ORILLA_TOQUE else 16.dp).then(if (tenues != null) Modifier.avisaToque(tenues) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(if (es3d) 0.dp else 8.dp), horizontalAlignment = Alignment.End,
+        ) {
             // Botón para salir de Mundo Libre y volver al Menú Principal
             IconButton(
                 onClick = { showExitConfirmDialog = true },
-                modifier = Modifier.background(Color.White.copy(alpha = 0.8f), CircleShape)
+                modifier = fondoBoton
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_exit_to_menu),
-                    tint = Color.Black
+                    modifier = dibujoBoton,
+                    tint = tintaBoton
                 )
             }
-            IconButton(onClick = onNavigateToSettings, modifier = Modifier.background(Color.White.copy(alpha = 0.8f), CircleShape)) { Icon(Icons.Default.Settings, "Ajustes", tint = Color.Black) }
+            IconButton(onClick = onNavigateToSettings, modifier = fondoBoton) { Icon(Icons.Default.Settings, "Ajustes", dibujoBoton, tintaBoton) }
             OptionsMenu(
+                estilo = estiloHud,
                 expanded = optionsExpanded,
                 onExpandedChange = { optionsExpanded = it },
                 openGroupId = optionsOpenGroup,
@@ -1697,7 +1716,7 @@ fun WorldMapScreen(
         // REFACTOR: controles (vals de layout + botón salir apocalipsis + fila D-pad/
         // joystick/acciones) extraídos a WorldMapScreenControls.kt (mismo paquete).
         // Es una extensión de BoxScope → se invoca dentro de este Box.
-        WorldMapControls(uiState = uiState, viewModel = viewModel, optionsExpanded = optionsExpanded)
+        WorldMapControls(uiState = uiState, viewModel = viewModel, optionsExpanded = optionsExpanded, tenues = tenues, adentroDelCoche = uiState.isDriving && vista3d == ovh.gabrielhuav.pow.features.map_exterior.world3d.Vista3d.PRIMERA)
         //}
     }
 

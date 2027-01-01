@@ -1,6 +1,8 @@
 package ovh.gabrielhuav.pow.domain.models.ai
 
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
+import ovh.gabrielhuav.pow.domain.models.map.MapNode
+import ovh.gabrielhuav.pow.domain.models.map.MapWay
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +47,29 @@ class PoliceManagerTest {
         val pm = PoliceManager()
         pm.update(ESCOM.latitude, ESCOM.longitude, emptyList(), 0, false, false, 1_000L)
         assertTrue(pm.activeUnits().isEmpty(), "con wantedLevel 0 no debe aparecer nadie")
+    }
+
+    @Test
+    fun `en 3D las patrullas llegan por una avenida de dos sentidos y sueltan policias`() {
+        // Dos sentidos a 9 m uno del otro, con un nodo cada 60 m. La ruta empieza en el nodo más cercano, como la del juego.
+        val m = 1.0 / 111_320.0
+        fun via(id: Long, lat: Double) = MapWay(id, List(21) { MapNode(id * 100 + it, ESCOM.latitude + lat * m, ESCOM.longitude + (it - 10) * 60 * m) }, isForCars = true, isForPeople = true)
+        val vias = listOf(via(1, 4.5), via(2, -4.5))
+        fun ruta(de: GeoPoint, a: GeoPoint): List<GeoPoint> {
+            fun MapNode.lejos(g: GeoPoint) = (lat - g.latitude) * (lat - g.latitude) + (lon - g.longitude) * (lon - g.longitude)
+            val n = vias.minBy { v -> v.nodes.minOf { it.lejos(de) } }.nodes
+            val i = n.indices.minBy { n[it].lejos(de) }; val f = n.indices.minBy { n[it].lejos(a) }
+            return listOf(de) + (if (i <= f) (i..f) else (i downTo f)).map { GeoPoint(n[it].lat, n[it].lon) } + a
+        }
+        repeat(20) {
+            val pm = PoliceManager().apply { escalaCoche = 0.41; escalaPaso = 0.33; directoCerca = true }
+            var ahora = 10_000L; var bajaron = false
+            while (!bajaron && ahora < 50_000L) {
+                pm.update(ESCOM.latitude, ESCOM.longitude, vias, 2, false, false, ahora, snap = { it }, pathfind = ::ruta)
+                bajaron = pm.activeUnits().any { it.type == NpcType.POLICE_COP }; ahora += 33
+            }
+            assertTrue(bajaron, "en 40 s nadie llegó: " + pm.activeUnits().map { (it.location.longitude - ESCOM.longitude) / m })
+        }
     }
 
     @Test

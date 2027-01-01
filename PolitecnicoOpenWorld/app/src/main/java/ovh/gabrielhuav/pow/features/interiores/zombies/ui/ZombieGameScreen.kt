@@ -296,6 +296,14 @@ fun ZombieGameScreen(
     val room = ZombieRoomCatalog.rooms[state.currentRoomIndex]
     // Avisa la sala actual (entrada + cada transición interna) para el guardado de partida.
     LaunchedEffect(state.currentRoomIndex) { onRoomChanged(room.id) }
+    ovh.gabrielhuav.pow.features.audio.SonidoDeSala(
+        sala = room.id,
+        // En línea los edificios siempre traen zombis del servidor.
+        enPaz = !state.zombieModeActivated && !mission3Assault && !(isMultiplayer && room.type == ZoneType.BUILDING) && state.zombies.all { it.isDying },
+        callado = state.showWastedScreen,
+        supervivencia = ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.currentDay != null,
+        plantaHasta = remember(room.id, state.generatedRevision) { ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.generatorUntil(room.id) },
+    )
     val effectiveBgAsset = when {
         room.generatedLayout != null -> room.id
         room.id == ZombieRoomCatalog.LOBBY_ID && state.zombieModeActivated ->

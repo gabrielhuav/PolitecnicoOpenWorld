@@ -1,6 +1,7 @@
 package ovh.gabrielhuav.pow.features.map_exterior.world3d
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
@@ -14,8 +15,8 @@ class CamaraCampusTest {
 
     @Test fun en_la_uam_no_se_pega_al_coche() = recorrer("uam_azc", PaqueteCalles.RUTA_UAM_AZC, true)
     @Test fun en_la_escom_no_se_pega_al_coche() = recorrer("escom", PaqueteCalles.RUTA_ESCOM, true)
-    @Test fun en_la_uam_no_se_pega_a_quien_camina() = recorrer("uam_azc", PaqueteCalles.RUTA_UAM_AZC, false)
-    @Test fun en_la_escom_no_se_pega_a_quien_camina() = recorrer("escom", PaqueteCalles.RUTA_ESCOM, false)
+    @Test fun en_la_uam_no_mira_al_piso_a_quien_camina() = recorrer("uam_azc", PaqueteCalles.RUTA_UAM_AZC, false)
+    @Test fun en_la_escom_no_mira_al_piso_a_quien_camina() = recorrer("escom", PaqueteCalles.RUTA_ESCOM, false)
 
     private fun recorrer(nombre: String, ruta: String, coche: Boolean) {
         val archivo = File(carpeta, "WORLD3D/$nombre.p3d"); assumeTrue(archivo.exists())
@@ -51,7 +52,7 @@ class CamaraCampusTest {
         assertEquals("el cielo estorba", true, pasaPorEncima(casa.alto + 1.6f))
 
         val r = Azar(41); val p = puesto.perimetro; val caja = CiudadPlan.limites(p)
-        var vistos = 0; var pegada = 0; var dentro = 0; var rayos = 0L
+        var vistos = 0; var pegada = 0; var encima = 0; var dentro = 0; var rayos = 0L
         while (vistos < 1500) {
             val x = caja[0] + r.f() * (caja[2] - caja[0]); val z = caja[1] + r.f() * (caja[3] - caja[1])
             // El coche no cabe a menos de un metro de un sólido.
@@ -64,13 +65,16 @@ class CamaraCampusTest {
                 o.rumbo += 0.05f; c.mirarA(o.rumbo)
                 c.actualizar(1f / 30f, o, 2f) { ax, ay, az, bx, by, bz -> rayos++; mundo.libre(ax, ay, az, bx, by, bz) }
                 val dx = c.x - o.x; val dy = c.y - o.y - if (coche) 1.35f else 1.52f; val dz = c.z - o.z
-                if (sqrt(dx * dx + dy * dy + dz * dz) < if (coche) Camara3d.MINIMO_COCHE else Camara3d.MINIMO_A_PIE - 0.01f) pegada++
+                // A pie sí se pega si hay una pared a la espalda, pero nunca clava la vista en el piso ni se queda a ras de él.
+                if (if (coche) sqrt(dx * dx + dy * dy + dz * dz) < Camara3d.MINIMO_COCHE else c.pitch < Camara3d.INCLINACION_A_PIE || c.y - o.y !in 1.4f..3.6f) pegada++
+                if (c.encima) encima++
                 // Un poste no es un edificio: solo cuenta lo que mide más de un metro y pico de grueso.
                 if (solidos.indices.any { k -> grueso[k] > 1.2f && solidos[k].second > c.y && dentroPoligono(solidos[k].first, c.x, c.z) }) dentro++
             }
         }
-        println("$nombre ${if (coche) "en coche" else "a pie"}: ${vistos * 20} cuadros, pegada $pegada, dentro $dentro, ${rayos / (vistos * 20)} rayos por cuadro")
+        println("$nombre ${if (coche) "en coche" else "a pie"}: ${vistos * 20} cuadros, pegada $pegada, encima $encima, dentro $dentro, ${rayos / (vistos * 20)} rayos por cuadro")
         assertEquals("se pegó", 0, pegada)
         assertEquals("entró a un edificio", 0, dentro)
+        assertTrue("casi no se ve al jugador: $encima", encima < vistos * 20 * 0.02f)
     }
 }

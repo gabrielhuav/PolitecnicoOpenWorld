@@ -259,7 +259,7 @@ fun WorldMapViewModel.restoreSaveData(data: GameSaveData) {
     )
     fuelTank = ovh.gabrielhuav.pow.domain.models.survival.FuelRules.sanitized(data.survivalFuel)
     rebuildDoorCollisions()
-    wantedManager.setWantedLevel(data.wantedLevel)
+    wantedManager.setWantedLevel(data.wantedLevel, System.currentTimeMillis())
     campaignManager.setCompletedMissions(restoredCompleted)
     _uiState.update {
         it.copy(

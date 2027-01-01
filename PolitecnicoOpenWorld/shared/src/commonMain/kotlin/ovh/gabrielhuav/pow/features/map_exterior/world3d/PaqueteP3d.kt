@@ -66,19 +66,53 @@ data class CabeceraP3d(
     val cajones: List<PuntoP3d> = emptyList(),
     val aparicion: PuntoP3d? = null,
     val alturas: AlturasP3d? = null,
+    /** Imagen propia del campus. Si la trae, sus vértices ya llevan la normal y sus colores no tienen luz pintada (importador de Salones). */
+    val hoja: String = "",
     /** Lo que las herramientas agreguen y el juego no use. */
     val notas: JsonElement? = null,
 )
 
-/** Modelo del kit (coche, objeto o personaje) en metros. `w` = hueso. */
+/** Modelo del kit (coche, objeto o personaje) en metros. `w` = hueso. Los colores ya vienen sin luz pintada: la pone el sol de la hora con [nor]. */
 class Modelo3d(
     val nombre: String, val nVertices: Int, val pos: FloatArray, val uv: FloatArray, val col: ByteArray, val w: ByteArray,
     val indices: IntArray, val capas: IntArray, val huesos: List<HuesoP3d>, val parte: ParteP3d,
     /** 0 = atlas (kit.p3d), 2 = objetos (objetos.p3d); ver [Celda.textura]. */
     val textura: Int = 0,
+    /** Hacia dónde mira cada vértice: x, y, z. Sin ella, hacia arriba. */
+    val nor: FloatArray? = null,
 )
 
 class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int) {
+    /** Los vértices ya traen su normal y ya no traen luz pintada. */
+    var sellado = false
+        private set
+
+    /**
+     * Deja un campus listo para el sol que se mueve (ver [Sello3d]). Cambia los bytes en su lugar: en segundo plano, antes de que el
+     * renderer los suba. Repetirlo no hace nada.
+     */
+    fun sellarMundo(): PaqueteP3d {
+        if (sellado) return this
+        val s = Sello3d(bytes)
+        if (cabecera.hoja.isNotEmpty()) {
+            cabecera.zonas.forEach { s.ventanas(it, base + it.v, base + it.i) }
+        } else {
+            cabecera.zonas.forEach { s.zona(it, base) }
+            s.pisos(cabecera.zonas, base)
+        }
+        sellado = true
+        return this
+    }
+
+    /** Lo mismo para lo que se mueve. Antes hay que haber sacado los [modelo] que se copian a la ciudad. */
+    fun sellarActores(pintada: LuzPintada): PaqueteP3d {
+        if (sellado) return this
+        val s = Sello3d(bytes)
+        cabecera.modelos.forEach { s.actor(it, base, pintada) }
+        sellado = true
+        return this
+    }
+
     private fun corto(o: Int): Int = ((bytes[o].toInt() and 255) or (bytes[o + 1].toInt() shl 8)).toShort().toInt()
     private fun cortoSinSigno(o: Int): Int = (bytes[o].toInt() and 255) or ((bytes[o + 1].toInt() and 255) shl 8)
 
@@ -95,6 +129,7 @@ class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int)
     fun modelo(nombre: String): Modelo3d? = cabecera.modelos.firstOrNull { it.n == nombre }?.let(::modelo)
 
     fun modelo(p: ParteP3d, textura: Int = 0): Modelo3d {
+        check(!sellado) { "los modelos se sacan antes de sellar el paquete" }
         val pos = FloatArray(p.nv * 3); val uv = FloatArray(p.nv * 2); val col = ByteArray(p.nv * 4); val w = ByteArray(p.nv)
         for (k in 0 until p.nv) {
             val o = base + p.v + k * BYTES_VERTICE
@@ -104,9 +139,15 @@ class PaqueteP3d(val cabecera: CabeceraP3d, val bytes: ByteArray, val base: Int)
             for (j in 0..3) col[k * 4 + j] = bytes[o + 12 + j]
         }
         val idx = IntArray(p.ni) { cortoSinSigno(base + p.i + it * 2) }
+        val nor = Normal3d.calcular(p.nv, p.ni, { k, eje -> pos[k * 3 + eje] }, { idx[it] })
+        for (k in 0 until p.nv) {
+            if (w[k].toInt() == Marca3d.ENCENDIDO) continue
+            val luz = if (textura == Celda.letrero_liso.textura) LuzPs1.LETRERO else LuzPs1.objeto(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2])
+            for (j in 0..2) col[k * 4 + j] = ((col[k * 4 + j].toInt() and 255) / luz).toInt().coerceIn(0, 255).toByte()
+        }
         val capas = IntArray(Capa.TOTAL * 2)
         p.capas.forEachIndexed { i, c -> if (i < Capa.TOTAL && c.size >= 2) { capas[i * 2] = c[0]; capas[i * 2 + 1] = c[1] } }
-        return Modelo3d(p.n, p.nv, pos, uv, col, w, idx, capas, p.huesos, p, textura)
+        return Modelo3d(p.n, p.nv, pos, uv, col, w, idx, capas, p.huesos, p, textura, nor)
     }
 
     /** Altura del suelo en coordenadas del paquete; `null` fuera de la rejilla. */

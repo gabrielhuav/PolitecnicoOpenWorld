@@ -101,6 +101,7 @@ fun MetroStationInteriorScreen(
         conBoleto = state.hasRechargedTicket,
         cruzando = !state.areControlsEnabled && !state.isBoardingWalkActive && !state.isDisembarkingWalkActive && !state.isVehicle1Animating && !state.showTransitMap,
         abordando = state.isBoardingWalkActive, viajando = state.showTransitMap,
+        llegaTren = state.isVehicle1Animating || state.spawnWithAnimation,
     )
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT

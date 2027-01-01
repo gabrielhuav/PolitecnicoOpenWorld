@@ -32,9 +32,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ovh.gabrielhuav.pow.features.audio.SoundManager
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.BOTON_HUD
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d
+import ovh.gabrielhuav.pow.ui.components.EstiloTenue
+import ovh.gabrielhuav.pow.ui.components.botonOscuro
+import ovh.gabrielhuav.pow.ui.components.letraTenue
 
 private val GOLD = Color(0xFFD4AF37)
 
@@ -77,7 +84,9 @@ fun OptionsMenu(
     onExpandedChange: (Boolean) -> Unit,
     openGroupId: String?,
     onOpenGroupChange: (String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Solo en el mundo 3D: el botón cerrado va oscuro y tenue en vez de blanco. */
+    estilo: EstiloTenue? = null,
 ) {
     // Estado de apertura de subgrupos PROFUNDOS (nivel >= 1). El nivel 0 sigue
     // controlado por openGroupId (acordeón hoisteado) para mantener compatibilidad
@@ -86,6 +95,8 @@ fun OptionsMenu(
     val closeAll: () -> Unit = {
         onExpandedChange(false); onOpenGroupChange(null); openSub.clear()
     }
+    val audio = SoundManager.getInstance(LocalContext.current)
+    val toque = { audio.playVariant(SonidoMundo3d.UI_TOQUE_1) }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -93,10 +104,15 @@ fun OptionsMenu(
     ) {
         // Botón principal (abre/cierra el menú de menús).
         IconButton(
-            onClick = { onExpandedChange(!expanded) },
-            modifier = Modifier.background(if (expanded) GOLD else Color.White.copy(alpha = 0.85f), CircleShape)
+            onClick = {
+                if (expanded) audio.playEffect(SonidoMundo3d.UI_ATRAS) else toque()
+                onExpandedChange(!expanded)
+            },
+            modifier = if (estilo != null && !expanded) Modifier.botonOscuro(estilo, BOTON_HUD)
+            else Modifier.background(if (expanded) GOLD else Color.White.copy(alpha = 0.85f), CircleShape)
         ) {
-            Icon(if (expanded) Icons.Default.Close else Icons.Default.Tune, "Opciones", tint = Color.Black)
+            if (estilo != null && !expanded) Icon(Icons.Default.Tune, "Opciones", Modifier.letraTenue(estilo), Color.White)
+            else Icon(if (expanded) Icons.Default.Close else Icons.Default.Tune, "Opciones", tint = Color.Black)
         }
 
         if (expanded) {
@@ -120,10 +136,11 @@ fun OptionsMenu(
                         depth = 0,
                         isOpen = { id, d -> if (d == 0) id == openGroupId else openSub[id] == true },
                         toggle = { id, d ->
+                            toque()
                             if (d == 0) onOpenGroupChange(if (id == openGroupId) null else id)
                             else openSub[id] = !(openSub[id] == true)
                         },
-                        closeAll = closeAll
+                        closeAll = { toque(); closeAll() }
                     )
                 }
             }

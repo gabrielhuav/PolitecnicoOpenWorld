@@ -107,13 +107,14 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         return m
     }
 
-    fun vertice(x: Float, y: Float, z: Float, w: Int, u: Float, v: Float, r: Int, g: Int, b: Int, luz: Float = -1f): Int {
+    /** [n] = hacia dónde mira, como la empaca [Normal3d.pegar]; de fábrica, hacia arriba. */
+    fun vertice(x: Float, y: Float, z: Float, w: Int, u: Float, v: Float, r: Int, g: Int, b: Int, luz: Float = -1f, n: Int = ARRIBA): Int {
         if ((nVertices + 1) * BYTES_VERTICE > vb.size) vb = vb.copyOf(vb.size * 2)
         val o = nVertices * BYTES_VERTICE
         corto(o, ((x - ox) * 100f).roundToInt().coerceIn(-32768, 32767))
         corto(o + 2, (y * 100f).roundToInt().coerceIn(-32768, 32767))
         corto(o + 4, ((z - oz) * 100f).roundToInt().coerceIn(-32768, 32767))
-        corto(o + 6, w)
+        corto(o + 6, (w and 7) or (n shl 3))
         corto(o + 8, (u * 65535f).roundToInt()); corto(o + 10, (v * 65535f).roundToInt())
         vb[o + 12] = r.coerceIn(0, 255).toByte(); vb[o + 13] = g.coerceIn(0, 255).toByte(); vb[o + 14] = b.coerceIn(0, 255).toByte()
         val l = if (luz >= 0f) luz else if (faroles.isEmpty()) 0f else luzFarol(x, y, z)
@@ -127,7 +128,8 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
 
     /**
      * Cuadrilátero visto de frente: a abajo-izquierda, b abajo-derecha, c arriba-derecha, d arriba-izquierda.
-     * u0..v1 = trozo de la celda en fracción (v crece hacia abajo). [rgb] = 0xRRGGBB, [luz] = factor de sol de la cara,
+     * u0..v1 = trozo de la celda en fracción (v crece hacia abajo). [rgb] = 0xRRGGBB, [luz] = factor de sol de la cara según
+     * [LuzPs1] (se quita otra vez: el sol lo pone el sombreador; solo cuenta lo que se aparte de él),
      * [luzAbajo] = factor extra de los dos vértices de abajo (mugre y sombra al pie de los muros).
      */
     fun cuad(
@@ -138,15 +140,23 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         luzAbajo: Float = 1f, farol: Float = -1f,
     ) {
         val pu = celda.u0; val pv = celda.v0
-        val ku = celda.lado / AtlasPs1.ANCHO; val kv = celda.lado / AtlasPs1.ALTO
+        val ku = celda.ku; val kv = celda.kv
         val r = (rgb shr 16) and 255; val g = (rgb shr 8) and 255; val b = rgb and 255
-        val lb = luz * luzAbajo
+        // Normal por las diagonales: sirve también para los cuadros con un lado colapsado.
+        val px = cx - ax; val py = cy - ay; val pz = cz - az; val qx = dx - bx; val qy = dy - by; val qz = dz - bz
+        var nx = py * qz - pz * qy; var ny = pz * qx - px * qz; var nz = px * qy - py * qx
+        val l = sqrt(nx * nx + ny * ny + nz * nz)
+        if (l < 1e-9f) { nx = 0f; ny = 1f; nz = 0f } else { nx /= l; ny /= l; nz /= l }
+        val propia = if (w == Marca3d.ENCENDIDO) luz else (luz / LuzPs1.cara(nx, ny, nz)).coerceAtMost(1.15f)
+        val lb = propia * luzAbajo
         val rb = (r * lb).toInt(); val gb = (g * lb).toInt(); val bb = (b * lb).toInt()
-        val ra = (r * luz).toInt(); val ga = (g * luz).toInt(); val ba = (b * luz).toInt()
-        val i0 = vertice(ax, ay, az, w, pu + u0 * ku, pv + v1 * kv, rb, gb, bb, farol)
-        val i1 = vertice(bx, by, bz, w, pu + u1 * ku, pv + v1 * kv, rb, gb, bb, farol)
-        val i2 = vertice(cx, cy, cz, w, pu + u1 * ku, pv + v0 * kv, ra, ga, ba, farol)
-        val i3 = vertice(dx, dy, dz, w, pu + u0 * ku, pv + v0 * kv, ra, ga, ba, farol)
+        val ra = (r * propia).toInt(); val ga = (g * propia).toInt(); val ba = (b * propia).toInt()
+        val n = Normal3d.pegar(nx, ny, nz, Normal3d.MUNDO)
+        val m = if (w == Marca3d.VENTANA) Ventanas3d.marca((ax + cx) / 2f, (ay + cy) / 2f, (az + cz) / 2f) else w
+        val i0 = vertice(ax, ay, az, m, pu + u0 * ku, pv + v1 * kv, rb, gb, bb, farol, n)
+        val i1 = vertice(bx, by, bz, m, pu + u1 * ku, pv + v1 * kv, rb, gb, bb, farol, n)
+        val i2 = vertice(cx, cy, cz, m, pu + u1 * ku, pv + v0 * kv, ra, ga, ba, farol, n)
+        val i3 = vertice(dx, dy, dz, m, pu + u0 * ku, pv + v0 * kv, ra, ga, ba, farol, n)
         val destino = Capa.con(capa, celda.textura)
         triangulo(destino, i0, i1, i2); triangulo(destino, i0, i2, i3)
     }
@@ -200,8 +210,8 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
     /** Pedazo de piso convexo ya recortado: x, z, u, v por vértice, con u y v en fracción de la celda. */
     fun retazo(capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int) {
         val n = p.size / 4; val base = nVertices
-        val ku = celda.lado / AtlasPs1.ANCHO; val kv = celda.lado / AtlasPs1.ALTO; val l = LuzPs1.ARRIBA
-        val r = (((rgb shr 16) and 255) * l).toInt(); val g = (((rgb shr 8) and 255) * l).toInt(); val b = ((rgb and 255) * l).toInt()
+        val ku = celda.ku; val kv = celda.kv
+        val r = (rgb shr 16) and 255; val g = (rgb shr 8) and 255; val b = rgb and 255
         for (i in 0 until n) vertice(p[i * 4], y, p[i * 4 + 1], 0, celda.u0 + p[i * 4 + 2] * ku, celda.v0 + p[i * 4 + 3] * kv, r, g, b)
         val destino = Capa.con(capa, celda.textura)
         for (i in 1 until n - 1) triangulo(destino, base, base + i, base + i + 1)
@@ -253,9 +263,8 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
     }
 
     private fun abanico(capa: Int, celda: Celda, p: FloatArray, y: Float, rgb: Int, x0: Float, z0: Float, m: Float) {
-        val pu = celda.u0; val pv = celda.v0; val ku = celda.lado / AtlasPs1.ANCHO; val kv = celda.lado / AtlasPs1.ALTO
-        val l = LuzPs1.ARRIBA
-        val r = (((rgb shr 16) and 255) * l).toInt(); val g = (((rgb shr 8) and 255) * l).toInt(); val b = ((rgb and 255) * l).toInt()
+        val pu = celda.u0; val pv = celda.v0; val ku = celda.ku; val kv = celda.kv
+        val r = (rgb shr 16) and 255; val g = (rgb shr 8) and 255; val b = rgb and 255
         val n = p.size / 2
         val base = nVertices
         for (i in 0 until n) {
@@ -277,10 +286,11 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
         val base = nVertices
         for (i in 0 until m.nVertices) {
             val mxx = m.pos[i * 3]; val my = m.pos[i * 3 + 1]; val mz = m.pos[i * 3 + 2]
+            val n = m.nor?.let { q -> Normal3d.pegar(q[i * 3] * c + q[i * 3 + 2] * s, q[i * 3 + 1] * k, -q[i * 3] * s + q[i * 3 + 2] * c, Normal3d.MUNDO) } ?: ARRIBA
             vertice(
                 x + mxx * c + mz * s, y + my * k, z - mxx * s + mz * c, m.w[i].toInt(), m.uv[i * 2], m.uv[i * 2 + 1],
                 (m.col[i * 4].toInt() and 255) * tr / 255, (m.col[i * 4 + 1].toInt() and 255) * tg / 255, (m.col[i * 4 + 2].toInt() and 255) * tb / 255,
-                if (m.w[i].toInt() == Marca3d.ENCENDIDO) 0f else -1f,
+                if (m.w[i].toInt() == Marca3d.ENCENDIDO) 0f else -1f, n,
             )
         }
         for (cp in 0 until minOf(m.capas.size / 2, Capa.TOTAL)) {
@@ -308,5 +318,6 @@ class Malla3d(private val ox: Float, private val oz: Float, private val faroles:
     companion object {
         /** Metros que alumbra un farol. */
         const val ALCANCE_FAROL = 11f
+        private val ARRIBA = Normal3d.pegar(0f, 1f, 0f, Normal3d.MUNDO)
     }
 }

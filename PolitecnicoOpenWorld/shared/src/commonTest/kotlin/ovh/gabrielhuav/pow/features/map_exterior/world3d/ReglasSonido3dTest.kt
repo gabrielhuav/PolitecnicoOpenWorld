@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.world3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,6 +61,8 @@ class ReglasSonido3dTest {
     fun los_pasos_van_mas_seguidos_al_apurarse_y_no_tabletean() {
         assertTrue(r.entrePasos(1.5f) > r.entrePasos(2.7f))
         for (v in listOf(0.5f, 2.7f, 4f, 6.6f, 12f)) assertTrue(r.entrePasos(v) in 230L..1_000L, "a $v m/s: ${r.entrePasos(v)}")
+        // Cada pisada suena cuando la animación apoya el otro pie: medio ciclo.
+        for (v in listOf(Movimiento3d.CAMINAR, Movimiento3d.TROTAR, Movimiento3d.CORRER)) assertEquals(PI.toFloat(), Animacion3d.zancada(v.toFloat(), r.entrePasos(v.toFloat()) / 1000f), 0.05f, "a $v m/s")
     }
 
     @Test
@@ -72,12 +75,35 @@ class ReglasSonido3dTest {
 
     @Test
     fun las_variantes_van_seguidas_en_la_lista() {
-        for (p in Piso3d.entries) for (primero in listOf(p.caminar, p.correr)) for (n in 0 until Piso3d.VARIANTES) {
-            assertEquals(primero.name.dropLast(1) + (n + 1), SonidoMundo3d.variante(primero, n).name)
+        // Si una familia quedara partida en dos lugares de la lista, su primer renglón contaría de menos.
+        for ((familia, l) in SonidoMundo3d.entries.groupBy { it.familia }) {
+            assertEquals(l, List(l[0].variantes) { SonidoMundo3d.variante(l[0], it) }, familia)
+            assertEquals(l.sortedBy { it.name.removePrefix(familia).drop(1).toIntOrNull() ?: 1 }, l, "$familia va en orden")
         }
+        for (p in Piso3d.entries) for (primero in listOf(p.caminar, p.correr)) assertEquals(4, primero.variantes, primero.name)
         for ((primero, n) in listOf(
-            SonidoMundo3d.GOLPE_PUNO_1 to 3, SonidoMundo3d.GOLPE_PATADA_1 to 2, SonidoMundo3d.GOLPE_FALLADO_1 to 2, SonidoMundo3d.CAIDA_CUERPO_1 to 2, SonidoMundo3d.TRUENO_1 to 3,
-        )) for (i in 0 until n) assertEquals(primero.name.dropLast(1) + (i + 1), SonidoMundo3d.variante(primero, i).name)
+            SonidoMundo3d.GOLPE_PUNO_1 to 18, SonidoMundo3d.GOLPE_PATADA_1 to 12, SonidoMundo3d.GOLPE_FALLADO_1 to 12, SonidoMundo3d.CAIDA_CUERPO_1 to 5,
+            SonidoMundo3d.CHOQUE_MEDIO to 7, SonidoMundo3d.COMER to 4, SonidoMundo3d.MADERA_ROMPE_1 to 2, SonidoMundo3d.CHOQUE to 1,
+        )) assertEquals(n, primero.variantes, primero.name)
+    }
+
+    @Test
+    fun las_variantes_salen_todas_y_ninguna_dos_veces_seguidas() {
+        val v = Variantes3d(Random(3))
+        val puno = List(400) { v.otra(SonidoMundo3d.GOLPE_PUNO_1) }
+        assertEquals(18, puno.toSet().size)
+        assertTrue(puno.zipWithNext().none { (a, b) -> a == b })
+        // Cada familia lleva su cuenta, y la que es única se repite.
+        assertTrue(List(20) { v.otra(SonidoMundo3d.ATERRIZAJE) }.zipWithNext().none { (a, b) -> a == b })
+        assertEquals(setOf(SonidoMundo3d.SALTO), List(5) { v.otra(SonidoMundo3d.SALTO) }.toSet())
+    }
+
+    @Test
+    fun cada_estrella_suena_mas_urgente_que_la_anterior() {
+        assertEquals(
+            listOf(SonidoMundo3d.SUBE_NIVEL_BUSQUEDA, SonidoMundo3d.SUBE_NIVEL_BUSQUEDA_2, SonidoMundo3d.SUBE_NIVEL_BUSQUEDA_3, SonidoMundo3d.SUBE_NIVEL_BUSQUEDA_4, SonidoMundo3d.SUBE_NIVEL_BUSQUEDA_4),
+            (1..5).map { r.sonidoDeEstrellas(it) },
+        )
     }
 
     @Test
@@ -140,6 +166,11 @@ class ReglasSonido3dTest {
         assertTrue(r.derrape(20f, 0f, 17f) > 0f)
         assertEquals(0f, r.derrape(6f, 2f, 0f), "maniobra despacio")
         assertEquals(0f, r.derrape(25f, 0.1f, 0f), "curva abierta")
+        // Con lo que de verdad deja girar el juego: el volante a tope rechina y a tres cuartos no.
+        for (v in listOf(11f, 16f, 27f)) {
+            val tope = Movimiento3d.giroMaximo(v.toDouble()) * (PI / 180.0 / Movimiento3d.TICK).toFloat()
+            assertTrue(r.derrape(v, tope, 0f) > 0f, "a $v m/s"); assertEquals(0f, r.derrape(v, tope * 0.75f, 0f), "a $v m/s")
+        }
         assertEquals(0f, r.derrape(8f, 0f, 17f), "alto en una esquina")
         assertEquals(0f, r.derrape(25f, 0f, 3.3f), "soltar el acelerador")
     }
@@ -160,6 +191,6 @@ class ReglasSonido3dTest {
     fun los_volumenes_de_fabrica_son_validos() {
         for (x in SonidoMundo3d.entries) assertTrue(x.volumen > 0f && x.volumen <= 1f, x.name)
         for (x in MusicaMundo3d.entries) assertTrue(x.volumen > 0f && x.volumen <= 1f, x.name)
-        assertEquals(7, MusicaMundo3d.RADIO.size)
+        assertEquals(14, MusicaMundo3d.RADIO.size)
     }
 }

@@ -291,11 +291,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal val roadRouter = ovh.gabrielhuav.pow.domain.usecases.RoadRouter()
 
     // ─── Grafo de calles para A* (pathfinding de la policía) ─────────────────
-    // Adyacencia por id de nodo (calles que comparten nodo = intersección conectada),
-    // posición de cada nodo, y una rejilla id→celda para hallar el nodo más cercano.
-    internal var roadAdjacency: Map<Long, List<Long>> = emptyMap()
-    internal var roadNodePos: Map<Long, GeoPoint> = emptyMap()
-    internal var roadNodeGridById: Map<Pair<Int, Int>, List<Long>> = emptyMap()
+    internal var grafoCalles = GrafoCalles(emptyMap(), emptyMap(), emptyMap())
     internal var routeCalculationJob: Job? = null
     internal var routeRetryJob: Job? = null
     internal var lastNetworkFetchLocation: GeoPoint? = null
@@ -310,7 +306,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     internal val REFETCH_DISTANCE_DEG = 0.015
     internal val REFETCH_COOLDOWN_MS  = 5 * 60 * 1000L
-    internal val ROAD_NODE_GRID_SIZE_DEG = 0.001
+
 
     internal var lastVisibleRoadUpdateLocation: GeoPoint? = null
     // 🆕 ¿El tick anterior el jugador estaba en zona libre (ESCOM/ENCB)? Sirve para FORZAR un
@@ -843,7 +839,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     }
                                 }
                             }
-                            if (zombieNear) soundManager.playZombieNear()
+                            if (zombieNear) sonarZombiCerca()
                         }
                         } // ── fin GATE worldMapForeground (audio del mapa global) ──
 
@@ -1091,6 +1087,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // no excluye al cerrojo interno de PowListaConcurrente (09 §KMP).
                             val shots = npcAiManager.pendingPoliceShots.drenar()
                             if (shots.isNotEmpty()) {
+                                sonarDisparoLejano(shots[0].first)
                                 wantedManager.addPoliceShots(shots.map { PoliceShot(it.first, it.second, nowS) })
                             }
                         }
@@ -1544,6 +1541,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         if (motor3dPerezoso.isInitialized()) motor3d.cerrar()
         ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.detach()
         stopGameLoop()
+        // El gestor de sonido vive más que esta pantalla: sin esto la lluvia seguiría en el menú.
+        soundManager.setWeatherSounds(null, raining = false, nearFire = false)
         routeCalculationJob?.cancel()
         routeRetryJob?.cancel()
         messagesCollectorJob?.cancel()
@@ -1584,7 +1583,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     fun brake(pressed: Boolean) { isBrakePressed = pressed; if (pressed) recenterIfPanning() }
     fun honkHorn() {
         if (_uiState.value.isDrivingPoliceCar) {
-            soundManager.playPolice1()
+            if (conSonidosNuevos) soundManager.playEffect(Son.COMBATE_SIRENA) else soundManager.playPolice1()
         } else {
             soundManager.playHorn()
         }
@@ -1797,6 +1796,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         }
         // Reproducir sonido de compra/consumir
         soundManager.playEffect(Son.CAJA_REGISTRADORA)
+        if (conSonidosNuevos) soundManager.playEffect(Son.BILLETE, delayMs = 300L)
         
         // Curar al jugador y mostrar mensaje
         playerHealth = 100f

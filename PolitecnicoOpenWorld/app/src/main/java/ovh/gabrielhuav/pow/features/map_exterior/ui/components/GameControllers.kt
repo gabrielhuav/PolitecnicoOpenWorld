@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,8 +52,17 @@ import kotlinx.coroutines.launch
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.Direction
 import ovh.gabrielhuav.pow.ui.components.ActionButton
 import ovh.gabrielhuav.pow.ui.components.ControllerBaseSize
+import ovh.gabrielhuav.pow.ui.components.CruzTenue
+import ovh.gabrielhuav.pow.ui.components.EstiloTenue
 import ovh.gabrielhuav.pow.ui.components.JoystickController
+import ovh.gabrielhuav.pow.ui.components.LocalEstiloTenue
+import ovh.gabrielhuav.pow.ui.components.ReglasTenue
+import ovh.gabrielhuav.pow.ui.components.aroTenue
+import ovh.gabrielhuav.pow.ui.components.avisaToque
+import ovh.gabrielhuav.pow.ui.components.botonTenue
 import ovh.gabrielhuav.pow.ui.components.detectHoldEvent
+import ovh.gabrielhuav.pow.ui.components.letraTenue
+import ovh.gabrielhuav.pow.ui.components.perillaTenue
 import ovh.gabrielhuav.pow.ui.components.rememberInputFeedback
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.GameAction
 import kotlin.math.roundToInt
@@ -73,6 +84,8 @@ fun VehicleJoystickController(
     onSteerLeft: (Boolean) -> Unit,
     onSteerRight: (Boolean) -> Unit,
     onSteerAmount: (Float) -> Unit = {},
+    /** Diámetro; de él salen el pulgar y el recorrido. */
+    tamano: Dp = ControllerBaseSize,
     /** Si se da, el joystick manda la DIRECCIÓN en pantalla (x, y de -1 a 1) y no gira el volante izq/der. */
     onDirection: ((Float, Float) -> Unit)? = null
 ) {
@@ -80,6 +93,7 @@ fun VehicleJoystickController(
     // Estado de dirección actual, para emitir press/release solo en los cambios.
     var steering by remember { mutableStateOf(0) } // -1 izq, 0 centro, +1 der
     val feedback = rememberInputFeedback()
+    val estilo = LocalEstiloTenue.current
 
     fun setSteer(dir: Int) {
         if (dir == steering) return
@@ -94,9 +108,12 @@ fun VehicleJoystickController(
 
     Box(
         modifier = modifier
-            .size(ControllerBaseSize)
+            .size(tamano)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
+            .then(
+                if (estilo != null) Modifier.aroTenue(estilo).avisaToque(estilo.controles)
+                else Modifier.background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
+            )
             .pointerInput(Unit) {
                 val deadzone = 10.dp.toPx()
                 // Posición ABSOLUTA respecto al centro (antes se acumulaba el arrastre y se perdía el primer tramo del
@@ -104,7 +121,7 @@ fun VehicleJoystickController(
                 fun steerFrom(position: Offset) {
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val raw = position - center
-                    val maxRadius = (size.width / 2f) - 24.dp.toPx()
+                    val maxRadius = (size.width / 2f) * (1f - PERILLA_VOLANTE)
                     val distance = sqrt(raw.x * raw.x + raw.y * raw.y)
                     offset = if (distance > maxRadius) raw * (maxRadius / distance) else raw
                     if (onDirection != null) {
@@ -141,12 +158,17 @@ fun VehicleJoystickController(
         Box(
             modifier = Modifier
                 .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Color.DarkGray.copy(alpha = 0.8f))
+                .size(tamano * PERILLA_VOLANTE)
+                .then(
+                    if (estilo != null) Modifier.perillaTenue(estilo, offset != Offset.Zero)
+                    else Modifier.clip(CircleShape).background(Color.DarkGray.copy(alpha = 0.8f))
+                )
         )
     }
 }
+
+/** El pulgar mide esta fracción del control: los 48 de 180 de siempre. */
+private const val PERILLA_VOLANTE = 48f / 180f
 
 // ==========================================
 // CONTROL DIRECCIONAL (D-PAD)
@@ -156,8 +178,21 @@ fun DPadController(
     modifier: Modifier = Modifier,
     // Agregamos opacidad como parámetro para conectarlo al menú
     backgroundAlpha: Float = 0.6f,
+    /** Diámetro de la cruz en el mundo 3D; en los demás mapas siempre es el de fábrica. */
+    tamano: Dp = ControllerBaseSize,
     onDirectionPressed: (Direction) -> Unit
 ) {
+    if (LocalEstiloTenue.current != null) {
+        val t = tamano * ReglasTenue.BOTON
+        CruzTenue(
+            tamano, modifier,
+            arriba = { DPadButton(Icons.Default.KeyboardArrowUp, t) { onDirectionPressed(Direction.UP) } },
+            izquierda = { DPadButton(Icons.Default.KeyboardArrowLeft, t) { onDirectionPressed(Direction.LEFT) } },
+            derecha = { DPadButton(Icons.Default.KeyboardArrowRight, t) { onDirectionPressed(Direction.RIGHT) } },
+            abajo = { DPadButton(Icons.Default.KeyboardArrowDown, t) { onDirectionPressed(Direction.DOWN) } },
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(ControllerBaseSize) // uso de constante
@@ -179,9 +214,14 @@ fun DPadController(
 }
 
 @Composable
-private fun DPadButton(icon: ImageVector, onClick: () -> Unit) {
+private fun DPadButton(icon: ImageVector, tamano: Dp = 48.dp, onClick: () -> Unit) {
     val feedback = rememberInputFeedback()
     var pressed by remember { mutableStateOf(false) }
+    val estilo = LocalEstiloTenue.current
+    if (estilo != null) {
+        FlechaTenue(estilo, icon, tamano, pressed, Modifier.repeatingClickable(onPress = { p -> pressed = p; if (p) feedback.tap() }, onClick = onClick))
+        return
+    }
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -224,11 +264,24 @@ private fun DPadButton(icon: ImageVector, onClick: () -> Unit) {
 fun VehicleDPadController(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.6f,
+    /** Diámetro de la cruz en el mundo 3D; en los demás mapas siempre es el de fábrica. */
+    tamano: Dp = ControllerBaseSize,
     onUp: (Boolean) -> Unit,      // gas
     onDown: (Boolean) -> Unit,    // freno
     onLeft: (Boolean) -> Unit,    // girar izquierda
     onRight: (Boolean) -> Unit    // girar derecha
 ) {
+    if (LocalEstiloTenue.current != null) {
+        val t = tamano * ReglasTenue.BOTON
+        CruzTenue(
+            tamano, modifier,
+            arriba = { VehicleDpadButton(Icons.Default.KeyboardArrowUp, t, onUp) },
+            izquierda = { VehicleDpadButton(Icons.Default.KeyboardArrowLeft, t, onLeft) },
+            derecha = { VehicleDpadButton(Icons.Default.KeyboardArrowRight, t, onRight) },
+            abajo = { VehicleDpadButton(Icons.Default.KeyboardArrowDown, t, onDown) },
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(ControllerBaseSize)
@@ -249,9 +302,18 @@ fun VehicleDPadController(
 }
 
 @Composable
-private fun VehicleDpadButton(icon: ImageVector, onHold: (Boolean) -> Unit) {
+private fun VehicleDpadButton(icon: ImageVector, tamano: Dp = 48.dp, onHold: (Boolean) -> Unit) {
     val feedback = rememberInputFeedback()
     var pressed by remember { mutableStateOf(false) }
+    val estilo = LocalEstiloTenue.current
+    if (estilo != null) {
+        FlechaTenue(estilo, icon, tamano, pressed, Modifier.detectHoldEvent { p ->
+            pressed = p
+            if (p) feedback.tap()
+            onHold(p)
+        })
+        return
+    }
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -269,16 +331,40 @@ private fun VehicleDpadButton(icon: ImageVector, onHold: (Boolean) -> Unit) {
     }
 }
 
+/** Una flecha de la cruz en el mundo 3D: disco tenue con la punta en blanco; se toca en al menos 48 dp. */
+@Composable
+private fun FlechaTenue(estilo: EstiloTenue, icono: ImageVector, tamano: Dp, apretada: Boolean, toque: Modifier) {
+    Box(
+        Modifier.requiredSize(ReglasTenue.toqueDp(tamano.value).dp).avisaToque(estilo.controles).then(toque)
+            .botonTenue(estilo, Color(0xFF4A4454), tamano, apretada),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icono, null, Modifier.requiredSize(tamano * 0.8f).letraTenue(estilo), Color.White) }
+}
+
 @Composable
 fun VehicleActionButtonsController(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.6f,
+    /** Diámetro del diamante en el mundo 3D; en los demás mapas siempre es el de fábrica. */
+    tamano: Dp = ControllerBaseSize,
     onAccelerate: (Boolean) -> Unit,  // A (abajo) — gas
     onBrake: (Boolean) -> Unit,       // B (derecha) — freno
     onHandbrake: (Boolean) -> Unit,   // X (izquierda) — freno de mano
     onExit: (Boolean) -> Unit,        // Y (arriba) — salir (mantener → menú teletransporte)
     onHorn: () -> Unit = {}           // Centro — claxon / bocina
 ) {
+    if (LocalEstiloTenue.current != null) {
+        val t = tamano * ReglasTenue.BOTON
+        CruzTenue(
+            tamano, modifier,
+            arriba = { ActionButton("Y", Color(0xFFF1C40F), t, onHoldEvent = onExit) },
+            izquierda = { ActionButton("X", Color(0xFF3498DB), t, onHoldEvent = onHandbrake) },
+            derecha = { ActionButton("B", Color(0xFFE74C3C), t, onHoldEvent = onBrake) },
+            abajo = { ActionButton("A", Color(0xFF2ECC71), t, onHoldEvent = onAccelerate) },
+            centro = { ActionButton("📢", Color(0xFFE67E22), t * 0.85f, IconoPow.MEGAFONO) { if (it) onHorn() } },
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(ControllerBaseSize)

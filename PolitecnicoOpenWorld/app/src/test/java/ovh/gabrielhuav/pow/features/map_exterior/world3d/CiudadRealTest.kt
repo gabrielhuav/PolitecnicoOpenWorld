@@ -80,6 +80,78 @@ class CiudadRealTest {
     }
 
     @Test
+    fun el_letrero_no_dice_edificios_del_campus_estando_afuera() {
+        for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
+            val delCampus = m.campus.flatMap { c -> c.paquete.cabecera.lugares.map { it.n } + c.paquete.cabecera.nombre }.toSet()
+            for (x in -700..700 step 20) for (z in -600..600 step 20) {
+                val nombre = m.lugar(x.toFloat(), z.toFloat())
+                if (m.enCampus(x.toFloat(), z.toFloat()) == null) assertTrue("«$nombre» afuera, en $x, $z", nombre !in delCampus)
+                else assertTrue("«$nombre» adentro, en $x, $z", nombre in delCampus)
+            }
+        }
+    }
+
+    @Test
+    fun parado_en_una_calle_con_nombre_dice_ese_nombre_y_casi_toda_la_ciudad_tiene_uno() {
+        var buenas = 0; var todas = 0
+        for (c in mundo.plan.calles) {
+            if (c.nombre == null || !c.autos) continue
+            val i = c.nPuntos / 2 - 1
+            val x = (c.p[i * 2] + c.p[i * 2 + 2]) / 2f; val z = (c.p[i * 2 + 1] + c.p[i * 2 + 3]) / 2f
+            if (mundo.enCampus(x, z) != null) continue
+            todas++
+            // Viniendo de ella misma: en un crucero la otra calle está igual de cerca.
+            if (mundo.lugar(x, z, antes = c.nombre) == c.nombre) buenas++
+        }
+        assertTrue("$buenas de $todas", todas > 200 && buenas >= todas * 0.95)
+        var con = 0; var total = 0
+        for (x in -700..700 step 20) for (z in -600..600 step 20) {
+            total++
+            if (mundo.lugar(x.toFloat(), z.toFloat()) != null || Colonias3d.cerca(mundo.proy.lat(z.toFloat()), mundo.proy.lon(x.toFloat())) != null) con++
+        }
+        assertEquals("todo punto de la zona tiene calle o colonia", total, con)
+    }
+
+    @Test
+    fun quien_cae_dentro_de_una_casa_sale_a_la_calle() {
+        var casas = 0; var lejos = 0f
+        for (enCoche in listOf(false, true)) for (l in mundo.plan.lotesCerca(0f, 0f, 700f).filterIndexed { i, _ -> i % 25 == 0 }) {
+            if (!mundo.dentroDeCasa(l.cx, l.cz)) continue
+            val p = mundo.afuera(l.cx, l.cz, enCoche) ?: throw AssertionError("sin salida en ${l.cx}, ${l.cz}")
+            casas++; lejos = maxOf(lejos, kotlin.math.hypot(p[0] - l.cx, p[1] - l.cz))
+            assertTrue(!mundo.dentroDeCasa(p[0], p[1]) && mundo.enCampus(p[0], p[1]) == null && (mundo.plan.rejilla.borde(p[0], p[1]) < 0f) == enCoche)
+        }
+        println("$casas casas; la salida más larga, $lejos m")
+        assertTrue("solo $casas casas", casas > 60)
+        val a = campus.cabecera.aparicion!!; assertEquals(null, mundo.afuera(a.x, a.z))
+    }
+
+    @Test
+    fun los_coches_no_usan_las_calles_de_adentro_del_campus() {
+        val q = FloatArray(4); val fuera = mundo.callesDeCampus; val autos = calles.red.filter { it.isForCars }.map { it.id }.toSet()
+        val vetadas = mundo.plan.calles.filter { it.id in fuera && it.id in autos }
+        assertTrue("ninguna calle de coche dentro", vetadas.isNotEmpty())
+        // Las avenidas de alrededor traen un sentido encima del pasto del campus: por el otro sigue habiendo tráfico.
+        val quedan = mundo.plan.calles.filter { it.id in autos && it.id !in fuera }
+        for (n in vetadas.filter { it.tipo == TipoCalle.AVENIDA }.mapNotNull { it.nombre }.toSet() + "Avenida San Pablo Xalpa") {
+            val m = quedan.filter { it.nombre == n }.sumOf { it.total.toDouble() }; println("$n: quedan $m m con coches")
+            assertTrue("$n se queda sin coches", m > 300)
+        }
+        // Lo que sí usan casi no pisa el campus.
+        var n = 0; var dentro = 0
+        for (c in quedan) for (k in 0..20) { c.en(c.total * k / 20f, q); n++; if (mundo.enCampus(q[0], q[1]) != null) dentro++ }
+        assertTrue("$dentro de $n puntos dentro", dentro < n * 0.01f)
+    }
+
+    @Test
+    fun las_plazas_llevan_el_nombre_de_su_calle() {
+        val plazas = mundo.plan.plazas.filter { mundo.enCampus(it[0], it[1]) == null }.map { mundo.lugar(it[0], it[1]).orEmpty() }
+        println("plazas: $plazas")
+        // Las que quedan entre andadores sin nombre no dicen nada propio: ahí el letrero da la colonia.
+        assertTrue("$plazas", plazas.count { it.startsWith("Plaza ") } >= 5 && plazas.none { it.startsWith("Plaza Calle") || it.startsWith("Calle") || it.startsWith("Avenida") })
+    }
+
+    @Test
     fun a_los_edificios_de_los_campus_se_entra_por_puertas_libres() {
         for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
             assertTrue("faltan puertas: ${m.puertas.size}", m.puertas.size >= 8)
@@ -136,12 +208,14 @@ class CiudadRealTest {
         for (m in listOfNotNull(mundo, if (hayEscom) escom else null)) {
             val c = m.campus[0].paquete; val n = 1000; val campus = IntArray(n * n) { -100 }
             fun lugar(x: Float, z: Float) = (kotlin.math.floor(x).toInt() + n / 2) * n + kotlin.math.floor(z).toInt() + n / 2
-            for (k in c.cabecera.zonas.indices) pisos(c.malla(c.cabecera.zonas[k]), Capa.SUELO) { x, z, y, _ -> lugar(x, z).let { campus[it] = maxOf(campus[it], y) } }
+            // Las rampas y los escalones también son piso, aunque vayan con lo sólido; lo que pasa de medio metro ya es otra cosa.
+            for (k in c.cabecera.zonas.indices) for (capa in intArrayOf(Capa.SUELO, Capa.SOLIDO, Capa.DETALLE)) pisos(c.malla(c.cabecera.zonas[k]), capa) { x, z, y, _ -> if (y < 60) lugar(x, z).let { campus[it] = maxOf(campus[it], y) } }
             var revisados = 0; val malos = ArrayList<String>()
             for (i in -7..6) for (j in -7..6) pisos(m.zonaCiudad(i, j), Capa.SUELO) { x, z, y, _ ->
                 if (adentro(m, x, z)) { revisados++; if (y >= campus[lugar(x, z)] && campus[lugar(x, z)] > -100 || y > -14) malos.add("$x, $z a $y cm") }
             }
             assertTrue("no se revisó nada", revisados > 1000)
+            println("${c.cabecera.id}: ${malos.size} m2 de ciudad a la vista adentro: ${malos.groupBy { it.split(',').let { p -> (p[0].toFloat() / 10).toInt() to (p[1].trim().split(' ')[0].toFloat() / 10).toInt() } }.mapValues { it.value.size }}")
             assertTrue("${malos.size} m2 de ciudad dentro del campus: ${malos.take(5)}", malos.isEmpty())
         }
     }
@@ -266,8 +340,9 @@ class CiudadRealTest {
         val b = java.nio.ByteBuffer.wrap(z.vertices).order(java.nio.ByteOrder.LITTLE_ENDIAN); val t = java.nio.ByteBuffer.wrap(z.indices).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         for (capa in intArrayOf(de, Capa.con(de, 2))) for (k in z.capas[capa * 2] until z.capas[capa * 2] + z.capas[capa * 2 + 1] step 3) {
             val v = IntArray(3) { z.vDesde + (t.getShort(z.iDesde + (k + it) * 2).toInt() and 0xFFFF) * BYTES_VERTICE }
-            val y = b.getShort(v[0] + 2).toInt()
-            if (y > 35 || v.any { b.getShort(it + 2).toInt() != y }) continue
+            // En centímetros: la ciudad guarda a 1 cm y los campus de Salones a medio.
+            val y = kotlin.math.round(b.getShort(v[0] + 2) * z.escala * 100f).toInt()
+            if (y > 35 || v.any { b.getShort(it + 2) != b.getShort(v[0] + 2) }) continue
             val x = FloatArray(3) { z.ox + b.getShort(v[it]) * z.escala }; val w = FloatArray(3) { z.oz + b.getShort(v[it] + 4) * z.escala }
             val area = (x[1] - x[0]) * (w[2] - w[0]) - (x[2] - x[0]) * (w[1] - w[0])
             if (kotlin.math.abs(area) < 0.01f) continue
@@ -447,7 +522,7 @@ class CiudadRealTest {
         val vecinos = ArrayList<String>()
         for (i in -8..8) for (j in -8..8) mundo.plan.zona(i, j)?.vecinos?.forEach { vecinos.add("""{"m":"${it.modelo}","x":${it.x},"y":${it.y},"z":${it.z},"r":${it.rumbo},"p":"${it.pose}","v":${it.vuelta},"s":${it.paso}}""") }
         println("plazas ${mundo.plan.plazas.map { p -> "(%.0f, %.0f)".format(p[0], p[1]) }}; ${vecinos.size} vecinos; ${mundo.plan.bultos.n} bultos; puertas ${mundo.campus[0].puertas.map { "(%.0f, %.0f)".format(it[0], it[1]) }}")
-        val cabeza = """{"tipo":"ciudad","zonas":[${zonas.joinToString(",")}],"faroles":[${faroles.joinToString(",")}],"vecinos":[${vecinos.joinToString(",")}]}""".toByteArray()
+        val cabeza = """{"tipo":"ciudad","sellado":true,"zonas":[${zonas.joinToString(",")}],"faroles":[${faroles.joinToString(",")}],"vecinos":[${vecinos.joinToString(",")}]}""".toByteArray()
         val n = cabeza.size
         File(salida).writeBytes("P3D1".toByteArray() + byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte()) + cabeza + datos.toByteArray())
         println("ciudad exportada: ${datos.size() / 1024} KB, ${zonas.size} zonas, ${faroles.size} faroles")

@@ -29,6 +29,13 @@ class Recursos3d private constructor(
 ) {
     private val modelos: Map<String, Modelo3d> = modelosDe(kit, 0) + modelosDe(objetos, 2) + modelosDe(letreros, 3)
 
+    init {
+        // Ya copiados los modelos que se hornean en la ciudad, lo que va a la tarjeta cambia su luz pintada por la normal.
+        kit?.sellarActores(LuzPs1::movil)
+        objetos?.sellarActores(LuzPs1::objeto); letreros?.sellarActores { _, _, _ -> LuzPs1.LETRERO }
+        for (p in listOfNotNull(personajes, gente)) p.sellarActores(LuzPs1::persona)
+    }
+
     fun modelo(nombre: String): Modelo3d? = modelos[nombre]
 
     /** Dónde aparece el jugador: la plaza del campus horneado. */
@@ -97,7 +104,7 @@ class Recursos3d private constructor(
         }
 
         suspend fun cargar(): Recursos3d = withContext(Dispatchers.Default) {
-            val campus = CAMPUS.map { async { paquete(it) } }
+            val campus = CAMPUS.map { async { paquete(it)?.sellarMundo() } }
             val kit = async { paquete("WORLD3D/kit.p3d") }
             val objetos = async { paquete("WORLD3D/objetos.p3d") }
             val letreros = async { paquete("WORLD3D/letreros.p3d") }

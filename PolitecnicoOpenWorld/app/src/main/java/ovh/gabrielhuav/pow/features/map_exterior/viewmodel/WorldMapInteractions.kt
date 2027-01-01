@@ -29,6 +29,7 @@ import ovh.gabrielhuav.pow.domain.models.map.safeBoardingHeading
 // inventario de interiores (currentInteriorInventory). Probar/desechar siguen siendo de
 // interiores (ahí vive la lógica del puzzle).
 fun WorldMapViewModel.toggleWorldInventory(show: Boolean) {
+    if (show && conSonidosNuevos && !_uiState.value.showWorldInventory) soundManager.playEffect(Son.ABRIR_MOCHILA)
     _uiState.update { it.copy(showWorldInventory = show) }
     if (!show) drainSurvivalPrompts()
 }
@@ -70,6 +71,7 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 npcAiManager.pendingDespawns.add(carId)
                 if (carNpc.isFirstTimeBoarded) {
                     spawnOustedDriver(carNpc.location)
+                    sonarJalon()
                     raiseWantedLevel(1) // robar un auto ocupado es delito → +1 estrella
                 }
                 // Si el coche traía skin de patrulla (una patrulla que abandonaste), al
@@ -128,6 +130,7 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 }
             }
         } else {
+            if (frenarParaBajar3d()) return
             if (exitVehicle(forced = false)) {
                 lastVehicleToggleMs = nowMs
                 onCarDoor(boarding = false)
@@ -244,6 +247,7 @@ internal fun WorldMapViewModel.handleInteraction() {
             nearby.id.startsWith("CAT_") -> {
                 // Acariciar al gato: +10% de vida
                 soundManager.playEffect(Son.GATO)
+                if (conSonidosNuevos) soundManager.playEffect(Son.GATO_RONRONEO, delayMs = 980L)
                 combatManager.updateHealth { (it + 10f).coerceAtMost(100f) }
                 showHealthBar = true
                 
@@ -274,6 +278,7 @@ internal fun WorldMapViewModel.onClaimCollectiblePressed() {
                 collectiblesManager.claim(itemToClaim)
                 _uiState.update { it.copy(interactionPrompt = null) }
                 // ECONOMÍA: cada coleccionable reclamado da dinero (ver WorldMapEconomy.kt).
+                if (conSonidosNuevos) soundManager.playEffect(Son.UI_OBJETO_NUEVO)
                 addMoney(COLLECTIBLE_MONEY)
             }
         }

@@ -3,6 +3,7 @@ package ovh.gabrielhuav.pow.features.map_exterior.world3d
 import ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog
 import ovh.gabrielhuav.pow.domain.models.map.CarModel
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
+import ovh.gabrielhuav.pow.domain.models.survival.BlackoutRules
 import ovh.gabrielhuav.pow.domain.models.survival.Weather
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
 import kotlin.math.PI
@@ -55,15 +56,17 @@ class Sueltos3d {
     val izquierda = FloatArray(TOPE)
     val derecha = FloatArray(TOPE)
     val espera = IntArray(TOPE)
+    /** De puro adorno: si no queda canal no suena, en vez de callar un choque o un paso. */
+    val adorno = BooleanArray(TOPE)
     var n = 0
         private set
 
     internal fun vaciar() { n = 0 }
 
-    internal fun agregar(s: SonidoMundo3d, fuerza: Float, lado: Float = 0f, esperaMs: Int = 0) {
+    internal fun agregar(s: SonidoMundo3d, fuerza: Float, lado: Float = 0f, esperaMs: Int = 0, deAdorno: Boolean = false) {
         val v = fuerza * s.volumen
         if (n == TOPE || v <= MINIMO) return
-        sonido[n] = s; espera[n] = esperaMs
+        sonido[n] = s; espera[n] = esperaMs; adorno[n] = deAdorno
         izquierda[n] = v * ReglasSonido3d.izquierda(lado); derecha[n] = v * ReglasSonido3d.derecha(lado)
         n++
     }
@@ -89,8 +92,23 @@ class Oyente3d {
     var saltando = false
     /** Hay un poste o un árbol justo enfrente del coche. */
     var contraPoste = false
+    /** Metros a la orilla de la calle más cercana; negativos = encima de ella. */
+    var orilla = LugarSonido3d.LEJOS
+    /** El coche ya no da más (solo en supervivencia se maltrata). */
+    var maltratado = false
     var hora = 12
     var lluvia = false
+    var niebla = false
+    /** La ciudad se quedó sin luz. */
+    var apagon = false
+    /** Modo zombi. */
+    var zombis = false
+    /** Anda agachado para que no lo oigan. */
+    var sigilo = false
+    /** Está al calor de una fogata. */
+    var fogata = false
+    /** Está pidiendo en una taquería, que también fríe quesadillas y gorditas. */
+    var friendo = false
     var estrellas = 0
     /** Policías a pie a menos de [CERCA_POLICIA] metros. */
     var policias = 0
@@ -120,11 +138,19 @@ class Oyente3d {
         saltando = escena.saltoDesde >= 0f
         aPie = if (!conduciendo && !saltando && (j.pose == Pose3d.CAMINAR || j.pose == Pose3d.CORRER)) j.velocidad else 0f
         contraPoste = conduciendo && mundo != null && posteEnfrente(mundo)
+        orilla = mundo?.plan?.rejilla?.borde(x, z) ?: LugarSonido3d.LEJOS
         eventos(e)
     }
 
     private fun eventos(e: WorldMapState) {
-        hora = e.gameHour; lluvia = Cielos3d.clima(e) == Weather.RAIN
+        val clima = Cielos3d.clima(e)
+        hora = e.gameHour; lluvia = clima == Weather.RAIN; niebla = clima == Weather.FOG
+        apagon = e.survivalMode && BlackoutRules.active(e.survivalDay)
+        zombis = e.globalZombieMode
+        sigilo = e.survivalMode && e.survivalSneaking
+        fogata = e.survivalMode && e.survivalWarm
+        maltratado = e.survivalMode && e.survivalVehicleHealth < COCHE_MALTRATADO
+        friendo = e.streetFoodStall?.startsWith("puesto_tacos") == true
         estrellas = e.wantedLevel
         if (estrellas == 0) policias = 0 else if (vuelta++ % CADA_POLICIAS == 0) contarPolicias(e)
         objetivo = e.currentObjective?.id; cumplido = e.objectiveDone; misiones = e.completedMissions.size
@@ -154,6 +180,8 @@ class Oyente3d {
         const val CADA_POLICIAS = 5
         /** Metros del centro del coche a su defensa. */
         const val TROMPA = 2.4f
+        /** Salud del coche (de 100) bajo la que su motor suena roto. */
+        const val COCHE_MALTRATADO = 30.0
     }
 }
 
@@ -162,20 +190,25 @@ class Oyente3d {
  * ([voces]), los sonidos sueltos ([sueltos]) y la música; reproducirlos le toca a cada plataforma. No crea objetos al correr.
  */
 class MezclaSonido3d(private val azar: Random = Random.Default) {
+    private val variantes = Variantes3d(azar)
     private val ralenti = Voz3d(SonidoMundo3d.MOTOR_SEDAN_VIEJO_RALENTI)
     private val media = Voz3d(SonidoMundo3d.MOTOR_SEDAN_VIEJO_MARCHA_MEDIA)
     private val alta = Voz3d(SonidoMundo3d.MOTOR_SEDAN_VIEJO_MARCHA_ALTA)
     private val fondo = Voz3d(SonidoMundo3d.AMBIENTE_CALLE_TRANQUILA)
-    /** Lo que hace ruido a unos pasos: un puesto de comida o una obra. */
+    /** Lo que hace ruido a unos pasos: un puesto de comida, una obra, una fogata o la alarma del coche que se acaba de tomar. */
     private val junto = Voz3d(SonidoMundo3d.AMBIENTE_FONDA_PLATOS)
     private val clima = Voz3d(SonidoMundo3d.AMBIENTE_LLUVIA_LIGERA)
     private val sirena = Voz3d(SonidoMundo3d.SIRENA_POLICIA_LEJANA)
     private val helicoptero = Voz3d(SonidoMundo3d.AMBIENTE_HELICOPTERO_LEJANO)
-    private val alarma = Voz3d(SonidoMundo3d.ALARMA_COCHE)
+    /** Las llantas contra el suelo o, a toda velocidad, el viento. */
+    private val llantas = Voz3d(SonidoMundo3d.LLANTA_ASFALTO)
     private val trafico = Array(ReglasSonido3d.TRAFICO) { Voz3d(SonidoMundo3d.MOTOR_SEDAN_VIEJO_MARCHA_MEDIA) }
 
-    /** Siempre los mismos canales y en el mismo orden: quien reproduce guarda uno por índice. */
-    val voces: List<Voz3d> = listOf(ralenti, media, alta, fondo, junto, clima, sirena, helicoptero, alarma) + trafico
+    /**
+     * Siempre los mismos canales y en el mismo orden: quien reproduce guarda uno por índice. Son [ReglasSonido3d.VOCES]; un bucle nuevo
+     * comparte canal con otro que no suene al mismo tiempo.
+     */
+    val voces: List<Voz3d> = listOf(ralenti, media, alta, fondo, junto, clima, sirena, helicoptero, llantas) + trafico
     /** Vale solo para esta vuelta. */
     val sueltos = Sueltos3d()
     /** La música que toca ahora, con su fuerza (0..1); `null` = ninguna. */
@@ -222,7 +255,6 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
     private var arrancaEn = 0L
     private var alarmaHasta = NUNCA
     private var proximoPaso = 0L
-    private var varianteAntes = 0
     private var victoriaDesde = NUNCA
     private var paseoDesde = 0L
     private var estacion = 0
@@ -233,8 +265,38 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
     private var nPropios = 0
     private val caidos = arrayOfNulls<Actor3d>(CAIDOS)
     private var nCaidos = 0
-    /** Cuándo toca otra vez cada sonido que aparece de rato en rato. */
-    private val ratos = LongArray(RATOS)
+    /** Cuándo toca otra vez cada adorno, y hasta cuándo ninguno: nunca suenan dos. */
+    private val ratos = LongArray(Adorno.entries.size)
+    private var otroAdorno = 0L
+    private var leToca = -1
+    /** Cuánto se oyen los adornos: dentro del coche, menos. */
+    private var afuera = 1f
+    private var volaron = false
+    private val ladraron = LongArray(PERROS) { Long.MIN_VALUE }
+    private var nLadraron = 0
+
+    /** El coche de la calle más cercano que venía andando y se paró: acelera en neutral o le pita a quien le estorba. */
+    private var enAlto: Actor3d? = null
+    private var altoDesde = 0L
+    private var altoVisto = false
+    private var xAntes = 0f
+    private var zAntes = 0f
+    private var enTope = false
+    private var enColadera = false
+    private var enCalle = false
+    private var proximoBache = 0L
+    private var proximaLimpiada = 0L
+    /** Metros a los músicos que andan entre la gente. */
+    private var mariachi = LugarSonido3d.LEJOS
+    private var danzante = LugarSonido3d.LEJOS
+    private var organillero = LugarSonido3d.LEJOS
+    private var zombi: Actor3d? = null
+    private var dZombi = LugarSonido3d.LEJOS
+    private var zombisHasta = NUNCA
+    private var fuerzaPlaza = 0f
+    private var mejorPlaza = 0f
+    /** Las persecuciones se turnan dos temas. Cambia al empezar cada una: la que acaba con el jugador muerto nunca llega a terminar. */
+    private var otraPersecucion = true
 
     /** Todo callado y sin memoria de lo anterior: al volver no suena una puerta ni un choque de hace rato. */
     fun silencio() {
@@ -242,7 +304,8 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         duenios.fill(null); cercanos.fill(null); caidos.fill(null); ratos.fill(0L)
         sueltos.vaciar()
         musica = null; parado = null; arranque = null
-        alarmaHasta = NUNCA; motorDesde = NUNCA; victoriaDesde = NUNCA
+        alarmaHasta = NUNCA; motorDesde = NUNCA; victoriaDesde = NUNCA; zombisHasta = NUNCA
+        enAlto = null; zombi = null; otroAdorno = 0L
         hayAntes = false
     }
 
@@ -262,16 +325,19 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         val k = suavizado(dt, SUAVE)
         subirYBajar(o)
         motor(o, k)
+        rodar(o, lugar, k)
         trafico(o, actores, k)
         fondos(o, lugar, dt)
         policia(o, actores, k, dt)
         golpes(o, lugar, dt)
+        suelo(o, lugar)
         aPie(o, lugar, dt)
-        caidas(o, actores)
+        caidas(o, lugar, actores)
+        gente(o, lugar, actores)
         deRatoEnRato(o, lugar)
         avisos(o, lugar)
         musica(o, lugar)
-        hayAntes = true; conducia = o.conduciendo; velAntes = o.velocidad; rumboAntes = o.rumbo
+        hayAntes = true; conducia = o.conduciendo; velAntes = o.velocidad; rumboAntes = o.rumbo; xAntes = o.x; zAntes = o.z
     }
 
     /** Quien vuelve de un interior cierra la puerta tras de sí. */
@@ -320,12 +386,17 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         val f = o.familia; val rpm = ReglasSonido3d.rpm(o.velocidad, f)
         val prendido = o.conduciendo && ahora >= motorDesde
         val m = if (o.conduciendo) ReglasSonido3d.marcha(rpm, f) else 0f
-        bucle(ralenti, f.ralenti, prendido, 0, m, ReglasSonido3d.ritmo(rpm, f.rpmRalenti), 1f, k)
+        // El motor roto se oye siempre, encima de sus marchas: toma el canal del ralentí.
+        if (o.conduciendo && o.maltratado) {
+            val v = if (prendido) maxOf(ReglasSonido3d.volumenBucle(0, m), ROTO_ANDANDO) * MOTOR_PROPIO else 0f
+            ralenti.acercar(SonidoMundo3d.MOTOR_DANADO, v, 0f, 1f + 0.3f * ReglasSonido3d.rodada(o.velocidad), k)
+        } else bucle(ralenti, f.ralenti, prendido, 0, m, ReglasSonido3d.ritmo(rpm, f.rpmRalenti), 1f, k)
         bucle(media, f.media, prendido, 1, m, ReglasSonido3d.ritmo(rpm, f.rpmMedia), ReglasSonido3d.empuje(o.velocidad), k)
         bucle(alta, f.alta, prendido && f.tieneAlta, 2, m, ReglasSonido3d.ritmo(rpm, f.rpmAlta), ReglasSonido3d.empuje(o.velocidad), k)
         ralenti.lista = o.conduciendo; media.lista = o.conduciendo; alta.lista = o.conduciendo && f.tieneAlta
         if (hayAntes && o.conduciendo && conducia) {
-            val cambia = (marchaAntes <= 1f && m > 1f) || (velAntes >= 0f && o.velocidad < -0.3f)
+            // Meter reversa es pasar por casi cero: el rebote de un choque brinca de golpe a menos de cero y no cambia nada.
+            val cambia = (marchaAntes <= 1f && m > 1f) || (velAntes in 0f..CASI_PARADO && o.velocidad < -0.3f)
             if (cambia) soltar(SonidoMundo3d.CAMBIO_VELOCIDAD, 1f, 2_500L)
             if (abs(o.velocidad) > 4f) iba = true
             if (iba && abs(o.velocidad) < 0.5f) { iba = false; if (f.pesada) soltar(SonidoMundo3d.FRENADO_AIRE, 1f, 3_000L) }
@@ -335,6 +406,42 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
 
     private fun bucle(v: Voz3d, s: SonidoMundo3d, prendido: Boolean, cual: Int, marcha: Float, ritmo: Float, fuerza: Float, k: Float) =
         v.acercar(s, if (prendido) ReglasSonido3d.volumenBucle(cual, marcha) * fuerza * MOTOR_PROPIO else 0f, 0f, ritmo, k)
+
+    /** Las llantas contra lo que pisan y, ya muy rápido, el viento. */
+    private fun rodar(o: Oyente3d, l: LugarSonido3d, k: Float) {
+        if (!o.conduciendo) { llantas.apagar(k); return }
+        val v = ReglasSonido3d.rodada(o.velocidad)
+        llantas.acercar(ReglasSonido3d.llanta(l.rodado, o.lluvia, o.velocidad, llantas.sonido), if (o.enCabina) v * 0.7f else v, 0f, 0.85f + 0.3f * v, k)
+    }
+
+    /** Topes, coladeras, baches y banquetas: suenan al pasarles encima, no por pararse en ellos. */
+    private fun suelo(o: Oyente3d, l: LugarSonido3d) {
+        val dx = o.x - xAntes; val dz = o.z - zAntes
+        if (!hayAntes || !o.conduciendo || !conducia || dx * dx + dz * dz > BRINCO * BRINCO) {
+            enTope = false; enColadera = false; enCalle = o.orilla < 0f; proximoBache = 0L
+            return
+        }
+        val v = abs(o.velocidad)
+        val tope = pisa(l.topes, l.nTopes, o, ANCHO_TOPE); val coladera = pisa(l.coladeras, l.nColaderas, o, ANCHO_COLADERA)
+        if (tope && !enTope && v > 1f) soltar(SonidoMundo3d.TOPE_1, 0.35f + 0.65f * min(1f, v / 10f), 700L)
+        if (coladera && !enColadera && v > 3f) soltar(SonidoMundo3d.BACHE_1, 0.3f + 0.5f * min(1f, v / 15f), 900L)
+        enTope = tope; enColadera = coladera
+        if (!l.bacheada || v < 5f) proximoBache = 0L else if (ahora >= proximoBache) {
+            if (proximoBache != 0L) soltar(SonidoMundo3d.BACHE_1, 0.3f + 0.6f * min(1f, v / 15f), 900L)
+            proximoBache = ahora + 2_500 + azar.nextInt(7_000)
+        }
+        // En parques y campus los andadores no tienen banqueta que subir.
+        if (if (enCalle) o.orilla > AL_RAS else o.orilla < -AL_RAS) {
+            enCalle = !enCalle
+            if (v > 2f && (l.tipo == TipoLugar.CALLE || l.tipo == TipoLugar.AVENIDA)) soltar(SonidoMundo3d.BANQUETA_SUBIR_1, 0.4f + 0.6f * min(1f, v / 10f), 600L)
+        }
+    }
+
+    /** ¿El coche pasó a menos de [ancho] metros de alguno de estos puntos desde la vuelta anterior? */
+    private fun pisa(puntos: FloatArray, n: Int, o: Oyente3d, ancho: Float): Boolean {
+        for (i in 0 until n) if (distancia2Segmento(puntos[i * 2], puntos[i * 2 + 1], xAntes, zAntes, o.x, o.z) < ancho * ancho) return true
+        return false
+    }
 
     // ── Tráfico ─────────────────────────────────────────────────────────────
     private fun trafico(o: Oyente3d, actores: List<Actor3d>, k: Float) {
@@ -361,6 +468,7 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         nCercanos = 0
         var dParado = ALCANCE_SUBIR
         if (!o.conduciendo) parado = null
+        altoVisto = false
         for (i in actores.indices) {
             val a = actores[i]
             if (a.clase != ClaseActor.COCHE) continue
@@ -377,12 +485,28 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
             while (p > 0 && distancias[p - 1] > d) { cercanos[p] = cercanos[p - 1]; distancias[p] = distancias[p - 1]; p-- }
             cercanos[p] = a; distancias[p] = d
         }
+        if (!altoVisto) enAlto = null
+        estorba(o)
     }
 
-    /** Un camión o pesero que se venía oyendo y se paró suelta el aire de los frenos. */
+    /** El de atrás pita si el jugador lleva tres segundos atravesado en la calle. */
+    private fun estorba(o: Oyente3d) {
+        val a = enAlto ?: return
+        if (ahora - altoDesde < PACIENCIA_MS || o.orilla >= 0f || abs(o.velocidad) > 1f || o.aPie > ANDA) return
+        val dx = o.x - a.x; val dz = o.z - a.z
+        val delante = dx * sin(a.rumbo) - dz * cos(a.rumbo); val aUnLado = dx * cos(a.rumbo) + dz * sin(a.rumbo)
+        if (delante !in 0f..ESTORBA || abs(aUnLado) > 2.5f) return
+        soltar(SonidoMundo3d.CLAXON_LARGO_1, 1f - delante / ALCANCE_CLAXON, 9_000L, ReglasSonido3d.lado(-dx, -dz, distancia(a, o), o.yaw))
+    }
+
+    /** Uno que se venía oyendo y se paró; si es camión o pesero, suelta el aire de los frenos. */
     private fun seDetuvo(a: Actor3d, d: Float, o: Oyente3d) {
+        if (a === enAlto) altoVisto = true
         val i = duenios.indexOf(a)
-        if (i < 0 || !trafico[i].suena || !familias[i].pesada) return
+        if (i < 0 || !trafico[i].suena) return
+        val otro = enAlto
+        if (a !== otro && (otro == null || d < distancia(otro, o))) { enAlto = a; altoDesde = ahora; altoVisto = true }
+        if (!familias[i].pesada) return
         soltar(SonidoMundo3d.FRENADO_AIRE, ReglasSonido3d.volumenPorDistancia(d), 3_000L, ReglasSonido3d.lado(a.x - o.x, a.z - o.z, d, o.yaw))
     }
 
@@ -407,20 +531,33 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
     // ── Fondos ──────────────────────────────────────────────────────────────
     private fun fondos(o: Oyente3d, l: LugarSonido3d, dt: Float) {
         val k = suavizado(dt, SUAVE_FONDO); val noche = ReglasSonido3d.deNoche(o.hora)
-        val s = when {
-            o.enCabina -> if (o.lluvia) SonidoMundo3d.AMBIENTE_DENTRO_COCHE_LLUVIA else SonidoMundo3d.AMBIENTE_DENTRO_COCHE
-            l.tipo == TipoLugar.VERDE || l.tipo == TipoLugar.CAMPUS -> if (noche) SonidoMundo3d.AMBIENTE_NOCHE_GRILLOS else SonidoMundo3d.AMBIENTE_PARQUE_PAJAROS
-            l.tipo == TipoLugar.AVENIDA -> if (noche) SonidoMundo3d.AMBIENTE_AVENIDA_NOCHE else SonidoMundo3d.AMBIENTE_AVENIDA_DIA
-            else -> if (noche) SonidoMundo3d.AMBIENTE_NOCHE_GRILLOS else SonidoMundo3d.AMBIENTE_CALLE_TRANQUILA
+        afuera = if (o.conduciendo) CALLE_EN_COCHE else 1f
+        fondo.acercar(ReglasSonido3d.fondo(o, l, fondo.sonido), if (o.enCabina) 1f else afuera, 0f, 1f, k)
+        // Los trabajadores de la obra descansan de noche; los puestos, de madrugada y cuando no hay luz.
+        val obra = if (noche) 0f else cerca(l.obra, ALCANCE_OBRA)
+        val comida = if (!abierto(o)) 0f else cerca(l.comida, if (l.puesto === SonidoMundo3d.AMBIENTE_MERCADO) ALCANCE_MERCADO else ALCANCE_COMIDA)
+        // La alarma toma ese canal: lo taparía de todos modos, dura unos segundos y el coche ya se va de ahí.
+        val conAlarma = ahora < alarmaHasta
+        val cual = when {
+            conAlarma -> SonidoMundo3d.ALARMA_COCHE
+            o.fogata -> SonidoMundo3d.FUEGO
+            obra > comida -> SonidoMundo3d.AMBIENTE_CONSTRUCCION
+            o.friendo && l.comida < ALCANCE_FRITURA -> SonidoMundo3d.PUESTO_FRITURA
+            else -> l.puesto
         }
-        val afuera = if (o.conduciendo) CALLE_EN_COCHE else 1f
-        fondo.acercar(s, if (o.enCabina) 1f else afuera, 0f, 1f, k)
-        // Los trabajadores de la obra y los puestos descansan de madrugada.
-        val obra = if (noche) 0f else cerca(l.obra, ALCANCE_OBRA); val comida = if (o.hora in 1..5) 0f else cerca(l.comida, ALCANCE_COMIDA)
-        junto.acercar(if (obra > comida) SonidoMundo3d.AMBIENTE_CONSTRUCCION else SonidoMundo3d.AMBIENTE_FONDA_PLATOS, maxOf(obra, comida) * afuera, 0f, 1f, k)
-        clima.acercar(lluviaDe(o.hora), if (o.lluvia && !o.enCabina) afuera else 0f, 0f, 1f, k)
-        alarma.acercar(SonidoMundo3d.ALARMA_COCHE, if (ahora < alarmaHasta) 1f else 0f, 0f, 1f, suavizado(dt, SUAVE))
+        val deGolpe = conAlarma || junto.sonido === SonidoMundo3d.ALARMA_COCHE
+        junto.acercar(cual, if (conAlarma) 1f else if (o.fogata) afuera else maxOf(obra, comida) * afuera, 0f, 1f, if (deGolpe) suavizado(dt, SUAVE) else k)
+        val lluvia = if (bajoTecho(o, l)) SonidoMundo3d.AMBIENTE_LLUVIA_SOBRE_LAMINA else lluviaDe(o.hora)
+        clima.acercar(lluvia, if (o.lluvia && !o.enCabina) afuera else 0f, 0f, 1f, k)
+        if (!o.lluvia || !o.enCabina) proximaLimpiada = 0L else if (ahora >= proximaLimpiada) {
+            proximaLimpiada = ahora + LIMPIADA_MS
+            sueltos.agregar(SonidoMundo3d.LIMPIAPARABRISAS, 1f, deAdorno = true)
+        }
     }
+
+    private fun abierto(o: Oyente3d) = !o.apagon && ReglasSonido3d.puestosAbiertos(o.hora)
+    /** Junto a un puesto o bajo un parabús. El segundo número es para salir: sin él, en la orilla iría y vendría. */
+    private fun bajoTecho(o: Oyente3d, l: LugarSonido3d) = !o.conduciendo && l.techo < if (clima.sonido === SonidoMundo3d.AMBIENTE_LLUVIA_SOBRE_LAMINA) 4f else 3f
 
     private fun cerca(metros: Float, alcance: Float): Float { val f = 1f - (metros / alcance).coerceIn(0f, 1f); return min(1f, f * 1.6f) }
 
@@ -440,7 +577,9 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
             sirena.acercar(s, if (cercana) 1f - 0.5f * d / SIRENA_CERCA.coerceAtLeast(d) else 1f - d / ALCANCE_SIRENA, ReglasSonido3d.lado(patrulla.x - o.x, patrulla.z - o.z, d, o.yaw), 1f, k)
         }
         helicoptero.acercar(SonidoMundo3d.AMBIENTE_HELICOPTERO_LEJANO, if (o.estrellas >= 5) 1f else 0f, 0f, 1f, suavizado(dt, SUAVE_FONDO))
-        if (o.estrellas > estrellasAntes) soltar(SonidoMundo3d.SUBE_NIVEL_BUSQUEDA, 1f, 500L)
+        if (o.estrellas >= 4 && estrellasAntes < 4) soltar(SonidoMundo3d.HELICOPTERO_PASA, 1f, 20_000L, unLado())
+        if (o.estrellas > 0 && estrellasAntes == 0) otraPersecucion = !otraPersecucion
+        if (o.estrellas > estrellasAntes) soltar(SonidoMundo3d.SUBE_NIVEL_BUSQUEDA, 1f, 500L, cual = ReglasSonido3d.sonidoDeEstrellas(o.estrellas))
         if (o.estrellas < estrellasAntes) soltar(SonidoMundo3d.BAJA_NIVEL_BUSQUEDA, 1f, 500L)
         if (o.estrellas > 0 && o.policias > 0 && policiasAntes == 0) soltar(SonidoMundo3d.SILBATO_POLICIA, 1f, 12_000L)
         estrellasAntes = o.estrellas; policiasAntes = o.policias
@@ -459,7 +598,7 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         derrapando = if (fuerza > 0f) derrapando + dt else 0f
         when {
             derrapando < ReglasSonido3d.DERRAPE_SOSTENIDO -> Unit
-            l.piso.suelto -> soltar(SonidoMundo3d.DERRAPE_TIERRA, fuerza, 1_000L)
+            l.rodado.suelto -> soltar(SonidoMundo3d.DERRAPE_TIERRA, fuerza, 1_000L)
             derrapando > DERRAPE_LARGO -> soltar(SonidoMundo3d.DERRAPE_LARGO, fuerza, 1_700L)
             derrapando < DERRAPE_LARGO / 2f + ReglasSonido3d.DERRAPE_SOSTENIDO / 2f -> soltar(SonidoMundo3d.DERRAPE_CORTO, fuerza, 900L)
         }
@@ -469,8 +608,11 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         val s = ReglasSonido3d.sonidoDeChoque(fuerza)
         // El golpazo es siempre el mismo; los demás cambian si fue contra un poste o un árbol.
         if (!soltar(if (contraPoste && s !== SonidoMundo3d.CHOQUE) SonidoMundo3d.CHOQUE_CONTRA_POSTE else s, fuerza, 850L)) return
-        if (s === SonidoMundo3d.CHOQUE) sueltos.agregar(SonidoMundo3d.VIDRIO_ROTO, 1f, esperaMs = 70)
-        else if (s !== SonidoMundo3d.CHOQUE_LEVE) sueltos.agregar(SonidoMundo3d.FARO_ROTO, 1f, esperaMs = 50)
+        if (s === SonidoMundo3d.CHOQUE) {
+            sueltos.agregar(variantes.otra(SonidoMundo3d.VIDRIO_ROTO), 1f, esperaMs = 70)
+            // Llega al final: si ya no hay canal se queda callada, en vez de cortar el choque que la tiró.
+            sueltos.agregar(SonidoMundo3d.DEFENSA_CAE, 1f, esperaMs = 300, deAdorno = true)
+        } else if (s !== SonidoMundo3d.CHOQUE_LEVE) sueltos.agregar(SonidoMundo3d.FARO_ROTO, 1f, esperaMs = 50)
     }
 
     /** Lo que el coche acaba de mandar a volar. [tiempo] es el reloj de la escena: solo cuenta lo que salió desde la vuelta pasada. */
@@ -481,10 +623,15 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         for (i in restos.indices) if (restos[i].edad <= desde + 0.001f) soltar(alCaer(restos[i].modelo) ?: continue, 1f, 250L)
     }
 
-    private fun alCaer(modelo: String): SonidoMundo3d? = when (modelo) {
-        in BOTES -> SonidoMundo3d.BOTE_BASURA
-        in BOLSAS -> SonidoMundo3d.BOLSA_PLASTICO
-        in LIGEROS -> null
+    private fun alCaer(modelo: String): SonidoMundo3d? = when {
+        modelo.startsWith("puesto_") || modelo.startsWith("carrito_") -> SonidoMundo3d.PUESTO_CAE_1
+        modelo == "cono" -> SonidoMundo3d.ATROPELLO_CONO_1
+        modelo == "macetas_geranio" -> SonidoMundo3d.MACETA_ROMPE_1
+        modelo in CAJAS -> SonidoMundo3d.CAJA_CARTON_1
+        modelo in MOTOS -> SonidoMundo3d.CHOQUE_MOTO_1
+        modelo in BOTES -> SonidoMundo3d.BOTE_BASURA
+        modelo in BOLSAS -> SonidoMundo3d.BOLSA_PLASTICO
+        modelo in LIGEROS -> null
         else -> SonidoMundo3d.CHOQUE_CONTRA_LAMINA
     }
 
@@ -492,7 +639,7 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
     private fun aPie(o: Oyente3d, l: LugarSonido3d, dt: Float) {
         if (hayAntes && !o.conduciendo) {
             if (o.saltando && !saltaba) sueltos.agregar(SonidoMundo3d.SALTO, 1f)
-            if (!o.saltando && saltaba && !conducia) sueltos.agregar(SonidoMundo3d.ATERRIZAJE, 0.8f)
+            if (!o.saltando && saltaba && !conducia) sueltos.agregar(variantes.otra(SonidoMundo3d.ATERRIZAJE), 0.8f)
         }
         saltaba = o.saltando
         if (o.aPie < ANDA) { proximoPaso = 0L; return }
@@ -503,45 +650,149 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         if (proximoPaso < ahora - cada) proximoPaso = ahora + cada / 3
         val hasta = ahora + (dt * 1000f).toLong().coerceIn(80L, 200L)
         while (proximoPaso < hasta) {
-            varianteAntes = (varianteAntes + 1 + azar.nextInt(Piso3d.VARIANTES - 1)) % Piso3d.VARIANTES
-            sueltos.agregar(SonidoMundo3d.variante(if (corre) piso.correr else piso.caminar, varianteAntes), 1f, esperaMs = (proximoPaso - ahora).toInt().coerceAtLeast(0))
+            val paso = if (o.lluvia && azar.nextInt(PASOS_POR_CHARCO) == 0) SonidoMundo3d.CHARCO_1 else if (corre) piso.correr else piso.caminar
+            sueltos.agregar(variantes.otra(paso), 1f, esperaMs = (proximoPaso - ahora).toInt().coerceAtLeast(0))
             proximoPaso += cada
         }
     }
 
-    /** Alguien cerca acaba de caer al suelo. */
-    private fun caidas(o: Oyente3d, actores: List<Actor3d>) {
+    /** Alguien cerca acaba de caer: sobre el cofre si lo atropellaron, o al suelo que haya. Los zombis suenan a zombi. */
+    private fun caidas(o: Oyente3d, l: LugarSonido3d, actores: List<Actor3d>) {
         for (i in actores.indices) {
             val a = actores[i]
             if (a.pose != Pose3d.CAIDO || a.avance > RECIEN_CAIDO || caidos.indexOf(a) >= 0) continue
             val d = distancia(a, o)
             if (d > ALCANCE_CAIDA) continue
             caidos[nCaidos++ % CAIDOS] = a
-            if (hayAntes) sueltos.agregar(SonidoMundo3d.variante(SonidoMundo3d.CAIDA_CUERPO_1, azar.nextInt(2)), 1f - d / ALCANCE_CAIDA, ReglasSonido3d.lado(a.x - o.x, a.z - o.z, d, o.yaw))
+            val s = when {
+                a.traje?.tipo == NpcType.ZOMBIE -> SonidoMundo3d.ZOMBI_CAE_1
+                o.conduciendo && d < EN_EL_COFRE -> SonidoMundo3d.CAIDA_LAMINA_1
+                l.piso.suelto -> SonidoMundo3d.CAIDA_PASTO_1
+                else -> SonidoMundo3d.CAIDA_CUERPO_1
+            }
+            if (hayAntes) sueltos.agregar(variantes.otra(s), 1f - d / ALCANCE_CAIDA, ReglasSonido3d.lado(a.x - o.x, a.z - o.z, d, o.yaw))
         }
         for (i in caidos.indices) { val a = caidos[i]; if (a != null && a.pose != Pose3d.CAIDO) caidos[i] = null }
     }
 
     // ── La ciudad y los avisos ──────────────────────────────────────────────
-    private fun deRatoEnRato(o: Oyente3d, l: LugarSonido3d) {
-        val noche = ReglasSonido3d.deNoche(o.hora)
-        rato(0, o.lluvia, 20_000, 60_000) { sueltos.agregar(SonidoMundo3d.variante(SonidoMundo3d.TRUENO_1, azar.nextInt(3)), 0.4f + azar.nextFloat() * 0.5f) }
-        rato(1, noche && l.camotes < ALCANCE_CAMOTES, 5_000, 40_000) { sueltos.agregar(SonidoMundo3d.SILBATO_CAMOTES_VAPOR, 1f - l.camotes / ALCANCE_CAMOTES) }
-        rato(2, o.hora in 9..17 && l.tipo == TipoLugar.CALLE, 90_000, 300_000) { sueltos.agregar(SonidoMundo3d.SILBATO_AFILADOR, 0.5f, unLado()) }
-        rato(3, o.hora in 17..19 && (l.tipo == TipoLugar.VERDE || l.tipo == TipoLugar.CAMPUS), 8_000, 30_000) { sueltos.agregar(SonidoMundo3d.ZANATE, 1f, unLado()) }
-        if (hayAntes && o.hora != horaAntes) {
-            if (l.tipo == TipoLugar.CAMPUS && ReglasSonido3d.tocaEscuela(o.hora)) sueltos.agregar(SonidoMundo3d.CAMPANA_ESCOLAR, 1f)
-            else if (ReglasSonido3d.tocaIglesia(o.hora)) sueltos.agregar(SonidoMundo3d.CAMPANA_IGLESIA, 0.5f, unLado())
-        }
-        horaAntes = o.hora
+    private enum class Adorno {
+        TRUENO, GOTA, CAMOTES, AFILADOR, ZANATE, AVE, PALOMA, PERRO, AVION, CORTINA, PALETERO, GLOBERO, CUCHILLO, PLANCHA, LICUADORA, CLAXON, RADIO, ACELERON, ARRASTRE,
     }
 
-    /** Corre [suena] entre [min] y [max] milisegundos después de que empieza a valer, y otra vez mientras siga valiendo. */
-    private inline fun rato(cual: Int, vale: Boolean, min: Int, max: Int, suena: () -> Unit) {
-        if (!vale) { ratos[cual] = 0L; return }
-        if (ahora < ratos[cual]) return
-        if (ratos[cual] != 0L) suena()
-        ratos[cual] = ahora + min + azar.nextInt(max - min)
+    private fun deRatoEnRato(o: Oyente3d, l: LugarSonido3d) {
+        val noche = ReglasSonido3d.deNoche(o.hora); val verde = l.tipo == TipoLugar.VERDE || l.tipo == TipoLugar.CAMPUS
+        // Huyendo de la policía o de los zombis nadie está para pajaritos.
+        val calma = o.estrellas == 0 && ahora >= zombisHasta; val dia = calma && !noche
+        if (hayAntes && o.hora != horaAntes) campanas(o, l)
+        horaAntes = o.hora
+        espantar(o, l, calma, dia)
+        leToca = elQueMasEspera()
+        rato(Adorno.TRUENO, o.lluvia, 20_000, 60_000) { adornar(SonidoMundo3d.TRUENO_1, 0.4f + azar.nextFloat() * 0.5f) }
+        rato(Adorno.ARRASTRE, dZombi < ALCANCE_ARRASTRE, 1_500, 5_000, 1_500L) {
+            zombi?.let { adornar(SonidoMundo3d.ZOMBI_ARRASTRA_1, 1f - dZombi / ALCANCE_ARRASTRE, haciaDonde(it.x, it.z, o)) }
+        }
+        // La trae el coche: no se oye de lejos ni se calla porque lo persigan.
+        rato(Adorno.RADIO, o.conduciendo && o.familia === FamiliaMotor.PATRULLA, 6_000, 22_000) { sueltos.agregar(variantes.otra(SonidoMundo3d.RADIO_POLICIA_ESTATICA_1), 1f, deAdorno = true) }
+        rato(Adorno.GOTA, o.lluvia && bajoTecho(o, l), 1_500, 5_000, 1_500L) { adornar(SonidoMundo3d.LLUVIA_GOTA_1, 1f, unLado()) }
+        // Los puestos y quien pregona
+        val puesto = calma && abierto(o) && !o.conduciendo
+        val tacos = l.puesto === SonidoMundo3d.PUESTO_TACOS_PLANCHA || l.puesto === SonidoMundo3d.PUESTO_TROMPO_PASTOR
+        rato(Adorno.CUCHILLO, puesto && tacos && l.comida < ALCANCE_COCINA, 6_000, 20_000) { adornar(SonidoMundo3d.CUCHILLO_TABLA_1, cerca(l.comida, ALCANCE_COCINA)) }
+        rato(Adorno.PLANCHA, puesto && tacos && l.comida < ALCANCE_COCINA, 9_000, 26_000) { adornar(SonidoMundo3d.PLANCHA_VOLTEAR_1, cerca(l.comida, ALCANCE_COCINA)) }
+        val jugos = l.puesto === SonidoMundo3d.PUESTO_JUGOS
+        rato(Adorno.LICUADORA, puesto && jugos && l.comida < ALCANCE_LICUADORA, 10_000, 35_000) { adornar(SonidoMundo3d.LICUADORA, cerca(l.comida, ALCANCE_LICUADORA)) }
+        rato(Adorno.CAMOTES, calma && noche && l.camotes < ALCANCE_CAMOTES, 5_000, 40_000) { adornar(SonidoMundo3d.SILBATO_CAMOTES_VAPOR, 1f - l.camotes / ALCANCE_CAMOTES) }
+        rato(Adorno.PALETERO, dia && l.paletas < ALCANCE_PREGON, 8_000, 40_000) { adornar(SonidoMundo3d.CAMPANA_PALETERO_1, 1f - l.paletas / ALCANCE_PREGON) }
+        rato(Adorno.GLOBERO, dia && l.globero < ALCANCE_PREGON, 12_000, 50_000) { adornar(SonidoMundo3d.SILBATO_GLOBERO, 1f - l.globero / ALCANCE_PREGON) }
+        rato(Adorno.AFILADOR, calma && o.hora in 9..17 && l.tipo == TipoLugar.CALLE, 90_000, 300_000) { adornar(SonidoMundo3d.SILBATO_AFILADOR, 0.5f, unLado()) }
+        rato(Adorno.CORTINA, calma && ReglasSonido3d.tocaCortina(o.hora) && !verde && l.negocio < ALCANCE_CORTINA, 5_000, 40_000) { adornar(SonidoMundo3d.CORTINA_LOCAL_1, 0.5f, unLado()) }
+        // Los animales: con lluvia no cantan.
+        rato(Adorno.ZANATE, calma && !o.lluvia && o.hora in 17..19 && verde, 8_000, 30_000) { adornar(SonidoMundo3d.ZANATE, 1f, unLado()) }
+        rato(Adorno.AVE, dia && !o.lluvia && l.tipo != TipoLugar.AVENIDA, 12_000, 45_000) { adornar(SonidoMundo3d.AVE_CANTO_1, 1f, unLado()) }
+        rato(Adorno.PALOMA, dia && !o.lluvia && l.plaza < ALCANCE_PALOMAS, 12_000, 45_000) { adornar(SonidoMundo3d.PALOMA_ARRULLO_1, 1f, unLado()) }
+        rato(Adorno.PERRO, calma && noche && l.tipo == TipoLugar.CALLE, 60_000, 240_000) { adornar(SonidoMundo3d.PERRO_LEJANO_1, 1f, unLado()) }
+        // La ciudad
+        rato(Adorno.AVION, calma, 180_000, 480_000) { adornar(SonidoMundo3d.AVION_PASA, 1f, unLado()) }
+        rato(Adorno.CLAXON, dia && l.tipo == TipoLugar.AVENIDA, 10_000, 45_000) { adornar(SonidoMundo3d.CLAXON_LEJANO_1, 1f, unLado()) }
+        // Un coche casi nunca espera más de doce segundos: con más demora nadie los oiría.
+        val a = enAlto
+        val metros = if (a == null) LugarSonido3d.LEJOS else distancia(a, o)
+        rato(Adorno.ACELERON, calma && metros < ALCANCE_ACELERON, 3_000, 12_000) {
+            if (a != null) adornar(SonidoMundo3d.ACELERONES_1, 1f - metros / ALCANCE_ACELERON, haciaDonde(a.x, a.z, o))
+        }
+    }
+
+    private fun campanas(o: Oyente3d, l: LugarSonido3d) {
+        if (l.tipo == TipoLugar.CAMPUS && ReglasSonido3d.tocaEscuela(o.hora)) sueltos.agregar(SonidoMundo3d.CAMPANA_ESCOLAR, 1f)
+        else if (ReglasSonido3d.tocaIglesia(o.hora)) sueltos.agregar(SonidoMundo3d.CAMPANA_IGLESIA, 0.5f, unLado())
+        else return
+        otroAdorno = ahora + ReglasSonido3d.ENTRE_ADORNOS_MS
+    }
+
+    /** Lo que provoca el jugador al pasar: las palomas de la plaza alzan el vuelo y el perro de cada casa le ladra una vez. */
+    private fun espantar(o: Oyente3d, l: LugarSonido3d, calma: Boolean, dia: Boolean) {
+        if (l.plaza > ALCANCE_PALOMAS) volaron = false
+        if (ahora < otroAdorno) return
+        if (dia && !volaron && o.aPie > CORRE && l.plaza < ALCANCE_VUELO) {
+            volaron = true; otroAdorno = ahora + ReglasSonido3d.ENTRE_ADORNOS_MS
+            adornar(SonidoMundo3d.PALOMA_VUELO_1, 1f, unLado())
+        } else if (calma && l.perro < LugarSonido3d.LEJOS && l.perroCasa !in ladraron) {
+            val dx = l.perroX - o.x; val dz = l.perroZ - o.z; val d = sqrt(dx * dx + dz * dz)
+            if (d > ALCANCE_LADRIDO) return
+            ladraron[nLadraron++ % PERROS] = l.perroCasa; otroAdorno = ahora + ReglasSonido3d.ENTRE_ADORNOS_MS
+            adornar(SonidoMundo3d.PERRO_LADRA_1, 1f - 0.5f * d / ALCANCE_LADRIDO, haciaDonde(l.perroX, l.perroZ, o))
+        }
+    }
+
+    /**
+     * Corre [suena] entre [min] y [max] milisegundos después de que empieza a valer, y otra vez mientras siga valiendo. Si acaba de
+     * sonar otro adorno espera su turno ([leToca]), y el que sigue espera [aparta] milisegundos a este.
+     */
+    private inline fun rato(cual: Adorno, vale: Boolean, min: Int, max: Int, aparta: Long = ReglasSonido3d.ENTRE_ADORNOS_MS, suena: () -> Unit) {
+        val i = cual.ordinal
+        if (!vale) { ratos[i] = 0L; return }
+        if (ratos[i] != 0L) {
+            if (i != leToca) return
+            otroAdorno = ahora + aparta
+            suena()
+        }
+        ratos[i] = ahora + min + azar.nextInt(max - min)
+    }
+
+    /** El adorno que lleva más tiempo esperando: donde hay de todo, ninguno se queda sin sonar. -1 = ninguno, o acaba de sonar otro. */
+    private fun elQueMasEspera(): Int {
+        if (ahora < otroAdorno) return -1
+        var cual = -1
+        for (i in ratos.indices) if (ratos[i] in 1L..ahora && (cual < 0 || ratos[i] < ratos[cual])) cual = i
+        return cual
+    }
+
+    private fun adornar(s: SonidoMundo3d, fuerza: Float, lado: Float = 0f) = sueltos.agregar(variantes.otra(s), fuerza * afuera, lado, deAdorno = true)
+
+    private fun haciaDonde(x: Float, z: Float, o: Oyente3d): Float {
+        val dx = x - o.x; val dz = z - o.z
+        return ReglasSonido3d.lado(dx, dz, sqrt(dx * dx + dz * dz), o.yaw)
+    }
+
+    /** Los músicos y los zombis que andan cerca. */
+    private fun gente(o: Oyente3d, l: LugarSonido3d, actores: List<Actor3d>) {
+        mariachi = LugarSonido3d.LEJOS; danzante = LugarSonido3d.LEJOS; organillero = l.organillo; dZombi = LugarSonido3d.LEJOS; zombi = null
+        for (i in actores.indices) {
+            val a = actores[i]
+            if (a.clase != ClaseActor.PERSONA) continue
+            if (a.pose == Pose3d.ZOMBI) {
+                val d = distancia(a, o)
+                if (d < dZombi) { dZombi = d; zombi = a }
+                continue
+            }
+            when (a.modelo) {
+                "mariachi_traje_charro_negro" -> mariachi = min(mariachi, distancia(a, o))
+                "danzante_penacho_plumas" -> danzante = min(danzante, distancia(a, o))
+                "organillero_uniforme_caqui" -> organillero = min(organillero, distancia(a, o))
+            }
+        }
+        if (dZombi < ZOMBIS_CERCA) zombisHasta = ahora + SUSTO_MS
     }
 
     private fun unLado(): Float = azar.nextFloat() * 1.4f - 0.7f
@@ -571,31 +822,66 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
 
     private fun musica(o: Oyente3d, l: LugarSonido3d) {
         val desdeVictoria = ahora - victoriaDesde
-        val sonidero = if (o.hora in 10..22) cerca(l.plaza, ALCANCE_SONIDERO) else 0f
+        val plaza = enPlaza(o, l)
         var v = 1f
         musica = when {
             o.estrellas >= 4 -> MusicaMundo3d.TEMA_PERSECUCION_INTENSA
-            o.estrellas > 0 -> MusicaMundo3d.TEMA_PERSECUCION
+            o.estrellas > 0 -> if (otraPersecucion) MusicaMundo3d.TEMA_PERSECUCION_2 else MusicaMundo3d.TEMA_PERSECUCION
             victoriaDesde != NUNCA && desdeVictoria < 0L -> null
             victoriaDesde != NUNCA && desdeVictoria < TOPE_VICTORIA_MS -> MusicaMundo3d.TEMA_VICTORIA
+            ahora < zombisHasta -> MusicaMundo3d.TEMA_ZOMBIS
             o.conduciendo -> {
                 v = if (o.enCabina) 0.8f else 0.5f
                 if (ahora < motorDesde || o.familia === FamiliaMotor.PATRULLA) null
                 else MusicaMundo3d.RADIO[(estacion + (ahora / CAMBIA_ESTACION_MS).toInt()).mod(MusicaMundo3d.RADIO.size)]
             }
-            sonidero > 0f -> { v = sonidero; MusicaMundo3d.RADIO_CUMBIA_SONIDERA }
+            o.sigilo -> MusicaMundo3d.TEMA_SIGILO
+            plaza != null -> { v = fuerzaPlaza; plaza }
             // A pie la música va y viene: si no parara, cansaría.
-            (ahora - paseoDesde) % PASEO_MS < PASEO_CON_MUSICA_MS -> if (ReglasSonido3d.deNoche(o.hora)) MusicaMundo3d.TEMA_EXPLORACION_NOCHE else MusicaMundo3d.TEMA_EXPLORACION_DIA
+            (ahora - paseoDesde) % PASEO_MS < PASEO_CON_MUSICA_MS -> dePaseo(o, l)
             else -> null
         }
         volumenMusica = if (o.platica) v * 0.35f else v
     }
 
-    /** Falso si ese sonido sonó hace menos de [descansoMs]. */
-    private fun soltar(s: SonidoMundo3d, fuerza: Float, descansoMs: Long, lado: Float = 0f): Boolean {
+    private fun dePaseo(o: Oyente3d, l: LugarSonido3d): MusicaMundo3d {
+        val noche = ReglasSonido3d.deNoche(o.hora)
+        return when {
+            noche && o.apagon -> MusicaMundo3d.TEMA_APAGON
+            o.lluvia -> MusicaMundo3d.TEMA_EXPLORACION_LLUVIA
+            noche -> MusicaMundo3d.TEMA_EXPLORACION_NOCHE
+            l.tipo == TipoLugar.CAMPUS -> MusicaMundo3d.TEMA_CAMPUS
+            else -> MusicaMundo3d.TEMA_EXPLORACION_DIA
+        }
+    }
+
+    /** La música en vivo que se oye más en la plaza, con su volumen en [fuerzaPlaza]; `null` = ninguna. */
+    private fun enPlaza(o: Oyente3d, l: LugarSonido3d): MusicaMundo3d? {
+        fuerzaPlaza = 0f; mejorPlaza = 0f
+        var gana: MusicaMundo3d? = null
+        // Sin luz no hay bocinas.
+        if (o.hora in 10..22 && !o.apagon) gana = compite(MusicaMundo3d.PLAZA_SONIDERO, l.bafles, ALCANCE_SONIDERO, gana)
+        if (ReglasSonido3d.puestosAbiertos(o.hora)) gana = compite(MusicaMundo3d.PLAZA_ORGANILLERO, organillero, ALCANCE_MUSICOS, gana)
+        if (l.plaza < DE_LA_PLAZA) {
+            gana = compite(MusicaMundo3d.PLAZA_MARIACHI, mariachi, ALCANCE_MUSICOS, gana)
+            gana = compite(MusicaMundo3d.PLAZA_DANZANTE, danzante, ALCANCE_MUSICOS, gana)
+        }
+        return gana
+    }
+
+    /** Gana quien esté más adentro de su alcance. La que ya toca lleva ventaja: entre dos músicos parejos no se cambia a cada paso. */
+    private fun compite(m: MusicaMundo3d, metros: Float, alcance: Float, gana: MusicaMundo3d?): MusicaMundo3d? {
+        val suya = (1f - metros / alcance) * if (m === musica) LA_QUE_TOCA else 1f
+        if (suya <= mejorPlaza) return gana
+        mejorPlaza = suya; fuerzaPlaza = cerca(metros, alcance)
+        return m
+    }
+
+    /** Una variante de la familia que empieza en [s], al azar si no se dice [cual]. Falso si esa familia sonó hace menos de [descansoMs]. */
+    private fun soltar(s: SonidoMundo3d, fuerza: Float, descansoMs: Long, lado: Float = 0f, cual: SonidoMundo3d? = null): Boolean {
         if (ahora - ultimo[s.ordinal] < descansoMs) return false
         ultimo[s.ordinal] = ahora
-        sueltos.agregar(s, fuerza, lado)
+        sueltos.agregar(cual ?: variantes.otra(s), fuerza, lado)
         return true
     }
 
@@ -611,11 +897,32 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         /** A esta velocidad (m/s) un coche de la calle ya suena a todo su volumen. */
         private const val RAPIDO = 12f
         private const val ANDA = 0.4f
-        private const val CORRE = 3.6f
+        /** Desde aquí se le ve correr (`Animacion3d.andar`): quien trota ya pisa como quien corre. */
+        private const val CORRE = 2.4f
+        private const val CASI_PARADO = 2f
         /** Segundos de derrape tras los que rechina largo. */
         private const val DERRAPE_LARGO = 0.6f
         private const val ALCANCE_SUBIR = 20f
         private const val ALCANCE_COMIDA = 16f
+        private const val ALCANCE_MERCADO = 20f
+        private const val ALCANCE_FRITURA = 8f
+        private const val ALCANCE_COCINA = 12f
+        private const val ALCANCE_LICUADORA = 14f
+        private const val ALCANCE_PREGON = 40f
+        private const val ALCANCE_CORTINA = 50f
+        private const val ALCANCE_PALOMAS = 30f
+        private const val ALCANCE_VUELO = 25f
+        private const val ALCANCE_LADRIDO = 12f
+        private const val ALCANCE_ACELERON = 30f
+        private const val ALCANCE_CLAXON = 35f
+        private const val ALCANCE_ARRASTRE = 15f
+        private const val ALCANCE_MUSICOS = 25f
+        /** Un mariachi que va por la calle no viene tocando: solo cuentan los de alrededor de una plaza. */
+        private const val DE_LA_PLAZA = 60f
+        private const val LA_QUE_TOCA = 1.2f
+        /** A esta distancia un zombi ya asusta, y el susto dura esto después de perderlo. */
+        private const val ZOMBIS_CERCA = 30f
+        private const val SUSTO_MS = 8_000L
         private const val ALCANCE_OBRA = 24f
         private const val ALCANCE_CAMOTES = 60f
         private const val ALCANCE_SONIDERO = 45f
@@ -626,7 +933,21 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
         private const val RECIEN_CAIDO = 0.5f
         private const val CAIDOS = 8
         private const val PROPIOS = 8
-        private const val RATOS = 4
+        private const val PERROS = 8
+        /** Metros a los que alguien recién atropellado cae sobre el coche, y cada cuántos pasos con lluvia se pisa un charco. */
+        private const val EN_EL_COFRE = 4f
+        private const val PASOS_POR_CHARCO = 6
+        private const val LIMPIADA_MS = 1_700L
+        /** Lo que espera el de atrás antes de pitar y hasta dónde se le estorba. */
+        private const val PACIENCIA_MS = 3_000L
+        private const val ESTORBA = 12f
+        /** Metros del centro del coche a un tope (hay uno cada tres a lo ancho de la calle) o a una coladera para pisarlos. */
+        private const val ANCHO_TOPE = 1.7f
+        private const val ANCHO_COLADERA = 1f
+        /** Más de esto entre dos vueltas no fue rodando. */
+        private const val BRINCO = 12f
+        private const val AL_RAS = 0.4f
+        private const val ROTO_ANDANDO = 0.55f
         private const val ALARMA_MS = 8_000L
         /** Uno de cada tantos coches ajenos trae alarma. */
         private const val CON_ALARMA = 3
@@ -643,9 +964,15 @@ class MezclaSonido3d(private val azar: Random = Random.Default) {
 
         private val BOTES = setOf("bote_basura", "bote_gris", "bote_naranja", "contenedor_reciclaje")
         private val BOLSAS = setOf("bolsas_basura", "bulto_basura")
-        private val LIGEROS = setOf("cono", "sombrilla", "globero", "huacales", "cajas_carton", "costales", "macetas_geranio", "mesa_plastico", "organillo")
+        private val CAJAS = setOf("cajas_carton", "huacales", "huacales_vacios")
+        private val MOTOS = setOf("moto", "bici", "triciclo")
+        private val LIGEROS = setOf("sombrilla", "globero", "costales", "mesa_plastico", "organillo")
 
-        /** La lluvia arrecia unas horas sí y otras no. */
-        fun lluviaDe(hora: Int): SonidoMundo3d = if (hora % 5 < 2) SonidoMundo3d.AMBIENTE_LLUVIA_FUERTE else SonidoMundo3d.AMBIENTE_LLUVIA_LIGERA
+        /** De noche es tormenta; de día arrecia unas horas sí y otras no. */
+        fun lluviaDe(hora: Int): SonidoMundo3d = when {
+            ReglasSonido3d.deNoche(hora) -> SonidoMundo3d.AMBIENTE_TORMENTA
+            hora % 5 < 2 -> SonidoMundo3d.AMBIENTE_LLUVIA_FUERTE
+            else -> SonidoMundo3d.AMBIENTE_LLUVIA_LIGERA
+        }
     }
 }

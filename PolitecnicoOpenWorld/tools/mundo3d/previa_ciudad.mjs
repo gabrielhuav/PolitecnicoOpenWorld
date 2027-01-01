@@ -7,6 +7,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { escribirPng, leerP3d } from './p3d.mjs';
+import { ambiente } from './visor/ligero.js';
+import { sellar, abrir, MUNDO as PASOS } from './visor/sello.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), MUNDO = path.join(AQUI, '..', '..', 'app', 'src', 'main', 'assets', 'WORLD3D');
 const args = process.argv.slice(2), op = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args.splice(i, 2)[1]; };
@@ -31,12 +33,14 @@ const TEX = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3], HUECO = [0, 1, 0, 1, 0, 0, 0, 
 // La hoja de letreros ya mide la mitad: el juego solo la reduce en BAJA.
 const T = [['atlas'], ['fachadas'], ['objetos'], ['letreros', Math.max(1, entre / 2)]].map((a) => { try { return textura(...a); } catch { return null; } });
 
-const pack = leerP3d(ciudad), partes = pack.json.zonas.map((q) => ({ bin: pack.bin, q }));
-if (campus) { const p = leerP3d(path.join(MUNDO, campus + '.p3d')); partes.push(...p.json.zonas.map((q) => ({ bin: p.bin, q }))); }
+// Sin sombras proyectadas: aquí solo van las dos luces de la hora (sol y cielo) según hacia dónde mira cada cara.
+const leer = (r) => { const p = leerP3d(r); sellar(p.json, p.bin); return p; }, AMB = ambiente(noche ? 22 : 13);
+const pack = leer(ciudad), partes = pack.json.zonas.map((q) => ({ bin: pack.bin, q }));
+if (campus) { const p = leer(path.join(MUNDO, campus + '.p3d')); partes.push(...p.json.zonas.map((q) => ({ bin: p.bin, q }))); }
 
 function foto(cx, cz, rumbo, alto = 1.7, cabeceo = 0) {
   const im = new Uint8Array(W * H * 4), zb = new Float32Array(W * H).fill(Infinity);
-  const cielo = noche ? [40, 36, 72] : [194, 214, 224], luz = noche ? [0.36, 0.37, 0.56] : [1.1, 1.07, 1.0], farol = noche ? [0.95, 0.7, 0.36] : [0, 0, 0];
+  const cielo = AMB.horizonte.map((c) => c * 255), farol = noche ? [1.15, 0.76, 0.38] : [0, 0, 0];
   for (let i = 0; i < W * H; i++) im.set([...cielo, 255], i * 4);
   const r = rumbo * Math.PI / 180, p = cabeceo * Math.PI / 180, S = Math.sin(r), C = Math.cos(r);
   const F = [S * Math.cos(p), Math.sin(p), -C * Math.cos(p)], R = [C, 0, S], U = [-S * Math.sin(p), Math.cos(p), C * Math.sin(p)], k = H / 2 / Math.tan(30 * Math.PI / 180);
@@ -47,10 +51,11 @@ function foto(cx, cz, rumbo, alto = 1.7, cabeceo = 0) {
     if (d > lejos || ((c === 5 || c === 10 || c === 11) && d > cerca) || (c === 6 && d <= cerca)) continue;
     const V = new Map(), v = (i) => {
       let a = V.get(i); if (a) return a;
-      const b = q.v + i * 16, x = bin.readInt16LE(b) * q.escala + q.x - cx, y = bin.readInt16LE(b + 2) * q.escala - alto, z = bin.readInt16LE(b + 4) * q.escala + q.z - cz, l = bin[b + 15] / 255, w = bin.readInt16LE(b + 6);
-      const enc = noche && w === 2 ? [1.35, 1.25, 1] : null;
+      const b = q.v + i * 16, x = bin.readInt16LE(b) * q.escala + q.x - cx, y = bin.readInt16LE(b + 2) * q.escala - alto, z = bin.readInt16LE(b + 4) * q.escala + q.z - cz, l = bin[b + 15] / 255, w = bin.readUInt16LE(b + 6), m = w & 7;
+      const n = abrir(w >> 3, PASOS), enc = noche && m === 2 ? [1.35, 1.25, 1] : null, s = Math.max(0, n[0] * AMB.dir[0] + n[1] * AMB.dir[1] + n[2] * AMB.dir[2]);
+      const luz = [0, 1, 2].map((j) => AMB.rebote[j] + (AMB.cielo[j] - AMB.rebote[j]) * (n[1] * 0.5 + 0.5) + AMB.sol[j] * s);
       a = [x * R[0] + y * R[1] + z * R[2], x * U[0] + y * U[1] + z * U[2], x * F[0] + y * F[1] + z * F[2], bin.readUInt16LE(b + 8) / 65535, bin.readUInt16LE(b + 10) / 65535,
-        ...[0, 1, 2].map((j) => bin[b + 12 + j] / 255 * (enc ? enc[j] : luz[j] + l * farol[j]))];
+        ...[0, 1, 2].map((j) => bin[b + 12 + j] / 255 * (enc ? enc[j] : luz[j] + l * farol[j])), m === 1 || m === 5 ? 1 : 0];
       V.set(i, a); return a;
     };
     const cl = 0.15, tx = T[TEX[c]];
@@ -73,7 +78,7 @@ function triangulo(im, zb, a, b, c, tx, hueco, marca, cielo) {
   const A = a[3], B = b[3], D = c[3], w0 = tx[0].w, h0 = tx[0].h;
   // Lo que se divide entre z cambia parejo en la pantalla: valor en el origen y lo que sube por pixel en x y en y.
   const plano = (p, q, r) => { const gx = ((q - p) * (c[1] - a[1]) - (r - p) * (b[1] - a[1])) / area, gy = ((r - p) * (b[0] - a[0]) - (q - p) * (c[0] - a[0])) / area; return [p - gx * a[0] - gy * a[1], gx, gy]; };
-  const Z = plano(a[2], b[2], c[2]), G = [3, 4, 5, 6, 7].map((j) => plano(A[j] * a[2], B[j] * b[2], D[j] * c[2])), e = (g, x, y) => g[0] + g[1] * x + g[2] * y;
+  const Z = plano(a[2], b[2], c[2]), prende = A[8] + B[8] + D[8] > 1.5, G = [3, 4, 5, 6, 7].map((j) => plano(A[j] * a[2], B[j] * b[2], D[j] * c[2])), e = (g, x, y) => g[0] + g[1] * x + g[2] * y;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const px = x + 0.5, py = y + 0.5;
     const l1 = ((px - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (py - a[1])) / area, l2 = ((b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1])) / area;
@@ -86,7 +91,7 @@ function triangulo(im, zb, a, b, c, tx, hueco, marca, cielo) {
     const i = (Math.min(m.h - 1, Math.max(0, Math.floor(v * m.h))) * m.w + Math.min(m.w - 1, Math.max(0, Math.floor(u * m.w)))) * 4;
     if (hueco && m.d[i + 3] < 128) continue;
     zb[o] = z;
-    const f = Math.max(0, Math.min(1, (z - lejos * 0.3) / (lejos * 0.66))) ** 2, vid = noche && m.d[i + 3] > 180 && m.d[i + 3] < 200 && !hueco;
+    const f = Math.max(0, Math.min(1, (z - lejos * 0.3) / (lejos * 0.66))) ** 2, vid = noche && prende && m.d[i + 3] > 180 && m.d[i + 3] < 200 && !hueco;
     for (let j = 0; j < 3; j++) { let s = m.d[i + j] * e(G[2 + j], px, py) * z; if (vid) s = [250, 200, 110][j]; im[o * 4 + j] = Math.max(0, Math.min(255, s * (1 - f) + cielo[j] * f)); }
   }
 }
