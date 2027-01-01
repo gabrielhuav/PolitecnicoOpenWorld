@@ -128,7 +128,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 06 | `MUNDO/06_INTERIOR_METRO.md` | Interiores ESCOM + metro + CollisionGrid |
 | 08 | `MUNDO/08_SERVERS.md` | Servidores Node.js (open world v3 + zombi) + protocolo de red |
 | 09 | **`MUNDO/09_MUNDO_3D.md`** | 🎮 Mundo abierto en 3D estilo PS1: cómo funciona, medidas, trampas y cómo regenerar sus archivos |
-| 12 | **`MUNDO/12_PUENTE.md`** | 🌉 Con el dueño fuera: cómo Astra le pasa mensajes a Claude, rutas y apagado final |
+| 12 | **`MUNDO/12_PUENTE.md`** | 🌉 Con el dueño fuera: él le escribe a Claude, Claude dirige a Astra; rutas y apagado final |
 | — | `MUNDO/CAMPAIGN/` | Campaña: overview + misiones 1-3 + secundarias |
 | — | **`MUNDO/CAMPAIGN/05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`** | 🧭 **Diagnóstico del Modo Historia y propuesta de campaña (2026-12-19).** Arranque y misiones 1 a 3 contrastados con el código y con reproducciones en emulador, bug de la Misión 3 confirmado y reproducido, 29 hallazgos `D-xx`, propuesta (reglas de contagio, etapa del brote, Prankedy, Rey Grupero, Misión 4 en adelante), plan de cambios `C-xx` por hitos y 38 preguntas de diseño `Q-xx` para el dueño. **Es análisis y diseño: en el código solo está lo que dice su fila «Seguimiento».** |
 | — | `MUNDO/NPC_SPRITES_PIPELINE.md` | Pipeline de sprites de NPC |
