@@ -3,12 +3,24 @@
 > Para el agente que continúe (ChatGPT u otro). **Empieza solo cuando el dueño te lo diga**: mientras Claude trabaja en el código, dos
 > agentes escribiendo a la vez se pisan. Lee antes [`09_MUNDO_3D.md`](09_MUNDO_3D.md) y [`10_FASES_MUNDO_3D.md`](10_FASES_MUNDO_3D.md).
 
-## Reanudación del 1 de enero de 2027, 01:40
+## Estado al cierre del 1 de enero de 2027, 04:00
 
-Los agentes anteriores trabajaron horas y se detuvieron por límite de uso; TODO lo que hicieron sigue en disco sin guardar en git. Empieza por ver qué hay (git status, git diff de tus archivos, archivos nuevos, fotos en salida/), NO lo rehagas: termina lo que falta, arregla lo roto y comprueba.
-COMPILAR: usa siempre bash tools/mundo3d/telefono/compilar.sh <argumentos> en lugar de ./gradlew (hace fila: dos Gradle a la vez se rompen entre sí; con espera larga ponlo con 10 min de límite o en segundo plano).
-HORA LÍMITE: la PC se apaga a las 4:30. Mira la hora con date; no empieces nada nuevo después de las 3:20 y entrega tu informe a más tardar a las 3:35 con el árbol compilando. Una cosa bien acabada vale más que tres a medias. Sé económico: no releas archivos enteros sin necesidad ni generes fotos que no vas a mirar.
-Quien tenga «movimiento y gente»: entrega a más tardar a las 2:45 para que dé tiempo a la prueba jugada.
+**Hecho y subido al PR (`64643919` y los de después):** sombras y luz, ciudad con colores vivos y murales, cámara, gente, manejo, policía que
+alcanza, controles tenues, 293 sonidos conectados, herramienta de campus. Pruebas: `:app` 309 bien; `:shared` 876 de 877.
+
+**Sigue, en este orden:**
+1. **Medir en el Xiaomi** (ALTA, MEDIA y BAJA, caminando y manejando) con `adb shell setprop log.tag.Mundo3dGasto DEBUG`. Los números del
+   emulador no valen: la PC estaba al 90-100 %. Si ALTA no llega a 60, lo primero es un tope total de triángulos de sombra por cuadro.
+2. **Campus de Salones.** El importador corre en el juego, pero no está instalado: árboles, pasto y coches se veían peor, y en BAJA la UAM
+   dibuja de 144 a 220 mil triángulos (meta: 40 mil). Paquetes de esa noche: `salida/campus/nuevos_0336/`; arreglo de árboles:
+   `salida/campus/arbolado/`. El punto de campaña `rumor` queda a 3.7 m de donde se puede pisar en el ESCOM nuevo.
+3. **Interiores**, etapas 1C (dibujo) y 1D (conectar las puertas): ver el documento 13. Lo que hay no está conectado al juego.
+4. **Ciudad:** escuelas muy grises, edificios altos lisos, patios de cemento vacíos, cancha de noche sin faroles.
+5. **Luz:** manchas en diagonal sobre el muro del letrero de ESCOM vistas desde arriba; blancos que brillan de más al sol.
+6. **Juego:** chispas y humo al chocar; al cargar, el jugador aparece a unos 6 m de donde guardó y la hora vuelve a las 8:00.
+
+**Compilar con varios agentes:** `bash tools/mundo3d/telefono/compilar.sh <argumentos>` en lugar de `./gradlew`; hace fila, porque dos Gradle
+a la vez en esta carpeta se borran las clases uno al otro.
 
 ## Dónde
 - Carpeta: esta misma copia de trabajo (`.claude/worktrees/fix-campana-hito0-salon2009-escolta-6ee21e/PolitecnicoOpenWorld`).
@@ -120,10 +132,3 @@ GitHub mide el paquete firmado completo y falla si pasa de 500 000 000 bytes. El
 - En la UAM los marcos, rejas y puertas son guinda; en la muestra se pidieron oscuros por error y se repintan en `ventana_uam`.
 - Compara siempre con una foto de antes en el mismo punto: `esc --es x 404 --es z 40 --es mirar 0 --es hora 9`, `416 40 180` y `417 70 330`.
 - `--es lineas 540` cambia el alto de la imagen interna (0 = la de la calidad). En el Xiaomi, 540 líneas corre igual que 360.
-
-## Pausa por límite de uso (31 dic, 23:20)
-- El dueño pidió parar al 85 % del límite de 5 horas; se reinicia a la 1:40. Después se reanuda lo pendiente.
-- **Decidido por el dueño:** colores de las casas más vivos que el 70/25/5 actual (probar 60/30/10) y recuperar los murales, como el del sonidero y el de junto a la casa morada.
-- Interiores 3D: el contrato (etapa 0) está hecho; 1A y 1B quedaron a medias en el árbol. Se reanuda el flujo `interiores-3d-base`.
-- Campus: los paquetes nuevos están en `tools/mundo3d/salida/campus/` y aún no están en el juego.
-- Audios del lote 03: conectados; faltan commit y oírlos en un teléfono.
