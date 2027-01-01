@@ -1,0 +1,585 @@
+{
+ "nota": "Lo escribe atlas_interiores.py: x, y, ancho y alto en pixeles de cada recorte, sin su margen de 4 px.",
+ "archivo": "interiores/interiores.webp",
+ "ancho": 2048,
+ "alto": 2048,
+ "letras": "0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ·-.ÁÉÍÓÚ:/()&+",
+ "celdas": {
+  "pizarron_verde": [
+   4,
+   4,
+   504,
+   248
+  ],
+  "pizarron_blanco": [
+   516,
+   4,
+   504,
+   248
+  ],
+  "lamina_patio": [
+   1028,
+   4,
+   504,
+   248
+  ],
+  "letras": [
+   1536,
+   0,
+   512,
+   256
+  ],
+  "pizarron_verde_borrado": [
+   4,
+   260,
+   504,
+   248
+  ],
+  "pizarron_circuito": [
+   516,
+   260,
+   504,
+   248
+  ],
+  "piso_salon_n": [
+   1028,
+   260,
+   248,
+   248
+  ],
+  "piso_corredor_n": [
+   1284,
+   260,
+   248,
+   248
+  ],
+  "piso_loseta_grande_n": [
+   1540,
+   260,
+   248,
+   248
+  ],
+  "plafon_losa_n": [
+   1796,
+   260,
+   248,
+   248
+  ],
+  "plafon_oficina_n": [
+   4,
+   516,
+   248,
+   248
+  ],
+  "muro_salon_n": [
+   260,
+   516,
+   248,
+   248
+  ],
+  "muro_salon_usado_n": [
+   516,
+   516,
+   248,
+   248
+  ],
+  "muro_corredor_n": [
+   772,
+   516,
+   248,
+   248
+  ],
+  "muro_bano": [
+   1028,
+   516,
+   248,
+   248
+  ],
+  "piso_bano_n": [
+   1284,
+   516,
+   248,
+   248
+  ],
+  "concreto_n": [
+   1540,
+   516,
+   248,
+   248
+  ],
+  "madera_n": [
+   1796,
+   516,
+   248,
+   248
+  ],
+  "ventana_salon": [
+   4,
+   772,
+   248,
+   248
+  ],
+  "ventilador": [
+   260,
+   772,
+   248,
+   248
+  ],
+  "tablero_avisos": [
+   516,
+   772,
+   248,
+   248
+  ],
+  "libros_lomos": [
+   772,
+   772,
+   248,
+   248
+  ],
+  "mostrador": [
+   1028,
+   772,
+   248,
+   248
+  ],
+  "escritorio": [
+   1284,
+   772,
+   248,
+   248
+  ],
+  "puerta_cristal": [
+   1540,
+   772,
+   248,
+   248
+  ],
+  "arbol_ficus": [
+   1796,
+   772,
+   248,
+   248
+  ],
+  "arbol_jacaranda": [
+   4,
+   1028,
+   248,
+   248
+  ],
+  "cuadro_paisaje": [
+   260,
+   1028,
+   248,
+   248
+  ],
+  "vitrina": [
+   516,
+   1028,
+   248,
+   248
+  ],
+  "tablero_avisos_uam": [
+   772,
+   1028,
+   248,
+   248
+  ],
+  "muro_salon_contactos_n": [
+   1028,
+   1028,
+   248,
+   248
+  ],
+  "piso_loseta_roja": [
+   1284,
+   1028,
+   248,
+   248
+  ],
+  "panel_madera": [
+   1540,
+   1028,
+   248,
+   248
+  ],
+  "muro_acustico_n": [
+   1796,
+   1028,
+   248,
+   248
+  ],
+  "bloque_vidrio": [
+   4,
+   1284,
+   248,
+   248
+  ],
+  "escalones_interior": [
+   260,
+   1284,
+   248,
+   248
+  ],
+  "puerta_ocre": [
+   516,
+   1284,
+   120,
+   248
+  ],
+  "puerta_lamina_n": [
+   644,
+   1284,
+   120,
+   248
+  ],
+  "maquina_refrescos": [
+   772,
+   1284,
+   120,
+   248
+  ],
+  "maquina_botanas": [
+   900,
+   1284,
+   120,
+   248
+  ],
+  "planta_maceta": [
+   1028,
+   1284,
+   120,
+   248
+  ],
+  "cartel_feria": [
+   1156,
+   1284,
+   120,
+   248
+  ],
+  "cartel_sangre": [
+   1284,
+   1284,
+   120,
+   248
+  ],
+  "cartel_cine": [
+   1412,
+   1284,
+   120,
+   248
+  ],
+  "cartel_ajedrez": [
+   1540,
+   1284,
+   120,
+   248
+  ],
+  "cartel_luz": [
+   1668,
+   1284,
+   120,
+   248
+  ],
+  "cartel_alimentos": [
+   1796,
+   1284,
+   120,
+   248
+  ],
+  "cancel_rojo": [
+   1924,
+   1284,
+   120,
+   248
+  ],
+  "melamina_n": [
+   4,
+   1540,
+   248,
+   120
+  ],
+  "escalon_n": [
+   260,
+   1540,
+   248,
+   120
+  ],
+  "ventana_corredor": [
+   516,
+   1540,
+   248,
+   120
+  ],
+  "luz_tubos": [
+   772,
+   1540,
+   248,
+   120
+  ],
+  "cartel_mapa": [
+   1028,
+   1540,
+   248,
+   120
+  ],
+  "cartel_elementos": [
+   1284,
+   1540,
+   248,
+   120
+  ],
+  "barandal_n": [
+   1540,
+   1540,
+   248,
+   120
+  ],
+  "luz_gabinete": [
+   1796,
+   1540,
+   120,
+   120
+  ],
+  "metal_n": [
+   1924,
+   1540,
+   120,
+   120
+  ],
+  "liso_n": [
+   4,
+   1668,
+   120,
+   120
+  ],
+  "reloj": [
+   132,
+   1668,
+   120,
+   120
+  ],
+  "extintor": [
+   260,
+   1668,
+   120,
+   120
+  ],
+  "espejo": [
+   388,
+   1668,
+   120,
+   120
+  ],
+  "locker": [
+   516,
+   1668,
+   120,
+   120
+  ],
+  "garrafon": [
+   644,
+   1668,
+   120,
+   120
+  ],
+  "bote": [
+   772,
+   1668,
+   120,
+   120
+  ],
+  "pantalla": [
+   900,
+   1668,
+   120,
+   120
+  ],
+  "caja_carton": [
+   1028,
+   1668,
+   120,
+   120
+  ],
+  "archivero": [
+   1156,
+   1668,
+   120,
+   120
+  ],
+  "maceton": [
+   1284,
+   1668,
+   120,
+   120
+  ],
+  "salida": [
+   1412,
+   1668,
+   120,
+   120
+  ],
+  "ruta_evacuacion": [
+   1540,
+   1668,
+   120,
+   120
+  ],
+  "caso_sismo": [
+   1668,
+   1668,
+   120,
+   120
+  ],
+  "punto_reunion": [
+   1796,
+   1668,
+   120,
+   120
+  ],
+  "banos_hombres": [
+   1924,
+   1668,
+   120,
+   120
+  ],
+  "banos_mujeres": [
+   4,
+   1796,
+   120,
+   120
+  ],
+  "biblioteca": [
+   132,
+   1796,
+   120,
+   120
+  ],
+  "silencio": [
+   260,
+   1796,
+   120,
+   120
+  ],
+  "no_fumar": [
+   388,
+   1796,
+   120,
+   120
+  ],
+  "no_correr": [
+   516,
+   1796,
+   120,
+   120
+  ],
+  "solo_personal_autorizado": [
+   644,
+   1796,
+   120,
+   120
+  ],
+  "feria_libro": [
+   772,
+   1796,
+   120,
+   120
+  ],
+  "asamblea_estudiantil": [
+   900,
+   1796,
+   120,
+   120
+  ],
+  "torneo_futbol": [
+   1028,
+   1796,
+   120,
+   120
+  ],
+  "clases_matematicas": [
+   1156,
+   1796,
+   120,
+   120
+  ],
+  "tesis_urgentes": [
+   1284,
+   1796,
+   120,
+   120
+  ],
+  "toquin_explanada": [
+   1412,
+   1796,
+   120,
+   120
+  ],
+  "letrero_extintor": [
+   1540,
+   1796,
+   120,
+   120
+  ],
+  "placa_escom_salon": [
+   1668,
+   1796,
+   120,
+   120
+  ],
+  "placa_escom_laboratorio": [
+   1796,
+   1796,
+   120,
+   120
+  ],
+  "colgante_uam": [
+   1924,
+   1796,
+   120,
+   120
+  ],
+  "numero_piso": [
+   4,
+   1924,
+   120,
+   120
+  ],
+  "gabinete_hidrante": [
+   132,
+   1924,
+   120,
+   120
+  ],
+  "tablero_electrico": [
+   260,
+   1924,
+   120,
+   120
+  ],
+  "franja_seguridad": [
+   388,
+   1924,
+   120,
+   120
+  ],
+  "luz_redonda": [
+   516,
+   1924,
+   120,
+   120
+  ],
+  "difusor_aire": [
+   644,
+   1924,
+   120,
+   120
+  ],
+  "directorio_uam": [
+   772,
+   1924,
+   120,
+   120
+  ]
+ }
+}

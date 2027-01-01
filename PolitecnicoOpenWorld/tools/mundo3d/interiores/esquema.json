@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Interiores 3D: encabezado del paquete, ficha de cada edificio e indice.json",
+  "description": "Contrato de la etapa 0 (README for IAS/MUNDO/13_INTERIORES_3D.md). Lo lee PaqueteInterior.kt (:shared, world3d/interior). Si cambia algo aquí, cambia allá y sube 'version'. JSON no admite comentarios: todo está en 'description' y en las claves 'x-'. Se valida con jsonschema de Python contra $defs/paquete, $defs/ficha o $defs/indice.",
+
+  "x-archivo": [
+    "Un edificio = un archivo <campus>_<clave>.p3d en app/src/main/assets/WORLD3D/interiores/. Mismo contenedor P3D2 de p3d.mjs más los mapas y un cierre:",
+    "  4 bytes   'P3D2' ('P3D1' también abre, pero pesa el doble en el APK)",
+    "  4 bytes   u32: largo del encabezado",
+    "  ...       encabezado JSON en UTF-8 ($defs/paquete), relleno con espacios a múltiplo de 4",
+    "  ...       BLOQUE BINARIO. Todo 'v', 'i' y 'mapa' del encabezado cuenta desde aquí. Primero las mallas, tal como las deja compactar(); detrás, los mapas",
+    "  4 bytes   'FIN1'",
+    "  4 bytes   u32: CRC-32 (zlib.crc32) de TODO lo anterior. Sin este cierre, o si no coincide, el juego rechaza el archivo y abre el cuarto gen_* de siempre"
+  ],
+  "x-ejes": [
+    "Metros, en ejes propios del edificio: x = a lo largo del muro largo, y = arriba, z = a lo ancho. El (0, 0) es la esquina del rectángulo: no hay coordenadas negativas en x ni en z.",
+    "El rectángulo es IGUAL en todos los pisos y deja 5 % libre por lado, porque el servidor recorta las posiciones a 0.03-0.97.",
+    "Motor de cuartos: px = x * 112, py = z * 112. Red: fracción = x / ancho, z / fondo.",
+    "Rumbos y giros en RADIANES: 0 = hacia -z, + hacia +x. Dirección = (sin r, -cos r). Solo las fichas usan grados, y ahí el campo se llama 'grados'.",
+    "Al campus: X = ox + x*cos(giro) - z*sin(giro), Z = oz + x*sin(giro) + z*cos(giro), rumbo del campus = rumbo + giro.",
+    "'nivel' es siempre la POSICIÓN en la lista 'niveles', de abajo hacia arriba desde 0. El número del letrero es 'piso' (-1 sótano, 0 planta baja)."
+  ],
+  "x-mapas": [
+    "mapa (uno por piso, obligatorio): columnas*filas bytes, renglón por renglón de z; el cuadro (i, j) está en mapa + j*columnas + i y cubre de i*paso a (i+1)*paso. Suma de banderas:",
+    "  1 BLOQUEA  aquí no cabe el CENTRO de una persona. Ya engordado: 0.25 m contra muros y muebles, 0.15 m en las jambas de las puertas",
+    "  2 MURO     muro real de piso a techo, sin engordar. TODO lo de afuera del edificio también es 3 (BLOQUEA + MURO), aunque se vea por una galería: así la cámara no se sale",
+    "  4 MUEBLE   mueble, barandal o muro bajo real, sin engordar. Su altura va en 'altos'; si falta, 0.75 m",
+    "La cámara usa MURO y MUEBLE; el cuerpo usa solo BLOQUEA.",
+    "suelos, techos y altos (opcionales): rejillas de un byte que cubren SOLO el pedazo donde la altura cambia; lo demás usa 'y' y 'techo' del piso. Valor = y0 + k*byte; 255 = aquí no dice nada. Si dos se enciman gana la primera que diga algo. Así el Edificio 5 cabe en 1 MB; con cuatro mapas completos serían 2.8.",
+    "  suelos  altura ABSOLUTA de lo que se pisa: escaleras, descansos, rampas y gradas. En una escalera conviene la rampa pareja y no los escalones",
+    "  techos  altura ABSOLUTA de la cara de abajo de lo primero que hay encima: dintel de cada puerta, parte de abajo de un tramo, trabes, cubo de escalera abierto",
+    "  altos   metros que el mueble se levanta del piso. Puede ir a 0.25 m de paso"
+  ],
+  "x-escaleras": [
+    "Cada escalera une DOS pisos ('de' abajo, 'a' arriba). Tres pisos = dos escaleras, aunque compartan caja y línea.",
+    "cambio = [ax, az, bx, bz]. Al cruzar ese segmento se cambia de piso en ese instante, con la misma x y z, sin espera. Caminando de a hacia b, a la DERECHA queda el lado de arriba: (bx-ax)*(z-az) - (bz-az)*(x-ax) > 0.",
+    "Hacia el lado de arriba sube solo quien está en 'de'; hacia el otro baja solo quien está en 'a'. Por eso dos escaleras con la misma línea no se estorban.",
+    "u: la línea va a la mitad del descanso. Los DOS pisos guardan el descanso completo con la misma altura absoluta. El piso de abajo guarda el tramo que sube al descanso; el de arriba, el que llega a él. El otro tramo va cerrado (MURO en planta baja y último piso) y entre los dos hay barandal, menos en el descanso.",
+    "recta: los dos pisos guardan la altura de TODO el tramo y la línea va a la mitad.",
+    "tramos: varios tramos o curva. Una línea por cada piso, puesta en la ficha donde no quede duda de qué lado se está."
+  ],
+  "x-visibilidad": [
+    "Cada zona (malla) tiene su renglón en 'partes', en el mismo orden: a qué piso y a qué celda pertenece.",
+    "Una celda es un cuarto, un pasillo, el cubo de una escalera en UN piso, o el exterior (sin 'p'). Las de un mismo piso no se enciman; en los vanos llegan a la mitad del muro.",
+    "ve = las celdas que se alcanzan a ver desde ella por puertas, vanos y escaleras; ella misma ya cuenta. Una malla se dibuja si su celda se ve desde la del jugador o desde la de la cámara. Desde arriba se dibuja el piso completo.",
+    "Una caja de escalera lleva los dos pisos que une (nivel y hasta) y va en la celda de la escalera del piso de abajo; la celda del de arriba la pone en su 've'.",
+    "El exterior que se ve por galerías y puertas es una celda sin contorno; su malla es tipo 'fondo' (máximo 1500 triángulos) y trae otra tipo 'lamina', plana, para BAJA.",
+    "Límite de lo visible sin gente: ALTA 13000, MEDIA 9000, BAJA 5500 triángulos."
+  ],
+  "x-vertices": [
+    "16 bytes: x, y, z int16 (en 'escala' metros, desde el x, z de la zona), w int16, u, v uint16, r, g, b, a uint8. Máximo 65535 vértices por zona. Triángulos antihorarios vistos de frente; techos de una sola cara, mirando hacia abajo.",
+    "El juego NO sella estas mallas: salen terminadas. w = marca | (normal << 3). Marcas: 0 normal, 1 ventana, 2 encendido, 3 vaivén, 4 ventana apagada, 5 ventana de luz blanca.",
+    "normal = octaedro de 31 pasos, la cuenta de Normal3d.pegar: l=|x|+|y|+|z|; a=x/l; b=z/l; si y<0: (a,b) = ((1-|b|)*sg(a), (1-|a|)*sg(b)) con la a y la b de antes y sg(0)=1; round(a*31)+31 + (round(b*31)+31)*64.",
+    "r, g, b = color por la luz de las LÁMPARAS, sin sol pintado (en Malla.quad hay que pasar 'sombra' para que no aplique luzCara). a = cuánta luz de VENTANA llega (en Malla es 'luz', de 0 a 1).",
+    "El sombreador hace rgb * (lámparas + a * ventana): la ventana solo aclara el color que ya está ahí. Un rincón horneado casi negro seguiría negro de día; no bajar r, g, b de un tercio de su color.",
+    "Capas: las 12 de Capa en AtlasPs1.kt. Malla de p3d.mjs nace con 5; antes de usarla: malla.capas = Array.from({ length: 12 }, () => []). Textura 1 va en la capa 7, la 2 en 8 (sólido), 9 (recorte) o 10 (de cerca), la 3 en 11."
+  ],
+  "x-receta": [
+    "1. zonas = [{ x, z, malla }] y partes = [{ nivel, celda, ... }], en el mismo orden.",
+    "2. tam = suma de cada malla: nv*16 + ni*2 redondeado a 4. El primer mapa empieza en tam; los demás, uno tras otro.",
+    "3. escribirMundo(ruta, zonas, { tipo: 'interior', id, nombre, interior })   de ../p3d.mjs",
+    "4. compactar(ruta)",
+    "5. todo = Buffer.concat([fs.readFileSync(ruta), ...mapas]); cierre = Buffer.alloc(8); cierre.write('FIN1'); cierre.writeUInt32LE(zlib.crc32(todo), 4); fs.writeFileSync(ruta, Buffer.concat([todo, cierre]))",
+    "No volver a correr compactar() sobre un archivo ya cerrado: rompe la suma.",
+    "muebles.p3d es un kit normal de p3d.mjs (escribirKit + compactar), sin cierre, pintado con luzObjeto como kit_objetos.mjs; lo abre PaqueteP3d. Si existe <modelo>_lejos, es su versión de 12 triángulos."
+  ],
+  "x-medidas": { "paso": 0.125, "cuerpo": 0.25, "cuerpo_en_jambas": 0.15, "paso_libre_minimo": 0.5, "margen_por_lado": 0.05, "techo_libre_minimo": 2.0, "pixeles_por_metro": 112, "entrepiso_escom": 3.4, "triangulos_fondo": 1500 },
+
+  "$defs": {
+    "punto": {
+      "description": "Lugar donde alguien se para y hacia dónde mira. No puede caer en un cuadro BLOQUEA.",
+      "type": "object", "required": ["x", "z"], "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "z": { "type": "number" }, "rumbo": { "type": "number", "default": 0 } }
+    },
+    "contorno": { "description": "Polígono x, z, x, z… en metros. Mínimo tres puntos; puede ser cóncavo; no se repite el primero.", "type": "array", "minItems": 6, "items": { "type": "number" } },
+    "caja": { "description": "x0, z0, x1, z1", "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } },
+    "desde_byte": { "description": "Posición en el bloque binario.", "type": "integer", "minimum": 0 },
+    "nivel": { "description": "Posición en 'niveles'.", "type": "integer", "minimum": 0 },
+
+    "zona": {
+      "description": "La escribe escribirMundo de p3d.mjs: no se hace a mano.",
+      "type": "object", "required": ["x", "z", "escala", "v", "nv", "i", "ni", "capas", "min", "max"],
+      "properties": {
+        "x": { "type": "number" }, "z": { "type": "number" }, "escala": { "type": "number", "exclusiveMinimum": 0 },
+        "v": { "$ref": "#/$defs/desde_byte" }, "nv": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "i": { "$ref": "#/$defs/desde_byte" }, "ni": { "type": "integer", "minimum": 3, "multipleOf": 3 },
+        "capas": { "description": "Primer índice y cantidad de índices de cada capa.", "type": "array", "maxItems": 12, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } } },
+        "min": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+        "max": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }
+      }
+    },
+    "rejilla": {
+      "description": "Alturas de un pedazo del piso. Ver x-mapas.",
+      "type": "object", "required": ["v", "columnas", "filas", "k"], "additionalProperties": false,
+      "properties": {
+        "v": { "$ref": "#/$defs/desde_byte" }, "columnas": { "type": "integer", "minimum": 1, "maximum": 4096 }, "filas": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "x0": { "type": "number", "default": 0 }, "z0": { "type": "number", "default": 0 }, "paso": { "type": "number", "exclusiveMinimum": 0, "default": 0.125 },
+        "y0": { "type": "number", "default": 0 }, "k": { "description": "Metros por unidad del byte. 0.02 alcanza 5 m con 2 cm de precisión.", "type": "number" }
+      }
+    },
+    "piso": {
+      "type": "object", "required": ["sala", "piso", "nombre", "corto", "y", "techo", "mapa", "entrada"], "additionalProperties": false,
+      "properties": {
+        "sala": { "description": "Id del cuarto del juego: int_<campus>_<clave>_<nivel>. Se guarda en las partidas: una vez publicado no cambia.", "type": "string", "pattern": "^int_[A-Za-z0-9_]+$" },
+        "piso": { "description": "Número del letrero: -1 sótano, 0 planta baja.", "type": "integer" },
+        "nombre": { "description": "Planta baja, Primer piso…", "type": "string" }, "corto": { "description": "PB, P1, S1…", "type": "string" },
+        "y": { "description": "Altura del piso terminado. El de la entrada suele ser 0.", "type": "number" }, "techo": { "description": "Altura absoluta de la cara de abajo del techo.", "type": "number" },
+        "mapa": { "$ref": "#/$defs/desde_byte" },
+        "entrada": { "description": "Dónde se aparece al cargar una partida guardada en este piso.", "$ref": "#/$defs/punto" },
+        "suelos": { "type": "array", "items": { "$ref": "#/$defs/rejilla" } }, "techos": { "type": "array", "items": { "$ref": "#/$defs/rejilla" } }, "altos": { "type": "array", "items": { "$ref": "#/$defs/rejilla" } }
+      }
+    },
+    "celda": {
+      "description": "Celda de visibilidad. Ver x-visibilidad.",
+      "type": "object", "required": ["nivel"], "additionalProperties": false,
+      "properties": { "nivel": { "$ref": "#/$defs/nivel" }, "n": { "description": "Nombre, solo para revisar.", "type": "string" }, "p": { "$ref": "#/$defs/contorno" }, "ve": { "description": "Posiciones en 'celdas'.", "type": "array", "items": { "type": "integer", "minimum": 0 } } }
+    },
+    "parte": {
+      "type": "object", "required": ["nivel", "celda"], "additionalProperties": false,
+      "properties": {
+        "nivel": { "$ref": "#/$defs/nivel" }, "hasta": { "description": "Último piso al que pertenece; si falta, el mismo.", "$ref": "#/$defs/nivel" }, "celda": { "description": "Posición en 'celdas'.", "type": "integer", "minimum": 0 },
+        "tipo": { "enum": ["sala", "techo", "fondo", "lamina"], "default": "sala" }
+      }
+    },
+    "puerta": {
+      "description": "Salida a la calle, con X. Su punto de afuera va en indice.json.",
+      "type": "object", "required": ["id", "nivel", "x", "z", "rumbo", "llegada"], "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Único en el edificio. Es el mismo del índice.", "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "nombre": { "type": "string" },
+        "x": { "description": "Centro del vano.", "type": "number" }, "z": { "type": "number" }, "rumbo": { "description": "Hacia adentro.", "type": "number" }, "ancho": { "type": "number", "default": 1.2 },
+        "llegada": { "description": "Dónde se aparece al entrar: a 1 m o más del vano, para que la siguiente X no regrese.", "$ref": "#/$defs/punto" }
+      }
+    },
+    "puente": {
+      "description": "Paso a otro edificio, con X y fundido. Se llega a la 'llegada' del puente 'par' del otro paquete.",
+      "type": "object", "required": ["id", "nivel", "x", "z", "rumbo", "llegada", "hacia", "par"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "nombre": { "type": "string" }, "x": { "type": "number" }, "z": { "type": "number" }, "rumbo": { "description": "Hacia adentro de ESTE edificio.", "type": "number" }, "ancho": { "type": "number", "default": 1.2 },
+        "llegada": { "$ref": "#/$defs/punto" }, "hacia": { "description": "id del otro paquete: escom_2.", "type": "string", "minLength": 1 }, "par": { "description": "id del puente en el otro paquete.", "type": "string", "minLength": 1 }
+      }
+    },
+    "escalera": {
+      "description": "Ver x-escaleras.",
+      "type": "object", "required": ["id", "tipo", "de", "a", "cambio", "caja"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" }, "tipo": { "enum": ["u", "recta", "tramos"] }, "de": { "$ref": "#/$defs/nivel" }, "a": { "$ref": "#/$defs/nivel" },
+        "cambio": { "description": "ax, az, bx, bz. A la derecha de a hacia b está el piso de arriba.", "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }, "caja": { "$ref": "#/$defs/caja" }
+      }
+    },
+    "lugar": {
+      "type": "object", "required": ["nivel", "tipo", "p"], "additionalProperties": false,
+      "properties": {
+        "nivel": { "$ref": "#/$defs/nivel" }, "p": { "$ref": "#/$defs/contorno" },
+        "tipo": { "description": "aula, laboratorio, oficina, cubiculo, bano, pasillo, vestibulo, escalera, biblioteca, auditorio, cafeteria, galeria, gimnasio, bodega, estacionamiento u otro. Lo usan el sonido y la gente.", "type": "string" },
+        "letrero": { "description": "Lo que dice su puerta, completo: Salón 2009. En pantalla sale «Edificio 4, PB, Salón 2009». No se repite en el piso.", "type": "string" },
+        "inventado": { "description": "true = ese nombre o número no viene de ningún plano.", "type": "boolean", "default": false }
+      }
+    },
+    "lampara": {
+      "description": "Su luz ya va pintada en los vértices. Aquí está para alumbrar a la gente, para los apagones y para el zumbido.",
+      "type": "object", "required": ["nivel", "x", "y", "z"], "additionalProperties": false,
+      "properties": { "nivel": { "$ref": "#/$defs/nivel" }, "x": { "type": "number" }, "y": { "description": "Altura absoluta.", "type": "number" }, "z": { "type": "number" }, "alcance": { "type": "number", "default": 5 }, "luz": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 }, "tipo": { "description": "emergencia = sigue prendida en un apagón.", "enum": ["tubo", "foco", "emergencia"], "default": "tubo" } }
+    },
+    "persona": {
+      "description": "Lugar fijo para una persona ADULTA. De la más a la menos importante: la calidad dibuja 20, 14 u 8.",
+      "type": "object", "required": ["nivel", "x", "z", "rumbo"], "additionalProperties": false,
+      "properties": { "nivel": { "$ref": "#/$defs/nivel" }, "x": { "type": "number" }, "z": { "type": "number" }, "rumbo": { "type": "number" }, "pose": { "enum": ["de_pie", "sentado", "telefono", "platica", "atiende"], "default": "de_pie" }, "asiento": { "description": "Metros sobre el piso, si está sentada.", "type": "number", "default": 0 } }
+    },
+    "mueble": {
+      "type": "object", "required": ["m", "nivel", "x", "z"], "additionalProperties": false,
+      "properties": { "m": { "description": "Modelo de muebles.p3d.", "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "x": { "type": "number" }, "z": { "type": "number" }, "rumbo": { "description": "Hacia dónde mira su frente (el +z del modelo), igual que en Malla3d.modelo.", "type": "number", "default": 0 }, "y": { "description": "Metros sobre el piso del nivel.", "type": "number", "default": 0 }, "registrable": { "type": "boolean", "default": false } }
+    },
+    "interior": {
+      "type": "object", "required": ["version", "campus", "clave", "giro", "columnas", "filas", "niveles", "celdas", "partes"], "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "campus": { "enum": ["escom", "uam_azc"] }, "clave": { "description": "Clave corta del edificio: 4, LAB, GOB, I, P2. El edificio se reconoce por campus + clave, nunca por su nombre.", "type": "string" },
+        "giro": { "description": "Giro del muro largo en el campus con el que se hizo. Ver x-ejes.", "type": "number" }, "ox": { "type": "number" }, "oz": { "type": "number" },
+        "columnas": { "type": "integer", "minimum": 1, "maximum": 4096 }, "filas": { "type": "integer", "minimum": 1, "maximum": 4096 }, "paso": { "type": "number", "default": 0.125 },
+        "niveles": { "description": "De abajo hacia arriba.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/piso" } },
+        "celdas": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/celda" } }, "partes": { "description": "Una por zona, en el mismo orden.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/parte" } },
+        "puertas": { "type": "array", "items": { "$ref": "#/$defs/puerta" } }, "puentes": { "type": "array", "items": { "$ref": "#/$defs/puente" } }, "escaleras": { "type": "array", "items": { "$ref": "#/$defs/escalera" } },
+        "lugares": { "type": "array", "items": { "$ref": "#/$defs/lugar" } }, "lamparas": { "type": "array", "items": { "$ref": "#/$defs/lampara" } }, "gente": { "type": "array", "items": { "$ref": "#/$defs/persona" } }, "muebles": { "type": "array", "items": { "$ref": "#/$defs/mueble" } },
+        "texturas": { "description": "Archivo de cada textura: 0 atlas, 1 fachadas, 2 objetos, 3 letreros. Desde la etapa 3, interiores.webp toma el lugar de la 1 y la 2.", "type": "array", "items": { "type": "string" }, "default": ["atlas.webp", "fachadas.webp", "objetos.webp", "letreros.webp"] },
+        "notas": { "description": "Lo que la herramienta quiera dejar dicho. El juego no lo lee." }
+      }
+    },
+
+    "paquete": {
+      "description": "Encabezado de <campus>_<clave>.p3d.",
+      "type": "object", "required": ["tipo", "id", "nombre", "zonas", "interior"],
+      "properties": {
+        "tipo": { "const": "interior" }, "id": { "description": "Nombre del archivo sin .p3d.", "type": "string" }, "nombre": { "description": "Como se lee en pantalla: Edificio 4.", "type": "string" },
+        "zonas": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/zona" } }, "interior": { "$ref": "#/$defs/interior" }
+      },
+      "examples": [
+        {
+          "tipo": "interior", "id": "escom_X", "nombre": "Edificio de prueba",
+          "zonas": [{ "x": 6, "z": 4, "escala": 0.01, "v": 0, "nv": 4, "i": 64, "ni": 6, "capas": [[0, 0], [0, 0], [0, 6]], "min": [1, 0, 1], "max": [2, 3, 1] }, { "x": 6, "z": 4, "escala": 0.01, "v": 76, "nv": 4, "i": 140, "ni": 6, "capas": [[0, 0], [0, 0], [0, 6]], "min": [7.5, 0, 1], "max": [10.13, 6.5, 5] }],
+          "interior": {
+            "version": 1, "campus": "escom", "clave": "X", "giro": 0.4, "columnas": 96, "filas": 64,
+            "niveles": [
+              { "sala": "int_escom_X_0", "piso": 0, "nombre": "Planta baja", "corto": "PB", "y": 0, "techo": 3.1, "mapa": 152, "entrada": { "x": 6, "z": 6 }, "suelos": [{ "v": 12440, "columnas": 21, "filas": 32, "x0": 7.5, "z0": 1, "k": 0.02 }] },
+              { "sala": "int_escom_X_1", "piso": 1, "nombre": "Primer piso", "corto": "P1", "y": 3.4, "techo": 6.5, "mapa": 6296, "entrada": { "x": 9.5, "z": 5.8, "rumbo": 3.1416 }, "suelos": [{ "v": 13112, "columnas": 21, "filas": 32, "x0": 7.5, "z0": 1, "k": 0.02 }] }
+            ],
+            "celdas": [
+              { "nivel": 0, "n": "vestibulo", "p": [1, 1, 7.5, 1, 7.5, 5, 10.125, 5, 10.125, 1, 11, 1, 11, 7, 1, 7], "ve": [1] },
+              { "nivel": 0, "n": "escalera", "p": [7.5, 1, 10.125, 1, 10.125, 5, 7.5, 5], "ve": [0, 2] },
+              { "nivel": 1, "n": "escalera", "p": [7.5, 1, 10.125, 1, 10.125, 5, 7.5, 5], "ve": [1] }
+            ],
+            "partes": [{ "nivel": 0, "celda": 0 }, { "nivel": 0, "hasta": 1, "celda": 1 }],
+            "puertas": [{ "id": "calle", "nivel": 0, "x": 6, "z": 7, "rumbo": 0, "ancho": 1.4, "llegada": { "x": 6, "z": 6 } }],
+            "puentes": [{ "id": "P1", "nivel": 1, "x": 11, "z": 6, "rumbo": -1.5708, "llegada": { "x": 10, "z": 6, "rumbo": -1.5708 }, "hacia": "escom_Y", "par": "P1" }],
+            "escaleras": [{ "id": "U1", "tipo": "u", "de": 0, "a": 1, "cambio": [8.8125, 2.25, 8.8125, 1], "caja": [7.5, 1, 10.125, 5] }],
+            "lugares": [{ "nivel": 0, "tipo": "vestibulo", "letrero": "Vestíbulo", "p": [1, 1, 11, 1, 11, 7, 1, 7] }],
+            "lamparas": [{ "nivel": 0, "x": 3, "y": 3, "z": 4 }], "gente": [{ "nivel": 0, "x": 2.5, "z": 6.2, "rumbo": 0, "pose": "sentado", "asiento": 0.45 }], "muebles": [{ "m": "mesa", "nivel": 0, "x": 2.75, "z": 5.375, "registrable": true }]
+          }
+        }
+      ]
+    },
+
+    "ficha": {
+      "description": "tools/mundo3d/interiores/fichas/<campus>_<clave>.json. Una por edificio, hecha a mano: dice de dónde sale y qué se corrige. El juego nunca la lee; cada lector puede agregar los campos que necesite.",
+      "type": "object", "required": ["id", "campus", "clave", "nombre", "nombres", "fuente", "niveles", "puertas"],
+      "properties": {
+        "id": { "type": "string" }, "campus": { "enum": ["escom", "uam_azc"] }, "clave": { "type": "string" },
+        "nombre": { "description": "El de pantalla.", "type": "string" },
+        "nombres": { "description": "TODOS los que le da el campus: el paquete instalado hoy y el nuevo. Con esto lo encuentra indexar.mjs.", "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "fuente": { "description": "De dónde salió. Siempre de solo lectura, con git show o cat-file.", "type": "object", "required": ["lector"], "properties": { "lector": { "description": "leer_escom, leer_uam, plantas_modulares o a_mano.", "type": "string" }, "repo": { "type": "string" }, "commit": { "type": "string" }, "piezas": { "description": "Claves en la fuente: edificio de plantas-interiores.js, o nombres de los cortes de la UAM.", "type": "array", "items": { "type": "string" } } } },
+        "niveles": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["sala", "piso", "nombre", "corto"], "properties": { "sala": { "type": "string" }, "piso": { "type": "integer" }, "nombre": { "type": "string" }, "corto": { "type": "string" }, "y": { "type": "number" }, "techo": { "type": "number" } } } },
+        "puertas": { "description": "Solo lo que no sale del plano. 'modelo' = x, z en las coordenadas de la fuente; 'afuera' obliga un punto en el campus en vez de calcularlo.", "type": "array", "items": { "type": "object", "required": ["id", "nivel"], "properties": { "id": { "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "nombre": { "type": "string" }, "modelo": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }, "ancho": { "type": "number" }, "grados": { "type": "number" }, "afuera": { "type": "object" } } } },
+        "puentes": { "type": "array", "items": { "type": "object", "required": ["id", "nivel", "hacia", "par"] } },
+        "escaleras": { "description": "Solo lo que el lector no puede deducir: tipo y líneas de cambio de las de varios tramos.", "type": "array", "items": { "type": "object", "required": ["id", "tipo"] } },
+        "arreglos": { "description": "Correcciones al plano, cada una con su razón. Ejemplo: recortar el muro de 0.6 m que tapa la puerta del Edificio 1.", "type": "array", "items": { "type": "object", "required": ["que", "porque"], "properties": { "que": { "description": "recortar_muro, abrir_vano, quitar, mover, agregar_muro…", "type": "string" }, "niveles": { "type": "array", "items": { "type": "integer" } }, "modelo": { "type": "array", "items": { "type": "number" } }, "porque": { "type": "string" } } } },
+        "lugares": { "description": "Nombres que no trae la fuente o que se corrigen.", "type": "array", "items": { "type": "object" } },
+        "sin_entrada": { "description": "true = el índice lo marca cerrado (decisiones 11 y 12 del dueño).", "type": "boolean" }, "motivo": { "type": "string" }
+      },
+      "examples": [
+        {
+          "id": "escom_4", "campus": "escom", "clave": "4", "nombre": "Edificio 4", "nombres": ["Edificio 4"],
+          "fuente": { "lector": "leer_escom", "repo": "Salones-IPN", "commit": "b10bcab171", "piezas": ["4"] },
+          "niveles": [{ "sala": "int_escom_4_0", "piso": 0, "nombre": "Planta baja", "corto": "PB" }, { "sala": "int_escom_4_1", "piso": 1, "nombre": "Primer piso", "corto": "P1" }, { "sala": "int_escom_4_2", "piso": 2, "nombre": "Segundo piso", "corto": "P2" }],
+          "puertas": [{ "id": "calle", "nivel": 0 }],
+          "puentes": [{ "id": "a2_P1", "nivel": 1, "hacia": "escom_2", "par": "a4_P1" }],
+          "arreglos": [{ "que": "quitar", "niveles": [1], "modelo": [0, 0], "porque": "pizarrón encima de la puerta" }]
+        }
+      ]
+    },
+
+    "indice": {
+      "description": "app/src/main/assets/WORLD3D/interiores/indice.json. Lo GENERA indexar.mjs; nadie lo edita a mano. Basta para registrar los cuartos y poner las puertas de afuera sin abrir ningún paquete.",
+      "type": "object", "required": ["version", "campus", "edificios"],
+      "properties": {
+        "version": { "const": 1 },
+        "campus": { "description": "Con qué campus se calcularon los puntos de afuera. Si 'suma' ya no es la del archivo instalado, hay que volver a correr indexar.mjs.", "type": "object", "additionalProperties": { "type": "object", "required": ["archivo", "suma"], "properties": { "archivo": { "type": "string" }, "suma": { "description": "CRC-32 del archivo del campus.", "type": "integer" } } } },
+        "edificios": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "campus", "clave", "nombre", "nombres"],
+            "properties": {
+              "id": { "description": "escom_4; el paquete es <id>.p3d.", "type": "string" }, "campus": { "enum": ["escom", "uam_azc"] }, "clave": { "type": "string" }, "nombre": { "type": "string" },
+              "nombres": { "description": "Nombres con los que el campus puede llamar a este edificio.", "type": "array", "items": { "type": "string" } },
+              "sin_entrada": { "description": "true = no se le pone puerta, aunque el campus traiga una. Entonces no lleva lo de abajo.", "type": "boolean" }, "motivo": { "type": "string" },
+              "ancho": { "description": "Metros del rectángulo en x; por 112 = worldWidth del cuarto.", "type": "number" }, "fondo": { "type": "number" }, "bytes": { "type": "integer" },
+              "niveles": { "type": "array", "items": { "type": "object", "required": ["sala", "piso", "nombre", "corto", "entrada"], "properties": { "sala": { "type": "string" }, "piso": { "type": "integer" }, "nombre": { "type": "string" }, "corto": { "type": "string" }, "entrada": { "$ref": "#/$defs/punto" } } } },
+              "puertas": { "description": "TODAS las de calle, también las que el campus no trae (segundas puertas, sótano, escalera de Gobierno).", "type": "array", "items": { "type": "object", "required": ["id", "nivel", "afuera", "adentro"], "properties": { "id": { "type": "string" }, "nombre": { "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "afuera": { "description": "En metros del paquete del campus, como sus 'puertas'. El rumbo es hacia la calle: así se queda mirando al salir.", "$ref": "#/$defs/punto" }, "adentro": { "description": "La 'llegada' de la puerta en el paquete.", "$ref": "#/$defs/punto" } } } },
+              "puentes": { "description": "Edificios que hay que registrar junto con este.", "type": "array", "items": { "type": "object", "required": ["id", "nivel", "hacia", "par"], "properties": { "id": { "type": "string" }, "nivel": { "$ref": "#/$defs/nivel" }, "hacia": { "type": "string" }, "par": { "type": "string" }, "cerrado": { "description": "true = el otro edificio todavía no existe.", "type": "boolean" } } } }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": 1, "campus": { "escom": { "archivo": "escom.p3d", "suma": 123456789 } },
+          "edificios": [
+            { "id": "escom_4", "campus": "escom", "clave": "4", "nombre": "Edificio 4", "nombres": ["Edificio 4"], "ancho": 72, "fondo": 20, "bytes": 900000, "niveles": [{ "sala": "int_escom_4_0", "piso": 0, "nombre": "Planta baja", "corto": "PB", "entrada": { "x": 30, "z": 4 } }], "puertas": [{ "id": "calle", "nivel": 0, "afuera": { "x": 12.3, "z": 53.5, "rumbo": 1.1 }, "adentro": { "x": 30, "z": 4, "rumbo": 3.1416 } }], "puentes": [{ "id": "a2_P1", "nivel": 1, "hacia": "escom_2", "par": "a4_P1", "cerrado": true }] },
+            { "id": "uam_azc_A", "campus": "uam_azc", "clave": "A", "nombre": "Edificio A", "nombres": ["Edificio A"], "sin_entrada": true, "motivo": "en obra" }
+          ]
+        }
+      ]
+    }
+  }
+}

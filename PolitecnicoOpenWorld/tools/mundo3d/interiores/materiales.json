@@ -1,0 +1,167 @@
+{
+ "nota": "Con qué recorte, a cuántos metros y con qué tinte se pinta cada cosa. Lo leen malla_interior.mjs y muebles.mjs. 'celda' es un nombre de celdas_interiores.json; son los mismos nombres del pedido 05 cuando la pieza es la misma.",
+ "arte": "final",
+ "artes": {
+  "final": {
+   "archivo": "interiores/interiores.webp",
+   "celdas": "celdas_interiores.json",
+   "como": "2048 × 2048 con el pedido 05 (I1 a I4) y lo mejor del 02. La arma atlas_interiores.py. Si cambia el lugar de un recorte hay que volver a correr muebles.mjs y hornear_interiores.mjs."
+  }
+ },
+ "texturas": [
+  "atlas.webp",
+  "@arte",
+  "@arte",
+  "letreros.webp"
+ ],
+ "materiales": {
+  "piso_salon": {
+   "celda": "piso_salon_n",
+   "metros": 2.4,
+   "tinte": "#d8ccb2"
+  },
+  "piso_pasillo": {
+   "celda": "piso_corredor_n",
+   "metros": 2.4,
+   "tinte": "#c9c0b4"
+  },
+  "piso_portico": {
+   "celda": "piso_corredor_n",
+   "metros": 2.4,
+   "tinte": "#c2b8aa"
+  },
+  "piso_vestibulo": {
+   "celda": "piso_loseta_grande_n",
+   "metros": 2.4,
+   "tinte": "#d6c9b0"
+  },
+  "piso_bano": {
+   "celda": "piso_bano_n",
+   "metros": 1.5,
+   "tinte": "#c9cfc4"
+  },
+  "piso_biblioteca": {
+   "celda": "piso_loseta_grande_n",
+   "metros": 3.2,
+   "tinte": "#d2c2a4"
+  },
+  "techo": {
+   "celda": "plafon_losa_n",
+   "metros": 3.0,
+   "tinte": "#ebe5d8"
+  },
+  "techo_plafon": {
+   "celda": "plafon_oficina_n",
+   "metros": 2.4,
+   "tinte": "#f1ede4"
+  },
+  "trabe": {
+   "celda": "concreto_n",
+   "metros": 3.0,
+   "tinte": "#e6dfd2"
+  },
+  "muro_salon": {
+   "celda": "muro_salon_n",
+   "metros": 3.0,
+   "alto": true,
+   "tinte": "#f2e8d0",
+   "abajo": "#c2b698",
+   "raya": 1.2
+  },
+  "muro_salon_usado": {
+   "celda": "muro_salon_usado_n",
+   "metros": 3.0,
+   "alto": true,
+   "tinte": "#f2e8d0",
+   "abajo": "#c2b698",
+   "raya": 1.2
+  },
+  "muro_pasillo": {
+   "celda": "muro_corredor_n",
+   "metros": 2.5,
+   "alto": true,
+   "tinte": "#7b5f83",
+   "arriba": "#3b8a86",
+   "raya_arriba": 2.85
+  },
+  "muro_malva": {
+   "celda": "muro_corredor_n",
+   "metros": 2.5,
+   "alto": true,
+   "tinte": "#7b5f83",
+   "arriba": "#3b8a86",
+   "raya_arriba": 2.85
+  },
+  "muro_vestibulo": {
+   "celda": "muro_salon_usado_n",
+   "metros": 3.0,
+   "alto": true,
+   "tinte": "#efe6d2",
+   "abajo": "#7b5f83",
+   "raya": 1.2
+  },
+  "muro_escalera": {
+   "celda": "muro_salon_n",
+   "metros": 3.0,
+   "tinte": "#efe6d2"
+  },
+  "muro_bano": {
+   "celda": "muro_bano",
+   "metros": 1.6,
+   "tinte": "#f2f4ea"
+  },
+  "liso": {
+   "celda": "liso_n",
+   "metros": 2.0,
+   "tinte": "#ffffff"
+  },
+  "concreto": {
+   "celda": "concreto_n",
+   "metros": 3.0,
+   "tinte": "#cfc8ba"
+  },
+  "madera": {
+   "celda": "madera_n",
+   "metros": 2.0,
+   "tinte": "#a8794e"
+  },
+  "muro_salon_contactos": {
+   "celda": "muro_salon_contactos_n",
+   "metros": 3.0,
+   "alto": true,
+   "tinte": "#f2e8d0",
+   "abajo": "#c2b698",
+   "raya": 1.2
+  },
+  "panel_madera": {
+   "celda": "panel_madera",
+   "metros": 2.4,
+   "alto": true,
+   "tinte": "#ffffff"
+  },
+  "bloque_vidrio": {
+   "celda": "bloque_vidrio",
+   "metros": 1.6,
+   "tinte": "#ffffff"
+  },
+  "piso_rojo": {
+   "celda": "piso_loseta_roja",
+   "metros": 2.4,
+   "tinte": "#cdb5a8"
+  },
+  "muro_acustico": {
+   "celda": "muro_acustico_n",
+   "metros": 2.4,
+   "alto": true,
+   "tinte": "#d8c29a"
+  },
+  "muro_blanco": {
+   "celda": "muro_salon_n",
+   "metros": 3.0,
+   "alto": true,
+   "tinte": "#f1ead9",
+   "abajo": "#a33a38",
+   "raya": 0.9
+  }
+ }
+}

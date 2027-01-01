@@ -1,0 +1,127 @@
+{
+ "version": 1,
+ "campus": {
+  "escom": {
+   "archivo": "escom.p3d",
+   "suma": 692955118
+  },
+  "uam_azc": {
+   "archivo": "uam_azc.p3d",
+   "suma": 4220769804
+  }
+ },
+ "edificios": [
+  {
+   "id": "escom_4",
+   "campus": "escom",
+   "clave": "4",
+   "nombre": "Edificio 4",
+   "nombres": [
+    "Edificio 4",
+    "4"
+   ],
+   "ancho": 70,
+   "fondo": 25,
+   "bytes": 1327824,
+   "niveles": [
+    {
+     "sala": "int_escom_4_0",
+     "piso": 0,
+     "nombre": "Planta baja",
+     "corto": "PB",
+     "entrada": {
+      "x": 36.7,
+      "z": 14.75,
+      "rumbo": 0
+     }
+    },
+    {
+     "sala": "int_escom_4_1",
+     "piso": 1,
+     "nombre": "Primer piso",
+     "corto": "P1",
+     "entrada": {
+      "x": 36.3,
+      "z": 14.85,
+      "rumbo": 0
+     }
+    },
+    {
+     "sala": "int_escom_4_2",
+     "piso": 2,
+     "nombre": "Segundo piso",
+     "corto": "P2",
+     "entrada": {
+      "x": 36.3,
+      "z": 14.85,
+      "rumbo": 0
+     }
+    }
+   ],
+   "puertas": [
+    {
+     "id": "calle",
+     "nombre": "Salida al patio",
+     "nivel": 0,
+     "afuera": {
+      "x": -4.25,
+      "z": 50.75,
+      "rumbo": -1.1184
+     },
+     "adentro": {
+      "x": 36.7,
+      "z": 14.700000000000001,
+      "rumbo": 0
+     }
+    }
+   ],
+   "puentes": []
+  },
+  {
+   "id": "uam_azc_I",
+   "campus": "uam_azc",
+   "clave": "I",
+   "nombre": "Edificio I · Biblioteca",
+   "nombres": [
+    "Biblioteca (Edificio I)",
+    "I · Biblioteca / COSEI",
+    "Edificio I",
+    "I"
+   ],
+   "ancho": 18,
+   "fondo": 23,
+   "bytes": 127608,
+   "niveles": [
+    {
+     "sala": "int_uam_azc_I_0",
+     "piso": 0,
+     "nombre": "Planta baja",
+     "corto": "PB",
+     "entrada": {
+      "x": 9,
+      "z": 19.5,
+      "rumbo": 0
+     }
+    }
+   ],
+   "puertas": [
+    {
+     "id": "calle",
+     "nombre": "Salida a la plaza COSEI",
+     "nivel": 0,
+     "afuera": {
+      "x": 32.25,
+      "z": -74.75,
+      "rumbo": -2.976
+     },
+     "adentro": {
+      "x": 9,
+      "z": 20.200000000000003,
+      "rumbo": 0
+     }
+    }
+   ],
+   "puentes": []
+  }
+ ]
+}
