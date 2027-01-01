@@ -303,8 +303,8 @@ cabeceo; `--entre 2` o `4` para ver MEDIA o BAJA, `--noche`).
 
 ## 7. Agregar otro campus
 
-> **Ojo (1 ene 2027):** los `.p3d` instalados siguen siendo los de `hornear_campus.mjs` / `hornear_escom.mjs`. Los del importador nuevo ya corren en el
-> juego y sus edificios son más fieles, pero los árboles, el pasto y los coches estacionados se veían peor; se instalan cuando eso quede corregido.
+> **Instalados el 1 ene 2027** (`importar.mjs … --juego`, ESCOM con `--autos motor`). Los árboles salen de `arbolado.mjs`: lugar, altura y copa de Salones,
+> dibujo de GPT. Falta aligerar la UAM en BAJA (144 a 220 mil triángulos medidos antes de ese cambio; meta 40 mil).
 
 **Los campus son los de Salones, con textura de GPT.** Forma, lugar y color salen del modelo de Salones; el arte de GPT solo pone grano al
 piso, los muros y los árboles, sin cambiar el color promedio. No hay reglas por campus: Salones sigue cambiando y basta volver a importar.

@@ -6,15 +6,15 @@
 ## Estado al cierre del 1 de enero de 2027, 04:00
 
 **Hecho y subido al PR (`64643919` y los de después):** sombras y luz, ciudad con colores vivos y murales, cámara, gente, manejo, policía que
-alcanza, controles tenues, 293 sonidos conectados, herramienta de campus. Pruebas: `:app` 309 bien; `:shared` 876 de 877.
+alcanza, controles tenues, 293 sonidos conectados, herramienta de campus. Pruebas: `:app` 309 bien; `:shared` 880 bien.
 
 **Sigue, en este orden:**
 1. **Medir en el Xiaomi** (ALTA, MEDIA y BAJA, caminando y manejando) con `adb shell setprop log.tag.Mundo3dGasto DEBUG`. Los números del
    emulador no valen: la PC estaba al 90-100 %. Si ALTA no llega a 60, lo primero es un tope total de triángulos de sombra por cuadro.
-2. **Campus de Salones.** El importador corre en el juego, pero no está instalado: árboles, pasto y coches se veían peor, y en BAJA la UAM
-   dibuja de 144 a 220 mil triángulos (meta: 40 mil). Paquetes de esa noche: `salida/campus/nuevos_0336/`; arreglo de árboles:
-   `salida/campus/arbolado/`. El punto de campaña `rumor` queda a 3.7 m de donde se puede pisar en el ESCOM nuevo.
-3. **Interiores**, etapas 1C (dibujo) y 1D (conectar las puertas): ver el documento 13. Lo que hay no está conectado al juego.
+2. **Campus de Salones: instalados** con árboles de GPT. Falta: bajar triángulos de la UAM en BAJA, ver cuántos de los 177 cajones de ESCOM se
+   llenan, letreros y rejas de cerca, y ajustar `fidelidad.mjs`, que marca como falla los árboles nuevos. Los anteriores: `salida/campus/anteriores/`.
+3. **Interiores**, etapas 1C (dibujo) y 1D (conectar las puertas): ver el documento 13. El Edificio 4 y la biblioteca ya están horneados; la 1C quedó
+   empezada, sin subir, en `features/interiores/sala3d/` y `app/src/debug/java/` (solo en la PC del dueño).
 4. **Ciudad:** escuelas muy grises, edificios altos lisos, patios de cemento vacíos, cancha de noche sin faroles.
 5. **Luz:** manchas en diagonal sobre el muro del letrero de ESCOM vistas desde arriba; blancos que brillan de más al sol.
 6. **Juego:** chispas y humo al chocar; al cargar, el jugador aparece a unos 6 m de donde guardó y la hora vuelve a las 8:00.

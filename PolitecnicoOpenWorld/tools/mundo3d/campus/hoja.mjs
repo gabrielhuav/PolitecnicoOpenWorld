@@ -49,11 +49,23 @@ export function detalle(src, w, h, { media, fuerza, croma }) {
   const s = [0, 0, 0]; for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) s[c] += o[i * 4 + c] = Math.round(Math.max(0, Math.min(255, media * f[c] * (1 + k * r[i * 3 + c])))); o[i * 4 + 3] = 255; }
   return { d: o, media: s.map((v) => v / n), contraste: +k.toFixed(2) };
 }
-/** chica = la superficie es poca: la celda se guarda a la mitad para dejar lugar a rejas y letreros. */
+/** chica = la superficie es poca: la celda se guarda a la mitad (con 2, a 64 px) para dejar lugar a rejas y letreros. */
 export function celdaArte(id, chica = false) {
-  const clara = id.endsWith('+'), b0 = TABLA.celdas[clara ? id.slice(0, -1) : id], base = clara ? { ...b0, media: CLARA, px: Math.min(128, b0.px) } : b0, c = chica && base.px > 128 ? { ...base, px: base.px / 2 } : base, im = arte(c.celda), v = c.veces ?? 1, t = c.px / v, src = reducir(im, c.recorte ?? [0, 0, 1, 1], t, t), g = new Float32Array(c.px * c.px * 3);
+  const clara = id.endsWith('+'), b0 = TABLA.celdas[clara ? id.slice(0, -1) : id], base = clara ? { ...b0, media: CLARA, px: Math.min(128, b0.px) } : b0, c = chica === 2 ? { ...base, px: 64 } : chica && base.px > 128 ? { ...base, px: base.px / 2 } : base, im = arte(c.celda), v = c.veces ?? 1, t = c.px / v, src = reducir(im, c.recorte ?? [0, 0, 1, 1], t, t), g = new Float32Array(c.px * c.px * 3);
   for (let y = 0; y < c.px; y++) for (let x = 0; x < c.px; x++) for (let k = 0; k < 3; k++) g[(y * c.px + x) * 3 + k] = src[((y % t) * t + (x % t)) * 3 + k];
   return { id, w: c.px, h: c.px, metros: c.metros, ...detalle(g, c.px, c.px, c) };
+}
+/** Color propio del arte (media sRGB 0..255 de la celda). */
+const PROPIO = new Map(); function mediaArte(id) { if (!PROPIO.has(id)) { const c = TABLA.celdas[id], im = arte(c.celda), [x0, y0, x1, y1] = c.recorte ?? [0, 0, 1, 1], m = [0, 0, 0]; let s = 0; for (let y = Math.floor(y0 * im.h); y < y1 * im.h; y++) for (let x = Math.floor(x0 * im.w); x < x1 * im.w; x++) { const q = (y * im.w + x) * 4; if (im.d[q + 3] < 128) continue; s++; for (let k = 0; k < 3; k++) m[k] += im.d[q + k]; } PROPIO.set(id, m.map((v) => v / s)); } return PROPIO.get(id); }
+/** Acerca el color de Salones al del arte tanto como diga `propio` en la tabla (0 = el de Salones, 1 = el del arte). */
+export function tinte(id, c) { const b = id.endsWith('+') ? id.slice(0, -1) : id, t = TABLA.celdas[b]; if (!t?.propio || (t.soloPasto && !(c[0] > c[1] * 0.58 && c[2] < c[1] * 0.97))) return c; const m = mediaArte(b); return c.map((v, k) => v + (m[k] * (t.brillo ?? 1) - v) * t.propio); }
+/** Foto de una planta con su hueco: el color de las hojas se corre hacia lo transparente para que de lejos no salga una orilla gris. */
+export function celdaPlanta(nombre, chica = false, aclara = null) {
+  const im = arte(nombre), px = chica ? 128 : 256, n = px * px, d = new Uint8Array(n * 4), N = Math.max(1, Math.round(im.w / px)); let lleno = new Uint8Array(n); const med = [0, 0, 0]; let s = 0;
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { const m = [0, 0, 0]; let a = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = (Math.min(im.h - 1, Math.floor((y + (j + 0.5) / N) * im.h / px)) * im.w + Math.min(im.w - 1, Math.floor((x + (i + 0.5) / N) * im.w / px))) * 4, w = im.d[q + 3]; a += w; for (let k = 0; k < 3; k++) m[k] += im.d[q + k] * w; } const o = y * px + x; if (a > 40 * N * N) { lleno[o] = 1; s++; for (let k = 0; k < 3; k++) med[k] += d[o * 4 + k] = m[k] / a; } d[o * 4 + 3] = Math.min(255, a / N / N * 1.3); }
+  for (let v = 0; v < 6; v++) { const otro = lleno.slice(); for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { const o = y * px + x; if (lleno[o]) continue; const m = [0, 0, 0]; let c = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i, Y = y + j, q = Y * px + X; if (X < 0 || Y < 0 || X >= px || Y >= px || !lleno[q]) continue; c++; for (let k = 0; k < 3; k++) m[k] += d[q * 4 + k]; } if (c) { otro[o] = 1; for (let k = 0; k < 3; k++) d[o * 4 + k] = m[k] / c; } } lleno = otro; }
+  if (aclara) for (let y = Math.floor(aclara[0] * px); y < aclara[1] * px; y++) for (let x = 0; x < px; x++) { const o = (y * px + x) * 4; if (d[o] >= d[o + 1] * 0.98 && d[o] < 150) for (let k = 0; k < 3; k++) d[o + k] = Math.min(190, d[o + k] * aclara[2]); }     // corteza muy oscura
+  for (let o = 0; o < n; o++) if (!lleno[o]) for (let k = 0; k < 3; k++) d[o * 4 + k] = med[k] / s; return { id: nombre, w: px, h: px, d, cuadro: true };
 }
 /** Imagen propia de Salones para una superficie grande: repite su cuadro de `per` metros dentro de una celda de unos 8 m. */
 export function celdaPropia(id, im, perU, perV, chica = false) {
@@ -124,7 +136,7 @@ export function fotosRejas(tramos, cand, { PX: PX0 = 20, MOD = 4, SS = 4 } = {})
     }
   }
   // Cada fila se corta en tiras que caben en la hoja. Una tira empieza en el primer módulo sin sitio, así ninguno queda partido (dos tiras pueden repetir unos pixeles).
-  const tiras = []; for (const F of filas.values()) { let us = modulos.filter((p) => p.F === F).sort((p, q) => p.x - q.x); while (us.length) { const ini = us[0].x, en = us.filter((p) => p.x + p.an <= ini + 1022), fin = Math.max(...en.map((p) => p.x + p.an)), T = { F, ini, fin, w: fin - ini, h: F.H }; for (const p of en) p.tira = T; tiras.push(T); us = us.filter((p) => !p.tira); } }
+  const tiras = []; for (const F of filas.values()) { let us = modulos.filter((p) => p.F === F).sort((p, q) => p.x - q.x); while (us.length) { const ini = us[0].x, en = us.filter((p) => p.x + p.an <= ini + 382), fin = Math.max(...en.map((p) => p.x + p.an)), T = { F, ini, fin, w: fin - ini, h: F.H }; for (const p of en) p.tira = T; tiras.push(T); us = us.filter((p) => !p.tira); } }
   const mal = modulos.filter((p) => !p.tira); if (mal.length) throw new SinSitio(`${mal.length} módulos de reja sin tira`);
   return { modulos, tiras, bruto, neto, PX: PX0 };
 }
@@ -136,7 +148,7 @@ export function acomodar(piezas, { ancho = 1024, altos = [512, 1024, 2048] } = {
   for (const alto of altos) {
     const libre = []; let Y = 0, X = 0; const cuadros = piezas.filter((p) => p.cuadro).sort((a, b) => b.w - a.w); let bien = true;
     for (let y = 0; y < alto; y += 256) for (let x = 0; x < ancho; x += 256) libre.push([x, y, 256]);
-    for (const p of cuadros) { let k = libre.findIndex((l) => l[2] === p.w); if (k < 0) { k = libre.findIndex((l) => l[2] > p.w); if (k < 0) { bien = false; break; } const [x, y, s] = libre.splice(k, 1)[0], m = s / 2; libre.unshift([x, y, m], [x + m, y, m], [x, y + m, m], [x + m, y + m, m]); k = libre.findIndex((l) => l[2] === p.w); } const [x, y] = libre.splice(k, 1)[0]; p.X = x; p.Y = y; }
+    for (const p of cuadros) { let k = libre.findIndex((l) => l[2] === p.w); while (k < 0) { k = libre.findIndex((l) => l[2] > p.w); if (k < 0) { bien = false; break; } const [x, y, s] = libre.splice(k, 1)[0], m = s / 2; libre.unshift([x, y, m], [x + m, y, m], [x, y + m, m], [x + m, y + m, m]); k = libre.findIndex((l) => l[2] === p.w); } if (!bien) break; const [x, y] = libre.splice(k, 1)[0]; p.X = x; p.Y = y; }
     if (!bien) { ultimo = Infinity; continue; }
     // Franjas libres: renglones de 128 px que las celdas no ocupan, y todo lo de abajo.
     const usado = new Set(cuadros.flatMap((p) => { const r = []; for (let y = p.Y; y < p.Y + p.h; y += 128) for (let x = p.X; x < p.X + p.w; x += 128) r.push(`${x},${y}`); return r; })), huecos = [];
