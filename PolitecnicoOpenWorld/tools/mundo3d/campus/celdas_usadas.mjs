@@ -1,0 +1,8 @@
+// Anota qué celdas de arte GPT usa cada campus ya importado: salida/campus/celdas_gpt_usadas.json.
+//   node celdas_usadas.mjs [ids...]   (sin ids, todos los informes de salida/campus)
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), SAL = path.join(AQUI, '../salida/campus'), T = JSON.parse(fs.readFileSync(path.join(AQUI, 'texturas.json'), 'utf8')).celdas, conocidos = Object.keys(JSON.parse(fs.readFileSync(path.join(AQUI, 'campus.json'), 'utf8')).campus ?? {});
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SAL).filter((f) => f.endsWith('.json') && fs.existsSync(path.join(SAL, f.replace('.json', '.p3d')))).map((f) => f.slice(0, -5)), sale = {};
+for (const id of ids) { const r = JSON.parse(fs.readFileSync(path.join(SAL, id + '.json'), 'utf8')), m = new Map(), otras = []; for (const t of r.texturas) { const b = t.id.replace(/\+$/, ''); if (!T[b]) { otras.push({ id: t.id, m2: t.m2 }); continue; } const e = m.get(b) ?? m.set(b, { uso: b, archivo: `celdas_gpt/${T[b].celda}.webp`, m2: 0, m2Clara: 0, px: t.px, metros: t.metros }).get(b); if (t.id.endsWith('+')) e.m2Clara += t.m2; else { e.px = t.px; e.metros = t.metros; } e.m2 += t.m2; }
+  sale[id] = { commit: r.fuente.commit, ref: r.fuente.ref, celdas: [...m.values()].sort((a, b) => b.m2 - a.m2), noSonDeGpt: otras }; console.log(id, sale[id].celdas.map((c) => `${path.basename(c.archivo, '.webp')} ${c.m2}`).join(', '), '| no GPT:', otras.map((o) => o.id).join(' ') || '-'); }
+fs.writeFileSync(path.join(SAL, 'celdas_gpt_usadas.json'), JSON.stringify(sale, null, 1));

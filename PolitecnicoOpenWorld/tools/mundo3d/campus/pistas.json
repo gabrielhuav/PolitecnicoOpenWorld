@@ -1,0 +1,15 @@
+{
+  "nota": "Pistas comunes a todos los campus. Se comparan palabras COMPLETAS (sin acentos, minúsculas, cortando en _ / cifras y mayúsculas) y nunca bastan solas: el importador confirma forma y tamaño. Solo `marca` y `gente` pueden quitar algo, y cada nombre quitado se anota en el informe. Lo que no caiga aquí se dibuja tal cual.",
+  "palabras": {
+    "marca": ["copyright"],
+    "gente": ["gente", "persona", "personas", "vigilante", "vigilantes", "orientador", "orientadores", "peatones", "estudiantes", "caminantes"],
+    "auto": ["auto", "autos", "coche", "coches", "carro", "carros", "vehiculo", "vehiculos"],
+    "planta": ["copa", "copas", "tronco", "troncos", "follaje", "arbol", "arboles", "arbolado", "arbustos", "arbusto", "palmera", "palmeras", "palma", "palmas", "jacaranda", "jacarandas", "seto", "setos", "vegetacion", "rama", "ramas", "matorral", "matas", "yuca", "yucas"],
+    "farol": ["farol", "faroles", "luminaria", "luminarias", "arbotante", "arbotantes", "reflector", "reflectores", "alumbrado"],
+    "vidrio": ["vidrio", "vidrios", "ventana", "ventanas", "ventanal", "ventanales", "cristal", "cristales", "vidriera", "acristalamiento", "cancel", "canceleria"],
+    "malla": ["malla", "mallas", "red", "redes", "ciclonica", "alambrado"],
+    "barda": ["barda", "bardas", "reja", "rejas", "cierre", "cierres", "perimetral"],
+    "predio": ["predio"],
+    "base": ["maqueta"]
+  }
+}
