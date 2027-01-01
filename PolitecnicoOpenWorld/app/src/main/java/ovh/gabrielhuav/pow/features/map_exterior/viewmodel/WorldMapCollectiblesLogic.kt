@@ -159,7 +159,7 @@ internal fun WorldMapViewModel.checkCollectibleProximity(playerLat: Double, play
             }
 
         // 3. Juntamos todo en un solo radar global
-        val allPossibleItems = baseItems + doorItems + specDoorItems + npcItems + lootCollectibles
+        val allPossibleItems = baseItems + doorItems + specDoorItems + npcItems + lootCollectibles + puertas3d()
 
         val activeItem = allPossibleItems.minByOrNull {
             playerGeo.distanceToAsDouble(GeoPoint(it.latitude, it.longitude))
@@ -172,6 +172,7 @@ internal fun WorldMapViewModel.checkCollectibleProximity(playerLat: Double, play
         val radius = when {
             activeItem.id.startsWith("escom_door_") -> ESCOM_DOOR_INTERACT_RADIUS * 100000
             activeItem.id.startsWith("CAT_") -> 4.0
+            activeItem.id.startsWith(PUERTA_3D) -> METROS_PUERTA_3D
             else -> 15.0
         }
 
@@ -185,6 +186,7 @@ internal fun WorldMapViewModel.checkCollectibleProximity(playerLat: Double, play
                         activeItem.name == "Objeto Misterioso ESCOM" -> getString(Res.string.wm_press_x_interact)
                         activeItem.id == ShineCTOLocation.MARKER_ID  -> getString(Res.string.wm_press_x_enter)
                         activeItem.id.startsWith("escom_door_")      -> getString(Res.string.wm_press_x_enter) // <--- Aquí aparece el texto de la puerta
+                        activeItem.id.startsWith(PUERTA_3D)          -> getString(Res.string.wm_press_x_enter)
                         activeItem.id.startsWith("VENDOR_")          -> "[X] Comprar en tienda"
                         activeItem.id.startsWith("CAT_")             -> "[X] Acariciar al gato"
                         else -> getString(Res.string.wm_press_x_pickup)

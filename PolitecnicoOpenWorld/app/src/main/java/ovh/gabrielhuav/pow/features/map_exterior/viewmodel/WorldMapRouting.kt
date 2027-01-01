@@ -62,7 +62,7 @@ internal fun WorldMapViewModel.getNearestPointOnNetwork(t: GeoPoint): GeoPoint {
 
 internal fun WorldMapViewModel.ensureIndexForCars() {
     if (indexedRefForCars === roadNetwork) return
-    val carRoads = roadNetwork.filter { it.isForCars }
+    val carRoads = roadNetwork.filter { it.isForCars && it.id !in npcAiManager.sinCoches }
     val newSegs = ArrayList<Seg>(carRoads.sumOf { it.nodes.size }.toInt())
     val newGrid = HashMap<Long, MutableList<Seg>>()
     for (way in carRoads) {
@@ -119,7 +119,15 @@ internal fun WorldMapViewModel.project(p: GeoPoint, v: GeoPoint, w: GeoPoint): G
 // de una misma vía quedan conectados; las intersecciones comparten id de nodo en OSM,
 // así que el grafo queda conectado), las posiciones por id y una rejilla id→celda para
 // localizar el nodo más cercano a un punto. Se llama al cargar/recargar la red.
-internal fun WorldMapViewModel.buildRoadGraph(network: List<MapWay>) {
+internal fun WorldMapViewModel.buildRoadGraph(network: List<MapWay>) { grafoCalles = trazarGrafo(network) }
+
+/** Calles conectadas para el A*: vecinos y lugar de cada nodo, y la rejilla para hallar el más cercano. */
+internal class GrafoCalles(val vecinos: Map<Long, List<Long>>, val lugar: Map<Long, GeoPoint>, val rejilla: Map<Pair<Int, Int>, List<Long>>)
+
+/** Lado de las celdas de la rejilla de nodos, en grados (unos 110 m). */
+private const val ROAD_NODE_GRID_SIZE_DEG = 0.001
+
+internal fun trazarGrafo(network: List<MapWay>): GrafoCalles {
     val adj = HashMap<Long, MutableSet<Long>>()
     val pos = HashMap<Long, GeoPoint>()
     val grid = HashMap<Pair<Int, Int>, MutableList<Long>>()
@@ -139,13 +147,11 @@ internal fun WorldMapViewModel.buildRoadGraph(network: List<MapWay>) {
             }
         }
     }
-    roadAdjacency = adj.mapValues { it.value.toList() }
-    roadNodePos = pos
-    roadNodeGridById = grid.mapValues { it.value.toList() }
+    return GrafoCalles(adj.mapValues { it.value.toList() }, pos, grid.mapValues { it.value.toList() })
 }
 
-private fun WorldMapViewModel.nearestGraphNode(p: GeoPoint): Long? {
-    if (roadNodeGridById.isEmpty()) return null
+private fun WorldMapViewModel.nearestGraphNode(p: GeoPoint, g: GrafoCalles): Long? {
+    if (g.rejilla.isEmpty()) return null
     val latCell = floor(p.latitude / ROAD_NODE_GRID_SIZE_DEG).toInt()
     val lonCell = floor(p.longitude / ROAD_NODE_GRID_SIZE_DEG).toInt()
     var best: Long? = null
@@ -154,8 +160,8 @@ private fun WorldMapViewModel.nearestGraphNode(p: GeoPoint): Long? {
     for (ring in 0..6) {
         for (dLat in -ring..ring) for (dLon in -ring..ring) {
             if (ring > 0 && kotlin.math.abs(dLat) != ring && kotlin.math.abs(dLon) != ring) continue
-            roadNodeGridById[(latCell + dLat) to (lonCell + dLon)]?.forEach { id ->
-                val np = roadNodePos[id] ?: return@forEach
+            g.rejilla[(latCell + dLat) to (lonCell + dLon)]?.forEach { id ->
+                val np = g.lugar[id] ?: return@forEach
                 val d = distance(p, np)
                 if (d < bestD) { bestD = d; best = id }
             }
@@ -167,18 +173,18 @@ private fun WorldMapViewModel.nearestGraphNode(p: GeoPoint): Long? {
 
 // A* sobre el grafo de calles. Garantiza una ruta CONECTADA POR CALLES de 'from' a 'to'
 // (si existe). Si no hay conexión o no hay grafo, cae a la línea recta como último recurso.
-internal fun WorldMapViewModel.findRoadRoute(from: GeoPoint, to: GeoPoint): List<GeoPoint> {
-    val start = nearestGraphNode(from) ?: return listOf(from, to)
-    val goal = nearestGraphNode(to) ?: return listOf(from, to)
-    if (start == goal) return listOf(from, roadNodePos[goal] ?: to, to)
+internal fun WorldMapViewModel.findRoadRoute(from: GeoPoint, to: GeoPoint, g: GrafoCalles = grafoCalles): List<GeoPoint> {
+    val start = nearestGraphNode(from, g) ?: return listOf(from, to)
+    val goal = nearestGraphNode(to, g) ?: return listOf(from, to)
+    if (start == goal) return listOf(from, g.lugar[goal] ?: to, to)
 
-    val goalPos = roadNodePos[goal]!!
+    val goalPos = g.lugar[goal]!!
     val gScore = HashMap<Long, Double>().apply { put(start, 0.0) }
     val cameFrom = HashMap<Long, Long>()
     val closed = HashSet<Long>()
     // Cola por fScore = gScore + heurística (distancia euclídea al goal).
     val open = java.util.PriorityQueue<Pair<Long, Double>>(11, compareBy { it.second })
-    open.add(start to distance(roadNodePos[start]!!, goalPos))
+    open.add(start to distance(g.lugar[start]!!, goalPos))
 
     var expansions = 0
     val maxExpansions = 6000
@@ -188,11 +194,11 @@ internal fun WorldMapViewModel.findRoadRoute(from: GeoPoint, to: GeoPoint): List
         if (cur == goal) { found = true; break }
         if (!closed.add(cur)) continue
         if (++expansions > maxExpansions) break
-        val curPos = roadNodePos[cur] ?: continue
+        val curPos = g.lugar[cur] ?: continue
         val curG = gScore[cur] ?: continue
-        for (nb in roadAdjacency[cur] ?: emptyList()) {
+        for (nb in g.vecinos[cur] ?: emptyList()) {
             if (nb in closed) continue
-            val nbPos = roadNodePos[nb] ?: continue
+            val nbPos = g.lugar[nb] ?: continue
             val tentative = curG + distance(curPos, nbPos)
             if (tentative < (gScore[nb] ?: Double.MAX_VALUE)) {
                 gScore[nb] = tentative
@@ -207,7 +213,7 @@ internal fun WorldMapViewModel.findRoadRoute(from: GeoPoint, to: GeoPoint): List
     val path = ArrayList<GeoPoint>()
     var node: Long? = goal
     while (node != null) {
-        roadNodePos[node]?.let { path.add(it) }
+        g.lugar[node]?.let { path.add(it) }
         node = cameFrom[node]
     }
     path.reverse()

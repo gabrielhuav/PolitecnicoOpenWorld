@@ -1,0 +1,18 @@
+{
+ "id": "escom_4", "campus": "escom", "clave": "4", "nombre": "Edificio 4", "nombres": ["Edificio 4", "4"],
+ "fuente": { "lector": "a_mano", "repo": "Salones-IPN", "commit": "b10bcab171", "piezas": ["4"], "origen": [7.04, 31.91], "fin": [-12.97, 73.08], "nota": "origen y fin = muro del corredor (arista 2) en plantas-interiores.js. De ahí salen el giro y los ejes. Las medidas de muros, puertas y caja de escalera están pasadas a esos ejes en edificios/escom_4.mjs; los números salen de AULAS en interiores-escom.js." },
+ "niveles": [
+  { "sala": "int_escom_4_0", "piso": 0, "nombre": "Planta baja", "corto": "PB" },
+  { "sala": "int_escom_4_1", "piso": 1, "nombre": "Primer piso", "corto": "P1" },
+  { "sala": "int_escom_4_2", "piso": 2, "nombre": "Segundo piso", "corto": "P2" }
+ ],
+ "salones": [["2008", "2009", "2010", "2011", "2011bis", "2012"], ["2108", "2109", "2110", "2111", "2112", "2113"], ["2208", "2209", "2210", "2211", "2212", "2213"]],
+ "puertas": [{ "id": "calle", "nivel": 0, "nombre": "Salida al patio" }],
+ "arreglos": [
+  { "que": "mover", "porque": "El baño del plano mide 1.5 m de ancho y se entraba por el vestíbulo sur. Aquí hay uno de hombres y uno de mujeres en la misma franja, tomando 2.4 m de ese vestíbulo." },
+  { "que": "abrir_vano", "porque": "El corredor terminaba en un muro y el vestíbulo sur solo se alcanzaba por el baño. Se abrió de lado a lado." },
+  { "que": "agregar_muro", "porque": "Detrás de la escalera quedaban dos tiras de 1.2 m de los salones vecinos. Se juntaron en una bodega." },
+  { "que": "nombrar", "niveles": [0], "porque": "El plano deja sin número el quinto salón de planta baja. Se rotuló 2011 bis (inventado)." },
+  { "que": "quitar", "porque": "El puente con el Edificio 2 espera a que exista el paquete escom_2; un puente sin su par no se publica." }
+ ]
+}

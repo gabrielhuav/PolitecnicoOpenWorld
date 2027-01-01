@@ -1,0 +1,18 @@
+{
+  "nota": "Celdas de la quinta textura, WORLD3D/barrio.webp (2048x2048, arte de la tanda 04). Van en el enum Celda despues de los letreros, en este orden: primero las enteras (256 px, 8 por fila) y luego las calcas (128 px, cuatro por lugar). Cada una trae 4 px de margen (2 las calcas). La arma atlas_barrio.py y la compara AtlasPs1Test.",
+  "lado": 2048, "celda": 256, "margen": 4,
+  "enteras": [
+    {"hoja": "casas", "celdas": ["casa_n_liso", "casa_n_medidor", "casa_n_porton_cochera", "casa_n_porton_herreria", "casa_n_ventana_reja", "casa_n_dos_ventanas", "casa_n_puerta_servicio", "casa_n_patio_reja", "alto_n_dos_ventanas", "alto_n_ventanal", "alto_n_balcon", "alto_n_ventana_chica", "alto_n_liso", "alto_obra_negra"]},
+    {"hoja": "medianeras", "celdas": ["med_n_manchas", "med_n_losas", "med_n_ventilas", "med_n_tubos", "med_tabique_castillos", "med_block_castillos", "med_block_enjarre", "med_casa_demolida", "med_anuncio_viejo", "med_lona"]},
+    {"hoja": "plantas_bajas", "celdas": ["bajo_entrada", "bajo_ventana_reja", "bajo_cochera", "bajo_celosia", "bajo_oficina", "bajo_servicio", "bajo_local_vacio"]},
+    {"hoja": "bardas", "celdas": ["mural_hormigas_1", "mural_hormigas_2", "mural_industria_1", "mural_industria_2", "mural_mercado_1", "mural_mercado_2", "barda_blanca_vieja", "barda_guardapolvo_rojo", "barda_block_encalada", "barda_firmas", "barda_porton", "barda_se_vende"]},
+    {"hoja": "banquetas", "celdas": ["banqueta_losas", "banqueta_parchada", "banqueta_cochera", "guarnicion_gris"]},
+    {"hoja": "naves", "celdas": ["nave_lamina_ventanas", "nave_block_lamina", "nave_muro_ciego", "nave_porton_corredizo"]},
+    {"hoja": "azoteas", "celdas": ["azotea_parchada", "azotea_gris_charcos", "azotea_pretiles", "patio_cemento", "patio_tierra"]},
+    {"hoja": "pieles", "celdas": ["piel_postes", "piel_tendedero"]}
+  ],
+  "calcas": [
+    {"hoja": "calcas", "celdas": ["calca_ventana_cuarto", "calca_medidores", "calca_mufa", "calca_aire", "calca_carteles", "calca_humedad", "orilla_mugre", "orilla_hierba", "mancha_aceite", "parche_asfalto"]},
+    {"hoja": "pieles", "celdas": ["piel_sombrilla_roja_crema", "piel_sombrilla_azul_crema", "piel_kiosco_techo", "piel_kiosco_cielo", "piel_mesa_cubierta", "piel_semaforo_espalda"]}
+  ]
+}

@@ -34,6 +34,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.MapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.RoadSource
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.TileSource
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 @Composable
 fun LowHealthAura(health: Float) {
@@ -71,7 +73,7 @@ fun LowHealthAura(health: Float) {
 internal fun CacheStatusWidget(roadSource: RoadSource, tileSource: TileSource, mapProvider: MapProvider) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         CacheChip(label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_streets), text  = when (roadSource) { RoadSource.LOADING -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_loading); RoadSource.LOCAL_DB -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_local_db); RoadSource.NETWORK -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_network); RoadSource.OFFLINE_FALLBACK -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_offline_fallback) }, color = when (roadSource) { RoadSource.LOADING -> Color(0xFFD4AF37); RoadSource.LOCAL_DB -> Color(0xFF4CAF50); RoadSource.NETWORK -> Color(0xFF2196F3); RoadSource.OFFLINE_FALLBACK -> Color(0xFFFF9800) }, isLoading = roadSource == RoadSource.LOADING)
-        if (mapProvider != MapProvider.OSM && mapProvider != MapProvider.ISOMETRIC) {
+        if (mapProvider != MapProvider.OSM && !mapProvider.isLocalWorld) {
             val tileLabel = when (tileSource) { TileSource.LOCAL_OSM -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tile_local_osm); TileSource.LOCAL_CACHE -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tile_local_cache); TileSource.NETWORK -> androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_tile_network) }
             val tileColor = when (tileSource) { TileSource.LOCAL_OSM, TileSource.LOCAL_CACHE -> Color(0xFF4CAF50); TileSource.NETWORK -> Color(0xFF2196F3) }
             CacheChip(label = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.wm_chip_map), text = tileLabel, color = tileColor, isLoading = false)
@@ -80,11 +82,14 @@ internal fun CacheStatusWidget(roadSource: RoadSource, tileSource: TileSource, m
 }
 
 @Composable
-internal fun CacheChip(label: String, text: String, color: Color, isLoading: Boolean) {
+internal fun CacheChip(
+    label: String, text: String, color: Color, isLoading: Boolean,
+    icono: IconoPow? = null, emoji: String? = null,
+) {
     Row(modifier = Modifier.background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (isLoading) CircularProgressIndicator(modifier = Modifier.size(8.dp), color = color, strokeWidth = 1.5.dp)
         else Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(text = "$label: $text", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        TextoConIcono("$label: $text", icono, emoji, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 

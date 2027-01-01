@@ -31,6 +31,7 @@ import com.google.android.gms.location.LocationServices
 import org.osmdroid.config.Configuration
 import ovh.gabrielhuav.pow.data.repository.CampaignRepository
 import ovh.gabrielhuav.pow.features.main_menu.viewmodel.AndroidCollectiblesViewModel
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.Inicio3d
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.saveGame
 import ovh.gabrielhuav.pow.features.settings.viewmodel.AndroidSettingsViewModel
@@ -92,7 +93,7 @@ class MainActivity : ComponentActivity() {
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true) {
             fetchCurrentLocation()
         } else {
-            worldMapViewModel.updateInitialLocation(SPAWN_ESCOM_LAT, SPAWN_ESCOM_LON)
+            aparecer()
         }
     }
 
@@ -262,6 +263,13 @@ class MainActivity : ComponentActivity() {
         // SPAWN FIJO EN ESCOM: el juego siempre arranca en el punto del teletransporte
         // "ESCOM" (ver TeleportCatalog), sin depender del GPS real del dispositivo. Antes
         // se spawneaba en la ubicación GPS; ahora ESCOM es el punto de inicio canónico.
-        worldMapViewModel.updateInitialLocation(SPAWN_ESCOM_LAT, SPAWN_ESCOM_LON)
+        aparecer()
+    }
+
+    /** El mundo 3D empieza en la UAM Azcapotzalco (primer campus en 3D); los demás estilos, en la ESCOM. */
+    private fun aparecer() {
+        val estilo = ovh.gabrielhuav.pow.data.repository.SettingsRepository(this).getGameStyle()
+        if (estilo == ovh.gabrielhuav.pow.domain.models.settings.GameStyle.MUNDO_3D) worldMapViewModel.updateInitialLocation(Inicio3d.LAT, Inicio3d.LON)
+        else worldMapViewModel.updateInitialLocation(SPAWN_ESCOM_LAT, SPAWN_ESCOM_LON)
     }
 }

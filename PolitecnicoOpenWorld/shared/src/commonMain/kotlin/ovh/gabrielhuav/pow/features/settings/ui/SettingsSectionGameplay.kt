@@ -35,7 +35,7 @@ internal fun SettingsSectionGameplay(
     onOptimize: () -> Unit,
 ) {
     Column {
-        // Estilo de juego: Clásico (como la versión anterior) o Zomboid (isométrico + supervivencia).
+        // Estilo de juego: Clásico (como la versión anterior), Zomboid (isométrico + supervivencia) o Mundo 3D.
         Text(stringResource(Res.string.settings_style_title), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text(stringResource(Res.string.settings_style_desc), color = Color(0xFFB0B0B0), fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
@@ -52,7 +52,13 @@ internal fun SettingsSectionGameplay(
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
-                        stringResource(if (style == GameStyle.CLASICO) Res.string.settings_style_classic else Res.string.settings_style_zomboid),
+                        stringResource(
+                            when (style) {
+                                GameStyle.CLASICO -> Res.string.settings_style_classic
+                                GameStyle.ZOMBOID -> Res.string.settings_style_zomboid
+                                GameStyle.MUNDO_3D -> Res.string.settings_style_3d
+                            },
+                        ),
                         fontSize = 13.sp,
                     )
                 }
@@ -67,7 +73,8 @@ internal fun SettingsSectionGameplay(
                 onSurvivalChanged,
             )
         } else {
-            Text(stringResource(Res.string.settings_style_classic_note), color = Color(0xFFB0B0B0), fontSize = 12.sp)
+            val note = if (state.gameStyle == GameStyle.MUNDO_3D) Res.string.settings_style_3d_note else Res.string.settings_style_classic_note
+            Text(stringResource(note), color = Color(0xFFB0B0B0), fontSize = 12.sp)
         }
         Spacer(Modifier.height(24.dp))
         Button(

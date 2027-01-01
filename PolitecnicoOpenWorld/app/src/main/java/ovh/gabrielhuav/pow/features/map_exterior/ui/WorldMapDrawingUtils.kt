@@ -1,6 +1,8 @@
 package ovh.gabrielhuav.pow.features.map_exterior.ui
 
 import android.content.Context
+import ovh.gabrielhuav.pow.platform.imagen.decodeAssetSampled
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 
 // Convierte un EMOJI (texto) en un Drawable cuadrado de tamaño dado. Se usa para los
 // policías a pie, que no tienen asset de sprite propio.
@@ -16,6 +18,23 @@ internal fun emojiToDrawable(context: Context, emoji: String, sizePx: Int): andr
     val y = size / 2f - (fm.ascent + fm.descent) / 2f
     canvas.drawText(emoji, size / 2f, y, paint)
     return android.graphics.drawable.BitmapDrawable(context.resources, bitmap)
+}
+
+/** Un icono de la interfaz sobre el mapa, o [emoji] si falta. [cache] guarda el dibujo (96x96, de sobra para un marcador) y cada medida pedida. */
+internal fun iconoDrawable(
+    context: Context,
+    cache: MutableMap<String, android.graphics.drawable.Drawable>,
+    icono: IconoPow,
+    emoji: String,
+    sizePx: Int,
+): android.graphics.drawable.Drawable = cache.getOrPut("ICONO_${icono.name}_$sizePx") {
+    val clave = "ICONO_${icono.name}"
+    val dibujo = cache[clave] ?: try {
+        context.assets.decodeAssetSampled(icono.ruta, 96, 96)
+            ?.let { android.graphics.drawable.BitmapDrawable(context.resources, it) }
+            ?.also { cache[clave] = it }
+    } catch (_: java.io.IOException) { null }
+    dibujo?.let { ExactSizeDrawable(it, sizePx, sizePx) } ?: emojiToDrawable(context, emoji, sizePx)
 }
 
 // Pequeño círculo relleno (con borde) para dibujar la "bala" de la policía.

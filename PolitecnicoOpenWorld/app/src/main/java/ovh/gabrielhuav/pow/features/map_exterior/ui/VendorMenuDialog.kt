@@ -1,11 +1,13 @@
 package ovh.gabrielhuav.pow.features.map_exterior.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +31,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import ovh.gabrielhuav.pow.platform.imagen.rememberImagenDeAsset
 
 @Composable
 fun VendorMenuDialog(
@@ -41,6 +45,73 @@ fun VendorMenuDialog(
     onDismiss: () -> Unit,
     survivalMode: Boolean = false,
 ) {
+    VendorMenuFrame("TIENDA DEL CAMPUS", onDismiss) {
+        // Lista de Items
+        Text(
+            text = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_survival_hint)
+            else "Elige un consumible para recuperar salud:",
+            color = Color.LightGray,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        // Item 1: Pizza
+        VendorItemRow(
+            image = objectArt("pizza"),
+            name = "Rebanada de Pizza",
+            description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_pizza_survival_desc)
+            else "Restaura la salud al máximo.",
+            price = "$15",
+            onClick = { onBuyItem("Pizza") }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Item 2: Refresco
+        VendorItemRow(
+            image = objectArt("refresco"),
+            name = "Refresco Frío",
+            description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_drink_survival_desc)
+            else "Te refresca y cura tus heridas.",
+            price = "$12",
+            onClick = { onBuyItem("Refresco") }
+        )
+        
+        Spacer(modifier = Modifier.height(12.dp))
+        
+        if (survivalMode) {
+            VendorItemRow(
+                image = objectArt("suero"),
+                name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_name),
+                description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_desc),
+                price = "$40",
+                onClick = { onBuyItem("Suero") }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            VendorItemRow(
+                image = objectArt("tablones"),
+                name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_name),
+                description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_desc),
+                price = "$20",
+                onClick = { onBuyItem("Tablones") }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+/**
+ * Ventana de una tienda: título, botón de cerrar y [content] debajo. La comparten la del campus y los puestos de la calle.
+ * Con [pinned], el título y ese bloque se quedan fijos y solo se desplaza [content]; sin él se desplaza todo junto.
+ */
+@Composable
+internal fun VendorMenuFrame(
+    title: String,
+    onDismiss: () -> Unit,
+    pinned: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -60,7 +131,7 @@ fun VendorMenuDialog(
                     .fillMaxWidth(0.6f) // 60% del ancho de la pantalla (ideal para landscape)
                     .background(Color(0xFF1E1E1E), RoundedCornerShape(12.dp))
                     .border(2.dp, Color(0xFFFBC02D), RoundedCornerShape(12.dp))
-                    .verticalScroll(rememberScrollState())
+                    .then(if (pinned == null) Modifier.verticalScroll(scroll) else Modifier)
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -71,7 +142,7 @@ fun VendorMenuDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "TIENDA DEL CAMPUS",
+                        text = title,
                         color = Color(0xFFFBC02D),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
@@ -87,74 +158,28 @@ fun VendorMenuDialog(
                 
                 Divider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 12.dp))
 
-                // Lista de Items
-                Text(
-                    text = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_survival_hint)
-                    else "Elige un consumible para recuperar salud:",
-                    color = Color.LightGray,
-                    fontSize = 16.sp,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                // Item 1: Pizza
-                VendorItemRow(
-                    iconText = "🍕", 
-                    name = "Rebanada de Pizza",
-                    description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_pizza_survival_desc)
-                    else "Restaura la salud al máximo.",
-                    price = "$15",
-                    onClick = { onBuyItem("Pizza") }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Item 2: Refresco
-                VendorItemRow(
-                    iconText = "🥤", 
-                    name = "Refresco Frío",
-                    description = if (survivalMode) androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_drink_survival_desc)
-                    else "Te refresca y cura tus heridas.",
-                    price = "$12",
-                    onClick = { onBuyItem("Refresco") }
-                )
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                if (survivalMode) {
-                    VendorItemRow(
-                        iconText = "💉",
-                        name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_name),
-                        description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_serum_desc),
-                        price = "$40",
-                        onClick = { onBuyItem("Suero") }
+                if (pinned == null) {
+                    content()
+                } else {
+                    pinned()
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        content = content,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    VendorItemRow(
-                        iconText = "🪵",
-                        name = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_name),
-                        description = androidx.compose.ui.res.stringResource(ovh.gabrielhuav.pow.R.string.vendor_boards_desc),
-                        price = "$20",
-                        onClick = { onBuyItem("Tablones") }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
-
-                // Espacio futuro para imágenes (placeholder)
-                Text(
-                    text = "(Si en el futuro agregas assets .webp/.png para los items, puedes cambiar el texto 🍕 por una Image() de Compose aquí)",
-                    color = Color.Gray,
-                    fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp)
-                )
             }
         }
     }
 }
 
+/** Los mismos dibujos que en el mapa (`SPRITES/OBJECTS`). */
 @Composable
-private fun VendorItemRow(
-    iconText: String,
+private fun objectArt(name: String): ImageBitmap? = rememberImagenDeAsset("SPRITES/OBJECTS/$name.webp", reduccion = 2)
+
+@Composable
+internal fun VendorItemRow(
+    image: ImageBitmap?,
     name: String,
     description: String,
     price: String,
@@ -168,14 +193,15 @@ private fun VendorItemRow(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icono (Emoji temporal, reemplazable por Image)
         Box(
             modifier = Modifier
                 .size(48.dp)
                 .background(Color.Black, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = iconText, fontSize = 24.sp)
+            image?.let {
+                Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize().padding(4.dp))
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))

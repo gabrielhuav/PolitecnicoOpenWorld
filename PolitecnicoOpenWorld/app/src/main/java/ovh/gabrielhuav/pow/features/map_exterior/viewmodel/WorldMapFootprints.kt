@@ -12,6 +12,7 @@ import ovh.gabrielhuav.pow.domain.models.map.OuterBuildingRules
 import ovh.gabrielhuav.pow.domain.models.map.RUTA_HUELLAS_CAMPUS
 import ovh.gabrielhuav.pow.domain.models.map.cargarEsquemaEdificios
 import ovh.gabrielhuav.pow.domain.models.map.toFootprints
+import ovh.gabrielhuav.pow.features.map_exterior.world3d.PaqueteCalles
 import ovh.gabrielhuav.pow.platform.assets.PowAssets
 import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.shared.recursos.Res
@@ -72,11 +73,14 @@ internal fun WorldMapViewModel.withOuterCollisions(
 
 /**
  * Edificios fuera del campus para la vista isométrica (t27): cuando el jugador se aleja ~220 m del último centro
- * descargado, pide a Overpass los edificios cercanos y los suma a las huellas del campus. Si falla la red espera 1 min.
- * Solo corre con el mapa isométrico y con las huellas del campus ya cargadas.
+ * descargado, busca los edificios cercanos (disco, paquete incluido, celda estática y por último Overpass) y los suma a
+ * las huellas del campus. Si nada responde espera 1 min.
+ * Solo corre en los mundos que dibujan sus propios edificios (isométrico y 3D) y con las huellas del campus ya cargadas.
  */
 internal fun WorldMapViewModel.updateOuterBuildingsTick(location: ovh.gabrielhuav.pow.domain.models.geo.GeoPoint) {
-    if (_uiState.value.mapProvider != MapProvider.ISOMETRIC || campusBaseFootprints.isEmpty()) return
+    if (!_uiState.value.mapProvider.isLocalWorld || campusBaseFootprints.isEmpty()) return
+    // En 3D las zonas incluidas en la app ya traen sus edificios: no hay nada que descargar.
+    if (en3d && PaqueteCalles.en(location.latitude, location.longitude) != null) return
     if (outerFetching) return
     val now = android.os.SystemClock.elapsedRealtime()
     if (now < outerRetryAtMs) return
@@ -87,17 +91,23 @@ internal fun WorldMapViewModel.updateOuterBuildingsTick(location: ovh.gabrielhua
     val lon = kotlin.math.round(location.longitude * 1000.0) / 1000.0
     viewModelScope.launch(Dispatchers.IO) {
         try {
-            // t38: primero el disco (zona ya visitada, sin red); si no hay, Overpass y se guarda.
+            // t38: primero el disco (zona ya visitada, sin red). Luego el paquete incluido, pero solo si cubre TODO el
+            // radio: cerca de su orilla traía una parte de los edificios y no se pedía el resto (2026-12-23).
+            val radio = OuterBuildingRules.RADIUS_METERS
             val cacheDir = java.io.File(getApplication<android.app.Application>().cacheDir, "outer_buildings")
             val cached = OuterBuildingsDiskCache.read(cacheDir, lat, lon)
-                ?: OuterBuildingRules.nearby(outerPack, lat, lon, OuterBuildingRules.RADIUS_METERS).takeIf { it.isNotEmpty() }
-            // Sin red, un archivo caducado sirve más que ningún edificio (auditoría t35–t39).
-            val fetched = cached ?: overpassRepository.fetchBuildings(lat, lon, OuterBuildingRules.RADIUS_METERS)
+                ?: OuterBuildingRules.nearby(outerPack, lat, lon, radio)
+                    .takeIf { it.isNotEmpty() && OuterBuildingRules.packCovers(outerPackBounds, lat, lon, radio) }
+            // Después la celda estática de `datos-edificios` (un 404 o un fallo de GitHub sigue con Overpass) y
+            // Overpass; sin red, un archivo caducado sirve más que ningún edificio (auditoría t35–t39).
+            val fetched = cached
+                ?: overpassRepository.fetchStaticBuildings(lat, lon)?.let { OuterBuildingRules.nearby(it, lat, lon, radio) }
+                ?: overpassRepository.fetchBuildings(lat, lon, radio)
                 ?: OuterBuildingsDiskCache.read(cacheDir, lat, lon, ignoreAge = true)
             if (cached == null && fetched != null) OuterBuildingsDiskCache.write(cacheDir, lat, lon, fetched)
             if (fetched == null) {
                 outerRetryAtMs = android.os.SystemClock.elapsedRealtime() + OuterBuildingRules.RETRY_AFTER_MS
-                Log.w("Footprints", "Edificios exteriores: sin respuesta de Overpass")
+                Log.w("Footprints", "Edificios exteriores: sin celda estática ni respuesta de Overpass")
                 // El modo supervivencia lo posee SurvivalManager: `_uiState.value.survivalMode` siempre es false (ver 09 §1).
                 if (!outerNoDataShown && survivalManager.state.value.enabled) {
                     outerNoDataShown = true

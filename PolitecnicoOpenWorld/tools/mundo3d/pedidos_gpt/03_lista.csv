@@ -1,0 +1,325 @@
+tanda,archivo,tipo,referencia,descripcion
+A1,comer,audio_corto,,"mordida y masticación húmeda, no seca"
+A1,gato,audio_corto,,"maullido suave, sin timbre nasal de síntesis"
+A1,perro_ladra_1,audio_corto,,"ladrido de perro mediano, con cuerpo"
+A1,perro_ladra_2,audio_corto,,"ladrido de perro chico, cada ladrido distinto"
+A1,gallo,audio_corto,,canto de gallo sin silbato en la nota final
+A1,limpiaparabrisas,audio_corto,,ida y vuelta de la goma sobre vidrio mojado
+A1,raspon_lamina,audio_corto,,"lámina que raspa contra un muro, sin traqueteo de máquina"
+A1,trueno_1,audio_corto,,trueno cercano: chasquido y cola; debe oírse en la bocina de un teléfono (energía entre 300 y 3000 Hz)
+A1,trueno_2,audio_corto,,"trueno medio, igual de audible en un teléfono"
+A1,trueno_3,audio_corto,,"trueno lejano, igual de audible en un teléfono"
+A1,explosion_lejana,audio_corto,,"explosión a varias calles, audible en un teléfono"
+A1,choque_leve,audio_corto,,choque leve con cuerpo y presencia
+A1,choque_medio,audio_corto,,choque medio: lámina que se dobla y plásticos
+A1,choque_fuerte,audio_corto,,"choque fuerte: golpe, lámina y vidrio, mucho más contundente que el medio"
+A1,choque_contra_poste,audio_corto,,golpe seco contra un poste de metal
+A1,choque_contra_lamina,audio_corto,,golpe contra una cortina o barda de lámina
+A1,motor_deportivo_marcha_alta,audio_bucle_3s,,"motor deportivo a muchas revoluciones, con pulsos irregulares, sin tono continuo"
+A1,fuego,audio_bucle_12s,,"fogata: soplo grave continuo y chispas de distinto tamaño, sin madera que se rompe"
+A1,ambiente_campus_murmullo_lejano_sin,audio_bucle_12s,,"patio de escuela a lo lejos, sin palabras, que no parezca viento"
+A1,ambiente_mercado_sin_palabras,audio_bucle_12s,,"tianguis: bolsas, básculas, diablitos y murmullo sin palabras, sin tránsito"
+A1,ambiente_lluvia_sobre_lamina,audio_bucle_12s,,gotas de varios tamaños sobre techo de lámina
+A1,ambiente_estadio_lejano,audio_bucle_12s,,"multitud lejana que sube y baja, sin palabras"
+A1,ambiente_noche_grillos,audio_bucle_12s,,"grillos claros (2 a 5 kHz) por turnos, con noche tranquila al fondo"
+A1,musica_radio_rock_urbano,audio_musica_40s,,"rock urbano original: batería, bajo y guitarra con distorsión más viva"
+A2,puesto_tacos_plancha,audio_bucle_12s,,carne que chisporrotea en la plancha y espátula
+A2,puesto_trompo_pastor,audio_bucle_12s,,trompo con gas encendido y cuchillo que rebana
+A2,puesto_tamales_vapor,audio_bucle_12s,,vaporera que burbujea y suelta vapor
+A2,puesto_elotes,audio_bucle_12s,,olla de elotes hirviendo
+A2,puesto_fritura,audio_bucle_12s,,aceite de quesadillas y gorditas
+A2,puesto_jugos,audio_bucle_12s,,exprimidor y licuadora a ratos
+A2,puesto_herramienta_taller,audio_bucle_12s,,"taller de banqueta: llaves, aire y golpes sueltos"
+A2,cuchillo_tabla_1,audio_corto,,"picar cilantro y cebolla en tabla, ráfaga corta, variante 1"
+A2,cuchillo_tabla_2,audio_corto,,"picar cilantro y cebolla en tabla, ráfaga corta, variante 2"
+A2,cuchillo_tabla_3,audio_corto,,"picar cilantro y cebolla en tabla, ráfaga corta, variante 3"
+A2,plancha_voltear_1,audio_corto,,"voltear carne en plancha caliente, variante 1"
+A2,plancha_voltear_2,audio_corto,,"voltear carne en plancha caliente, variante 2"
+A2,servir_plato_1,audio_corto,,"plato de plástico con papel que se pone en la barra, variante 1"
+A2,servir_plato_2,audio_corto,,"plato de plástico con papel que se pone en la barra, variante 2"
+A2,destapar_vaporera,audio_corto,,tapa de vaporera y golpe de vapor
+A2,servir_atole,audio_corto,,líquido espeso que cae en un vaso
+A2,exprimir_limon,audio_corto,,limón exprimido
+A2,licuadora,audio_corto,,licuadora que arranca y para
+A2,monedas_pago_1,audio_corto,,"monedas sobre mostrador, variante 1"
+A2,monedas_pago_2,audio_corto,,"monedas sobre mostrador, variante 2"
+A2,monedas_pago_3,audio_corto,,"monedas sobre mostrador, variante 3"
+A2,billete,audio_corto,,billete que se cuenta
+A2,comprar_comida,audio_corto,,aviso corto y alegre de compra hecha
+A2,sin_dinero,audio_corto,,"aviso corto de que no alcanza, sin regañar"
+A2,masticar_1,audio_corto,,"masticación corta y natural, variante 1"
+A2,masticar_2,audio_corto,,"masticación corta y natural, variante 2"
+A2,masticar_3,audio_corto,,"masticación corta y natural, variante 3"
+A2,masticar_4,audio_corto,,"masticación corta y natural, variante 4"
+A2,sorber_1,audio_corto,,"sorbo de bebida caliente, variante 1"
+A2,sorber_2,audio_corto,,"sorbo de bebida caliente, variante 2"
+A2,campana_paletero_1,audio_corto,,"campanitas de carrito de paletas, variante 1"
+A2,campana_paletero_2,audio_corto,,"campanitas de carrito de paletas, variante 2"
+A2,silbato_globero,audio_corto,,"silbato de globero, melodía original"
+A2,carrito_ruedas_1,audio_corto,,"carrito metálico empujado en banqueta, variante 1"
+A2,carrito_ruedas_2,audio_corto,,"carrito metálico empujado en banqueta, variante 2"
+A2,puesto_cae_1,audio_corto,,"puesto de lámina y trastes que se viene abajo, variante 1"
+A2,puesto_cae_2,audio_corto,,"puesto de lámina y trastes que se viene abajo, variante 2"
+A3,golpe_puno_cuerpo_1,audio_corto,,"puñetazo al cuerpo, seco y creíble, variante 1"
+A3,golpe_puno_cuerpo_2,audio_corto,,"puñetazo al cuerpo, seco y creíble, variante 2"
+A3,golpe_puno_cuerpo_3,audio_corto,,"puñetazo al cuerpo, seco y creíble, variante 3"
+A3,golpe_puno_cuerpo_4,audio_corto,,"puñetazo al cuerpo, seco y creíble, variante 4"
+A3,golpe_puno_cuerpo_5,audio_corto,,"puñetazo al cuerpo, seco y creíble, variante 5"
+A3,golpe_puno_cara_1,audio_corto,,"puñetazo a la cara, variante 1"
+A3,golpe_puno_cara_2,audio_corto,,"puñetazo a la cara, variante 2"
+A3,golpe_puno_cara_3,audio_corto,,"puñetazo a la cara, variante 3"
+A3,golpe_puno_cara_4,audio_corto,,"puñetazo a la cara, variante 4"
+A3,golpe_patada_cuerpo_1,audio_corto,,"patada al cuerpo, variante 1"
+A3,golpe_patada_cuerpo_2,audio_corto,,"patada al cuerpo, variante 2"
+A3,golpe_patada_cuerpo_3,audio_corto,,"patada al cuerpo, variante 3"
+A3,golpe_patada_cuerpo_4,audio_corto,,"patada al cuerpo, variante 4"
+A3,golpe_bate_1,audio_corto,,"bate contra cuerpo, variante 1"
+A3,golpe_bate_2,audio_corto,,"bate contra cuerpo, variante 2"
+A3,golpe_bate_3,audio_corto,,"bate contra cuerpo, variante 3"
+A3,bate_lamina_1,audio_corto,,"bate contra lámina de coche, variante 1"
+A3,bate_lamina_2,audio_corto,,"bate contra lámina de coche, variante 2"
+A3,bate_madera_1,audio_corto,,"bate contra madera, variante 1"
+A3,bate_madera_2,audio_corto,,"bate contra madera, variante 2"
+A3,filo_aire_1,audio_corto,,"hoja que corta el aire, variante 1"
+A3,filo_aire_2,audio_corto,,"hoja que corta el aire, variante 2"
+A3,filo_aire_3,audio_corto,,"hoja que corta el aire, variante 3"
+A3,filo_golpe_1,audio_corto,,"golpe de hoja, sin sonido sangriento, variante 1"
+A3,filo_golpe_2,audio_corto,,"golpe de hoja, sin sonido sangriento, variante 2"
+A3,filo_golpe_3,audio_corto,,"golpe de hoja, sin sonido sangriento, variante 3"
+A3,sarten_golpe_1,audio_corto,,"sartenazo, variante 1"
+A3,sarten_golpe_2,audio_corto,,"sartenazo, variante 2"
+A3,palo_golpe_1,audio_corto,,"palo de madera contra cuerpo, variante 1"
+A3,palo_golpe_2,audio_corto,,"palo de madera contra cuerpo, variante 2"
+A3,palo_golpe_3,audio_corto,,"palo de madera contra cuerpo, variante 3"
+A3,bloqueo_1,audio_corto,,"golpe detenido con los brazos, variante 1"
+A3,bloqueo_2,audio_corto,,"golpe detenido con los brazos, variante 2"
+A3,bloqueo_3,audio_corto,,"golpe detenido con los brazos, variante 3"
+A3,fallo_aire_1,audio_corto,,"golpe que no conecta, variante 1"
+A3,fallo_aire_2,audio_corto,,"golpe que no conecta, variante 2"
+A3,fallo_aire_3,audio_corto,,"golpe que no conecta, variante 3"
+A3,fallo_aire_4,audio_corto,,"golpe que no conecta, variante 4"
+A3,caida_concreto_1,audio_corto,,"cuerpo que cae en concreto, variante 1"
+A3,caida_concreto_2,audio_corto,,"cuerpo que cae en concreto, variante 2"
+A3,caida_concreto_3,audio_corto,,"cuerpo que cae en concreto, variante 3"
+A3,caida_pasto_1,audio_corto,,"cuerpo que cae en pasto, variante 1"
+A3,caida_pasto_2,audio_corto,,"cuerpo que cae en pasto, variante 2"
+A3,caida_lamina_1,audio_corto,,"cuerpo que cae sobre un cofre, variante 1"
+A3,caida_lamina_2,audio_corto,,"cuerpo que cae sobre un cofre, variante 2"
+A3,disparo_cercano_1,audio_corto,,"disparo de pistola genérica, variante 1"
+A3,disparo_cercano_2,audio_corto,,"disparo de pistola genérica, variante 2"
+A3,disparo_cercano_3,audio_corto,,"disparo de pistola genérica, variante 3"
+A3,disparo_lejano_1,audio_corto,,"disparo a varias calles, variante 1"
+A3,disparo_lejano_2,audio_corto,,"disparo a varias calles, variante 2"
+A3,bala_lamina_1,audio_corto,,"bala que pega en lámina, variante 1"
+A3,bala_lamina_2,audio_corto,,"bala que pega en lámina, variante 2"
+A3,bala_concreto_1,audio_corto,,"bala que pega en concreto, variante 1"
+A3,bala_concreto_2,audio_corto,,"bala que pega en concreto, variante 2"
+A3,arma_sin_balas,audio_corto,,clic de arma vacía
+A3,arma_recarga,audio_corto,,recarga genérica
+A3,vidrio_ventana_1,audio_corto,,"ventana que se rompe, variante 1"
+A3,vidrio_ventana_2,audio_corto,,"ventana que se rompe, variante 2"
+A3,vidrio_ventana_3,audio_corto,,"ventana que se rompe, variante 3"
+A3,vidrio_pisar_1,audio_corto,,"pisar vidrio, variante 1"
+A3,vidrio_pisar_2,audio_corto,,"pisar vidrio, variante 2"
+A3,madera_rompe_1,audio_corto,,"tabla que truena, variante 1"
+A3,madera_rompe_2,audio_corto,,"tabla que truena, variante 2"
+A3,madera_rompe_3,audio_corto,,"tabla que truena, variante 3"
+A3,maceta_rompe_1,audio_corto,,"maceta de barro que se rompe, variante 1"
+A3,maceta_rompe_2,audio_corto,,"maceta de barro que se rompe, variante 2"
+A3,bote_basura_cae_1,audio_corto,,"bote de basura que cae y rueda, variante 1"
+A3,bote_basura_cae_2,audio_corto,,"bote de basura que cae y rueda, variante 2"
+A3,caja_carton_1,audio_corto,,"caja de cartón golpeada, variante 1"
+A3,caja_carton_2,audio_corto,,"caja de cartón golpeada, variante 2"
+A3,reja_golpe_1,audio_corto,,"golpe contra malla o reja, variante 1"
+A3,reja_golpe_2,audio_corto,,"golpe contra malla o reja, variante 2"
+A3,poste_cae,audio_corto,,poste de luz que cae
+A3,hidrante,audio_corto,,chorro de agua a presión que empieza
+A4,choque_cofre_1,audio_corto,,"golpe de cofre con lámina, variante 1"
+A4,choque_cofre_2,audio_corto,,"golpe de cofre con lámina, variante 2"
+A4,choque_cofre_3,audio_corto,,"golpe de cofre con lámina, variante 3"
+A4,choque_lateral_1,audio_corto,,"golpe de costado, variante 1"
+A4,choque_lateral_2,audio_corto,,"golpe de costado, variante 2"
+A4,choque_lateral_3,audio_corto,,"golpe de costado, variante 3"
+A4,choque_moto_1,audio_corto,,"moto que cae y se desliza, variante 1"
+A4,choque_moto_2,audio_corto,,"moto que cae y se desliza, variante 2"
+A4,defensa_cae,audio_corto,,defensa que se desprende
+A4,parabrisas_rompe_1,audio_corto,,"parabrisas estrellado, variante 1"
+A4,parabrisas_rompe_2,audio_corto,,"parabrisas estrellado, variante 2"
+A4,atropello_cono_1,audio_corto,,"cono de plástico atropellado, variante 1"
+A4,atropello_cono_2,audio_corto,,"cono de plástico atropellado, variante 2"
+A4,atropello_puesto_1,audio_corto,,"coche que se lleva un puesto, variante 1"
+A4,atropello_puesto_2,audio_corto,,"coche que se lleva un puesto, variante 2"
+A4,tope_1,audio_corto,,"coche que pasa un tope, variante 1"
+A4,tope_2,audio_corto,,"coche que pasa un tope, variante 2"
+A4,tope_3,audio_corto,,"coche que pasa un tope, variante 3"
+A4,bache_1,audio_corto,,"llanta en bache, variante 1"
+A4,bache_2,audio_corto,,"llanta en bache, variante 2"
+A4,bache_3,audio_corto,,"llanta en bache, variante 3"
+A4,banqueta_subir_1,audio_corto,,"llanta que sube a la banqueta, variante 1"
+A4,banqueta_subir_2,audio_corto,,"llanta que sube a la banqueta, variante 2"
+A4,cambio_velocidad_1,audio_corto,,"palanca de velocidades, variante 1"
+A4,cambio_velocidad_2,audio_corto,,"palanca de velocidades, variante 2"
+A4,cambio_velocidad_3,audio_corto,,"palanca de velocidades, variante 3"
+A4,motor_tose_1,audio_corto,,"motor que falla y no arranca, variante 1"
+A4,motor_tose_2,audio_corto,,"motor que falla y no arranca, variante 2"
+A4,motor_muere,audio_corto,,motor que se descompone y se apaga
+A4,acelerones_1,audio_corto,,"acelerón corto en neutral, variante 1"
+A4,acelerones_2,audio_corto,,"acelerón corto en neutral, variante 2"
+A4,acelerones_3,audio_corto,,"acelerón corto en neutral, variante 3"
+A4,claxon_lejano_1,audio_corto,,"claxon a una calle de distancia, variante 1"
+A4,claxon_lejano_2,audio_corto,,"claxon a una calle de distancia, variante 2"
+A4,claxon_lejano_3,audio_corto,,"claxon a una calle de distancia, variante 3"
+A4,claxon_lejano_4,audio_corto,,"claxon a una calle de distancia, variante 4"
+A4,claxon_largo_1,audio_corto,,"claxonazo largo y desesperado, variante 1"
+A4,claxon_largo_2,audio_corto,,"claxonazo largo y desesperado, variante 2"
+A4,robar_coche_jalon_1,audio_corto,,"puerta que se abre de un jalón, variante 1"
+A4,robar_coche_jalon_2,audio_corto,,"puerta que se abre de un jalón, variante 2"
+A4,radio_policia_estatica_1,audio_corto,,"estática de radio y pitidos, sin palabras, variante 1"
+A4,radio_policia_estatica_2,audio_corto,,"estática de radio y pitidos, sin palabras, variante 2"
+A4,radio_policia_estatica_3,audio_corto,,"estática de radio y pitidos, sin palabras, variante 3"
+A4,llanta_asfalto,audio_bucle_3s,,rodado sobre asfalto
+A4,llanta_tierra,audio_bucle_3s,,rodado sobre tierra
+A4,llanta_pasto,audio_bucle_3s,,rodado sobre pasto
+A4,llanta_adoquin,audio_bucle_3s,,rodado sobre adoquín
+A4,llanta_mojada,audio_bucle_3s,,rodado sobre calle mojada
+A4,llanta_ponchada_rueda,audio_bucle_3s,,rodado con llanta ponchada
+A4,viento_velocidad,audio_bucle_3s,,viento a alta velocidad
+A4,motor_danado,audio_bucle_3s,,motor golpeado que cascabelea
+A4,bicicleta_pedaleo,audio_bucle_3s,,cadena y pedaleo de bicicleta
+A5,ambiente_avenida_amanecer,audio_bucle_12s,,avenida que despierta: pocos coches y pájaros
+A5,ambiente_hora_pico,audio_bucle_12s,,"tránsito denso y lento, claxon lejano"
+A5,ambiente_colonia_noche,audio_bucle_12s,,colonia de noche: perro muy lejano y transformador
+A5,ambiente_plaza_tarde,audio_bucle_12s,,"plaza con palomas, pasos y fuente, sin palabras"
+A5,ambiente_campus_pasillo,audio_bucle_12s,,pasillo de escuela con eco y pasos lejanos
+A5,ambiente_laboratorio_computo,audio_bucle_12s,,sala de cómputo: ventiladores y teclas
+A5,ambiente_cancha,audio_bucle_12s,,cancha: balón y tenis que rechinan
+A5,ambiente_estacionamiento,audio_bucle_12s,,"estacionamiento techado, eco y extractor"
+A5,ambiente_metro_taquilla,audio_bucle_12s,,vestíbulo de metro: torniquetes y tren lejano
+A5,ambiente_metro_frenado,audio_bucle_12s,,tren que llega y frena a lo lejos
+A5,ambiente_viento_arboles,audio_bucle_12s,,viento en árboles
+A5,ambiente_tormenta,audio_bucle_12s,,lluvia fuerte con truenos lejanos
+A5,ambiente_granizo,audio_bucle_12s,,granizo sobre calle y coches
+A5,ambiente_apagon,audio_bucle_12s,,silencio de apagón: viento y crujidos
+A5,ambiente_zombis_lejos,audio_bucle_12s,,"gemidos lejanos hechos por síntesis, sin palabras"
+A5,ave_canto_1,audio_corto,,"ave urbana distinta en cada variante, variante 1"
+A5,ave_canto_2,audio_corto,,"ave urbana distinta en cada variante, variante 2"
+A5,ave_canto_3,audio_corto,,"ave urbana distinta en cada variante, variante 3"
+A5,ave_canto_4,audio_corto,,"ave urbana distinta en cada variante, variante 4"
+A5,ave_canto_5,audio_corto,,"ave urbana distinta en cada variante, variante 5"
+A5,paloma_arrullo_1,audio_corto,,"paloma, variante 1"
+A5,paloma_arrullo_2,audio_corto,,"paloma, variante 2"
+A5,paloma_vuelo_1,audio_corto,,"palomas que salen volando, variante 1"
+A5,paloma_vuelo_2,audio_corto,,"palomas que salen volando, variante 2"
+A5,paloma_vuelo_3,audio_corto,,"palomas que salen volando, variante 3"
+A5,perro_lejano_1,audio_corto,,"perro a varias calles, variante 1"
+A5,perro_lejano_2,audio_corto,,"perro a varias calles, variante 2"
+A5,perro_lejano_3,audio_corto,,"perro a varias calles, variante 3"
+A5,gato_ronroneo,audio_corto,,gato que ronronea
+A5,gato_bufa,audio_corto,,gato que bufa
+A5,avion_pasa,audio_corto,,avión alto que pasa
+A5,helicoptero_pasa,audio_corto,,helicóptero que pasa
+A5,camion_basura_1,audio_corto,,"compactador del camión, variante 1"
+A5,camion_basura_2,audio_corto,,"compactador del camión, variante 2"
+A5,porton_lamina_1,audio_corto,,"portón de lámina, variante 1"
+A5,porton_lamina_2,audio_corto,,"portón de lámina, variante 2"
+A5,cortina_local_1,audio_corto,,"cortina de local que sube o baja, variante 1"
+A5,cortina_local_2,audio_corto,,"cortina de local que sube o baja, variante 2"
+A5,lluvia_gota_1,audio_corto,,"gota gruesa sobre lámina, variante 1"
+A5,lluvia_gota_2,audio_corto,,"gota gruesa sobre lámina, variante 2"
+A5,lluvia_gota_3,audio_corto,,"gota gruesa sobre lámina, variante 3"
+A5,charco_1,audio_corto,,"pisada en charco, variante 1"
+A5,charco_2,audio_corto,,"pisada en charco, variante 2"
+A5,charco_3,audio_corto,,"pisada en charco, variante 3"
+A5,apagon_golpe,audio_corto,,la luz se va de golpe
+A5,luz_regresa,audio_corto,,la luz regresa y zumba
+A5,planta_luz_arranca,audio_corto,,planta de luz que arranca
+A5,zombi_gemido_1,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 1"
+A5,zombi_gemido_2,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 2"
+A5,zombi_gemido_3,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 3"
+A5,zombi_gemido_4,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 4"
+A5,zombi_gemido_5,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 5"
+A5,zombi_gemido_6,audio_corto,,"gemido de zombi por síntesis, sin palabras, variante 6"
+A5,zombi_ataque_1,audio_corto,,"zombi que ataca, variante 1"
+A5,zombi_ataque_2,audio_corto,,"zombi que ataca, variante 2"
+A5,zombi_ataque_3,audio_corto,,"zombi que ataca, variante 3"
+A5,zombi_ataque_4,audio_corto,,"zombi que ataca, variante 4"
+A5,zombi_cae_1,audio_corto,,"zombi que cae, variante 1"
+A5,zombi_cae_2,audio_corto,,"zombi que cae, variante 2"
+A5,zombi_cae_3,audio_corto,,"zombi que cae, variante 3"
+A5,zombi_arrastra_1,audio_corto,,"pies que se arrastran, variante 1"
+A5,zombi_arrastra_2,audio_corto,,"pies que se arrastran, variante 2"
+A5,zombi_arrastra_3,audio_corto,,"pies que se arrastran, variante 3"
+A5,planta_luz_marcha,audio_bucle_3s,,planta de luz encendida
+A6,musica_plaza_mariachi,audio_musica_40s,,"trompetas, violines y guitarrón; pieza original"
+A6,musica_plaza_organillero,audio_musica_40s,,organillo algo desafinado; melodía original
+A6,musica_plaza_danzante,audio_musica_40s,,"tambor, caracol y cascabeles; pieza original"
+A6,musica_plaza_sonidero,audio_musica_40s,,"cumbia sonidera original, sin voz"
+A6,musica_radio_cumbia_2,audio_musica_40s,,otra cumbia original
+A6,musica_radio_norteno_2,audio_musica_40s,,otro norteño original
+A6,musica_radio_hiphop,audio_musica_40s,,base de hip hop urbano original
+A6,musica_radio_banda,audio_musica_40s,,banda de viento original
+A6,musica_radio_trova,audio_musica_40s,,guitarra tranquila original
+A6,musica_radio_mambo,audio_musica_40s,,mambo original
+A6,musica_tema_exploracion_lluvia,audio_musica_40s,,exploración con lluvia
+A6,musica_tema_campus,audio_musica_40s,,tema ligero para el campus
+A6,musica_tema_persecucion_2,audio_musica_40s,,otra persecución
+A6,musica_tema_zombis,audio_musica_40s,,tensión para modo zombi
+A6,musica_tema_apagon,audio_musica_40s,,tensión baja para un apagón
+A6,musica_tema_sigilo,audio_musica_40s,,sigilo
+A6,ui_toque_1,audio_corto,,"toque de botón suave, variante 1"
+A6,ui_toque_2,audio_corto,,"toque de botón suave, variante 2"
+A6,ui_toque_3,audio_corto,,"toque de botón suave, variante 3"
+A6,ui_atras,audio_corto,,regresar
+A6,ui_guardar,audio_corto,,partida guardada
+A6,ui_foto,audio_corto,,foto tomada
+A6,ui_mapa_abrir,audio_corto,,mapa que se despliega
+A6,ui_mapa_cerrar,audio_corto,,mapa que se dobla
+A6,ui_dinero_sube,audio_corto,,dinero que entra
+A6,ui_dinero_baja,audio_corto,,dinero que sale
+A6,ui_objeto_nuevo,audio_corto,,objeto nuevo
+A6,ui_arma_cambiar_1,audio_corto,,"cambiar de arma, variante 1"
+A6,ui_arma_cambiar_2,audio_corto,,"cambiar de arma, variante 2"
+A6,ui_hambre,audio_corto,,aviso de hambre
+A6,ui_sed,audio_corto,,aviso de sed
+A6,ui_cansancio,audio_corto,,aviso de cansancio
+A6,ui_fabricar,audio_corto,,objeto fabricado
+A6,ui_mision_falla,audio_corto,,"misión fallida, corto"
+A6,ui_zona_nueva,audio_corto,,entras a una zona nueva
+A6,ui_estrella_sube_1,audio_corto,,"sube la búsqueda, cada variante más tensa, variante 1"
+A6,ui_estrella_sube_2,audio_corto,,"sube la búsqueda, cada variante más tensa, variante 2"
+A6,ui_estrella_sube_3,audio_corto,,"sube la búsqueda, cada variante más tensa, variante 3"
+A6,ui_estrella_baja,audio_corto,,baja la búsqueda
+A7,combate_puno_fuerte_1,audio_corto,heavy-punch-hit.m4a,"golpe para la calle: más seco y corto que el del ring, variante 1"
+A7,combate_puno_fuerte_2,audio_corto,heavy-punch-hit.m4a,"golpe para la calle: más seco y corto que el del ring, variante 2"
+A7,combate_puno_medio_1,audio_corto,medium-punch-hit.m4a,"igual, medio, variante 1"
+A7,combate_puno_medio_2,audio_corto,medium-punch-hit.m4a,"igual, medio, variante 2"
+A7,combate_puno_leve_1,audio_corto,light-punch-hit.m4a,"igual, leve, variante 1"
+A7,combate_puno_leve_2,audio_corto,light-punch-hit.m4a,"igual, leve, variante 2"
+A7,combate_patada_fuerte_1,audio_corto,heavy-kick-hit.m4a,"patada para la calle, variante 1"
+A7,combate_patada_fuerte_2,audio_corto,heavy-kick-hit.m4a,"patada para la calle, variante 2"
+A7,combate_patada_media_1,audio_corto,medium-kick-hit.m4a,"patada media, variante 1"
+A7,combate_patada_media_2,audio_corto,medium-kick-hit.m4a,"patada media, variante 2"
+A7,combate_patada_leve_1,audio_corto,light-kick-hit.m4a,"patada leve, variante 1"
+A7,combate_patada_leve_2,audio_corto,light-kick-hit.m4a,"patada leve, variante 2"
+A7,combate_aire_fuerte_1,audio_corto,heavy-attack.m4a,"golpe que no conecta, variante 1"
+A7,combate_aire_fuerte_2,audio_corto,heavy-attack.m4a,"golpe que no conecta, variante 2"
+A7,combate_aire_medio_1,audio_corto,medium-attack.m4a,"golpe que no conecta, variante 1"
+A7,combate_aire_medio_2,audio_corto,medium-attack.m4a,"golpe que no conecta, variante 2"
+A7,combate_aire_leve_1,audio_corto,light-attack.m4a,"golpe que no conecta, variante 1"
+A7,combate_aire_leve_2,audio_corto,light-attack.m4a,"golpe que no conecta, variante 2"
+A7,combate_caer_1,audio_corto,land.m4a,"caer de pie, variante 1"
+A7,combate_caer_2,audio_corto,land.m4a,"caer de pie, variante 2"
+A7,combate_electricidad,audio_corto,special_power_electricity.m4a,descarga eléctrica corta
+A7,combate_sirena,audio_corto,special_power_siren.m4a,sirena corta
+A7,combate_esfuerzo_1,audio_corto,special_male_attack_grunt.m4a,"esfuerzo de pelea sin palabras, variante 1"
+A7,combate_esfuerzo_2,audio_corto,special_male_attack_grunt.m4a,"esfuerzo de pelea sin palabras, variante 2"
+A7,combate_policia_h_ataque,audio_corto,special_pol_h_attack.m4a,"policía hombre, solo para policías"
+A7,combate_policia_m_ataque_1,audio_corto,special_pol_m_attack_1.m4a,"policía mujer, solo para policías"
+A7,combate_policia_m_ataque_2,audio_corto,special_pol_m_attack_2.m4a,"policía mujer, solo para policías"
+A7,combate_policia_m_dolor,audio_corto,special_pol_m_hurt.m4a,policía mujer golpeada
+A7,combate_tendero_dolor_1,audio_corto,special_senor_tienda_hurt_1.m4a,señor de la tienda golpeado
+A7,combate_tendero_dolor_2,audio_corto,special_senor_tienda_hurt_2.m4a,señor de la tienda golpeado
+A7,combate_robot_ataque,audio_corto,special_robot_attack.m4a,robot
+A7,combate_robot_dolor,audio_corto,special_robot_hurt.m4a,robot
+A7,combate_llorona_lejos,audio_corto,special_llorona_attack.m4a,"la Llorona lejana, de noche y con eco"
+A7,combate_charro_lejos,audio_corto,special_charro_attack_1.m4a,"el Charro Negro lejano, de noche y con eco"

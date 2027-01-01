@@ -101,8 +101,10 @@ import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFighterState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFireballState
 import ovh.gabrielhuav.pow.domain.models.streetfighter.SfFrameDef
 import ovh.gabrielhuav.pow.ui.components.ActionButton
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 import ovh.gabrielhuav.pow.ui.components.JoystickController
 import ovh.gabrielhuav.pow.ui.components.PowButton
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 import ovh.gabrielhuav.pow.features.streetfighter.data.SF_CLASSIC_THEME
 import ovh.gabrielhuav.pow.features.streetfighter.data.SfFrameCatalog
 import ovh.gabrielhuav.pow.domain.streetfighter.SfVocesReglas
@@ -1603,8 +1605,8 @@ private fun CharacterCardAndroidLegacy(
             }
             // 🆕 Candado del ARCADE en la esquina superior (motiva a desbloquear jugando)
             if (locked) {
-                Text(
-                    text = "🔒",
+                TextoConIcono(
+                    "🔒", IconoPow.CANDADO, "🔒",
                     fontSize = 22.sp,
                     modifier = Modifier.align(Alignment.TopStart),
                 )

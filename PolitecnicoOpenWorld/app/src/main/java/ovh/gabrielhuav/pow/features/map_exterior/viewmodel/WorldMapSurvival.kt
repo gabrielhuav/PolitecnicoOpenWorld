@@ -172,6 +172,7 @@ internal fun WorldMapViewModel.resolveBoarding(firstTime: Boolean): BoardingMeth
         }
         BoardingMethod.HOTWIRE_FAILED -> {
             emitSurvivalNoise(NoiseSource.ENGINE)
+            soundManager.playVariant(Son.MOTOR_TOSE_1)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_hotwire_failed)) }
         }
         else -> Unit
@@ -335,6 +336,8 @@ private fun WorldMapViewModel.announceBlackout() {
     val blackout = BlackoutRules.active(dayNow)
     if (blackout && !blackoutAnnounced) {
         blackoutAnnounced = true
+        soundManager.playEffect(Son.TRANSFORMADOR_TRUENA)
+        soundManager.playEffect(Son.APAGON_GOLPE, delayMs = 600L)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_blackout_started)) }
     } else if (!blackout) {
         blackoutAnnounced = false
@@ -356,6 +359,7 @@ private fun WorldMapViewModel.updatePoliceSweep(player: GeoPoint) {
             it.type == NpcType.ZOMBIE && !it.isDying && PoliceSweepRules.inRange(unit.location.latitude, unit.location.longitude, it.location.latitude, it.location.longitude)
         } ?: continue
         policeLastShotMs[unit.id] = now
+        sonarDisparoLejano(unit.location)
         remoteEntities[target.id] = target.copy(health = 0f, isDying = true)
         onZombieKilled(target.location, target.id, target.rotationAngle)
     }
@@ -470,6 +474,7 @@ private fun WorldMapViewModel.updateHordeMigration(day: Int) {
 
 /** Un zombi murió a manos del jugador (t18): se anota en su zona y, al despejarla, se avisa. */
 internal fun WorldMapViewModel.onZombieKilled(at: GeoPoint, npcId: String = "", heading: Float = 0f) {
+    sonarZombiMuerto(at)
     if (!survivalManager.state.value.enabled) return
     registerCorpse(at, npcId, heading)
     survivalManager.setGrime(GrimeRules.afterKill(survivalManager.state.value.grime))
@@ -544,7 +549,7 @@ private suspend fun WorldMapViewModel.finishCraft(recipe: Recipe) {
     survivalManager.setPack(result.pack)
     survivalManager.addBoards(result.boards - state.boards)
     survivalManager.setArsenal(result.arsenal)
-    soundManager.playItem()
+    soundManager.playEffect(Son.UI_FABRICAR)
     if (recipe == Recipe.PALO_CLAVOS) onSkillUse(Skill.CARPINTERIA, 3)
     if (recipe == Recipe.FOGATA) placeCampfire()
     if (recipe == Recipe.TRAMPA) placeTrap()
@@ -574,7 +579,7 @@ private fun WorldMapViewModel.updateCraft() {
 }
 
 /** Distancia en metros al zombi vivo más cercano, o `Double.MAX_VALUE` si no hay. */
-private fun WorldMapViewModel.nearestZombieMeters(): Double {
+internal fun WorldMapViewModel.nearestZombieMeters(): Double {
     val here = _uiState.value.currentLocation ?: return Double.MAX_VALUE
     var best = Double.MAX_VALUE
     for (npc in remoteEntities.values) {
@@ -700,6 +705,7 @@ private fun WorldMapViewModel.updateTraining() {
 internal fun WorldMapViewModel.buySurvivalItem(itemName: String) {
     val item = SurvivalItem.fromName(itemName) ?: return
     if (BlackoutRules.active(DayRules.daysSurvived(survivalManager.state.value.activeMs))) {
+        soundManager.playEffect(Son.ERROR)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_blackout_shop)) }
         return
     }
@@ -711,11 +717,17 @@ internal fun WorldMapViewModel.buySurvivalItem(itemName: String) {
     val current = survivalManager.state.value
     val preview = SurvivalRules.consume(item, current.needs, current.infection)
     when {
-        !preview.effective -> viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_not_needed)) }
-        _uiState.value.playerMoney < price -> viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_money)) }
+        !preview.effective -> {
+            soundManager.playEffect(Son.ERROR)
+            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_not_needed)) }
+        }
+        _uiState.value.playerMoney < price -> {
+            soundManager.playEffect(Son.SIN_DINERO)
+            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_money)) }
+        }
         else -> {
             val result = survivalManager.consume(item)
-            soundManager.playItem()
+            soundManager.playEffect(Son.CAJA_REGISTRADORA)
             if (result.healthBonus > 0f) heal(result.healthBonus)
             addMoney(-price)
             _uiState.update { it.copy(showVendorMenu = false) }
@@ -727,13 +739,17 @@ internal fun WorldMapViewModel.buySurvivalItem(itemName: String) {
 /** Los tablones se guardan para barricadar; no se consumen. */
 private fun WorldMapViewModel.buyBoards(price: Int) {
     when {
-        survivalManager.state.value.boards >= MAX_BOARDS_CARRIED ->
+        survivalManager.state.value.boards >= MAX_BOARDS_CARRIED -> {
+            soundManager.playEffect(Son.ERROR)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_boards_full)) }
-        _uiState.value.playerMoney < price ->
+        }
+        _uiState.value.playerMoney < price -> {
+            soundManager.playEffect(Son.SIN_DINERO)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_money)) }
+        }
         else -> {
             survivalManager.addBoards(1)
-            soundManager.playItem()
+            soundManager.playEffect(Son.CAJA_REGISTRADORA)
             addMoney(-price)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_boards_bought)) }
         }
@@ -755,12 +771,15 @@ private fun WorldMapViewModel.announceConditions(s: WorldMapState) {
     }
     // Necesidades críticas: un aviso al cruzar el umbral y otro solo tras recuperarse bien (30).
     if (hungerLatch.fire(sv.needs.hunger < NeedEffectRules.CRITICAL_BELOW, sv.needs.hunger >= 30.0)) {
+        soundManager.playEffect(Son.UI_HAMBRE)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_very_hungry)) }
     }
     if (thirstLatch.fire(sv.needs.thirst < NeedEffectRules.CRITICAL_BELOW, sv.needs.thirst >= 30.0)) {
+        soundManager.playEffect(Son.UI_SED)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_very_thirsty)) }
     }
     if (tiredLatch.fire(sv.needs.energy < NeedEffectRules.CRITICAL_BELOW, sv.needs.energy >= 30.0)) {
+        soundManager.playEffect(Son.UI_CANSANCIO)
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_very_tired)) }
     }
     // t87: empapado y junto a una fogata, la ropa se seca; se avisa una vez y se rearma al secarse.
@@ -811,6 +830,7 @@ internal fun WorldMapViewModel.updateSurvivalTick() {
     }
     val s = _uiState.value
     val paused = survivalPaused()
+    sonarSupervivencia(paused)
     if (_survivalPaused.value != paused) _survivalPaused.value = paused
     val noiseActive = survivalManager.state.value.enabled && !paused && isServerDelegatedHost
     if (wasSurvivalNoiseActive != noiseActive) npcAiManager.setSurvivalNoiseEnabled(noiseActive)

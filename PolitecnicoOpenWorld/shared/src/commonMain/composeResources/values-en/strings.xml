@@ -390,6 +390,7 @@
     <string name="obj_m2_recuperar_mochila_desc">The backpack is hidden in an ESCOM classroom. Class is in session: use the STINK CAN.</string>
     <string name="obj_m2_recuperar_mochila_title">Recover Prankedy's backpack</string>
     <string name="obj_m3_evidencia_desc">There are infected inside. Find the 🧪 evidence in the lab and get out alive.</string>
+    <string name="wm_m3_left_without_evidence">🧪 You left without the evidence. To go back in, walk away a little and return to the 🎯.</string>
     <string name="obj_m3_evidencia_title">Recover the lab evidence</string>
     <string name="obj_m3_infiltrarse_desc">Evade the riot-police cordon WITHOUT being seen and reach the entrance.</string>
     <string name="obj_m3_infiltrarse_title">Infiltrate the ENCB</string>
@@ -455,12 +456,15 @@
     <string name="sf_records_col_rate">Rate</string>
     <string name="settings_exit_to_menu">Exit to menu</string>
     <string name="settings_map_isometric">Isometric view (experimental)</string>
+    <string name="settings_map_3d">3D world</string>
     <string name="settings_survival_title">Survival mode</string>
     <string name="settings_survival_desc">Enable hunger, thirst, fatigue and infection in the open world.</string>
     <string name="settings_style_title">Game style</string>
-    <string name="settings_style_desc">Classic is the previous version: flat map, no survival. Zomboid is the new one: isometric view and survival.</string>
+    <string name="settings_style_desc">3D world: the city in third person, first person or top-down view. Zomboid: isometric view and survival. Classic: flat map, like the previous version.</string>
     <string name="settings_style_classic">Classic</string>
     <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_3d">3D world</string>
+    <string name="settings_style_3d_note">Survival is off in the 3D world. Switch cameras with the View button while you play.</string>
     <string name="settings_style_classic_note">Survival is off in the Classic style. Pick Zomboid to turn it on.</string>
     <string name="survival_bitten">🧟 You were bitten! You may be infected</string>
     <string name="survival_no_money">💵 Not enough money</string>
@@ -474,6 +478,31 @@
     <string name="survival_sleep_zombies">You can't sleep with zombies nearby</string>
     <string name="survival_sleep_rested">You are not sleepy</string>
     <string name="survival_blackout_started">🔌 The power is out: nights will be darker and the shop has closed</string>
+    <!-- Puestos de comida del mundo 3D -->
+    <string name="food_press_x">PRESS X TO BUY FOOD</string>
+    <string name="food_title">FOOD STALL</string>
+    <string name="food_hint">Choose what to eat:</string>
+    <string name="food_money">You have $%1$d</string>
+    <string name="food_gives_health">+%1$d health</string>
+    <string name="food_gives_hunger">+%1$d food, +%2$d health</string>
+    <string name="food_gives_both">+%1$d food, +%2$d water, +%3$d health</string>
+    <string name="food_health_full">Your health is already full</string>
+    <string name="food_eaten">✅ %1$s (-$%2$d)</string>
+    <string name="food_taco_al_pastor">Al pastor taco</string>
+    <string name="food_taco_suadero">Suadero taco</string>
+    <string name="food_quesadilla">Quesadilla</string>
+    <string name="food_gordita">Pork gordita</string>
+    <string name="food_tlacoyo">Tlacoyo</string>
+    <string name="food_torta">Torta</string>
+    <string name="food_hamburguesa">Hamburger</string>
+    <string name="food_tamal">Tamale</string>
+    <string name="food_atole">Atole</string>
+    <string name="food_elote">Corn on the cob</string>
+    <string name="food_esquites">Esquites (corn in a cup)</string>
+    <string name="food_mango_chile">Mango with chili</string>
+    <string name="food_manzana">Apple</string>
+    <string name="food_platano">Banana</string>
+    <string name="food_naranja">Orange</string>
     <string name="survival_blackout_shop">No power: the shop is not selling</string>
     <string name="survival_skill_up">📈 %1$s: level %2$d</string>
     <string name="survival_skill_combate">Melee</string>
@@ -512,8 +541,8 @@
     <string name="survival_zone_cleared">🧟 Area cleared: no more zombies will spawn here</string>
     <string name="survival_container_looted">📦 Container looted</string>
     <string name="survival_item_stored">🎒 Stored in your pack</string>
-    <string name="survival_kit_crafted">🩹 Medkit crafted</string>
-    <string name="survival_kit_used">🩹 Medkit used (+40 HP)</string>
+    <string name="survival_kit_crafted">💊 Medkit crafted</string>
+    <string name="survival_kit_used">💊 Medkit used (+40 HP)</string>
     <string name="survival_weapon_found">🔫 Weapon picked up</string>
     <string name="survival_ammo_found">🔫 Ammo picked up</string>
     <string name="survival_no_ammo">🔫 Out of ammo</string>
@@ -526,7 +555,7 @@
     <string name="survival_bail_hit">💥 You hurt yourself getting out of a moving car</string>
     <string name="survival_shove_tired">😮‍💨 Too out of breath to shove</string>
     <string name="survival_fracture">🦴 You broke a bone! You walk slower for a while (or use a medkit)</string>
-    <string name="survival_hotwire">🔧 You hotwired the car: the engine was noisy</string>
+    <string name="survival_hotwire">⚙️ You hotwired the car: the engine was noisy</string>
     <string name="survival_coat_found">🧥 You found a coat: it keeps the cold off</string>
     <string name="survival_gear_found_head">🧢 You found a helmet: it guards your head from bites</string>
     <string name="survival_gear_found_hands">🧤 You found gloves: they guard your hands from bites</string>
@@ -551,7 +580,7 @@
     <string name="survival_very_tired">😴 You are exhausted: you walk slower, get some sleep</string>
     <string name="survival_key_used">🔑 You opened the car with a key</string>
     <string name="survival_group_no_room">👥 Not enough seats: %1$d wait and rejoin you when you get out</string>
-    <string name="survival_hotwire_failed">🔧 The hotwire failed: the engine made noise, try again</string>
+    <string name="survival_hotwire_failed">⚙️ The hotwire failed: the engine made noise, try again</string>
     <string name="survival_bandaged">🩹 Bandage applied</string>
     <string name="survival_bandage_stored">🩹 Bandage stored</string>
     <string name="survival_out_of_breath">🫁 Out of breath: you can only walk</string>
@@ -604,6 +633,7 @@
     <string name="zinterior_stink_thrown">💨 You threw the STINK CAN! The smell is UNBEARABLE…</string>
     <string name="zinterior_backpack_taken">🎒 Prankedy's backpack! Inventory UNLOCKED (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 Evidence recovered! Leaving the ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 This door is blocked. The evidence is in Lab 1 (←).</string>
     <string name="zinterior_key_need">🔒 You need the right key. Go back to Lab 1 (←) and pick one up.</string>
     <string name="zinterior_key_try">🔒 Try the key from your inventory (hold Y). If it is wrong, discard it and look for another.</string>
     <string name="zinterior_no_firearm">🔒 You don't have a firearm yet. Complete it in Mission 3 (ENCB).</string>
@@ -670,4 +700,5 @@
     <string name="survival_profile_generico">Building</string>
     <string name="survival_profile_casa">House</string>
     <string name="survival_profile_taller">Workshop</string>
+    <string name="dyn_outbreak_attack">An infected person attacked someone nearby</string>
 </resources>

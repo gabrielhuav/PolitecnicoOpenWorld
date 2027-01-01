@@ -40,6 +40,29 @@ object ZombieRoomCatalog {
     // ("Objetivo: Investiga qué pasó") cuando la sala actual pertenece a este conjunto.
     val ENCB_STORY_ROOM_IDS = setOf(ENCB_LOBBY_ID, ENCB_SALON1_ID, ENCB_LAB1_ID, ENCB_LAB2_ID)
 
+    // Salida al mapa por el portón del fondo del lobby. Se añade aparte y no en `doors` para que en la M1 no
+    // exista y para que el Diseñador no la guarde.
+    private val encbAssaultExit =
+        ZoneDoor(NormRect(0.44f, 0.93f, 0.58f, 0.985f), EXIT_TO_WORLD, "Salir al mapa", DoorKind.TO_WORLD)
+
+    /** Puertas de [room] en esta sesión: las suyas y, durante el asalto de la M3, la salida del lobby de la ENCB. */
+    fun activeDoors(room: ZombieRoom, mission3Assault: Boolean): List<ZoneDoor> =
+        if (mission3Assault && room.id == ENCB_LOBBY_ID) room.doors + encbAssaultExit else room.doors
+
+    /**
+     * Sala donde se revive al morir en [room] durante el asalto de la M3: el lobby de la ENCB, como punto de
+     * control. Null fuera del asalto: ahí la cadena es zona segura y se revive donde diga la regla general.
+     */
+    fun assaultCheckpoint(room: ZombieRoom, mission3Assault: Boolean): String? =
+        if (mission3Assault && room.id in ENCB_STORY_ROOM_IDS) ENCB_LOBBY_ID else null
+
+    /**
+     * ¿El botón Atrás del sistema saca de [room] al mapa? En la ENCB solo durante el asalto de la M3: en la
+     * Misión 1 no hay salida al mapa (se saltaría la llave y el cómic), así que ahí Atrás lleva al menú (C-13).
+     */
+    fun backLeadsToMap(room: ZombieRoom, mission3Assault: Boolean): Boolean =
+        mission3Assault || room.id !in ENCB_STORY_ROOM_IDS
+
     private val buildingOrder = listOf(
         "za_auditorio", "za_biblioteca", "za_cafeteria",
         "za_edificio", "za_estacionamiento", "za_palapas", "za_canchas_futbol"
@@ -183,7 +206,7 @@ object ZombieRoomCatalog {
         // Salas STANDALONE (no es un campus con edificios), tipo LOBBY = zona segura sin
         // zombis. La mano zombi y el fondo apocalíptico están gateados a LOBBY_ID, así que
         // aquí no aplican. Cada sala tiene UNA puerta de AVANCE a la siguiente (waypoint X);
-        // NINGUNA tiene puerta de salida al mapa (flujo interno "atrapado"). La ÚLTIMA
+        // NINGUNA tiene puerta de salida al mapa (flujo interno "atrapado"; en la M3, ver activeDoors). La ÚLTIMA
         // (encb_lab2) tiene un waypoint final que sale a la narrativa (cómic ENCB_OUTRO)
         // vía EXIT_TO_STORY_OUTRO. worldWidth/Height se sobrescriben en init() con las
         // dimensiones reales del asset.
@@ -195,7 +218,8 @@ object ZombieRoomCatalog {
         add(encbStoryRoom(ENCB_LAB1_ID,   "Lab. ENCB 1", "INTERIORS/ENCB/ENCB_lab1.webp",   nextTargetId = ENCB_LAB2_ID, prevTargetId = ENCB_SALON1_ID, playerScaleMul = 3f))
         add(encbStoryRoom(ENCB_LAB2_ID,   "Lab. ENCB 2", "INTERIORS/ENCB/ENCB_lab2.webp",   nextTargetId = EXIT_TO_STORY_OUTRO, prevTargetId = ENCB_LAB1_ID, playerScaleMul = 3f))
         // ─── MISIÓN 2 · SALÓN DE LA MOCHILA (ESCOM) ──────────────────────────
-        // Reusa el fondo de salón de la ENCB (mismo estilo de aula; sin asset propio todavía).
+        // Fondo propio (1350×1165), con paredes y mesas donde las tiene el salón de la ENCB del que
+        // partió. La matriz `escom_salon_m2` está ajustada a él: si cambia el fondo, revísala.
         // Única puerta = regreso al EDIFICIO PRINCIPAL (🆕 2026-07-13; antes salía directo al
         // mapa). Los estudiantes "en clase" son NPCs ambientales (ZombieAmbientNpcs); la lata
         // apestosa y la mochila viven en el VM de interiores.
@@ -203,7 +227,7 @@ object ZombieRoomCatalog {
             ZombieRoom(
                 id = ESCOM_SALON_M2_ID,
                 type = ZoneType.LOBBY,
-                backgroundAsset = "INTERIORS/ENCB/ENCB_salon1.webp",
+                backgroundAsset = "INTERIORS/ESCOM/z_salon_2009.webp",
                 displayName = "Salón ESCOM",
                 worldWidth = 1920f,
                 worldHeight = 1080f,
@@ -226,7 +250,7 @@ object ZombieRoomCatalog {
     //    (carga jugable) o el sentinela EXIT_TO_STORY_OUTRO (sale al cómic; lo intercepta goToRoom).
     //  - `prevTargetId != null` → puerta de RETROCESO (←) a la izquierda hacia la sala ANTERIOR.
     // Así se puede ir Y volver por la cadena (el lobby, entrada de la narrativa, NO lleva
-    // retroceso). NUNCA se añade una puerta TO_WORLD (sin marcadores de escape al mapa).
+    // retroceso). NUNCA se añade aquí una puerta TO_WORLD: la del asalto de la M3 la pone activeDoors.
     // `playerScaleMul` agranda el sprite del jugador SOLO en esta sala (ENCB_salon1 lo necesita).
     private fun encbStoryRoom(
         id: String,

@@ -40,6 +40,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onMapPanStart
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onMapZoomChanged
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectLandmark
 import ovh.gabrielhuav.pow.platform.imagen.decodeAssetSampled
+import ovh.gabrielhuav.pow.ui.components.IconoPow
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
@@ -448,9 +449,7 @@ internal fun NativeOsmMap(
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM); setInfoWindow(null)
                         phoneCache[npc.id] = this; view.overlays.add(this)
                     }
-                    m.icon = nativeDrawableCache.getOrPut("NPC_PHONE_$phonePx") {
-                        emojiToDrawable(context, "📞", phonePx)
-                    }
+                    m.icon = iconoDrawable(context, nativeDrawableCache, IconoPow.CELULAR, "📞", phonePx)
                     m.position = GeoPoint(npc.location.latitude + 0.000016, npc.location.longitude)
                     m.isEnabled = true
                 }

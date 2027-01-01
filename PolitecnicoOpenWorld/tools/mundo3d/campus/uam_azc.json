@@ -1,0 +1,1103 @@
+{
+ "nombre": "UAM Azcapotzalco",
+ "glb": "UAM_Azcapotzalco_sin_marca.glb",
+ "georreferencia": "georreferencia.json",
+ "lat0": 19.50325,
+ "lon0": -99.1873,
+ "plano": {
+  "k": 2,
+  "dx": 390,
+  "dz": 150
+ },
+ "suelo0": 0.306,
+ "croquis": {
+  "cx": 895,
+  "cy": 390,
+  "s": 0.4431137724550898
+ },
+ "predio": "Predio",
+ "base": {
+  "celda": "pasto",
+  "color": "#82a276",
+  "metros": 10
+ },
+ "aparicion": {
+  "croquis": [
+   836,
+   560
+  ],
+  "mira": [
+   836,
+   530
+  ]
+ },
+ "nombres": {
+  "A": "Edificio A (CICTE, en obra)",
+  "I": "Biblioteca (Edificio I)",
+  "J": "Cafetería (Edificio J)",
+  "Q": "Gimnasio de pesas (Edificio Q)",
+  "R": "Gimnasio de duela (Edificio R)",
+  "T": "Edificio T (Sistemas Escolares)"
+ },
+ "lugares": [
+  {
+   "n": "Campo de fútbol",
+   "pieza": "^Campo_futbol$",
+   "r": 55
+  },
+  {
+   "n": "Multicanchas",
+   "pieza": "^Cancha_borde_terracota$",
+   "r": 30
+  },
+  {
+   "n": "Fútbol 7",
+   "pieza": "^Cancha_futbol_7_sintetica$",
+   "r": 32
+  }
+ ],
+ "accesos": [
+  {
+   "n": "Puerta 2 (vehicular y pórtico)",
+   "croquis": [
+    66,
+    220
+   ],
+   "tipo": "vehiculo"
+  },
+  {
+   "n": "Puerta 4 (peatonal)",
+   "croquis": [
+    66,
+    482
+   ],
+   "tipo": "peaton"
+  },
+  {
+   "n": "Puerta 5 (peatonal)",
+   "croquis": [
+    66,
+    574
+   ],
+   "tipo": "peaton"
+  },
+  {
+   "n": "Puerta 5 (vehicular)",
+   "croquis": [
+    66,
+    626
+   ],
+   "tipo": "vehiculo"
+  },
+  {
+   "n": "Puerta 6 (Eje 5 Norte)",
+   "croquis": [
+    1335,
+    695
+   ],
+   "tipo": "peaton"
+  },
+  {
+   "n": "Puerta 7 (vehicular)",
+   "croquis": [
+    1485,
+    235
+   ],
+   "tipo": "vehiculo"
+  }
+ ],
+ "cajones": {
+  "tope": "^Tope_cajon$",
+  "cabecera": "^Linea_cabecera_bateria$",
+  "largo": 4.6,
+  "maximo": 72
+ },
+ "reglas": [
+  {
+   "r": "^P2_porton_persiana_roja$",
+   "hacer": "caja",
+   "celda": "persiana",
+   "color": "#c4453f",
+   "fuerza": 1,
+   "metros": 2.6,
+   "alto": 2.2
+  },
+  {
+   "r": "^P2_rotulo_rojo_2P$",
+   "hacer": "malla",
+   "texto": "2P",
+   "margen": 0.18,
+   "atravesable": true
+  },
+  {
+   "r": "^T_rotulo_rojo$",
+   "hacer": "malla",
+   "texto": "t",
+   "margen": 0.19,
+   "atravesable": true
+  },
+  {
+   "r": "^E_rotulo_rojo$",
+   "hacer": "malla",
+   "texto": "e",
+   "atravesable": true
+  },
+  {
+   "g": "/Edificio_J/",
+   "r": "^$",
+   "hacer": "malla",
+   "texto": "j",
+   "atravesable": true
+  },
+  {
+   "g": "/Edificio_Q/",
+   "r": "^$",
+   "hacer": "malla",
+   "texto": "o",
+   "atravesable": true
+  },
+  {
+   "r": "^(J_punto_rotulo|I_rotulo_rojo_biblioteca_punto|Q_asta_del_rotulo|R_letra_.*|K_(asta|brazo_superior|brazo_inferior)_del_rotulo)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinBanda": true,
+   "canto": 0.05,
+   "areaMin": 0.005,
+   "sinTapar": true,
+   "atravesable": true,
+   "caras": [
+    "lado",
+    "arriba"
+   ]
+  },
+  {
+   "g": "/Dos_soluciones_San_Pablo/",
+   "r": "^Montante_de_acero$",
+   "hacer": "caja",
+   "celda": "liso",
+   "comoCaja": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^T_borde_jardinera_circular",
+   "hacer": "malla",
+   "prisma": 14,
+   "borde": 0.24,
+   "tapa": "tierra",
+   "metrosTapa": 5,
+   "colorTapa": "#79714e"
+  },
+  {
+   "r": "^Puerta\\d_maceta_cilindrica",
+   "hacer": "malla",
+   "prisma": 8,
+   "borde": 0.08,
+   "tapa": "tierra",
+   "colorTapa": "#6b6555"
+  },
+  {
+   "r": "^(Tablero_hexagonal_Plaza_Roja_corpus|EF_tablero_hexagonal|EF_pedestal_de_mesa|Pedestal_mesa_.*|Tablero_circular_jardin_B_D)$",
+   "hacer": "malla",
+   "prisma": 8
+  },
+  {
+   "r": "^EF_plataforma_redonda_de_la_mesa$",
+   "hacer": "malla",
+   "prisma": 12,
+   "tapa": "concreto"
+  },
+  {
+   "r": "^H_cinta_de_ventanas_\\d+$",
+   "hacer": "vidrio",
+   "celda": "uam_ventana_corrida",
+   "sub": [
+    0,
+    0.175,
+    1,
+    0.64
+   ],
+   "metros": 3.2,
+   "alto": 0.83,
+   "soloFuera": true
+  },
+  {
+   "r": "^H_banda_concreto_volada_\\d+$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 7,
+   "alto": 2.4,
+   "soloFuera": true,
+   "caras": [
+    "lado",
+    "abajo"
+   ],
+   "abajo": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^(Riostra_blanca_canasta|Pata_anterior_de_canasta|Travesano_blanco_canasta|Poste_de_acero_malla_deportiva|Tensor_de_malla_deportiva)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true,
+   "atravesable": true,
+   "espesor": 0.07
+  },
+  {
+   "r": "^(Travesano_superior_del_marco_CICTE|Primera_letra_travesano|Lama_intermedia_CICTE|HO_remate_terracota_superior|A_perfil_superior_tapial|G_jamba_azulejo_blanco)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true,
+   "atravesable": true
+  },
+  {
+   "r": "^T_barandal_rojo_galeria$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true,
+   "atravesable": true,
+   "espesor": 0.09
+  },
+  {
+   "r": "^(P1_travesano_marquesina|P1_cartela_inclinada_de_marquesina|P2_travesano_rojo_de_marquesina|P2_larguero_rojo_de_marquesina)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true,
+   "atravesable": true,
+   "espesor": 0.09
+  },
+  {
+   "r": "^Asiento_cubico$",
+   "hacer": "caja",
+   "celda": "liso",
+   "cota": [
+    0.1,
+    null
+   ],
+   "sinTapar": true
+  },
+  {
+   "r": "^(G_rampa_paso_central|W_barandal_rampa_portico)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^P2_marco_ventana_rojo$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinBanda": true,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "arriba": true,
+   "sinTapar": true
+  },
+  {
+   "g": "/Edificio_P2/",
+   "r": "^Ventana_lateral_nivel",
+   "hacer": "vidrio",
+   "celda": "uam_ventana_corrida",
+   "sub": [
+    0,
+    0.175,
+    1,
+    0.64
+   ],
+   "metros": 3,
+   "alto": 3
+  },
+  {
+   "r": "^P4_(perfil_columna_I_corpus_(ala|alma)|perfil_viga_I_corpus_(ala|alma)|base_arbol_acero|diagonal_acero_amarillo)$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "celda": "liso",
+   "espesor": 0.07,
+   "plana": true,
+   "puntas": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^P4_(cordon_inferior_cercha_corpus|costilla_curva_corpus)$",
+   "hacer": "muro",
+   "id": "pérgola de P4",
+   "celda": "liso",
+   "grueso": 0.05,
+   "atravesable": true,
+   "plana": false
+  },
+  {
+   "r": "^P4_tablero_mesa_corpus$",
+   "hacer": "caja",
+   "celda": "liso",
+   "pie": 0.45,
+   "colorPie": "#323b3c",
+   "sinTapar": true
+  },
+  {
+   "r": "^P4_banco_longitudinal_corpus$",
+   "hacer": "caja",
+   "celda": "liso",
+   "espesor": 0.08,
+   "pie": 0.45,
+   "colorPie": "#323b3c",
+   "sinTapar": true
+  },
+  {
+   "r": "^(Asiento_independiente_jardin_B_D|Asiento_banco_Plaza_Roja_corpus|EF_asiento_hexagonal)$",
+   "hacer": "malla",
+   "prisma": 6,
+   "pie": 0.55
+  },
+  {
+   "r": "^Plaza_Roja_cuerpo_papelera$",
+   "hacer": "caja",
+   "celda": "liso",
+   "cota": [
+    0.1,
+    1.2
+   ],
+   "sinTapa": true
+  },
+  {
+   "r": "^Tubo_central_de_la_lonaria$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "celda": "liso",
+   "cota": [
+    0.1,
+    null
+   ],
+   "espesor": 0.14,
+   "sinTapar": true
+  },
+  {
+   "r": "^Serpentina_eje_tronco$",
+   "hacer": "caja",
+   "celda": "liso",
+   "cota": [
+    0.1,
+    null
+   ],
+   "sinTapar": true
+  },
+  {
+   "g": "/Escultura_vidrio_COSEI/",
+   "r": "^Montante_metalico$",
+   "hacer": "caja",
+   "celda": "liso",
+   "espesor": 0.09,
+   "sinTapar": true
+  },
+  {
+   "r": "^Poliedro_facetado_",
+   "hacer": "malla",
+   "tris": 1,
+   "celda": "liso",
+   "suave": false,
+   "fuerza": 1
+  },
+  {
+   "r": "^Cerca de obra$",
+   "hacer": "caja",
+   "celda": "pintura",
+   "color": "#e9e9e4",
+   "metros": 5,
+   "alto": 0.77,
+   "caras": [
+    "lado"
+   ],
+   "fuerza": 0.9,
+   "rayas": {
+    "n": 8,
+    "alto": 0.075,
+    "color": "#a3a4a0"
+   }
+  },
+  {
+   "r": "^Guarnicion_obra_A$",
+   "hacer": "caja",
+   "celda": "liso",
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "arriba": true,
+   "canto": 0.05,
+   "areaMin": 0,
+   "sinBanda": true,
+   "atravesable": true,
+   "sinTapar": true,
+   "metros": 60
+  },
+  {
+   "r": "^(Casa_abierta_pedestal|Casa_abierta_losa_circular)$",
+   "hacer": "malla",
+   "prisma": 14
+  },
+  {
+   "r": "^(Tubo_de_aparato|Bote_cubierta_abombada_corpus|Bolardo_amarillo_llegada_D|Plinto_aparato|Asiento_(remo|multifuncional))$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "celda": "liso",
+   "sinTapar": true,
+   "espesor": 0.07
+  },
+  {
+   "r": "^Aro_de_ejercicio$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Aro_rojo_canasta$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "celda": "pintura",
+   "color": "#c8402f",
+   "caras": [
+    "lado"
+   ],
+   "sinBanda": true,
+   "canto": 0.01,
+   "areaMin": 0,
+   "sinTapar": true,
+   "espesor": 0.09,
+   "fino": true
+  },
+  {
+   "r": "^Tablero_basquet_cancha$",
+   "hacer": "caja",
+   "celda": "liso",
+   "color": "#f2f4f0",
+   "sinBanda": true,
+   "plana": true
+  },
+  {
+   "r": "^P2_(poste_bastidor_invernadero|poste_membrana|poste_toldo).*$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true,
+   "atravesable": true,
+   "comoCaja": true
+  },
+  {
+   "r": "^Remate_terracota$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "color": "#b04036",
+   "metros": 5.6,
+   "alto": 3.595,
+   "fuerza": 1
+  },
+  {
+   "g": "/Las_tres_Gracias_HP/",
+   "r": "^Placa_de_acero$",
+   "hacer": "malla",
+   "tris": 44,
+   "color": "#6c493a",
+   "capa": 3,
+   "suave": true
+  },
+  {
+   "r": "^Area_verde_jardinera$",
+   "hacer": "caja",
+   "celda": "pasto",
+   "caras": [
+    "arriba"
+   ],
+   "metros": 5,
+   "arriba": true,
+   "color": "#7f9a55",
+   "atravesable": true
+  },
+  {
+   "r": "^Jamba_norte_San_Pablo$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 4,
+   "alto": 4.6
+  },
+  {
+   "r": "^Cara_curva_de_la_jamba_Puerta_2$",
+   "hacer": "malla",
+   "tris": 20,
+   "suave": true
+  },
+  {
+   "r": "^Bastidor_aparcado_Puerta_2$",
+   "hacer": "reja",
+   "id": "hoja de la puerta 2",
+   "celda": "uam_reja",
+   "metros": 2.8,
+   "y": [
+    0.13,
+    2.65
+   ]
+  },
+  {
+   "r": "^Letra_[A-Z]$",
+   "hacer": "caja",
+   "celda": "liso",
+   "puntas": true,
+   "plana": true
+  },
+  {
+   "r": "^Bandera_Mexico$",
+   "hacer": "tarjeta",
+   "celda": "bandera",
+   "w": 3,
+   "tramos": 3,
+   "onda": 0.45
+  },
+  {
+   "r": "^(Poste_porteria|Travesano_porteria|Soporte_blanco_canasta|Brazo_superior_canasta|Mastil_de_red_alta_F7|Poste_malla_cancha_7)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "sinTapar": true
+  },
+  {
+   "r": "^(H_tablero_de_cartelera_en_galeria|I_franja_mural_aproximada)$",
+   "hacer": "caja",
+   "celda": "tablero_avisos",
+   "metros": 2,
+   "altoEntero": true,
+   "alto": 3,
+   "caras": [
+    "lado"
+   ],
+   "soloGrandes": true,
+   "sinBanda": true,
+   "fuerza": 0.05,
+   "espU": false,
+   "espV": false
+  },
+  {
+   "r": "^(B_cuerpo_(superior|PB|P\\d+|rehundido_P\\d+)|Cuerpo_F_(niveles_superiores|PB|P\\d+_rehundido)|Cuerpo_(superior|PB)_(norte|sur)_G)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 6.5,
+   "alto": 3.595,
+   "fuerza": 0.8,
+   "fachada": true
+  },
+  {
+   "r": "^Celosia_blanca_pabellon$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "unir": 0.6,
+   "celda": "persiana",
+   "color": "#e6e4da",
+   "metros": 1.7,
+   "alto": 3.0,
+   "sinBanda": true,
+   "caras": [
+    "lado"
+   ],
+   "soloGrandes": true
+  },
+  {
+   "r": "^COSEI_loseta_de_terraza$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Plataforma_elevada_COSEI$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "tapa": "uam_plaza",
+   "color": "#b9b3a6",
+   "colorTapa": "#a87162",
+   "metrosTapa": 4,
+   "pisable": true
+  },
+  {
+   "r": "^I_suelo_bajo_portico$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "tapa": "banqueta",
+   "colorTapa": "#c9c4b6",
+   "metrosTapa": 4,
+   "pisable": true
+  },
+  {
+   "r": "^(Escalon_COSEI_\\d+|Escalinata_esquina_oriente_COSEI)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "color": "#c4beb0",
+   "pisable": true,
+   "sinBanda": true,
+   "metros": 30
+  },
+  {
+   "r": "^Rampa_visual_plataforma_COSEI$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 4,
+   "pisable": true
+  },
+  {
+   "r": "^G_(machon|fascia)_grafito_G$",
+   "hacer": "caja",
+   "celda": "banqueta",
+   "color": "#7d8b95",
+   "metros": 5.2,
+   "alto": 7.2,
+   "sinBanda": true,
+   "fuerza": 0.9
+  },
+  {
+   "r": "^G_travesano_rojo_G$",
+   "hacer": "caja",
+   "celda": "liso"
+  },
+  {
+   "r": "^(Junta de plaza|Junta_plataforma)$",
+   "hacer": "marca",
+   "celda": "liso",
+   "anchoMin": 0.45,
+   "fuerza": 0.9,
+   "metros": 16
+  },
+  {
+   "r": "^(W_panel_de_concreto_aparente|W_desglose.*|W_placa_vertical_de_cercha|M_panos_rojos_del_remate|H_pieza_de_la_cinta_de_ventanas|F_concreto_claro_de_antepecho|Cara_interior.*|HO_borde_inferior_curvo|HO_canto.*|I_pano_modulado_de_vidrio|I_pano_de_concreto.*|I_tableros_claros.*|L_parteluz_lucernario|L_marco.*|J_remate_superior.*|T_celda_de_vidrio.*|T_montante_de_tabique|G_despiece_de_chapa.*|R_concreto_gris.*|CICTE_lamina.*|A_union.*|A_perfil.*|P1_revestimiento.*|P1_base_lum.*|P1_brazo.*|P2_lamas.*|P2_panel_(lateral|frontal|posterior)_inv.*|P2_larguero_inv.*|P2_travesano_bast.*|P2_zocalo_bast.*|P2_montante_lateral.*|P2_carril.*|P2_parteluz.*|P4_vidrios.*|P4_costilla.*|P4_tubo_perimetral.*|P4_cordon_inferior.*|HO_retorno.*|HO_lamas.*|HO_remate_terracota.*|Egresados_laja.*|Egresados_frente.*|Serpentina_(aro|granos|anillo|marco|vidrio|anclaje|placa).*|Dobladillo.*|Remate_circular_membrana|Brazo_curvo_intermedio.*|Tablero_de_cantera.*|Marco_de_cantera|HP_pano_claro.*|Futbol7_banda.*|Futbol7_correa.*|Nervio_lamina.*|Riostra_X_superior.*|Q_tubo_colector|Q_apoyo.*|Q_paral.*|Q_remate_inferior.*|Q_linea.*|I_junta.*|Junta.*|T_huella.*|T_contrahuella.*|T_cara_exterior.*|Poliedro_facetado.*|Casa_abierta_aristas.*|P4_banco_longitudinal.*|P4_soporte.*|P4_pata.*|P4_patin.*|EF_pedestal_de_banco|Asiento_cubico_zocalo)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Q_marco_inclinado_del_colector$",
+   "hacer": "caja",
+   "celda": "lamina",
+   "color": "#4a6a84",
+   "metros": 2,
+   "unir": 2.2,
+   "caras": [
+    "arriba",
+    "lado"
+   ],
+   "sinBanda": true
+  },
+  {
+   "g": "/Detalles_Maps_plazas_Azcapotzalco/",
+   "r": "^H_tronco_de_patio$",
+   "hacer": "plantar",
+   "celda": "fresno",
+   "alto": 6.6,
+   "ancho": 6
+  },
+  {
+   "g": "/Detalles_Maps_plazas_Azcapotzalco/",
+   "r": "^H_estipite_de_la_palmera$",
+   "hacer": "plantar",
+   "celda": "palmera",
+   "alto": 6.4,
+   "ancho": 5
+  },
+  {
+   "g": "/Detalles_Maps_plazas_Azcapotzalco/",
+   "r": "^H_(ramas_y_copa|pencas.*|corona.*|remate_de_concreto.*|borde_alcorque.*|alcorque.*)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Jardin_cactaceas_oriente$",
+   "hacer": "plantar",
+   "celda": "nopal",
+   "alto": 1.9,
+   "ancho": 1.9
+  },
+  {
+   "r": "^Puerta6_copa_de_arbusto$",
+   "hacer": "plantar",
+   "celda": "bugambilia",
+   "alto": 1.7,
+   "ancho": 1.5
+  },
+  {
+   "r": "^P[123]_modulo_claro_de_cubierta$",
+   "hacer": "malla",
+   "tris": 14,
+   "celda": "lamina",
+   "metros": 3,
+   "suave": true,
+   "sinFondo": true
+  },
+  {
+   "r": "^(Losa_pabellon_\\d+)$",
+   "hacer": "malla",
+   "tris": 22
+  },
+  {
+   "r": "^(Antepecho_curvo_\\d+|Ventanal_curvo_\\d+)$",
+   "hacer": "malla",
+   "tris": 34,
+   "soloFuera": true
+  },
+  {
+   "r": "^T_tendido_de_tabique$",
+   "hacer": "malla",
+   "tris": 12,
+   "celda": "tabique",
+   "metros": 3
+  },
+  {
+   "r": "^T_columna",
+   "hacer": "malla",
+   "prisma": 8,
+   "sinTapa": true
+  },
+  {
+   "r": "^(Losa_cubierta_A|Losa_nivel_\\d+_A|Losa en construccion)$",
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 9,
+   "huella": true
+  },
+  {
+   "r": "^L_lucernario_vertical$",
+   "hacer": "vidrio",
+   "celda": "uam_cancel",
+   "metros": 9,
+   "sub": [
+    0,
+    0.3,
+    1,
+    0.7
+   ],
+   "dir": [
+    0,
+    1
+   ]
+  },
+  {
+   "r": "^(Montante_de_transicion_perimetral|Pilastra_de_esquina_perimetral)$",
+   "hacer": "caja",
+   "comoCaja": true,
+   "celda": "liso",
+   "sinTapar": true,
+   "color": "#6b6a66"
+  },
+  {
+   "r": "^P4_vidrio_de_ventana_del_patio$",
+   "hacer": "vidrio",
+   "celda": "ventana_sola",
+   "sub": [
+    0.17,
+    0.16,
+    0.83,
+    0.78
+   ],
+   "unir": 0.4,
+   "metros": 2.2
+  },
+  {
+   "r": "^K_cinta_de_vidrio$",
+   "hacer": "vidrio",
+   "ventana": true,
+   "unir": 0.6
+  },
+  {
+   "r": "^H_ventana_rehundida_hacia_patio$",
+   "hacer": "vidrio",
+   "ventana": true,
+   "unir": 0.6
+  },
+  {
+   "r": "^(H_banda_concreto_volada_\\d+|H_antepecho_aparente_del_patio|H_faja_aparente_del_patio|K_antepecho_de_concreto|K_dintel_de_concreto|H_cinta_de_ventanas_\\d+|H_carpinteria.*)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Seto_discontinuo_[DF]|Seto_bajo_andador_H_HP)$",
+   "hacer": "caja",
+   "celda": "seto",
+   "metros": 4,
+   "sinBanda": true,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "sinTapar": true,
+   "fuerza": 0.4,
+   "unir": 0.7
+  },
+  {
+   "r": "^(Membrana_tensada_blanca)$",
+   "hacer": "malla",
+   "tris": 36,
+   "doble": true,
+   "celda": "liso",
+   "color": "#f1f0e8",
+   "suave": true
+  },
+  {
+   "r": "^Habitaciones_piedra",
+   "hacer": "malla",
+   "tris": 18,
+   "celda": "muro_blanco",
+   "metros": 3
+  },
+  {
+   "r": "^(Base_ondulada_de_concreto|Banca_curva_plazuela_J|Grada_.*_hemiciclo|Banca_curva.*)$",
+   "hacer": "malla",
+   "tris": 36,
+   "celda": "concreto",
+   "metros": 3
+  },
+  {
+   "r": "^(T_tierra_jardinera.*|Puerta\\d_tierra_en_maceta)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Serpentina_cinta_brazo",
+   "hacer": "malla",
+   "tris": 56,
+   "suave": true
+  },
+  {
+   "r": "^Serpentina_cinta_tronco",
+   "hacer": "malla",
+   "tris": 36,
+   "suave": true
+  },
+  {
+   "r": "^(P4_luminaria_globo)$",
+   "hacer": "lampara",
+   "globo": true,
+   "sinPoste": true
+  },
+  {
+   "g": "^UAM_Azcapotzalco/(Predio|Base maqueta|Av_San_Pablo|Eje_5_Norte_Montevideo)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^Malla_eslabonada$",
+   "hacer": "reja",
+   "id": "malla",
+   "celda": "malla",
+   "metros": 3
+  },
+  {
+   "r": "^Barrotes_rojos$",
+   "hacer": "reja",
+   "id": "barrotes",
+   "celda": "reja_roja",
+   "metros": 2.0
+  },
+  {
+   "r": "^Muro_piedra$",
+   "hacer": "muro",
+   "id": "piedra",
+   "celda": "piedra_volcanica",
+   "metros": 5,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "sinBanda": true,
+   "fuerza": 0.35
+  },
+  {
+   "r": "^Cierre_sin_acabado_confirmado$",
+   "hacer": "muro",
+   "id": "block",
+   "celda": "block",
+   "metros": 6.5,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "fuerza": 0.4
+  },
+  {
+   "r": "^Pano_acanalado_San_Pablo$",
+   "hacer": "muro",
+   "id": "lamina",
+   "celda": "lamina",
+   "metros": 3,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "fuerza": 0.4
+  },
+  {
+   "r": "^Zocalo_bajo_San_Pablo$",
+   "hacer": "nada"
+  },
+  {
+   "g": "/Cierres_Maps_poniente/",
+   "r": "^(Montante_de_transicion_perimetral|Pilastra_de_esquina_perimetral|Poste_terminal_de_reja)$",
+   "hacer": "caja",
+   "celda": "liso",
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "sinTapar": true
+  },
+  {
+   "g": "/Cierres_Maps_poniente/",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Trama_diamantada_del_campo|Tejido_translucido_de_red_F7)$",
+   "hacer": "reja",
+   "id": "malla deportiva",
+   "celda": "malla",
+   "metros": 3
+  },
+  {
+   "r": "^Troncos_observados$",
+   "hacer": "troncos"
+  },
+  {
+   "r": "^Copas_observadas",
+   "hacer": "copas"
+  },
+  {
+   "g": "/Vegetacion/",
+   "r": "^Seto_recortado",
+   "hacer": "caja",
+   "celda": "seto",
+   "metros": 2,
+   "sinBanda": true
+  },
+  {
+   "g": "/Vegetacion/",
+   "r": "^Copa_clara_seto",
+   "hacer": "nada"
+  },
+  {
+   "g": "/Vegetacion/",
+   "hacer": "arbol"
+  },
+  {
+   "r": "^(Seto_bajo.*|Seto_discontinuo.*|Seto_perimetral.*)$",
+   "hacer": "caja",
+   "celda": "seto",
+   "metros": 4,
+   "sinBanda": true,
+   "caras": [
+    "lado",
+    "arriba"
+   ],
+   "sinTapar": true,
+   "fuerza": 0.4,
+   "unir": 0.9
+  },
+  {
+   "r": "^(Luminaria_Plaza_Roja|P1_poste_rojo_luminaria|F7_poste_de_luz_junto_a_la_grada|Torre_iluminacion_canchas)$",
+   "hacer": "lampara",
+   "poste": true
+  },
+  {
+   "r": "^(Difusor_blanco_Plaza_Roja|P1_globo_luminaria)$",
+   "hacer": "lampara",
+   "globo": true
+  },
+  {
+   "r": "^P4_luminaria_globo$",
+   "hacer": "lampara",
+   "globo": true,
+   "sinPoste": true
+  },
+  {
+   "r": "^(Reflectores_torre_canchas)$",
+   "hacer": "lampara",
+   "tam": 0.7
+  },
+  {
+   "r": "^F7_difusor_de_proyector$",
+   "hacer": "lampara",
+   "tam": 0.5
+  },
+  {
+   "r": "^(Cabezal_luminaria_solar|Cruceta_luminaria_solar|Marco_panel_fotovoltaico|F7_proyector.*|F7_cabezal.*|F7_base_de_mastil)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Superficie)$",
+   "hacer": "suelo"
+  },
+  {
+   "r": "^(W_modulo_de_solado|HO_losa_gris.*|HP_losa.*|H_HP_losa_gris_entre_juntas|Loseta_rectangular_andador_deportivo|Puerta4_losa_de_banqueta|P4_loseta_de_la_franja_terracota|J_adoquin_gris_de_medio_modulo|Pano_loseta_gris_plazuela_corpus|P1_adoquin_cuadrado_de_llegada|Adoquin_ensanche_K|F7_losa_de_aproximacion_a_gradas|Campo_transicion_difusa_de_tonos|Campo_manchon.*|Variacion_de_cesped.*|COSEI_losas.*|COSEI_marco.*|H_tierra_visible.*|Tierra_bajo_copa_H_HP|HP_transicion.*|Multicanchas_acabado.*|Multicanchas_borde.*|Multicanchas_cara.*)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Asfalto|Carril_vial_conexion.*|Continuidad_vehicular.*|Vado_vehicular.*)$",
+   "hacer": "suelo",
+   "celda": "asfalto",
+   "metros": 10,
+   "tol": 0.2
+  },
+  {
+   "r": "^Campo_futbol$",
+   "hacer": "suelo",
+   "celda": "pasto",
+   "metros": 10,
+   "color": "#97a35c",
+   "sube": 0.2
+  },
+  {
+   "r": "^Cancha_futbol_7_sintetica$",
+   "hacer": "suelo",
+   "celda": "cancha",
+   "metros": 8,
+   "color": "#3f7a4e",
+   "sube": 0.2
+  },
+  {
+   "r": "^Cancha_borde_terracota$",
+   "hacer": "suelo",
+   "celda": "tartan",
+   "metros": 8,
+   "sube": 0.2
+  },
+  {
+   "r": "^Pano_celeste_baloncesto$",
+   "hacer": "suelo",
+   "celda": "cancha",
+   "metros": 8,
+   "sube": 0.25
+  },
+  {
+   "r": "^Zona_de_tiro_terracota$",
+   "hacer": "suelo",
+   "celda": "tartan",
+   "metros": 8,
+   "sube": 0.3
+  },
+  {
+   "r": "^Linea$",
+   "hacer": "marca",
+   "celda": "raya_blanca"
+  },
+  {
+   "g": "/Portico_San_Pablo_V1/",
+   "r": "^(Paso_cebra_San_Pablo|Atrio_exterior_San_Pablo)$",
+   "hacer": "nada"
+  },
+  {
+   "r": "^(Franja_clara_de_cebra_D|Franja_vado_Puerta_2)$",
+   "hacer": "marca",
+   "celda": "raya_blanca",
+   "anchoMin": 0.3
+  },
+  {
+   "r": "^(P4_escalinata_acceso|P1_peldano_de_concreto|T_peldano_exterior|.*rampa.*|T_.*peldano.*)$",
+   "caja": true,
+   "hacer": "caja",
+   "celda": "concreto",
+   "metros": 3,
+   "pisable": true,
+   "sinTapar": true
+  },
+  {
+   "r": "^(Acceso_acristalado_Biblioteca_I|Torre_acristalada_H|G_cancel_acceso_tunel|W_ventanal_reticular|M_acceso_acristalado|O_cancel_acristalado|Q_cancel_principal_vidrio|H_acceso_acristalado_hacia_Serpentina|J_ventanal_cafeteria|J_cancel_lateral|R_ventanal_frente_bajo_volado|P4_cancel_del_patio|T_acceso_superior|HO_acristalamiento_vestibulo|Pano_vidriado_del_acceso_B)$",
+   "hacer": "vidrio",
+   "celda": "uam_cancel",
+   "metros": 4
+  }
+ ],
+ "piso": 3.3,
+ "arboles": {
+  "minimo": 4.8
+ },
+ "matas": {
+  "maximo": 200,
+  "color": "#8cb88c"
+ }
+}

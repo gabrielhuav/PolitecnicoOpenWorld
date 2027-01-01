@@ -76,7 +76,7 @@ private fun WorldMapViewModel.campusStep(from: GeoPoint, heading: Double): GeoPo
     val collisions = exteriorCollisions
     for (offset in CAMPUS_AVOID_OFFSETS) {
         val a = heading + offset
-        val next = GeoPoint(from.latitude + sin(a) * CAMPUS_WALK_SPEED, from.longitude + cos(a) * CAMPUS_WALK_SPEED)
+        val next = GeoPoint(from.latitude + sin(a) * CAMPUS_WALK_SPEED * pasoNpc, from.longitude + cos(a) * CAMPUS_WALK_SPEED * pasoNpc)
         if (collisions == null || collisions.resolveCirclePath(from, next, CAMPUS_COLLIDER).reachedTarget) return next
     }
     return null

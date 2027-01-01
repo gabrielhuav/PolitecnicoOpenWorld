@@ -13,6 +13,7 @@ fun PalapasScreen(onExit: () -> Unit) {
         creationCallback = { factory -> factory.create(grid) }
     )
 
+    ovh.gabrielhuav.pow.features.audio.SonidoDeLugar(ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d.AMBIENTE_CAFETERIA)
     InteriorScreenBase(
         viewModel = viewModel,
         backgroundAssetPath = InteriorBuilding.PALAPAS.backgroundAsset,

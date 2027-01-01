@@ -108,7 +108,7 @@ fun NewGameCharacterDialog(
                             opt = opt,
                             preview = previews[opt.skin],
                             onClick = {
-                                SoundManager.getInstance(context).playItem()
+                                SoundManager.getInstance(context).playEffect(ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d.CONFIRMAR)
                                 onPick(opt.skin)
                             }
                         )

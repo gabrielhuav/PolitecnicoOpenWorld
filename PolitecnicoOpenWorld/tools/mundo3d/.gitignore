@@ -1,0 +1,6 @@
+salida/
+# Originales de los pedidos a GPT (1024 px y WAV): pesan demasiado para el repositorio. A git van ya reducidos: celdas_gpt/ y AUDIO/MUNDO3D/.
+fuentes_gpt/*
+!fuentes_gpt/*.md
+pedidos_gpt/referencias/
+pedidos_gpt/atlas_actual.png

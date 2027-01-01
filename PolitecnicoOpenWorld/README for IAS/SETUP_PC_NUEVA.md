@@ -106,7 +106,7 @@ Desde `<repo>/PolitecnicoOpenWorld`:
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :shared:testAndroidHostTest
 ```
 
-Esperado hoy: **731 tests, 0 fallos** (167 `:app` + 564 `:shared`).
+Esperado hoy: **810 tests, 0 fallos** (198 `:app` + 612 `:shared`).
 
 Luego el type-check de iOS, que **también corre en Windows** (se descubrió el 07-28):
 

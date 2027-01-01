@@ -164,6 +164,13 @@
     <string name="common_no">No</string>
 
     <!-- ─── Interiors minigame: screens & options ─── -->
+    <string name="leave_interior_title">Leave for the map?</string>
+    <string name="leave_interior_text">You will leave this place and go back to the map.</string>
+    <string name="leave_to_menu_title">Back to the main menu?</string>
+    <string name="leave_to_menu_text">The mission does not let you out to the map yet. Your game will be saved and you can continue from here.</string>
+    <string name="leave_comic_title">Leave the comic?</string>
+    <string name="leave_comic_intro_text">You will go back to Story Mode without starting the game.</string>
+    <string name="leave_comic_skip_text">You will skip the rest of the comic and the game will continue.</string>
     <string name="zgame_exit_lobby_title">Back to Lobby</string>
     <string name="zgame_exit_lobby_text">Are you sure you want to go back to the lobby? You will lose the progress in this building.</string>
     <string name="zgame_victory_title">Congratulations</string>
@@ -352,6 +359,14 @@
     <!-- ─── Save/load dialogs (MainActivity) ─── -->
     <string name="save_dialog_load">Load game</string>
     <string name="save_dialog_new_slot">New game · choose slot</string>
+    <string name="save_slot_empty">Slot %1$d (%2$s) · (empty)</string>
+    <string name="save_slot_auto_reserved">Autosave (reserved)</string>
+    <string name="save_slot_auto">Autosave</string>
+    <string name="save_slot_manual">Manual save</string>
+    <string name="save_slot_interior">Interior: %1$s</string>
+    <string name="save_slot_world">World map</string>
+    <string name="save_slot_overwrite">Overwrite</string>
+    <string name="save_slot_delete_ask">Delete this game?</string>
     <string name="save_toast_saved">Game saved (slot %1$d)</string>
     <!-- ─── Metrobus transit (player-facing) ─── -->
     <string name="cd_metrobus_map">Metrobus map</string>
@@ -656,6 +671,13 @@
 
     <!-- Controls tutorial (optional, i18n 2026-07-11) -->
     <string name="wm_provider_isometric">Isometric view (experimental)</string>
+    <string name="wm_provider_3d">3D world</string>
+    <string name="m3d_view">View</string>
+    <string name="m3d_view_third">Third person</string>
+    <string name="m3d_view_first">First person</string>
+    <string name="m3d_view_top">Top-down view</string>
+    <string name="m3d_jump">Jump</string>
+    <string name="m3d_minimap">Minimap</string>
     <string name="wm_survival_needs">Needs</string>
     <string name="moodle_hambre">Hunger: eat something soon</string>
     <string name="moodle_sed">Thirst: find something to drink</string>

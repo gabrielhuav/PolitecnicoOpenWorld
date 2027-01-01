@@ -1,10 +1,16 @@
 package ovh.gabrielhuav.pow.features.map_exterior.viewmodel
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import ovh.gabrielhuav.pow.domain.models.geo.GeoPoint
 import ovh.gabrielhuav.pow.domain.models.map.CharacterVisualConfig
 import ovh.gabrielhuav.pow.domain.models.map.Npc
 import ovh.gabrielhuav.pow.domain.models.map.NpcType
+import ovh.gabrielhuav.pow.shared.recursos.Res
+import ovh.gabrielhuav.pow.shared.recursos.dyn_outbreak_attack
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -20,7 +26,8 @@ import kotlin.math.sqrt
 //   3 MINI-BROTE:   un civil SE CONVIERTE, ataca, llegan 2 policías, lo someten y se lo
 //                   llevan (versión ambiental condensada del brote de la Misión 2).
 // De NOCHE (nightAlpha alto) y con la Misión 3 completada, el MINI-BROTE es más probable
-// (la infección escala). Corre en MUNDO LIBRE y en campaña (fuera de escenas de misión).
+// (la infección escala). Corre en MUNDO LIBRE y en campaña (fuera de escenas de misión); en
+// Mundo Libre el MINI-BROTE no sale de día (ver pesoDelBrote).
 //
 // Actores en dynamicEventNpcs (prefijo DYN_): lista propia fusionada en uiState.npcs por
 // updateNpcsState (como mission2Npcs) — NO son atacables ni tocan la IA/red. Movimiento
@@ -34,12 +41,22 @@ internal const val DYN_EVT_CONVO = 1
 internal const val DYN_EVT_CHASE = 2
 internal const val DYN_EVT_BROTE = 3
 
-/** Aviso efímero exclusivo de la fase de ataque del mini-brote. */
-internal const val DYNAMIC_EVENT_OUTBREAK_PROMPT = "🚨 ¡Un infectado atacó a alguien en la calle!"
+/** Lo que dura en pantalla el aviso del mini-brote. */
+private const val DYN_BROTE_AVISO_MS = 4_000L
+/** En Mundo Libre, de estas horas no salen mini-brotes: de 6:00 a 19:59. */
+private val DYN_HORAS_SIN_BROTE = 6..19
 
-/** Al cerrar un evento, no borres un aviso más reciente de misión o interacción. */
-internal fun clearDynamicEventPrompt(prompt: String?): String? =
-    if (prompt == DYNAMIC_EVENT_OUTBREAK_PROMPT) null else prompt
+/**
+ * Peso del MINI-BROTE frente a la conversación (0.45) y la persecución (0.30); 0 = no sale. [noche] va de 0 a 1.
+ *
+ * DECISIÓN DEL DUEÑO, todavía por confirmar (propuesta del 2026-12-31): en Mundo Libre los infectados de la calle solo salen
+ * de noche, para que de día la ciudad sea una ciudad. Es la única línea que lo decide: sin ella vuelve a ser a toda hora.
+ * La campaña y la supervivencia, donde la infección es la historia, no cambian.
+ */
+internal fun pesoDelBrote(hora: Int, noche: Double, mision3Hecha: Boolean, mundoLibre: Boolean): Double {
+    if (mundoLibre && hora in DYN_HORAS_SIN_BROTE) return 0.0
+    return 0.25 + 0.30 * noche + (if (mision3Hecha) 0.15 else 0.0)
+}
 
 // Cadencia y duraciones.
 private const val DYN_NEXT_MIN_MS = 40_000L
@@ -114,7 +131,7 @@ private fun WorldMapViewModel.startDynamicEvent(playerLoc: GeoPoint, now: Long) 
     val night = _uiState.value.nightAlpha / MAX_NIGHT_ALPHA          // 0..1
     val m3Done = campaignManager.isCompleted(
         ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION_3_ID)
-    val broteW = 0.25 + 0.30 * night + (if (m3Done) 0.15 else 0.0)
+    val broteW = pesoDelBrote(_uiState.value.gameHour, night.toDouble(), m3Done, mundoLibre = !inCampaign && !_uiState.value.survivalMode)
     val roll = Math.random() * (0.45 + 0.30 + broteW)
     dynamicEventType = when {
         roll < 0.45 -> DYN_EVT_CONVO
@@ -133,9 +150,6 @@ internal fun WorldMapViewModel.clearDynamicEvent() {
     dynamicEventType = DYN_EVT_NONE
     dynamicEventStage = 0
     dynamicEventStageMs = 0L
-    _uiState.update { state ->
-        state.copy(interactionPrompt = clearDynamicEventPrompt(state.interactionPrompt))
-    }
     nextDynamicEventMs = System.currentTimeMillis() + DYN_NEXT_MIN_MS +
         (Math.random() * (DYN_NEXT_MAX_MS - DYN_NEXT_MIN_MS)).toLong()
 }
@@ -187,8 +201,8 @@ private fun WorldMapViewModel.tickDynChase(now: Long) {
     dynamicEventNpcs["DYN_CHASE_CIV"]?.let { civ ->
         dynamicEventNpcs["DYN_CHASE_CIV"] = civ.copy(
             location = GeoPoint(
-                civ.location.latitude + sin(dynEvtAngle) * DYN_RUN_SPEED,
-                civ.location.longitude + cos(dynEvtAngle) * DYN_RUN_SPEED
+                civ.location.latitude + sin(dynEvtAngle) * DYN_RUN_SPEED * pasoNpc,
+                civ.location.longitude + cos(dynEvtAngle) * DYN_RUN_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(dynEvtAngle) >= 0
         )
@@ -200,8 +214,8 @@ private fun WorldMapViewModel.tickDynChase(now: Long) {
                 civ.location.longitude - cop.location.longitude)
             dynamicEventNpcs["DYN_CHASE_COP"] = cop.copy(
                 location = GeoPoint(
-                    cop.location.latitude + sin(a) * DYN_RUN_SPEED * 0.98,
-                    cop.location.longitude + cos(a) * DYN_RUN_SPEED * 0.98
+                    cop.location.latitude + sin(a) * DYN_RUN_SPEED * pasoNpc * 0.98,
+                    cop.location.longitude + cos(a) * DYN_RUN_SPEED * pasoNpc * 0.98
                 ),
                 isMoving = true, facingRight = cos(a) >= 0
             )
@@ -244,7 +258,7 @@ private fun WorldMapViewModel.tickDynBrote(now: Long) {
                     speed = DYN_ZOMBIE_SPEED, isMoving = true
                 )
             }
-            _uiState.update { it.copy(interactionPrompt = DYNAMIC_EVENT_OUTBREAK_PROMPT) }
+            avisarBrote()
             dynamicEventStage = 1
             dynamicEventStageMs = now
         }
@@ -282,8 +296,8 @@ private fun WorldMapViewModel.tickDynBrote(now: Long) {
                         zombie.location.longitude - cop.location.longitude)
                     dynamicEventNpcs[cop.id] = cop.copy(
                         location = GeoPoint(
-                            cop.location.latitude + sin(a) * DYN_RUN_SPEED,
-                            cop.location.longitude + cos(a) * DYN_RUN_SPEED
+                            cop.location.latitude + sin(a) * DYN_RUN_SPEED * pasoNpc,
+                            cop.location.longitude + cos(a) * DYN_RUN_SPEED * pasoNpc
                         ),
                         isMoving = true, facingRight = cos(a) >= 0
                     )
@@ -307,14 +321,24 @@ private fun WorldMapViewModel.tickDynBrote(now: Long) {
                 anyLeft = true
                 dynamicEventNpcs[id] = npc.copy(
                     location = GeoPoint(
-                        npc.location.latitude - sin(dynEvtAngle) * DYN_FLEE_SPEED,
-                        npc.location.longitude - cos(dynEvtAngle) * DYN_FLEE_SPEED
+                        npc.location.latitude - sin(dynEvtAngle) * DYN_FLEE_SPEED * pasoNpc,
+                        npc.location.longitude - cos(dynEvtAngle) * DYN_FLEE_SPEED * pasoNpc
                     ),
                     isMoving = true
                 )
             }
             if (!anyLeft || now - dynamicEventStageMs > DYN_STAGE_TIMEOUT_MS) clearDynamicEvent()
         }
+    }
+}
+
+/** Avisa del ataque y se quita solo; si entre tanto salió otro aviso, no lo toca. */
+private fun WorldMapViewModel.avisarBrote() {
+    viewModelScope.launch {
+        val texto = getString(Res.string.dyn_outbreak_attack)
+        _uiState.update { it.copy(interactionPrompt = texto) }
+        delay(DYN_BROTE_AVISO_MS)
+        _uiState.update { if (it.interactionPrompt == texto) it.copy(interactionPrompt = null) else it }
     }
 }
 
@@ -334,8 +358,8 @@ private fun WorldMapViewModel.dynZombieChaseAndFlee() {
             target.location.longitude - zombie.location.longitude)
         dynamicEventNpcs["DYN_ZOMBIE"] = zombie.copy(
             location = GeoPoint(
-                zombie.location.latitude + sin(a) * DYN_ZOMBIE_SPEED,
-                zombie.location.longitude + cos(a) * DYN_ZOMBIE_SPEED
+                zombie.location.latitude + sin(a) * DYN_ZOMBIE_SPEED * pasoNpc,
+                zombie.location.longitude + cos(a) * DYN_ZOMBIE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )
@@ -349,8 +373,8 @@ private fun WorldMapViewModel.dynZombieChaseAndFlee() {
         val a = if (d > 1e-9) atan2(dLat, dLon) else Math.random() * 2.0 * Math.PI
         dynamicEventNpcs[civ.id] = civ.copy(
             location = GeoPoint(
-                civ.location.latitude + sin(a) * DYN_FLEE_SPEED,
-                civ.location.longitude + cos(a) * DYN_FLEE_SPEED
+                civ.location.latitude + sin(a) * DYN_FLEE_SPEED * pasoNpc,
+                civ.location.longitude + cos(a) * DYN_FLEE_SPEED * pasoNpc
             ),
             isMoving = true, facingRight = cos(a) >= 0
         )

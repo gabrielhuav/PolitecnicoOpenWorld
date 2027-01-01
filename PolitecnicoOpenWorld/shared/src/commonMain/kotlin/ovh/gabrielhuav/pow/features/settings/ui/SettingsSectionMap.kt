@@ -111,4 +111,8 @@ internal fun SettingsSectionMap(state: SettingsState, controller: SettingsContro
 
 @Composable
 private fun mapProviderName(provider: MapProvider): String =
-    if (provider == MapProvider.ISOMETRIC) stringResource(Res.string.settings_map_isometric) else provider.displayName
+    when (provider) {
+        MapProvider.ISOMETRIC -> stringResource(Res.string.settings_map_isometric)
+        MapProvider.WORLD_3D -> stringResource(Res.string.settings_map_3d)
+        else -> provider.displayName
+    }

@@ -166,6 +166,13 @@
     <string name="common_no">No</string>
 
     <!-- ─── Minijuego interiores: pantallas y opciones ─── -->
+    <string name="leave_interior_title">¿Salir al mapa?</string>
+    <string name="leave_interior_text">Dejarás este lugar y volverás al mapa.</string>
+    <string name="leave_to_menu_title">¿Volver al menú principal?</string>
+    <string name="leave_to_menu_text">La misión aún no te deja salir al mapa. Tu partida se guardará sola y podrás seguir desde aquí.</string>
+    <string name="leave_comic_title">¿Salir del cómic?</string>
+    <string name="leave_comic_intro_text">Volverás al Modo Historia sin empezar la partida.</string>
+    <string name="leave_comic_skip_text">Te saltarás lo que falta del cómic y la partida continuará.</string>
     <string name="zgame_exit_lobby_title">Volver al Lobby</string>
     <string name="zgame_exit_lobby_text">¿Estás seguro de que quieres volver al lobby? Perderás el progreso de este edificio.</string>
     <string name="zgame_victory_title">¡Felicidades!</string>
@@ -354,6 +361,14 @@
     <!-- ─── Diálogos de guardar/cargar (MainActivity) ─── -->
     <string name="save_dialog_load">Cargar partida</string>
     <string name="save_dialog_new_slot">Nueva partida · elige slot</string>
+    <string name="save_slot_empty">Slot %1$d (%2$s) · (vacío)</string>
+    <string name="save_slot_auto_reserved">Autoguardado (reservado)</string>
+    <string name="save_slot_auto">Autoguardado</string>
+    <string name="save_slot_manual">Guardado manual</string>
+    <string name="save_slot_interior">Interior: %1$s</string>
+    <string name="save_slot_world">Mapa global</string>
+    <string name="save_slot_overwrite">Sobrescribir</string>
+    <string name="save_slot_delete_ask">¿Eliminar esta partida?</string>
     <string name="save_toast_saved">Partida guardada (slot %1$d)</string>
     <!-- ─── Transit metrobús (player-facing) ─── -->
     <string name="cd_metrobus_map">Mapa del Metrobús</string>
@@ -658,6 +673,13 @@
 
     <!-- Tutorial de controles (optativo, i18n 2026-07-11) -->
     <string name="wm_provider_isometric">Vista isométrica (experimental)</string>
+    <string name="wm_provider_3d">Mundo 3D</string>
+    <string name="m3d_view">Vista</string>
+    <string name="m3d_view_third">Tercera persona</string>
+    <string name="m3d_view_first">Primera persona</string>
+    <string name="m3d_view_top">Vista aérea</string>
+    <string name="m3d_jump">Saltar</string>
+    <string name="m3d_minimap">Minimapa</string>
     <string name="wm_survival_needs">Necesidades</string>
     <string name="moodle_hambre">Hambre: come algo pronto</string>
     <string name="moodle_sed">Sed: busca algo de beber</string>

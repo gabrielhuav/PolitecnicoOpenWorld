@@ -560,10 +560,9 @@ internal fun WebMapLayer(
                                     registeredWebImages.add(pkKey)
                                 }
                                 val pkFlip = if (uiState.prankedyFacingRight) 1 else -1
-                                val pkDlg = uiState.prankedyDialogue?.let { JSONObject.quote(it) } ?: "null"
                                 val pkHealth = uiState.prankedyHealth
                                 val pkMaxHealth = ovh.gabrielhuav.pow.domain.models.ai.PrankedyManager.MAX_HEALTH
-                                wv.evaluateJavascript("if(typeof updatePrankedy==='function')updatePrankedy({lat:${pkLoc.latitude},lng:${pkLoc.longitude},imageKey:'$pkKey',flip:$pkFlip,dialogue:$pkDlg,health:$pkHealth,maxHealth:$pkMaxHealth});", null)
+                                wv.evaluateJavascript("if(typeof updatePrankedy==='function')updatePrankedy({lat:${pkLoc.latitude},lng:${pkLoc.longitude},imageKey:'$pkKey',flip:$pkFlip,health:$pkHealth,maxHealth:$pkMaxHealth});", null)
                             } else {
                                 wv.evaluateJavascript("if(typeof clearPrankedy==='function')clearPrankedy();", null)
                             }

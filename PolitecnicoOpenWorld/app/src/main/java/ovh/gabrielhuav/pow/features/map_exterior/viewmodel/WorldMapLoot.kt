@@ -440,7 +440,7 @@ internal fun WorldMapViewModel.pickUpSurvivalLoot(id: String) {
     }
     if (taken) {
         if (id.startsWith(LOOT_DROP_PREFIX)) drops.remove(id)
-        soundManager.playItem()
+        soundManager.playEffect(if (point.kind == LootKind.MUNICION) Son.ARMA_RECARGA else Son.RECOGER_OBJETO)
         lootTaken[id] = SystemClock.elapsedRealtime() + when (point.kind) { LootKind.CONTENEDOR -> CONTAINER_COOLDOWN_MS; LootKind.EDIFICIO -> BuildingSearchRules.COOLDOWN_MS; LootKind.COCHE -> TrunkRules.COOLDOWN_MS; else -> LOOT_COOLDOWN_MS }
         collectiblesManager.clearNearby()
         lootCellKey = Long.MIN_VALUE
@@ -612,6 +612,15 @@ private fun WorldMapViewModel.enterBuildingInterior(point: LootPoint): Boolean {
     if (!survivalManager.state.value.enabled) return false
     val buildingId = point.id.removePrefix(BuildingSearchRules.ID_PREFIX).toLongOrNull() ?: return false
     val building = searchBuildings?.firstOrNull { it.id == buildingId } ?: return false
+    connectInteriorLoot()
+    val roomId = GeneratedInteriors.idFor(building.id, building.profile, building.widthM, building.depthM)
+    if (building.profile == SearchProfile.TALLER) soundManager.playVariant(Son.PORTON_LAMINA_1)
+    transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$roomId")
+    return true
+}
+
+/** Deja al interior las funciones del mapa que usan sus muebles (mochila, agua, cama, ventanas). */
+internal fun WorldMapViewModel.connectInteriorLoot() {
     InteriorLootBridge.applyGains = { gains -> giveSearchGains(gains) == SearchOutcome.GAVE }
     InteriorLootBridge.onCooldown = { key -> (lootTaken[key] ?: 0L) > SystemClock.elapsedRealtime() }
     InteriorLootBridge.sleepInBed = { sleepInBed() }
@@ -628,9 +637,6 @@ private fun WorldMapViewModel.enterBuildingInterior(point: LootPoint): Boolean {
     InteriorLootBridge.onWindowBroken = { breakWindowByHand() }
     InteriorLootBridge.onWindowClimbed = { climbWindowByHand() }
     InteriorLootBridge.markTaken = { key -> lootTaken[key] = SystemClock.elapsedRealtime() + InteriorLoot.COOLDOWN_MS }
-    val roomId = GeneratedInteriors.idFor(building.id, building.profile, building.widthM, building.depthM)
-    transitTeleportManager.beginEscomDoorFade("interiores_zombies?startRoom=$roomId")
-    return true
 }
 
 /** Aviso de lo que pasó al cocinar (el mismo texto en la estufa de un interior y en una fogata). */
@@ -677,6 +683,7 @@ private fun WorldMapViewModel.drinkFromTap(): TapResult {
 
 /** Trepar por una ventana rota (t87): sin ruido de cristal nuevo, pero puede cortar (algo de vida y sangrado). */
 private fun WorldMapViewModel.climbWindowByHand() {
+    soundManager.playVariant(Son.VIDRIO_PISAR_1)
     if (!WindowRules.cutsOnClimb(kotlin.random.Random.nextDouble())) return
     combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), WindowRules.CUT_DAMAGE).toFloat() }
     survivalManager.setBleeding(true)
@@ -686,6 +693,7 @@ private fun WorldMapViewModel.climbWindowByHand() {
 /** Romper una ventana a mano (t07): hace ruido de cristales y puede cortar (algo de vida y sangrado). */
 private fun WorldMapViewModel.breakWindowByHand() {
     emitSurvivalNoise(NoiseSource.CRISTAL)
+    soundManager.playVariant(Son.VIDRIO_VENTANA_1)
     if (!WindowRules.cutsOnBreak(kotlin.random.Random.nextDouble())) return
     combatManager.updateHealth { h -> CrashInjuryRules.healthAfter(h.toDouble(), WindowRules.CUT_DAMAGE).toFloat() }
     survivalManager.setBleeding(true)
@@ -790,7 +798,7 @@ internal fun WorldMapViewModel.useBandage() {
     if (state.pack.vendas <= 0 || !state.bleeding) return
     survivalManager.setPack(state.pack.copy(vendas = state.pack.vendas - 1))
     survivalManager.setBleeding(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     // t87: una venda sobre una herida ya sucia se ensucia y la herida sigue empeorando hasta desinfectarla.
     val dirty = WoundRules.isDirty(state.woundDirt)
     viewModelScope.launch { showSurvivalPrompt(getString(if (dirty) Res.string.survival_bandage_dirty else Res.string.survival_bandaged)) }
@@ -802,7 +810,7 @@ internal fun WorldMapViewModel.disinfectWound() {
     if (!state.enabled || !WoundRules.canDisinfect(state.pack, state.woundDirt, state.bleeding)) return
     survivalManager.setPack(WoundRules.disinfect(state.pack))
     survivalManager.setWoundDirt(0.0)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wound_disinfected)) }
 }
 
@@ -813,7 +821,7 @@ internal fun WorldMapViewModel.sutureWound() {
     survivalManager.setPack(WoundRules.suture(state.pack))
     survivalManager.setBleeding(false)
     survivalManager.setWoundDirt(WoundRules.dirtAfterSuture(state.woundDirt))
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_wound_sutured)) }
 }
 
@@ -843,7 +851,7 @@ internal fun WorldMapViewModel.buildBarrel() {
     barrels["$LOOT_BARREL_PREFIX$barrelCounter"] = Triple(here.latitude, here.longitude, 0.0)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.MARTILLO)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_barrel_built)) }
 }
 
@@ -917,7 +925,7 @@ internal fun WorldMapViewModel.dismantleNearestCar() {
     onSkillUse(Skill.CARPINTERIA, DismantleRules.XP)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.TALADRO)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_dismantle_done)) }
 }
 
@@ -929,6 +937,7 @@ internal fun WorldMapViewModel.readMap() {
         .filter { MapReadRules.within(here.latitude, here.longitude, it.latitude, it.longitude) && !lootTaken.containsKey("${BuildingSearchRules.ID_PREFIX}${it.id}") }
         .map { it.profile }
     toggleWorldInventory(false)
+    soundManager.playEffect(Son.UI_MAPA_ABRIR)
     viewModelScope.launch {
         if (profiles.isEmpty()) {
             showSurvivalPrompt(getString(Res.string.survival_map_none))
@@ -961,7 +970,7 @@ internal fun WorldMapViewModel.buildFence() {
     fences["$LOOT_FENCE_PREFIX$fenceCounter"] = Pair(here.latitude, here.longitude)
     lootCellKey = Long.MIN_VALUE
     toggleWorldInventory(false)
-    soundManager.playItem()
+    soundManager.playEffect(Son.MARTILLO)
     onSkillUse(Skill.CARPINTERIA, 1)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fence_built)) }
 }
@@ -973,7 +982,7 @@ internal fun WorldMapViewModel.toggleFlashlight() {
     if (state.flashlightOn) survivalManager.setFlashlight(false)
     else if (FlashlightRules.canTurnOn(state.flashlightCharge)) survivalManager.setFlashlight(true)
     else viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_flashlight_dead)) }
-    soundManager.playItem()
+    soundManager.playEffect(Son.INTERRUPTOR)
 }
 
 /** Cambia las pilas: gasta una y devuelve [FlashlightRules.BATTERY_CHARGE] de batería. */
@@ -1050,7 +1059,7 @@ internal fun WorldMapViewModel.toggleRadio() {
         radioLastMs = 0L
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_radio_on)) }
     }
-    soundManager.playItem()
+    soundManager.playEffect(Son.INTERRUPTOR)
 }
 
 /** La radio encendida da una noticia cada [RadioRules.PERIOD_MS] y gasta una pila cada [RadioRules.PILA_EVERY] avisos (cada segundo). */
@@ -1098,7 +1107,7 @@ internal fun WorldMapViewModel.eatRaw() {
     val (pack, needs) = PoisonRules.eatRaw(state.pack, state.needs)
     survivalManager.setPack(pack)
     survivalManager.setNeeds(needs)
-    soundManager.playItem()
+    soundManager.playVariant(Son.COMER)
     rollPoison(PoisonRules.rawRisk(skillLevel(Skill.COCINA)), Res.string.survival_raw_ok)
 }
 
@@ -1109,7 +1118,7 @@ internal fun WorldMapViewModel.drinkDirty() {
     val (pack, needs) = PoisonRules.drinkDirty(state.pack, state.needs)
     survivalManager.setPack(pack)
     survivalManager.setNeeds(needs)
-    soundManager.playItem()
+    soundManager.playEffect(Son.BEBER)
     rollPoison(PoisonRules.dirtyRisk(skillLevel(Skill.COCINA)), Res.string.survival_dirty_ok)
 }
 
@@ -1183,7 +1192,7 @@ internal fun WorldMapViewModel.updateBarrels(seconds: Double) {
 internal fun WorldMapViewModel.equipSurvivalWeapon(kind: WeaponKind) {
     val equipped = WeaponRules.equip(survivalManager.state.value.arsenal, kind) ?: return
     survivalManager.setArsenal(equipped)
-    soundManager.playItem()
+    soundManager.playVariant(Son.UI_ARMA_CAMBIAR_1)
 }
 
 /** Crafteo desde el inventario: 2 refrescos + 1 pizza guardados = 1 botiquín. */
@@ -1197,7 +1206,7 @@ internal fun WorldMapViewModel.useSurvivalKit() {
     survivalManager.setPack(used)
     survivalManager.setBleeding(false)
     survivalManager.setFractureHealsAt(0L)
-    soundManager.playItem()
+    soundManager.playEffect(Son.CURACION)
     heal(SurvivalCrafting.KIT_HEAL)
     viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_kit_used)) }
 }

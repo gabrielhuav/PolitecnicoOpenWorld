@@ -52,7 +52,7 @@ internal fun WorldMapViewModel.handleCarjack(driving: Boolean, aggressorAdjacent
         return
     }
     // Si vas acelerando (te mueves), no pueden bajarte: reinicia el contador.
-    val movingFast = kotlin.math.abs(_uiState.value.vehicleSpeed) > MAX_SPEED * 0.25
+    val movingFast = kotlin.math.abs(_uiState.value.vehicleSpeed) > topeCoche * 0.25
     if (movingFast) {
         wantedManager.clearCarjack()
         return
@@ -66,7 +66,7 @@ internal fun WorldMapViewModel.handleCarjack(driving: Boolean, aggressorAdjacent
 
 // Baja al jugador del coche a la fuerza (deja el auto abandonado en su sitio).
 internal fun WorldMapViewModel.forceExitVehicle() {
-    exitVehicle(forced = true)
+    if (exitVehicle(forced = true)) sonarJalon()
 }
 
 // Simula y difunde la policía PROPIA (el dueño del nivel de búsqueda). Se llama cada
@@ -80,13 +80,13 @@ internal fun WorldMapViewModel.runPoliceTick(location: GeoPoint) {
     val tick = policeManager.update(
         playerLat = location.latitude,
         playerLon = location.longitude,
-        roadNetwork = roadNetwork,
+        roadNetwork = estado3d.callesPatrullas ?: roadNetwork,
         wantedLevel = wanted,
         canShoot = wanted >= 3,   // solo disparan con 3+ estrellas
         playerInVehicle = driving,
         now = now,
-        snap = { gp -> getNearestPointOnNetwork(gp) },
-        pathfind = { from, to -> findRoadRoute(from, to) },   // A* real por calles
+        snap = { gp -> if (estado3d.callesPatrullas != null) getNearestCarRoadPoint(gp) else getNearestPointOnNetwork(gp) },
+        pathfind = { from, to -> findRoadRoute(from, to, estado3d.grafoPatrullas ?: grafoCalles) },   // A* real por calles
         prankedyLoc = prankedyManager.location,
         isPrankedyFighting = prankedyManager.location != null && prankedyManager.phase != ovh.gabrielhuav.pow.domain.models.ai.PrankedyPhase.DEAD &&
                              (prankedyManager.animState == ovh.gabrielhuav.pow.domain.models.ai.PrankedyAnimState.ATTACK || prankedyManager.animState == ovh.gabrielhuav.pow.domain.models.ai.PrankedyAnimState.RUN_TANQUE),
@@ -98,10 +98,13 @@ internal fun WorldMapViewModel.runPoliceTick(location: GeoPoint) {
     val freshShots = if (tick.shots.isNotEmpty())
         tick.shots.map { PoliceShot(it.first, it.second, now) } else emptyList()
     wantedManager.mergeAndPrunePoliceShots(freshShots, now, 450L)
+    tick.shots.firstOrNull()?.let { sonarDisparoLejano(it.first) }
 
     // Daño que los policías te hacen (golpes/disparos). En coche NO te hacen daño
     // directo: te persiguen y, si te detienes, te bajan del vehículo (carjack).
     if (tick.damage > 0f && !driving) {
+        // Sin balazos fue un golpe. El tick no dice de quién; a esa distancia es el policía más cercano.
+        if (tick.shots.isEmpty()) tick.units.filter { it.type == NpcType.POLICE_COP }.minByOrNull { distance(location, it.location) }?.let { sonarPolicia(it.id) }
         viewModelScope.launch(Dispatchers.Main) { takeDamage(tick.damage) }
     }
     if (tick.prankedyDamage > 0f) {

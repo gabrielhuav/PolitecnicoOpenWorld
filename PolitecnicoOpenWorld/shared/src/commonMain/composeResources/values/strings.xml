@@ -390,6 +390,7 @@
     <string name="obj_m2_recuperar_mochila_desc">La mochila quedó escondida en un salón de la ESCOM. El salón está en clases: usa la LATA APESTOSA.</string>
     <string name="obj_m2_recuperar_mochila_title">Recupera la mochila de Prankedy</string>
     <string name="obj_m3_evidencia_desc">Dentro hay infectados. Encuentra la evidencia 🧪 en el laboratorio y sal con vida.</string>
+    <string name="wm_m3_left_without_evidence">🧪 Saliste sin la evidencia. Para volver a entrar, aléjate un poco y regresa al 🎯.</string>
     <string name="obj_m3_evidencia_title">Recupera la evidencia del laboratorio</string>
     <string name="obj_m3_infiltrarse_desc">Evade el cordón de granaderos SIN que te vean y llega a la entrada.</string>
     <string name="obj_m3_infiltrarse_title">Infíltrate en la ENCB</string>
@@ -455,12 +456,15 @@
     <string name="sf_records_col_rate">Efect.</string>
     <string name="settings_exit_to_menu">SALIR AL MENÚ</string>
     <string name="settings_map_isometric">Vista isométrica (experimental)</string>
+    <string name="settings_map_3d">Mundo 3D</string>
     <string name="settings_survival_title">Modo supervivencia</string>
     <string name="settings_survival_desc">Activa hambre, sed, cansancio e infección en el mundo abierto.</string>
     <string name="settings_style_title">Estilo de juego</string>
-    <string name="settings_style_desc">Clásico es la versión anterior: mapa plano, sin supervivencia. Zomboid es la nueva: vista isométrica y supervivencia.</string>
+    <string name="settings_style_desc">Mundo 3D: la ciudad en tercera persona, primera persona o vista aérea. Zomboid: vista isométrica y supervivencia. Clásico: mapa plano, como la versión anterior.</string>
     <string name="settings_style_classic">Clásico</string>
     <string name="settings_style_zomboid">Zomboid</string>
+    <string name="settings_style_3d">Mundo 3D</string>
+    <string name="settings_style_3d_note">En Mundo 3D la supervivencia está apagada. Cambia de cámara con el botón Vista mientras juegas.</string>
     <string name="settings_style_classic_note">En el estilo Clásico la supervivencia está apagada. Elige Zomboid para activarla.</string>
     <string name="survival_bitten">🧟 ¡Te mordieron! Podrías estar infectado</string>
     <string name="survival_no_money">💵 No te alcanza el dinero</string>
@@ -474,6 +478,31 @@
     <string name="survival_sleep_zombies">No puedes dormir con zombis cerca</string>
     <string name="survival_sleep_rested">No tienes sueño</string>
     <string name="survival_blackout_started">🔌 Se fue la luz: las noches serán más oscuras y la tienda cerró</string>
+    <!-- Puestos de comida del mundo 3D -->
+    <string name="food_press_x">PRESIONA X PARA COMPRAR COMIDA</string>
+    <string name="food_title">PUESTO DE COMIDA</string>
+    <string name="food_hint">Elige qué comer:</string>
+    <string name="food_money">Tienes $%1$d</string>
+    <string name="food_gives_health">+%1$d de salud</string>
+    <string name="food_gives_hunger">+%1$d de comida, +%2$d de salud</string>
+    <string name="food_gives_both">+%1$d de comida, +%2$d de agua, +%3$d de salud</string>
+    <string name="food_health_full">Ya tienes la salud al máximo</string>
+    <string name="food_eaten">✅ %1$s (-$%2$d)</string>
+    <string name="food_taco_al_pastor">Taco al pastor</string>
+    <string name="food_taco_suadero">Taco de suadero</string>
+    <string name="food_quesadilla">Quesadilla</string>
+    <string name="food_gordita">Gordita de chicharrón</string>
+    <string name="food_tlacoyo">Tlacoyo</string>
+    <string name="food_torta">Torta</string>
+    <string name="food_hamburguesa">Hamburguesa</string>
+    <string name="food_tamal">Tamal</string>
+    <string name="food_atole">Atole</string>
+    <string name="food_elote">Elote</string>
+    <string name="food_esquites">Esquites</string>
+    <string name="food_mango_chile">Mango con chile</string>
+    <string name="food_manzana">Manzana</string>
+    <string name="food_platano">Plátano</string>
+    <string name="food_naranja">Naranja</string>
     <string name="survival_blackout_shop">Sin luz: la tienda no vende</string>
     <string name="survival_skill_up">📈 %1$s: nivel %2$d</string>
     <string name="survival_skill_combate">Combate</string>
@@ -512,8 +541,8 @@
     <string name="survival_zone_cleared">🧟 Zona despejada: ya no nacen más zombis aquí</string>
     <string name="survival_container_looted">📦 Contenedor saqueado</string>
     <string name="survival_item_stored">🎒 Guardado en la mochila</string>
-    <string name="survival_kit_crafted">🩹 Botiquín creado</string>
-    <string name="survival_kit_used">🩹 Botiquín usado (+40 HP)</string>
+    <string name="survival_kit_crafted">💊 Botiquín creado</string>
+    <string name="survival_kit_used">💊 Botiquín usado (+40 HP)</string>
     <string name="survival_weapon_found">🔫 Arma recogida</string>
     <string name="survival_ammo_found">🔫 Munición recogida</string>
     <string name="survival_no_ammo">🔫 Sin munición</string>
@@ -526,7 +555,7 @@
     <string name="survival_bail_hit">💥 Te golpeaste al bajar con el coche en movimiento</string>
     <string name="survival_shove_tired">😮‍💨 Sin aliento para empujar</string>
     <string name="survival_fracture">🦴 ¡Te fracturaste! Caminas más lento un rato (o usa un botiquín)</string>
-    <string name="survival_hotwire">🔧 Le hiciste el puente al coche: el motor hizo ruido</string>
+    <string name="survival_hotwire">⚙️ Le hiciste el puente al coche: el motor hizo ruido</string>
     <string name="survival_coat_found">🧥 Encontraste un abrigo: te protege del frío</string>
     <string name="survival_gear_found_head">🧢 Encontraste un casco: protege la cabeza de las mordidas</string>
     <string name="survival_gear_found_hands">🧤 Encontraste guantes: protegen las manos de las mordidas</string>
@@ -551,7 +580,7 @@
     <string name="survival_very_tired">😴 Estás agotado: caminas más lento, duerme un rato</string>
     <string name="survival_key_used">🔑 Abriste el coche con una llave</string>
     <string name="survival_group_no_room">👥 No caben todos: %1$d esperan y vuelven contigo al bajar</string>
-    <string name="survival_hotwire_failed">🔧 El puente falló: el motor hizo ruido, inténtalo otra vez</string>
+    <string name="survival_hotwire_failed">⚙️ El puente falló: el motor hizo ruido, inténtalo otra vez</string>
     <string name="survival_bandaged">🩹 Venda aplicada</string>
     <string name="survival_bandage_stored">🩹 Venda guardada</string>
     <string name="survival_out_of_breath">🫁 Sin aliento: solo puedes caminar</string>
@@ -604,6 +633,7 @@
     <string name="zinterior_stink_thrown">💨 ¡Lanzaste la LATA APESTOSA! El olor es INSOPORTABLE…</string>
     <string name="zinterior_backpack_taken">🎒 ¡Mochila de Prankedy! Inventario DESBLOQUEADO (%1$d slots).</string>
     <string name="zinterior_evidence_recovered">🧪 ¡Evidencia recuperada! Saliendo de la ENCB…</string>
+    <string name="zinterior_assault_door_closed">🔒 Esta puerta está bloqueada. La evidencia está en el Laboratorio 1 (←).</string>
     <string name="zinterior_key_need">🔒 Necesitas la llave correcta. Vuelve al Laboratorio 1 (←) y recoge una.</string>
     <string name="zinterior_key_try">🔒 Prueba la llave en tu inventario (mantén Y). Si no es, deséchala y busca otra.</string>
     <string name="zinterior_no_firearm">🔒 Aún no tienes un arma de fuego. Complétala en la Misión 3 (ENCB).</string>
@@ -670,4 +700,5 @@
     <string name="survival_profile_generico">Edificio</string>
     <string name="survival_profile_casa">Casa</string>
     <string name="survival_profile_taller">Taller</string>
+    <string name="dyn_outbreak_attack">Un infectado atacó a alguien cerca de aquí</string>
 </resources>

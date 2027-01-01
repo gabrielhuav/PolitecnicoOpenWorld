@@ -29,6 +29,7 @@ import ovh.gabrielhuav.pow.domain.models.map.safeBoardingHeading
 // inventario de interiores (currentInteriorInventory). Probar/desechar siguen siendo de
 // interiores (ahí vive la lógica del puzzle).
 fun WorldMapViewModel.toggleWorldInventory(show: Boolean) {
+    if (show && conSonidosNuevos && !_uiState.value.showWorldInventory) soundManager.playEffect(Son.ABRIR_MOCHILA)
     _uiState.update { it.copy(showWorldInventory = show) }
     if (!show) drainSurvivalPrompts()
 }
@@ -70,11 +71,13 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 npcAiManager.pendingDespawns.add(carId)
                 if (carNpc.isFirstTimeBoarded) {
                     spawnOustedDriver(carNpc.location)
+                    sonarJalon()
                     raiseWantedLevel(1) // robar un auto ocupado es delito → +1 estrella
                 }
                 // Si el coche traía skin de patrulla (una patrulla que abandonaste), al
                 // re-subirte vuelves a conducirla con el skin de policía.
-                _uiState.update { it.copy(isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, currentVehicleId = carId, vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (carNpc.rotationAngle + 90f) % 360f, carNpc.bodyDimensions), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
+                val asiento = if (en3d) carNpc.location else loc // en 3D te subes al coche; no viene el coche a ti
+                _uiState.update { it.copy(currentLocation = if (en3d) asiento else it.currentLocation, isDriving = true, currentVehicleModel = carNpc.carModel, currentVehicleColor = carNpc.carColor, currentVehicleId = carId, vehicleRotation = exteriorCollisions.safeBoardingHeading(asiento, (carNpc.rotationAngle + 90f) % 360f, carNpc.bodyDimensions), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false, isDrivingPoliceCar = carNpc.isPoliceSkin) }
                 logVehicleVisualTransition("board-civil")
                 onCarDoor(boarding = true, firstTime = carNpc.isFirstTimeBoarded, carId = carId, method = boardingMethod)
                 announceSeats(carNpc.carModel, carId)
@@ -110,11 +113,12 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                     // el decaimiento). El nivel lo POSEE WantedManager (fachada combine).
                     wantedManager.setMaxWanted(nowMs)
                     _uiState.update { it.copy(
+                        currentLocation = if (en3d) boarded.location else it.currentLocation,
                         isDriving = true,
                         currentVehicleModel = boarded.carModel,
                         currentVehicleColor = boarded.carColor,
                         currentVehicleId = boarded.id,
-                        vehicleRotation = exteriorCollisions.safeBoardingHeading(loc, (boarded.rotationAngle + 90f) % 360f, boarded.bodyDimensions),
+                        vehicleRotation = exteriorCollisions.safeBoardingHeading(if (en3d) boarded.location else loc, (boarded.rotationAngle + 90f) % 360f, boarded.bodyDimensions),
                         vehicleSpeed = 0.0,
                         vehicleIsFirstTimeBoarded = false,
                         isDrivingPoliceCar = true
@@ -126,6 +130,7 @@ internal fun WorldMapViewModel.onInteractButtonPressed() {
                 }
             }
         } else {
+            if (frenarParaBajar3d()) return
             if (exitVehicle(forced = false)) {
                 lastVehicleToggleMs = nowMs
                 onCarDoor(boarding = false)
@@ -163,11 +168,13 @@ internal fun WorldMapViewModel.handleInteraction() {
             return
         }
 
-        val nearby = collectiblesManager.state.value.nearbyCollectible ?: return
+        // Los puestos de comida van al final: una puerta, un objeto o un vendedor al alcance siempre ganan la X.
+        val nearby = collectiblesManager.state.value.nearbyCollectible ?: return openStreetFoodMenu()
 
         when {
             nearby.id.startsWith(ovh.gabrielhuav.pow.domain.models.survival.SurvivalLoot.ID_PREFIX) -> pickUpSurvivalLoot(nearby.id)
             nearby.id == "global_zombie_hand" -> toggleGlobalZombieMode()
+            nearby.id.startsWith(PUERTA_3D) -> entrarPorPuerta3d(nearby.id)
             nearby.name == "Objeto Misterioso ESCOM" -> {
                 pendingZombieMinigame = true
                 _uiState.update {
@@ -239,7 +246,8 @@ internal fun WorldMapViewModel.handleInteraction() {
             }
             nearby.id.startsWith("CAT_") -> {
                 // Acariciar al gato: +10% de vida
-                soundManager.playItem()
+                soundManager.playEffect(Son.GATO)
+                if (conSonidosNuevos) soundManager.playEffect(Son.GATO_RONRONEO, delayMs = 980L)
                 combatManager.updateHealth { (it + 10f).coerceAtMost(100f) }
                 showHealthBar = true
                 
@@ -258,6 +266,7 @@ internal fun WorldMapViewModel.onClaimCollectiblePressed() {
 
         if (itemToClaim.name == "Objeto Misterioso ESCOM" ||
             itemToClaim.id == ShineCTOLocation.MARKER_ID ||
+            itemToClaim.id.startsWith(PUERTA_3D) ||
             itemToClaim.id.startsWith("escom_door_")) {
             return
         }
@@ -269,6 +278,7 @@ internal fun WorldMapViewModel.onClaimCollectiblePressed() {
                 collectiblesManager.claim(itemToClaim)
                 _uiState.update { it.copy(interactionPrompt = null) }
                 // ECONOMÍA: cada coleccionable reclamado da dinero (ver WorldMapEconomy.kt).
+                if (conSonidosNuevos) soundManager.playEffect(Son.UI_OBJETO_NUEVO)
                 addMoney(COLLECTIBLE_MONEY)
             }
         }

@@ -16,7 +16,10 @@
 
 ## Cómo usar / How to use
 
-**🍏 Estado (2026-12-30): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); la rama `ios/1.0.2` trae la 1.0.2 (4), aún sin subir.** En iPhone solo existen
+**🎮 Mundo 3D (2026-12-31):** en Android el mundo abierto se juega en 3D estilo PS1, en tercera persona, en primera o desde
+arriba, y empieza en la UAM Azcapotzalco. Todo en [`MUNDO/09_MUNDO_3D.md`](MUNDO/09_MUNDO_3D.md).
+
+**🍏 Estado (2026-12-31): Titulación por Combate está en la App Store (1.0.1 (3) desde el 2026-12-05); el código de la 1.0.2 (4) ya está en `main` (PR #214) y su envío a Apple falta por anotar en `_SESION_ACTUAL.md`. En Android, la campaña hasta la M2 y su arte van en el PR #216.** En iPhone solo existen
 TITULACIÓN POR COMBATE, COLECCIONABLES y AJUSTES; lo decide `PowModos.kt` (`modosDe(IOS)` y
 `MODOS_EN_OBRAS_VISIBLES = false`). El mundo abierto con su multijugador, el Modo Historia y los zombis
 siguen en el código, **exclusivos de Android** (ya publicado en Google Play). El multijugador de
@@ -47,7 +50,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
    política de comentarios y los campos "⚠️ LO POSEE XManager").
 6. Si el asistente necesita un archivo concreto, búscalo en la tabla "Key files" (archivo 04/05)
    y pásale solo ese.
-7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **1309 ejecuciones de tests** (167 `:app` + 564 `:shared` JVM + 578 `:shared` iOS) deben seguir en verde. Medido el 2026-12-30 en la Mac, rama `ios/1.0.2`; las 14 de más en iOS son de `shared/src/iosTest`. El CI corre las tres (`pr-quality-gate.yml` e `ios-quality-gate.yml`).
+7. **Tras cualquier cambio, actualiza estos docs (00–14)** y, si es user-facing, el README **público** de la raíz del repo (ver 09). Las **1436 ejecuciones de tests** (198 `:app` + 612 `:shared` JVM + 626 `:shared` iOS) deben seguir en verde. Las 810 de Android, medidas el 2026-12-31 en Windows (PR #216 con el #214 ya unido); las de iOS son la suma esperada: las 612 comunes y 14 que son de `shared/src/iosTest`. El CI corre las tres (`pr-quality-gate.yml` e `ios-quality-gate.yml`).
 
 **EN:**
 1. Upload/paste this whole folder (or just the relevant files) to the assistant.
@@ -107,6 +110,7 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 12 | `12_PLAN_MUNDO_ABIERTO_iOS.md` | ⏸️ **EN PAUSA (2026-11-21):** iOS se lanza solo con Titulación; no retomar sin decisión del dueño. 🌎🍏 **Portar el MUNDO ABIERTO a iOS — plan medido.** Cuánto es (30 302 líneas), los 2 bloqueadores contados (osmdroid y `R.string`) y las 8 fases en orden, con **la cadena exacta que bloquea el `WorldMapViewModel`** y por qué se paró donde se paró. El tamaño y los límites de tienda están en el doc 13. **Léelo antes de tocar `map_exterior` o `interiores`.** |
 | 13 | `13_ASSETS_Y_TAMANO.md` | 🗜️ **Qué se sube a cada tienda y cuánto puede pesar.** Los límites REALES verificados en la fuente (**Play: 500 MB de módulo base ← el que aprieta · App Store: 4 GB, los 200 MB son solo un aviso**), dónde está el peso del AAB medido, **qué formato de audio va en cada sitio y por qué** (Ogg solo-Android por el bucle; `.m4a` para lo compartido porque iOS no lee Ogg) y el plan de adelgazamiento con `tools/optimizar_assets_produccion.sh`. **Léelo antes de añadir cualquier asset.** |
 | 14 | `14_INSTALAR_EN_IPHONE_Y_SIMULADOR.md` | 📲 **Instalar POW en un iPhone y en el simulador, paso a paso.** Cada paso a mano (Android Studio / Xcode) y por terminal (lo que hace una IA). Firma con cuenta gratuita sin tocar el proyecto, "Desarrollador no confiable", el límite de 7 días, ⚠️ **Xcode 27 ya no trae `Simulator.app`**, y la tabla de errores (incluido "el combate no suena" = modo silencio). **MEDIDO 2026-11-15.** |
+| 15 | `15_ESTANDAR_ARTE.md` | 🎨 **Estándar de arte: medidas, estilo y ropa fija de todo lo que se dibuja** (cómic, isométrico, 2D, objetos y fondos). Lo vigila `ArtStandardTest`. Léelo antes de pedir o integrar arte. |
 | — | `RESULTADO_MAC_appstore_final.md` | 🍏 **Prueba final de iOS para la App Store (Mac, 2026-11-21).** Tests de `:shared` en iOS y JVM, builds Release (heap de 6 GB, `ARCHS=arm64`), bundle (ícono, manifiesto ampliado y medido, cifrado), recorrido en simulador de iPhone/iPad y en un iPhone 15 real, decisiones del dueño (Modo Desarrollador solo en Debug, iPad a pantalla completa, personas reales con nota al revisor), capturas de tienda y **pasos de App Store Connect**. Sustituye al traspaso `PROMPT_MAC_appstore_final.md` (retirado). |
 | — | `APPSTORE_FICHA.md` | 🛍️ **La ficha de la App Store, lista para pegar.** Nombre, subtítulo, texto promocional, palabras clave y descripción en español e inglés con sus longitudes medidas, categoría, privacidad ("Actividad en juegos", sin vincular a la identidad ni rastreo), cuestionario de edad, disponibilidad (desmarcar Mac y Vision Pro), orden de capturas y nota para App Review. Lo que decide el dueño va marcado 🟡. |
 | — | `TRASPASO_CHATGPT_APPSTORE.md` | 📦 **Archivar, subir y enviar una versión de iOS, comando por comando.** Es lo que se le entrega a ChatGPT; al día para la 1.0.2 (4). |
@@ -123,8 +127,13 @@ desplegables; `pr-screenshots/iphone15-pr188/README.md` conserva las 61.
 | 05 | `MUNDO/05_ZOMBIE_MINIGAME.md` | Minijuego zombi: VM, tick offline/online, constantes, render, diseñador |
 | 06 | `MUNDO/06_INTERIOR_METRO.md` | Interiores ESCOM + metro + CollisionGrid |
 | 08 | `MUNDO/08_SERVERS.md` | Servidores Node.js (open world v3 + zombi) + protocolo de red |
+| 09 | **`MUNDO/09_MUNDO_3D.md`** | 🎮 Mundo abierto en 3D estilo PS1: cómo funciona, medidas, trampas y cómo regenerar sus archivos |
+| 12 | **`MUNDO/12_PUENTE.md`** | 🌉 Con el dueño fuera: él le escribe a Claude, Claude dirige a Astra; rutas y apagado final |
+| 13 | **`MUNDO/13_INTERIORES_3D.md`** | 🏫 Diseño de los interiores 3D de los campus: qué hay publicado, formato, etapas y decisiones pendientes del dueño |
 | — | `MUNDO/CAMPAIGN/` | Campaña: overview + misiones 1-3 + secundarias |
+| — | **`MUNDO/CAMPAIGN/05_DIAGNOSTICO_Y_PROPUESTA_CAMPANA.md`** | 🧭 **Diagnóstico del Modo Historia y propuesta de campaña (2026-12-19).** Arranque y misiones 1 a 3 contrastados con el código y con reproducciones en emulador, bug de la Misión 3 confirmado y reproducido, 29 hallazgos `D-xx`, propuesta (reglas de contagio, etapa del brote, Prankedy, Rey Grupero, Misión 4 en adelante), plan de cambios `C-xx` por hitos y 38 preguntas de diseño `Q-xx` para el dueño. **Es análisis y diseño: en el código solo está lo que dice su fila «Seguimiento».** |
 | — | `MUNDO/NPC_SPRITES_PIPELINE.md` | Pipeline de sprites de NPC |
+| — | **`MUNDO/CONTEXTO_MUNDO_Y_CAMPANA.md`** | 🔎 **Foto del mundo abierto y del Modo Historia tal como están en el código (2026-12-17):** cómo empieza la historia paso a paso, misiones, guardado, sistemas, bugs, diferencias con estos docs y preguntas de diseño abiertas. **Léelo antes de rediseñar la campaña.** |
 
 ### 🥊 `SF/` — peleas "Titulación por Combate"
 
@@ -190,6 +199,10 @@ Añadir un modo a `modosDe(IOS)` **no lo porta**. Detalle en `11_SEPARACION_IOS_
 | `MUNDO/NPC_SPRITES_PIPELINE.md` | Recorte estándar de NPCs del mundo. |
 | `CHECKPOINT_SENIOR_refactor.md` | Receta del patrón manager/Hilt/detekt (referencia). *(raíz)* |
 | `MUNDO/CAMPAIGN/` | Guion Modo Historia (misiones 1–3 + side). |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_CAMPANA_M2.md`** | **Prompts para generar con GPT el arte de campaña que falta hasta la Misión 2** (cómic de la M2, fondo del Salón 2009 y hojas isométricas de los protagonistas), con rutas de referencia y de salida dentro del repo. |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_COMIC_M3_M4.md`** | **Prompts para rehacer con GPT las viñetas 19 a 30 del cómic** (Misiones 3 y 4) en el estilo de las primeras, con las elecciones por confirmar (P-12 a P-15) y cómo integrarlas. |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_FINAL.md`** | **El encargo único con el arte de campaña que faltaba** (20 imágenes, hecho) y cómo se integró. Sirve de modelo. |
+| **`MUNDO/CAMPAIGN/PROMPT_GPT_ASSETS_EXTRA.md`** | **El encargo de las 7 imágenes que faltaban** (ya integradas): Prankedy convertido, objetos y muebles isométricos. |
 | `_ARCHIVO/` | **Histórico. NO son tareas.** Solo quedan los planes y traspasos que el código o los docs citan por nombre (`PLAN_DI_hilt.md`, `PLAN_SF_EN_iOS.md`, etc.). La purga del 2026-11-21 retiró 30 docs ejecutados o sin referencias; siguen en el historial de git. |
 
 ---

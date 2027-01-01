@@ -56,6 +56,16 @@ class WantedManagerTest {
     }
 
     @Test
+    fun una_partida_guardada_no_pierde_una_estrella_al_cargar() {
+        val m = WantedManager()
+        m.setWantedLevel(3, now = 1_000_000L)
+        m.tickWantedDecay(now = 1_000_033L)
+        assertEquals(3, m.state.value.wantedLevel)
+        m.tickWantedDecay(now = 1_060_000L)
+        assertEquals(2, m.state.value.wantedLevel)
+    }
+
+    @Test
     fun set_wanted_level_coerces_to_valid_range() {
         val m = WantedManager()
         m.setWantedLevel(9)

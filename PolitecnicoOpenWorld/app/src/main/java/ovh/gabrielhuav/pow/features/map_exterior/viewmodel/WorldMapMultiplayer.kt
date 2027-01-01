@@ -273,6 +273,15 @@ internal fun WorldMapViewModel.addRemoteEntity(remote: MultiplayerNpc) {
         )
     }
 
+/**
+ * Olvida los NPC que la IA dejó lejos. En línea no se borran, se marcan como del servidor: él los sigue listando a tu nombre y
+ * no te los reenviaría, así que al volver los verían congelados los demás. Marcados, los retomas al volver o se van con
+ * MASTER_SYNC_CHECK cuando el servidor los suelte.
+ */
+internal fun java.util.concurrent.ConcurrentMap<String, Npc>.olvidarLejanos(ids: List<String>, enLinea: Boolean) = ids.forEach { id ->
+    if (enLinea) computeIfPresent(id) { _, npc -> npc.copy(isRemote = true) } else remove(id)
+}
+
 internal fun WorldMapViewModel.updateNpcsState() {
         // Civiles/jugadores remotos + policía propia (simulada) + policía remota (solo render)
         // + policía de la CAMPAÑA (escolta/chase de la Misión 1; ver WorldMapCampaignPolice.kt)

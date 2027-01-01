@@ -23,9 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ovh.gabrielhuav.pow.R
 import ovh.gabrielhuav.pow.data.repository.SaveGameRepository
 import ovh.gabrielhuav.pow.data.repository.SaveSlotSummary
 import ovh.gabrielhuav.pow.domain.models.campaign.SchoolCatalog
@@ -33,6 +35,8 @@ import ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 enum class SaveSlotsMode { LOAD, SAVE }
 
@@ -77,18 +81,18 @@ fun SaveSlotsDialog(
                     val label = if (s.exists)
                         "Slot ${s.slot} ($kindTag) · $schoolName\n${fmt.format(Date(s.savedAt))}"
                     else
-                        "Slot ${s.slot} ($kindTag) · (vacío)"
+                        stringResource(R.string.save_slot_empty, s.slot, kindTag)
                     // Tipo de guardado del contenido (por compatibilidad con guardados antiguos).
                     val typeText = when {
-                        isAuto -> "🔒 Autoguardado (reservado)"
-                        s.saveType == "AUTO" -> "🔄 Autoguardado"
-                        else -> "💾 Guardado manual"
+                        isAuto -> "🔒 " + stringResource(R.string.save_slot_auto_reserved)
+                        s.saveType == "AUTO" -> "🔄 " + stringResource(R.string.save_slot_auto)
+                        else -> "💾 " + stringResource(R.string.save_slot_manual)
                     }
                     val locationText = if (s.interiorRoomId != null) {
                         val roomName = ZombieRoomCatalog.roomById(s.interiorRoomId!!)?.displayName ?: s.interiorRoomId
-                        "📍 Interior: $roomName"
+                        "📍 " + stringResource(R.string.save_slot_interior, roomName.orEmpty())
                     } else {
-                        "🗺️ Mapa global"
+                        "🗺️ " + stringResource(R.string.save_slot_world)
                     }
                     // GUARDAR: solo se puede en slots MANUALES. CARGAR: solo slots con partida.
                     val pickEnabled = when (mode) {
@@ -102,7 +106,9 @@ fun SaveSlotsDialog(
                             enabled = pickEnabled,
                             modifier = Modifier.weight(1f).padding(vertical = 2.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (s.exists) Color(0xFF37474F) else Color(0xFF263238)
+                                containerColor = if (s.exists) Color(0xFF37474F) else Color(0xFF263238),
+                                // El gris claro de fábrica dejaba las letras blancas ilegibles en las ranuras que no se pueden tocar.
+                                disabledContainerColor = Color(0xFF5B676D)
                             )
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -112,12 +118,12 @@ fun SaveSlotsDialog(
                                     fontSize = 13.sp,
                                     fontWeight = if (s.exists) FontWeight.Bold else FontWeight.Normal
                                 )
-                                Text(typeText, color = Color(0xFF80CBC4), fontSize = 10.sp)
+                                TextoConIcono(typeText, IconoPow.CANDADO, "🔒", color = Color(0xFF80CBC4), fontSize = 10.sp)
                                 if (s.exists) {
-                                    Text(locationText, color = Color(0xFFB0BEC5), fontSize = 10.sp)
+                                    TextoConIcono(locationText, IconoPow.MAPA, "🗺️", color = Color(0xFFB0BEC5), fontSize = 10.sp)
                                 }
                                 if (mode == SaveSlotsMode.SAVE && s.exists && !isAuto) {
-                                    Text("Sobrescribir", color = Color(0xFFFFCC80), fontSize = 10.sp)
+                                    Text(stringResource(R.string.save_slot_overwrite), color = Color(0xFFFFCC80), fontSize = 10.sp)
                                 }
                             }
                         }
@@ -136,20 +142,20 @@ fun SaveSlotsDialog(
                             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("¿Eliminar esta partida?", color = Color(0xFFFFAB91), fontSize = 12.sp)
+                            Text(stringResource(R.string.save_slot_delete_ask), color = Color(0xFFFFAB91), fontSize = 12.sp)
                             Spacer(Modifier.width(8.dp))
                             TextButton(onClick = {
                                 onDelete(s.slot)
                                 summaries = summariesProvider()
                                 confirmDeleteSlot = null
-                            }) { Text("Sí", color = Color(0xFFEF5350)) }
-                            TextButton(onClick = { confirmDeleteSlot = null }) { Text("No") }
+                            }) { Text(stringResource(R.string.common_yes), color = Color(0xFFEF5350)) }
+                            TextButton(onClick = { confirmDeleteSlot = null }) { Text(stringResource(R.string.common_no)) }
                         }
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }
     )
 }

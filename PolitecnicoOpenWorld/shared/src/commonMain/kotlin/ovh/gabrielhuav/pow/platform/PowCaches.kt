@@ -1,6 +1,7 @@
 package ovh.gabrielhuav.pow.platform
 
 import ovh.gabrielhuav.pow.features.streetfighter.ui.SfPreviewCache
+import ovh.gabrielhuav.pow.platform.imagen.PowIconoCache
 import ovh.gabrielhuav.pow.platform.imagen.PowImagenCache
 
 /**
@@ -45,6 +46,7 @@ object PowCaches {
     /** Suelta TODA la memoria reciclable de `:shared`. Es seguro llamarlo en cualquier momento. */
     fun liberarTodo() {
         PowImagenCache.limpiar()
+        PowIconoCache.limpiar()
         SfPreviewCache.limpiar()
     }
 }

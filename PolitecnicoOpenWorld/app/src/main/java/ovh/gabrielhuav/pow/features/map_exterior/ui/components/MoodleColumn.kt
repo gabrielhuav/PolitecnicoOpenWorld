@@ -26,6 +26,8 @@ import ovh.gabrielhuav.pow.domain.models.survival.SurvivalCrafting
 import ovh.gabrielhuav.pow.domain.models.survival.TemperatureRules
 import ovh.gabrielhuav.pow.domain.models.survival.WetnessRules
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapState
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 /** Moodles (t11): fila de iconos con gravedad (puntos) para lo que molesta ahora; vacía si todo va bien. */
 @Composable
@@ -63,7 +65,7 @@ private fun MoodleChip(moodle: Moodle) {
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(iconOf(moodle.kind), fontSize = 16.sp)
+        TextoConIcono(iconOf(moodle.kind), dibujoDe(moodle.kind), iconOf(moodle.kind), fontSize = 16.sp)
         Text("●".repeat(moodle.level), color = tint, fontSize = 6.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -80,6 +82,15 @@ private fun nameOf(kind: MoodleKind): Int = when (kind) {
     MoodleKind.FRIO -> R.string.moodle_frio
     MoodleKind.HERIDO -> R.string.moodle_herido
     MoodleKind.MOJADO -> R.string.moodle_mojado
+}
+
+/** Dibujo propio del moodle; los que no tienen uno con el mismo significado siguen con su emoji. */
+private fun dibujoDe(kind: MoodleKind): IconoPow? = when (kind) {
+    MoodleKind.HAMBRE -> IconoPow.TACO
+    MoodleKind.SED -> IconoPow.BOTELLA_AGUA
+    MoodleKind.CARGA -> IconoPow.MOCHILA
+    MoodleKind.HERIDO -> IconoPow.CORAZON
+    else -> null
 }
 
 private fun iconOf(kind: MoodleKind): String = when (kind) {

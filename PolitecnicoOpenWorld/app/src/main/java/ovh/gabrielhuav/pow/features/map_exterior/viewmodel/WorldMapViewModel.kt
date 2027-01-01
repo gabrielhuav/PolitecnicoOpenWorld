@@ -132,7 +132,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             npcFullEmoji  = settingsRepository.getNpcFullEmoji(), // optimizar para gama baja (emoji total)
             showZoomWidget = settingsRepository.getShowZoomWidget(),
             showSpeedometer = settingsRepository.getShowSpeedometer(),
-            showCoordsWidget = settingsRepository.getShowCoordsWidget()
+            showCoordsWidget = settingsRepository.getShowCoordsWidget(),
+            // La escolta de la M1 espera a que se cierre el aviso del tutorial (si aún no se vio).
+            exteriorTutorialPending = !settingsRepository.getTutorialExteriorSeen()
         )
     )
     // Guardaremos el grafo de ESCOM en memoria para no leer el archivo cada vez
@@ -289,11 +291,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal val roadRouter = ovh.gabrielhuav.pow.domain.usecases.RoadRouter()
 
     // ─── Grafo de calles para A* (pathfinding de la policía) ─────────────────
-    // Adyacencia por id de nodo (calles que comparten nodo = intersección conectada),
-    // posición de cada nodo, y una rejilla id→celda para hallar el nodo más cercano.
-    internal var roadAdjacency: Map<Long, List<Long>> = emptyMap()
-    internal var roadNodePos: Map<Long, GeoPoint> = emptyMap()
-    internal var roadNodeGridById: Map<Pair<Int, Int>, List<Long>> = emptyMap()
+    internal var grafoCalles = GrafoCalles(emptyMap(), emptyMap(), emptyMap())
     internal var routeCalculationJob: Job? = null
     internal var routeRetryJob: Job? = null
     internal var lastNetworkFetchLocation: GeoPoint? = null
@@ -308,7 +306,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     internal val REFETCH_DISTANCE_DEG = 0.015
     internal val REFETCH_COOLDOWN_MS  = 5 * 60 * 1000L
-    internal val ROAD_NODE_GRID_SIZE_DEG = 0.001
+
 
     internal var lastVisibleRoadUpdateLocation: GeoPoint? = null
     // 🆕 ¿El tick anterior el jugador estaba en zona libre (ESCOM/ENCB)? Sirve para FORZAR un
@@ -446,6 +444,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var fuelEmptyAnnounced = false
     /** t03: gasolina y salud de cada coche que se dejó estacionado (id del coche → estado). */
     internal var carStates: Map<String, ovh.gabrielhuav.pow.domain.models.survival.CarState> = emptyMap()
+    /** Los últimos coches que dejaste, en cualquier modo: no se olvidan aunque te alejes. Acotado para que no se acumulen. */
+    @Volatile internal var cochesDejados: List<String> = emptyList()
     internal var pumpedHere = false
     internal val pumpLatch =ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
     internal val pumpFullLatch = ovh.gabrielhuav.pow.domain.models.survival.NoticeLatch()
@@ -678,6 +678,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
         messagesCollectorJob?.cancel()
         messagesCollectorJob = null
         remoteEntities.clear()
+        // Sin servidor mandas tú: el rol solo cambia con ROLE_UPDATE, y quien salía como invitado se quedaba con la ciudad vacía.
+        isServerDelegatedHost = true
+        npcAiManager.pendingDespawns.clear()
         updateNpcsState()
     }
 
@@ -705,6 +708,12 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     }
 
 
+    // ─── MUNDO 3D (WorldMap3d.kt) ───
+    // El motor vive aquí y no en la pantalla: sobrevive a giros, a Ajustes y a entrar y salir de interiores.
+    private val motor3dPerezoso = lazy { ovh.gabrielhuav.pow.features.map_exterior.world3d.Motor3d(getApplication()) }
+    internal val motor3d by motor3dPerezoso
+    internal val estado3d = Estado3d()
+
     // ─── GAME LOOP ───────────────────────────────────────────────────────────────
 
     private fun startGameLoop() {
@@ -719,7 +728,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                 _uiState.update { it.copy(tileSource = TileSource.LOCAL_OSM) }
             }
 
-            val cached = roadNetworkCache.get(initialLoc.latitude, initialLoc.longitude)
+            val cached = callesIncluidas3d(initialLoc) ?: roadNetworkCache.get(initialLoc.latitude, initialLoc.longitude)
             if (cached != null) {
                 _uiState.update { it.copy(roadSource = RoadSource.LOCAL_DB) }
                 applyRoadNetwork(cached, initialLoc)
@@ -753,6 +762,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             while (isActive) {
                 try {
                     _uiState.value.currentLocation?.let { location ->
+                        updateStreetFoodTick(location) // antes del corte de «misión fallida», que también cierra el menú
                         // MISIÓN FALLIDA: congela TODA la simulación de campaña/combate/IA mientras está
                         // arriba el overlay de "Misión fallida" (el movimiento ya está bloqueado). Antes el
                         // loop seguía: re-spawneaba a los policías de escolta, dejaba caminar a los 60 NPCs de
@@ -760,6 +770,13 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // sigue y los policías aparecen sin apariencia" (R3/R10). Se reanuda al REINTENTAR.
                         if (_uiState.value.showMissionFailed) {
                             if (worldMapForeground) { soundManager.stopWalk(); soundManager.stopRun(); soundManager.stopCar() }
+                            // Si se falló con la pantalla de carga puesta, la carga termina igual: si no, taparía el aviso para siempre.
+                            val e = _uiState.value
+                            if (!mundoListo) {
+                                mundo3dTick(location)
+                                maybeRefetchRoadNetwork(location)
+                                if (e.isRoadNetworkReady && e.isMapReady) _uiState.update { it.copy(npcsWarmedUp = true) }
+                            }
                             return@let
                         }
                         val inside = isInsideEscom(location.latitude, location.longitude)
@@ -822,7 +839,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     }
                                 }
                             }
-                            if (zombieNear) soundManager.playZombieNear()
+                            if (zombieNear) sonarZombiCerca()
                         }
                         } // ── fin GATE worldMapForeground (audio del mapa global) ──
 
@@ -854,7 +871,9 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // Zoom automático: 22 a pie, 21 conduciendo, 20 a muy alta velocidad.
                         updateAutoZoom()
 
-                        if (_uiState.value.isDriving) {
+                        if (_uiState.value.isDriving && en3d) {
+                            conducir3dTick(location) // velocidades de ciudad y sin carril forzado (WorldMap3d.kt)
+                        } else if (_uiState.value.isDriving) {
                             var currentSpeed = _uiState.value.vehicleSpeed
                             var currentRotation = _uiState.value.vehicleRotation
 
@@ -1068,6 +1087,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // no excluye al cerrojo interno de PowListaConcurrente (09 §KMP).
                             val shots = npcAiManager.pendingPoliceShots.drenar()
                             if (shots.isNotEmpty()) {
+                                sonarDisparoLejano(shots[0].first)
                                 wantedManager.addPoliceShots(shots.map { PoliceShot(it.first, it.second, nowS) })
                             }
                         }
@@ -1084,30 +1104,35 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         // campaña) se limpia la policía de campaña.
                         // El objetivo de la ESCOM apunta a la PUERTA real (landmark) más cercana.
                         if (isCampaignEscortActive() || isMission1ChaseActive()) syncObjectiveToEscomDoor(location)
+                        // Las misiones y la policía esperan a que se quite la pantalla de carga: antes un granadero de la
+                        // M3 te descubría mientras cargaba. Si la partida se guardó junto a él, hay unos segundos para esconderse.
+                        if (!mundoListo) mission3DetectSinceMs = System.currentTimeMillis() + GRACIA_SIGILO_MS
                         when {
                             // MISIÓN 1: escolta (2 a pie, te siguen a distancia).
                             isCampaignEscortActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                // No arranca (ni avanza) con el aviso del tutorial en pantalla (D-18).
+                                if (mundoListo && !_uiState.value.showWastedScreen &&
+                                    !_uiState.value.exteriorTutorialPending) {
                                     runCampaignEscortTick(location)
                                 }
                             }
                             // MISIÓN 1 · CHASE: persecución (6 policías) + multitud saliendo de la ESCOM.
                             isMission1ChaseActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission1ChaseTick(location)
                                 }
                             }
                             // MISIÓN 2 · "El rumor": máquina de fases (esconderse/rumor/brote/
                             // plática/mochila) sobre el campus de la ESCOM. Ver WorldMapMission2.kt.
                             isMission2StoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission2StoryTick(location)
                                 }
                             }
                             // MISIÓN 3 · "Regreso a la ENCB": viaje + cordón de granaderos
                             // (sigilo) + entrada al asalto interior. Ver WorldMapMission3.kt.
                             isMission3StoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runMission3StoryTick(location)
                                 }
                             }
@@ -1115,7 +1140,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             // la policía normal SIGUE corriendo (son misiones de mundo abierto).
                             // Ver WorldMapSideMissions.kt.
                             isSideMissionStoryActive() -> {
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runSideMissionTick(location)
                                     runPoliceTick(location)
                                 }
@@ -1130,7 +1155,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                 if ((sideMissionNpcs.isNotEmpty() || side2Spawned) && !isSideMissionStoryActive()) {
                                     clearSideMissions()
                                 }
-                                if (_uiState.value.isRoadNetworkReady && !_uiState.value.showWastedScreen) {
+                                if (mundoListo && !_uiState.value.showWastedScreen) {
                                     runPoliceTick(location)
                                 }
                             }
@@ -1151,6 +1176,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                         updateSurvivalTick()
                         updateMemoryPressureTick()
                         updateOuterBuildingsTick(location)
+                        mundo3dTick(location)
 
                         maybeRefetchRoadNetwork(location)
                         if (_uiState.value.showRoadNetwork || _uiState.value.mapProvider == MapProvider.ISOMETRIC) {
@@ -1165,15 +1191,20 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                             if (tickCount % 3 == 0L) {
                                 // Los gatos (CAT_) tienen displayName="Gato" pero NO son jugadores remotos.
                                 // Los excluimos del feed de la IA junto con los displayName vacíos.
+                                // Los vendedores solo van cuando su campus quedó atrás, para que la IA los quite con él.
                                 val npcOnlyList = remoteEntities.values.filter {
-                                    it.displayName.isNullOrEmpty() || it.id.startsWith("CAT_")
+                                    it.displayName.isNullOrEmpty() || it.id.startsWith("CAT_") ||
+                                        (it.id.startsWith("VENDOR_") && distance(location, it.location) >= 0.02)
                                 }
+                                npcAiManager.cochesProtegidos = cochesDelJugador()
+                                // Se lee una vez por paso: si cambia a la mitad (sales de multijugador), se volcaría la lista del servidor.
+                                val soyAnfitrion = isServerDelegatedHost
                                 npcAiManager.setServerNpcs(npcOnlyList)
 
                                 // Pasamos los landmarks (edificios) con sus navGraphs al motor
                                 npcAiManager.setLandmarks(_uiState.value.landmarks.filter { it.navGraph != null })
 
-                                npcAiManager.updateNpcs(location, isServerDelegatedHost)
+                                npcAiManager.updateNpcs(location, soyAnfitrion)
                                 val processedNpcs = npcAiManager.getServerNpcs()
 
                                 // HORDA MIGRATORIA: si el Host disparó una oleada, avisar al jugador.
@@ -1196,8 +1227,13 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                     remoteEntities[it.id] = it
                                 }
 
-                                if (isServerDelegatedHost) {
-                                    npcAiManager.pendingDespawns.copia().forEach { remoteEntities.remove(it) }
+                                // Se VACÍA la cola aunque no haya multijugador: si se queda, un id que vuelve a existir (el
+                                // coche que acabas de dejar) se borra en el siguiente ciclo.
+                                val quitados = if (soyAnfitrion) npcAiManager.pendingDespawns.drenar() else emptyList()
+                                quitados.forEach { remoteEntities.remove(it) }
+                                // Lo que quedó lejos solo se olvida aquí, sin avisar a nadie.
+                                remoteEntities.olvidarLejanos(npcAiManager.lejanos, enLinea = webSocketManager?.isConnected() == true)
+                                if (soyAnfitrion) {
                                     // No re-insertar coches recién abordados (snapshot viejo de la IA).
                                     processedNpcs.forEach { if (!isCarTombstoned(it.id)) remoteEntities[it.id] = it }
                                 }
@@ -1232,10 +1268,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
                                             )
                                             ws.sendMessage(PowJson.encodeToString(myData))
 
-                                            if (isServerDelegatedHost) {
-                                                val despawnsToSend = npcAiManager.pendingDespawns.drenar()
-
-                                                despawnsToSend.forEach { idToRemove ->
+                                            if (soyAnfitrion) {
+                                                quitados.forEach { idToRemove ->
                                                     ws.sendMessage(jsonOf(mapOf("type" to "NPC_DESTROY", "npcId" to idToRemove)))
                                                 }
 
@@ -1302,6 +1336,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     @Volatile internal var outerNoDataShown = false
     /** t51: paquete de edificios incluido en la app; se lee una vez (vacío si no hay archivo). */
     internal val outerPack: List<ovh.gabrielhuav.pow.domain.models.map.FootprintWay> by lazy { ovh.gabrielhuav.pow.domain.models.map.cargarPaqueteEdificios() }
+    /** Caja del paquete incluido: solo se usa si cubre todo el radio (ver OuterBuildingRules.packCovers). */
+    internal val outerPackBounds: DoubleArray? by lazy { ovh.gabrielhuav.pow.domain.models.map.OuterBuildingRules.packBounds(outerPack) }
     @Volatile internal var outerCollisionPolygons: List<ovh.gabrielhuav.pow.domain.models.map.CollisionPolygon> = emptyList()
 
     // Llama esta función en el init{} de tu ViewModel
@@ -1472,7 +1508,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     internal var campaignSchoolId: String = "escom"
     internal var inCampaign: Boolean = false
     // MODO HISTORIA: el acompañante Prankedy (fase HIRED) se enciende una sola vez por entrada
-    // de campaña, solo en el vecindario de la ENCB. setStorySpawn re-arma esta bandera.
+    // de campaña, solo junto a la ENCB y con un objetivo de la M1 (CampaignRules). setStorySpawn re-arma esta bandera.
     internal var prankedyCompanionActivated: Boolean = false
     // Slot de guardado activo (1..SaveGameRepository.SLOT_COUNT). Lo fija MainActivity al
     // COMENZAR/CARGAR; el auto-guardado al salir escribe en este slot.
@@ -1502,8 +1538,11 @@ class WorldMapViewModel @javax.inject.Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        if (motor3dPerezoso.isInitialized()) motor3d.cerrar()
         ovh.gabrielhuav.pow.features.interiores.zombies.viewmodel.InteriorLootBridge.detach()
         stopGameLoop()
+        // El gestor de sonido vive más que esta pantalla: sin esto la lluvia seguiría en el menú.
+        soundManager.setWeatherSounds(null, raining = false, nearFire = false)
         routeCalculationJob?.cancel()
         routeRetryJob?.cancel()
         messagesCollectorJob?.cancel()
@@ -1544,7 +1583,7 @@ class WorldMapViewModel @javax.inject.Inject constructor(
     fun brake(pressed: Boolean) { isBrakePressed = pressed; if (pressed) recenterIfPanning() }
     fun honkHorn() {
         if (_uiState.value.isDrivingPoliceCar) {
-            soundManager.playPolice1()
+            if (conSonidosNuevos) soundManager.playEffect(Son.COMBATE_SIRENA) else soundManager.playPolice1()
         } else {
             soundManager.playHorn()
         }
@@ -1756,7 +1795,8 @@ class WorldMapViewModel @javax.inject.Inject constructor(
             return
         }
         // Reproducir sonido de compra/consumir
-        soundManager.playItem()
+        soundManager.playEffect(Son.CAJA_REGISTRADORA)
+        if (conSonidosNuevos) soundManager.playEffect(Son.BILLETE, delayMs = 300L)
         
         // Curar al jugador y mostrar mensaje
         playerHealth = 100f

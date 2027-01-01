@@ -702,6 +702,7 @@ fun buildHtml(
         }
         // ─── PRANKEDY (compañero) ───────────────────────────────────────────────────
         // Dibuja el sprite propio de Prankedy con su marcador (paridad con OSM nativo).
+        // Su frase NO se pinta aquí: la muestra WorldMapScreenOverlays en todos los mapas.
         // Se llama CADA frame; clearPrankedy() lo oculta (al subir a un coche o al morir).
         function updatePrankedy(npc) {
             if (isZooming) return;
@@ -711,7 +712,6 @@ fun buildHtml(
             var px = Math.round(Math.max(12, ${PERSON_BOX_METERS} * ppm));
             var cachedImg = (window.imgCache && npc.imageKey) ? window.imgCache[npc.imageKey] : '';
             var flip = (npc.flip !== undefined) ? npc.flip : 1;
-            var dlg = npc.dialogue ? escapeHtml(npc.dialogue) : '';
             var hp = (npc.health === undefined || npc.health === null) ? 80 : npc.health;
             var maxHp = (npc.maxHealth === undefined || npc.maxHealth === null) ? 80 : npc.maxHealth;
             var showHb = hp < maxHp;
@@ -725,11 +725,9 @@ fun buildHtml(
                 if (el) {
                     var wrapper = el.querySelector('.pk-c');
                     var img = el.querySelector('img');
-                    var bub = el.querySelector('.pk-bub');
                     var hb = el.querySelector('.npc-hb');
                     if (img && cachedImg) { if (img.src !== cachedImg) img.src = cachedImg; img.style.transform = 'scaleX(' + flip + ')'; }
                     if (wrapper) { wrapper.style.width = px + 'px'; wrapper.style.height = px + 'px'; }
-                    if (bub) { bub.innerHTML = dlg; bub.style.display = dlg ? 'block' : 'none'; }
                     if (hb) {
                         hb.style.display = showHb ? 'block' : 'none';
                         var fill = hb.querySelector('.npc-hb-fill');
@@ -738,9 +736,7 @@ fun buildHtml(
                 }
             } else {
                 if (!cachedImg) return;
-                var bubStyle = 'position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:4px; color:#1a1a1a; background:#FFF; border:2px solid #D4AF37; padding:3px 8px; border-radius:8px; font-size:13px; font-weight:bold; white-space:pre-wrap; max-width:200px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.4); z-index:200;';
                 var html = '<div class="pk-c" style="position:absolute; transform:translate(-50%,-50%); width:' + px + 'px; height:' + px + 'px;">' + hbHtml +
-                    '<div class="pk-bub" style="' + bubStyle + ' display:' + (dlg ? 'block' : 'none') + ';">' + dlg + '</div>' +
                     '<img src="' + cachedImg + '" style="width:100%; height:100%; display:block; transform:scaleX(' + flip + ');"></div>';
                 var icon = L.divIcon({ html: html, className: '', iconSize: [0,0] });
                 prankedyMarker = L.marker([npc.lat, npc.lng], { icon: icon, interactive: false, zIndexOffset: 1500 }).addTo(map);

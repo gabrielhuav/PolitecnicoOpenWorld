@@ -58,7 +58,6 @@ internal fun NpcAiManager.moveLocalNpc(npc: Npc): Npc? {
 
         val connectedWays = navGraph.ways.filter { w ->
             w.id != way.id && w.nodes.size >= 2 && !w.nodes.any { it.isParkingSlot } &&
-                    exteriorCollisions?.localWayBlocked(landmark, w) != true &&
                     ((npc.type == NpcType.CAR && w.id < 200) || ((npc.type == NpcType.PERSON || npc.type == NpcType.CAT) && w.id >= 200)) &&
                     run {
                         var isNear = false
@@ -77,8 +76,8 @@ internal fun NpcAiManager.moveLocalNpc(npc: Npc): Npc? {
                     }
         }
 
-        if (connectedWays.isNotEmpty()) {
-            val nextWay = connectedWays.random()
+        val nextWay = randomFreeLocalWay(landmark, connectedWays)
+        if (nextWay != null) {
 
             // 👇 FIX 1b: Apuntar al nodo más cercano para seguir la línea y no pisar pasto
             var closestIdx = 0
@@ -216,6 +215,26 @@ internal fun NpcAiManager.moveLocalNpc(npc: Npc): Npc? {
     }
 }
 
+/** Mundo 3D: los peatones de una calle con coches caminan por la banqueta, no por el arroyo. */
+internal fun NpcAiManager.porBanqueta(npc: Npc, way: MapWay): Boolean =
+    banquetaDe != null && way.isForCars && way.nodes.size > 1 && npc.type == NpcType.PERSON
+
+/** Ángulo de la vía en el nodo [i], siempre en el sentido de la VÍA: quien da la vuelta regresa por la misma banqueta. */
+private fun rumboDeVia(way: MapWay, i: Int): Double {
+    val a = way.nodes[if (i > 0) i - 1 else i]; val b = way.nodes[if (i > 0) i else i + 1]
+    return atan2(b.lat - a.lat, b.lon - a.lon)
+}
+
+/** Punto de la banqueta frente al nodo [i]; el lado de la calle depende de quién es ([id]). */
+internal fun NpcAiManager.orillaDe(way: MapWay, i: Int, id: String): GeoPoint {
+    val a = rumboDeVia(way, i)
+    val d = (banquetaDe?.invoke(way.id) ?: 0.0) * (if (id.hashCode() and 1 == 0) 1.0 else -1.0)
+    return GeoPoint(way.nodes[i].lat - cos(a) * d, way.nodes[i].lon + sin(a) * d)
+}
+
+/** Unos 5 m, en grados. */
+private const val ADELANTO_BANQUETA = 0.000045
+
 internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, speedScale: Float): Npc? {
     if (npc.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED) {
         if (npc.currentLocalWay == null) return npc
@@ -264,7 +283,7 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
     if (way == null) {
         val validWays = network.filter { w ->
-            val matchType = (npc.type == NpcType.CAR && w.isForCars) || (npc.type == NpcType.PERSON && w.isForPeople)
+            val matchType = leToca(npc.type, w)
             matchType && !isNativeWayOverlappingCustom(w, activeLandmarks)
         }
 
@@ -309,6 +328,8 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
     if (nodeIndex < 0 || nodeIndex >= way.nodes.size) {
         val reachedNode = if (nodeIndex < 0) way.nodes.first() else way.nodes.last()
+        // Quien va por la banqueta no brinca al centro de la calle al llegar a la esquina.
+        val llegada = if (porBanqueta(npc, way)) npc.location else GeoPoint(reachedNode.lat, reachedNode.lon)
 
         // Si estamos comprometidos con esta vía, no re-evaluar intersecciones.
         // Simplemente corregimos el índice para que siga moviéndose.
@@ -349,7 +370,7 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
         val connectedWays = (nodeToWays.get()[reachedNode.id] ?: emptyList()).filter { w ->
             w.id != way!!.id &&
-                    ((npc.type == NpcType.CAR && w.isForCars) || (npc.type == NpcType.PERSON && w.isForPeople)) &&
+                    leToca(npc.type, w) &&
                     !isNativeWayOverlappingCustom(w, activeLandmarks)
         }
 
@@ -411,11 +432,11 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
             if (finalTargetIndex < 0 || finalTargetIndex >= nextWay.nodes.size) {
                 val newDir = direction * -1
                 val newIndex = if (nodeIndex < 0) 1 else way.nodes.size - 2
-                return npc.copy(currentWay = way, targetNodeIndex = newIndex.coerceIn(0, way.nodes.size - 1), moveDirection = newDir, location = GeoPoint(reachedNode.lat, reachedNode.lon), commitmentTicks = 0)
+                return npc.copy(currentWay = way, targetNodeIndex = newIndex.coerceIn(0, way.nodes.size - 1), moveDirection = newDir, location = llegada, commitmentTicks = 0)
             }
 
             return npc.copy(currentWay = nextWay, targetNodeIndex = finalTargetIndex,
-                moveDirection = nextDir, location = GeoPoint(reachedNode.lat, reachedNode.lon),
+                moveDirection = nextDir, location = llegada,
                 committedWayId = nextWay.id, commitmentTicks = 15) // Compromiso de ~0.5s
         } else {
             val exitCooldown = carExitCooldowns[npc.id] ?: 0L
@@ -425,7 +446,7 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
 
             val newDir = direction * -1
             val newIndex = if (nodeIndex < 0) 1 else way.nodes.size - 2
-            return npc.copy(currentWay = way, targetNodeIndex = newIndex.coerceIn(0, way.nodes.size - 1), moveDirection = newDir, location = GeoPoint(reachedNode.lat, reachedNode.lon), commitmentTicks = 0)
+            return npc.copy(currentWay = way, targetNodeIndex = newIndex.coerceIn(0, way.nodes.size - 1), moveDirection = newDir, location = llegada, commitmentTicks = 0)
         }
     }
 
@@ -447,6 +468,17 @@ internal fun NpcAiManager.moveNpc(npc: Npc, network: List<MapWay>, now: Long, sp
     } else {
         tLat = baseTarget.lat
         tLon = baseTarget.lon
+        if (porBanqueta(npc, way)) {
+            val a = rumboDeVia(way, nodeIndex)
+            val orilla = orillaDe(way, nodeIndex, npc.id)
+            tLat = orilla.latitude; tLon = orilla.longitude
+            // La meta es un punto unos metros adelante SOBRE la banqueta: apuntar al nodo lejano lo haría cruzar en diagonal.
+            val falta = (tLat - npc.location.latitude) * sin(a) + (tLon - npc.location.longitude) * cos(a)
+            if (abs(falta) > ADELANTO_BANQUETA) {
+                val sobra = falta - if (falta > 0) ADELANTO_BANQUETA else -ADELANTO_BANQUETA
+                tLat -= sin(a) * sobra; tLon -= cos(a) * sobra
+            }
+        }
     }
 
     // ─── ESQUIVE DE TRÁFICO (jugador en mi trayectoria) ──────────────────

@@ -50,6 +50,7 @@ import ovh.gabrielhuav.pow.features.main_menu.ui.MainMenuScreen
 import ovh.gabrielhuav.pow.features.streetfighter.ui.StreetFighterScreen
 import ovh.gabrielhuav.pow.features.main_menu.viewmodel.CollectiblesViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.ui.WorldMapScreen
+import ovh.gabrielhuav.pow.features.map_exterior.ui.estadoDePantalla
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.WorldMapViewModel
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.completeMission2Backpack
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.completeMission2Hide
@@ -62,6 +63,7 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission2Backpa
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission3IntroComic
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumeMission3OutroComic
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.consumePendingMission1ChaseIntro
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.onLeftMission3Assault
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.selectCampaignMission
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.failMission2Hide
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.grantMission2StinkCan
@@ -75,9 +77,12 @@ import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setCampaignObjective
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setMapProvider
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcDensity
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcEmojiLod
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.resetProgressForNewGame
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.resetSurvivalForNewGame
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setNpcFullEmoji
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.setStorySpawn
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.volverAlInicio3d
+import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1EscortCheckpoint
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.startMission1Chase
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetroStation
 import ovh.gabrielhuav.pow.features.map_exterior.viewmodel.teleportToMetrobusStation
@@ -191,11 +196,35 @@ fun AppNavGraph(
                             onPick = { slot ->
                                 showSaveDialog = false
                                 worldMapViewModel.saveGame(activity, slot)
+                                ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playEffect(ovh.gabrielhuav.pow.features.map_exterior.world3d.SonidoMundo3d.UI_GUARDAR)
                                 android.widget.Toast.makeText(activity, activity.getString(R.string.save_toast_saved, slot), android.widget.Toast.LENGTH_SHORT).show()
                             },
                             onDelete = { slot -> SaveGameRepository(activity).clear(slot) },
                             onDismiss = { showSaveDialog = false }
                         )
+                    }
+
+                    // Salida al menú principal desde el juego (mapa y ENCB de la Misión 1).
+                    val leaveToMainMenu: () -> Unit = remember(worldMapViewModel, navController) {
+                        {
+                            // AUTO-GUARDADO: si estamos en Modo Historia, persistimos el
+                            // estado completo en el slot activo antes de volver al menú.
+                            if (worldMapViewModel.inCampaign) worldMapViewModel.saveGame(activity, worldMapViewModel.campaignSlot, auto = true)
+                            worldMapViewModel.disconnectFromMultiplayer()
+
+                            // Detener audios del modo historia al salir al menu
+                            ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).apply {
+                                stopInvestigarMusic()
+                                stopLugarSeguroMusic()
+                                stopMainMusic()
+                            }
+
+                            navController.navigate("main_menu") {
+                                // Vacía toda la pila: puede empezar en el mapa o en el lobby de la ENCB.
+                                popUpTo(navController.graph.id) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
                     }
 
                     NavHost(navController = navController, startDestination = "main_menu") {
@@ -243,7 +272,10 @@ fun AppNavGraph(
                                     worldMapViewModel.resetSurvivalForNewGame()
                                     // MUNDO LIBRE (sin campaña): no es una sesión de Modo Historia,
                                     // así que NO se auto-guarda al salir.
+                                    // En 3D el mundo libre siempre empieza en la UAM Azc: si se viene de la campaña, se regresa.
+                                    val veniaDeCampania = worldMapViewModel.inCampaign
                                     worldMapViewModel.inCampaign = false
+                                    if (veniaDeCampania) worldMapViewModel.volverAlInicio3d()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     // MUNDO LIBRE no tiene objetivo de campaña: lo limpiamos para que
                                     // el cuadro de OBJETIVO no quede colgado del Modo Historia.
@@ -408,6 +440,7 @@ fun AppNavGraph(
                                     // eligió un SLOT MANUAL, guardamos ahí la partida inicial. Fija la Misión 1.
                                     campaignRepository.saveCampaign(school.id)
                                     worldMapViewModel.resetSurvivalForNewGame()
+                                    worldMapViewModel.resetProgressForNewGame()
                                     SaveGameRepository(activity).clearAutoSlots()
                                     worldMapViewModel.campaignSchoolId = school.id
                                     worldMapViewModel.campaignSlot = SaveGameRepository.AUTO_SLOTS.first()
@@ -459,6 +492,7 @@ fun AppNavGraph(
                                         popUpTo("encb_lobby") { inclusive = true }
                                     }
                                 },
+                                onExitToMainMenu = leaveToMainMenu,
                                 isMultiplayer = wmState.isMultiplayer,
                                 playerName = wmState.playerName,
                                 onNavigateToSettings = { navController.navigate("settings?fromGame=true") },
@@ -507,8 +541,8 @@ fun AppNavGraph(
                                     // SPAWN EXCLUSIVO DEL MODO HISTORIA: al terminar el outro
                                     // (IntroPOW11), el jugador entra al mapa global en el punto de
                                     // arranque de la Misión 1 (checkpoint de la escolta).
-                                    // setStorySpawn fija la posición y activa inCampaign=true.
-                                    worldMapViewModel.setStorySpawn(ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LAT, ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LON)
+                                    // Fija la posición, activa inCampaign=true y deja un objetivo que arma la escolta.
+                                    worldMapViewModel.startMission1EscortCheckpoint()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     // Inicia la música de dirigirse al lugar seguro
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playLugarSeguroMusic()
@@ -518,7 +552,7 @@ fun AppNavGraph(
                                 },
                                 onBack = {
                                     // Misma transición narrativa (saltar/volver el outro): mismo checkpoint.
-                                    worldMapViewModel.setStorySpawn(ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LAT, ovh.gabrielhuav.pow.domain.models.campaign.MissionCatalog.MISSION1_SPAWN_LON)
+                                    worldMapViewModel.startMission1EscortCheckpoint()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).playLugarSeguroMusic()
                                     navController.navigate("world_map") {
@@ -677,28 +711,6 @@ fun AppNavGraph(
                                         scaleIn(animationSpec = tween(1000), initialScale = 1.2f)
                             }
                         ) {
-                            // Lógica compartida para volver al menú principal
-                            val navigateBackToMainMenu = remember(worldMapViewModel, navController) {
-                                {
-                                    // AUTO-GUARDADO: si estamos en Modo Historia, persistimos el
-                                    // estado completo en el slot activo antes de volver al menú.
-                                    if (worldMapViewModel.inCampaign) worldMapViewModel.saveGame(activity, worldMapViewModel.campaignSlot, auto = true)
-                                    worldMapViewModel.disconnectFromMultiplayer()
-
-                                    // Detener audios del modo historia al salir al menu
-                                    ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).apply {
-                                        stopInvestigarMusic()
-                                        stopLugarSeguroMusic()
-                                        stopMainMusic()
-                                    }
-                                    
-                                    navController.navigate("main_menu") {
-                                        popUpTo("world_map") { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-
                             // Diálogo de confirmación para salir del mapa
                             var showExitDialog by remember { mutableStateOf(false) }
 
@@ -710,7 +722,7 @@ fun AppNavGraph(
                                     confirmButton = {
                                         TextButton(onClick = {
                                             showExitDialog = false
-                                            navigateBackToMainMenu()
+                                            leaveToMainMenu()
                                         }) {
                                             Text(stringResource(R.string.exit_dialog_confirm))
                                         }
@@ -737,7 +749,7 @@ fun AppNavGraph(
                             WorldMapScreen(
                                 context = activity,
                                 viewModel = worldMapViewModel,
-                                onNavigateToMainMenu = navigateBackToMainMenu,
+                                onNavigateToMainMenu = leaveToMainMenu,
                                 onNavigateToSettings = {
                                     // Desde el JUEGO: mantener horizontal en Ajustes.
                                     navController.navigate("settings?fromGame=true")
@@ -754,7 +766,7 @@ fun AppNavGraph(
                                 onRetryMission = { worldMapViewModel.retryCampaignMission(activity) }
                             )
                             // ─── ShineCTO: navegar al interior cuando el VM lo indique ───
-                            val uiState by worldMapViewModel.uiState.collectAsState()
+                            val uiState by worldMapViewModel.estadoDePantalla()
 
                             LaunchedEffect(uiState.navigateToShineCTO) {
                                 if (uiState.navigateToShineCTO) {
@@ -995,12 +1007,15 @@ val startRoom = backStackEntry.arguments?.getString("startRoom")
                             // MODO HISTORIA: tras la Misión 1 (INGRESAR_ESCOM cumplida), al entrar al
                             // interior de la ESCOM (lobby) se muestra el objetivo "Busca pistas en la ESCOM".
                             // El objetivo exterior NO cambia (allá sigue "Ingresa a la ESCOM, Cumplido").
-                            // MISIÓN 3 · ASALTO: entrar a la cadena ENCB durante la fase 3 siembra
-                            // zombis + la evidencia (la navegación la disparó WorldMapMission3).
+                            // MISIÓN 3 · ASALTO: entrar a la cadena ENCB durante la fase 3 (por el lobby o
+                            // cargando en cualquiera de sus salas) siembra zombis + la evidencia.
                             val mission3Assault = worldMapViewModel.inCampaign &&
-                                startRoom == ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog.ENCB_LOBBY_ID &&
-                                worldMapViewModel.mission3Phase ==
-                                    ovh.gabrielhuav.pow.domain.models.campaign.mission3.Mission3.PHASE_ASSAULT
+                                ovh.gabrielhuav.pow.domain.models.campaign.CampaignRules.isMission3Assault(
+                                    mission3Phase = worldMapViewModel.mission3Phase,
+                                    startsInEncb = startRoom in
+                                        ovh.gabrielhuav.pow.domain.models.zombie.ZombieRoomCatalog.ENCB_STORY_ROOM_IDS,
+                                    objectiveId = wmState.currentObjective?.id
+                                )
                             // MISIÓN 2 · fase 1 "ESCONDERSE": se juega DENTRO del lobby de la ESCOM.
                             val mission2Hide = worldMapViewModel.inCampaign &&
                                 worldMapViewModel.mission2Phase ==
@@ -1052,10 +1067,12 @@ val startRoom = backStackEntry.arguments?.getString("startRoom")
                             }
                             ZombieGameScreen(
                                 onExitToWorld = {
+                                    if (mission3Assault) worldMapViewModel.onLeftMission3Assault()
                                     worldMapViewModel.currentInteriorRoomId = null
                                     ovh.gabrielhuav.pow.features.audio.SoundManager.getInstance(activity).stopInvestigarMusic()
                                     navController.popBackStack("world_map", inclusive = false)
                                 },
+                                onExitToMainMenu = leaveToMainMenu,
                                 isMultiplayer = wmState.isMultiplayer,
                                 playerName = wmState.playerName,
                                 onNavigateToSettings = { navController.navigate("settings?fromGame=true") },

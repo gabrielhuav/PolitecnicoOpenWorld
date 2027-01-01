@@ -460,9 +460,9 @@ siguiente y se olvide.
 ```bash
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :shared:testAndroidHostTest
 ```
-Hoy: **731 tests** (167 `:app` + 564 `:shared`), 0 fallos. Medido el **2026-12-30 en la Mac**
-(leído de los XML de `test-results`, no del log); `iosSimulatorArm64Test` corre esos 564 de `:shared`
-y 14 más de `iosTest` (578).
+Hoy: **810 tests** (198 `:app` + 612 `:shared`), 0 fallos. Medido el **2026-12-31 en Windows**
+(leído de los XML de `test-results`, no del log); `iosSimulatorArm64Test` corre esos 612 de `:shared`
+y 14 más de `iosTest` (626 esperados).
 
 ```bash
 .\gradlew.bat :shared:compileKotlinIosSimulatorArm64

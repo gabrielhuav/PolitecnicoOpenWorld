@@ -1,0 +1,11 @@
+{
+ "id": "uam_azc_I", "campus": "uam_azc", "clave": "I", "nombre": "Edificio I · Biblioteca", "nombres": ["Biblioteca (Edificio I)", "I · Biblioteca / COSEI", "Edificio I", "I"],
+ "fuente": { "lector": "a_mano", "repo": "navegacion-uam-equipo-00", "commit": "d04352d616", "piezas": ["biblioteca"], "eje": [0.98632, 0.16485], "puerta": [32.25, -76.4], "nota": "eje = dirección del frente del edificio en el campus; puerta = su puerta de calle. La sala (16 × 15.1 m, nave de 6.2 m, alas de 3.2 m), el mural, las 12 mesas, las 4 computadoras y las dos hileras de estantes salen del corte publicado." },
+ "niveles": [{ "sala": "int_uam_azc_I_0", "piso": 0, "nombre": "Planta baja", "corto": "PB" }],
+ "puertas": [{ "id": "calle", "nivel": 0, "nombre": "Salida a la plaza COSEI" }],
+ "arreglos": [
+  { "que": "agregar_cuarto", "porque": "El corte publicado no tiene puerta a la calle. Se puso un vestíbulo inventado con mostrador y lockers entre la plaza y la sala." },
+  { "que": "mover", "porque": "Los estantes iban en una sola hilera contra cada muro. Se giraron para formar pasillos y que se vea un acervo." },
+  { "que": "falta", "porque": "El mapa de rutas le da tres niveles al edificio, pero solo está publicada esta sala." }
+ ]
+}

@@ -12,7 +12,8 @@ enum class MapProvider(val displayName: String) {
     ESRI("Esri World Street (Web)"),
     ESRI_SATELLITE("Esri Satélite (Web)"),
     OPEN_TOPO("OpenTopoMap (Web)"),
-    ISOMETRIC("Vista isométrica");
+    ISOMETRIC("Vista isométrica"),
+    WORLD_3D("Mundo 3D");
 
     // CARTO now watermarks anonymous tiles (September 2026). Keep legacy enum
     // values for stored settings, but never request credentialed services anonymously.
@@ -22,7 +23,7 @@ enum class MapProvider(val displayName: String) {
     }
 
     val webTileTemplate: String get() = when (keyFreeProvider) {
-        ISOMETRIC -> ""
+        ISOMETRIC, WORLD_3D -> ""
         ESRI -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
         ESRI_SATELLITE -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
         OPEN_TOPO -> "https://a.tile.opentopomap.org/{z}/{x}/{y}.png"
@@ -31,5 +32,8 @@ enum class MapProvider(val displayName: String) {
 
     val tileMaxNativeZoom: Int get() = if (keyFreeProvider == OPEN_TOPO) 17 else 19
 
-    val isWebProvider: Boolean get() = this != OSM && this != GOOGLE_MAPS_NATIVE && this != ISOMETRIC
+    /** Se dibuja en el teléfono, sin teselas ni internet: no hay nada que descargar antes de entrar. */
+    val isLocalWorld: Boolean get() = this == ISOMETRIC || this == WORLD_3D
+
+    val isWebProvider: Boolean get() = this != OSM && this != GOOGLE_MAPS_NATIVE && !isLocalWorld
 }

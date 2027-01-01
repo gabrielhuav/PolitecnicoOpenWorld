@@ -1,5 +1,6 @@
 package ovh.gabrielhuav.pow.domain.models.map
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
@@ -131,6 +132,11 @@ fun firstVehicleCircleContact(
         }
     }
 }
+
+/** ¿[other] cae en la caja de [meters] a cada lado de este punto? Descarte barato antes de armar figuras. */
+fun GeoPoint.isWithinBox(other: GeoPoint, meters: Double): Boolean =
+    abs(other.latitude - latitude) * METERS_PER_DEGREE_LATITUDE <= meters &&
+        abs(other.longitude - longitude) * METERS_PER_DEGREE_LATITUDE * cos(latitude * PI / 180.0) <= meters
 
 enum class CollisionReason { BUILDING, WALL }
 
@@ -330,11 +336,13 @@ fun ExteriorCollisionsConfig.resolveCirclePath(
         )
     ) return CollisionResolution(to, null)
     val samples = max(1, ceil(from.distanceMetersTo(to) / CIRCLE_SWEEP_STEP_METERS).toInt())
+    // Solo se mide cuando ya se toca algo, y lo que se toca está a menos del radio: buscar más lejos no cambia el mínimo.
+    val clearanceRadius = radius + NEAREST_EXTRA_RADIUS_METERS
     var lastSafe = from
     var escaping = circleObstacleAt(from, collider) != null
     // Solo se camina libre si el actor YA está dentro; si solo roza un borde (≤ radio) no puede entrar al edificio.
     val startedInside = isInsideBarrier(from)
-    var lastClearance = if (escaping) nearestBarrierDistanceMeters(from, CIRCLE_CLEARANCE_RADIUS_METERS) else 0.0
+    var lastClearance = if (escaping) nearestBarrierDistanceMeters(from, clearanceRadius) else 0.0
     for (step in 1..samples) {
         val fraction = step.toDouble() / samples
         val point = GeoPoint(
@@ -344,7 +352,7 @@ fun ExteriorCollisionsConfig.resolveCirclePath(
         val obstacle = circleObstacleAt(point, collider)
         if (obstacle != null) {
             if (!escaping) return CollisionResolution(lastSafe, obstacle)
-            val clearance = nearestBarrierDistanceMeters(point, CIRCLE_CLEARANCE_RADIUS_METERS)
+            val clearance = nearestBarrierDistanceMeters(point, clearanceRadius)
             // Dentro de un edificio (spawn, salida de un interior) camina libre hasta salir: en un bloque de
             // edificios pegados la salida real puede exigir cruzar zonas donde el borde cercano no se aleja.
             if (clearance < lastClearance && !(startedInside && isInsideBarrier(point))) return CollisionResolution(lastSafe, obstacle)
@@ -523,8 +531,6 @@ private const val NPC_FOOT_COLLIDER_METERS = 0.4 // cuerpo dibujado ×1.3 (CHARA
 private const val INDEX_RADIUS_FACTOR = 1.05
 private const val INDEX_RADIUS_MARGIN_METERS = 0.5
 private const val NEAREST_EXTRA_RADIUS_METERS = 1.0
-/** Radio de búsqueda de la distancia con signo al salir de un solape a pie (la caja de un edificio grande lo cubre). */
-private const val CIRCLE_CLEARANCE_RADIUS_METERS = 60.0
 
 private fun VehicleDimensions.circumradiusMeters(): Double =
     sqrt((lengthMeters / 2.0) * (lengthMeters / 2.0) + (widthMeters / 2.0) * (widthMeters / 2.0))

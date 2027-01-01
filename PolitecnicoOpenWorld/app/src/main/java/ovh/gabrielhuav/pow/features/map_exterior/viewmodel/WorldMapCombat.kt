@@ -72,7 +72,7 @@ fun WorldMapViewModel.shoveNearbyZombies() {
         if (live.isDying) return@forEach
         remoteEntities[entry.key] = live.copy(location = npcAiManager.knockbackTarget(live, GeoPoint(to.first, to.second)), staggerUntil = MeleeRules.staggerUntil(now), downedUntil = MeleeRules.downedUntil(now))
     }
-    soundManager.playPunch()
+    soundManager.playEffect(Son.EMPUJON)
     updateNpcsState()
 }
 
@@ -86,11 +86,15 @@ fun WorldMapViewModel.performPlayerAttack() {
     if (weapon.kind != WeaponKind.PUNOS) {
         val shot = WeaponRules.consumeShot(arsenal)
         if (shot.outcome == ShotOutcome.NO_AMMO) {
+            soundManager.playEffect(Son.ARMA_SIN_BALAS)
             viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_no_ammo)) }
             return
         }
         survivalManager.setArsenal(shot.arsenal)
-        if (shot.outcome == ShotOutcome.BROKE) viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_weapon_broke)) }
+        if (shot.outcome == ShotOutcome.BROKE) {
+            sonarArmaRota(weapon.kind)
+            viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_weapon_broke)) }
+        }
     }
     // Estilo Zomboid (supervivencia encendida): el alcance sale del arma (~2-3 m). Clásico conserva el de siempre con los puños.
     val radius = if (weapon.kind == WeaponKind.PUNOS && !survivalManager.state.value.enabled) ATTACK_RADIUS else WeaponRules.rangeDegrees(weapon)
@@ -102,10 +106,10 @@ fun WorldMapViewModel.performPlayerAttack() {
     // Las armas de fuego solo pegan al objetivo más cercano; los barridos de policía/Prankedy son del cuerpo a cuerpo.
     val sweepRadius = if (weapon.isFirearm) 0.0 else radius
     if (weapon.isFirearm) {
-        soundManager.playShoot()
+        sonarDisparo()
         emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.GUNSHOT)
     } else {
-        soundManager.playPunch()
+        sonarGolpe(weapon.kind, radius)
         emitSurvivalNoise(ovh.gabrielhuav.pow.domain.models.survival.NoiseSource.MELEE)
     }
     viewModelScope.launch(Dispatchers.Default) {
@@ -199,6 +203,7 @@ fun WorldMapViewModel.performPlayerAttack() {
             }
             .sortedBy { distance(playerLoc, it.value.location) }
             .take(maxTargets)
+        if (weapon.isFirearm && targetEntries.isEmpty()) sonarBalaPerdida(playerLoc, radius)
         for (targetNpcEntry in targetEntries) {
             val hitDamage = strikeDamage
             val npcId = targetNpcEntry.key
@@ -545,12 +550,14 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
             if (!ovh.gabrielhuav.pow.domain.models.survival.ZombieBiteRules.canBite(now, zombieBiteReadyAtMs, lastZombieBiteMs)) continue
             lastZombieBiteMs = now
             npcContactCooldowns[id] = now
+            sonarMordida()
             viewModelScope.launch(Dispatchers.Main) { val zone = zombieBiteZone(); takeDamage(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.biteDamage(ZOMBIE_BITE_TO_PLAYER_DMG, zombieBiteDefense(zone))); onZombieBite(zone) }
             continue
         }
         val last = npcContactCooldowns[id] ?: 0L
         if (now - last < NPC_CONTACT_COOLDOWN_MS) continue
         npcContactCooldowns[id] = now
+        if (isAggroCop) sonarPolicia(id)
         viewModelScope.launch(Dispatchers.Main) { takeDamage(NPC_CONTACT_DAMAGE) } // takeDamage ya dispara el 💥
     }
     // Policía de CAMPAÑA (no vive en remoteEntities): si te alcanza A PIE, te pega con cooldown
@@ -561,6 +568,7 @@ internal fun WorldMapViewModel.applyNpcContactDamage(playerLoc: GeoPoint) {
         val lastCampaign = npcContactCooldowns["CAMPAIGN_COP"] ?: 0L
         if (now - lastCampaign >= NPC_CONTACT_COOLDOWN_MS) {
             npcContactCooldowns["CAMPAIGN_COP"] = now
+            sonarPolicia("CAMPAIGN_COP")
             viewModelScope.launch(Dispatchers.Main) { takeDamage(NPC_CONTACT_DAMAGE) }
         }
     }

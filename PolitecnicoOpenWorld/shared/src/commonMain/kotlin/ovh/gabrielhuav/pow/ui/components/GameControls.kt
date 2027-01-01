@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -83,6 +84,8 @@ fun JoystickController(
     // notorio). Con true, la dirección se toma de la POSICIÓN del toque desde el centro y dispara YA.
     // Default false = comportamiento de ARRASTRE de siempre (mundo abierto sin cambios).
     respondToTouchDown: Boolean = false,
+    /** Cuánto se empuja la palanca (0..1), justo antes de cada [onMove]. El mundo 3D camina o trota según esto. */
+    onFuerza: (Float) -> Unit = {},
     onMove: (angleRad: Double) -> Unit
 ) {
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -91,6 +94,7 @@ fun JoystickController(
     // 🆕 (2026-07-22) radio máximo actual del stick, para calcular la ZONA MUERTA en el bucle.
     var maxRadiusPx by remember { mutableStateOf(1f) }
     val feedback = rememberInputFeedback()
+    val estilo = LocalEstiloTenue.current
 
     // Bucle continuo de movimiento a ~30 fps mientras se mantiene arrastrado (lee 'latestOffset').
     LaunchedEffect(isDragging) {
@@ -103,6 +107,7 @@ fun JoystickController(
                 // sin zona muerta, un residual mínimo hacia ↓ te dejaba "agachado" al deslizar el
                 // pulgar de vuelta al centro (no todos sueltan LEVANTANDO limpio el dedo).
                 if (mag > maxRadiusPx * 0.28f) {
+                    onFuerza((mag / maxRadiusPx).coerceIn(0f, 1f))
                     // Compose: la 'Y' crece hacia abajo → invertimos la 'y' para el ángulo.
                     onMove(kotlin.math.atan2(-o.y.toDouble(), o.x.toDouble()))
                 } else {
@@ -178,7 +183,10 @@ fun JoystickController(
         modifier = modifier
             .size(tamano)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
+            .then(
+                if (estilo != null) Modifier.aroTenue(estilo).avisaToque(estilo.controles)
+                else Modifier.background(Color.Black.copy(alpha = backgroundAlpha.coerceIn(0f, 1f)))
+            )
             .then(pointerModifier),
         contentAlignment = Alignment.Center
     ) {
@@ -187,10 +195,12 @@ fun JoystickController(
             modifier = Modifier
                 .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
                 .size(tamano * RADIO_STICK_RELATIVO * 2)
-                .clip(CircleShape)
-                .background(
-                    if (isDragging) Color.LightGray.copy(alpha = 0.95f)
-                    else Color.DarkGray.copy(alpha = 0.8f)
+                .then(
+                    if (estilo != null) Modifier.perillaTenue(estilo, isDragging)
+                    else Modifier.clip(CircleShape).background(
+                        if (isDragging) Color.LightGray.copy(alpha = 0.95f)
+                        else Color.DarkGray.copy(alpha = 0.8f)
+                    )
                 )
         )
     }
@@ -205,10 +215,31 @@ fun ActionButton(
     color: Color,
     /** Diámetro REAL del botón. Ver la nota de [JoystickController.tamano]: nada de `scale()`. */
     tamano: Dp = TamanoBotonAccion,
+    /** Dibujo que sustituye a [text] cuando el botón lleva un emoji y no una letra. */
+    icono: IconoPow? = null,
     onHoldEvent: (Boolean) -> Unit
 ) {
     val feedback = rememberInputFeedback()
     var pressed by remember { mutableStateOf(false) }
+    val estilo = LocalEstiloTenue.current
+    if (estilo != null) {
+        Box(
+            modifier = Modifier
+                .requiredSize(ReglasTenue.toqueDp(tamano.value).dp)
+                .detectHoldEvent { isPressed ->
+                    pressed = isPressed
+                    if (isPressed) { estilo.controles.apretar(); feedback.tap() } else estilo.controles.soltar()
+                    onHoldEvent(isPressed)
+                }
+                .botonTenue(estilo, color, tamano, pressed),
+            contentAlignment = Alignment.Center
+        ) {
+            val letra = (tamano.value * 0.42f).sp
+            if (icono != null) TextoConIcono(text, icono, text, Modifier.letraTenue(estilo), fontSize = letra)
+            else Text(text, Modifier.letraTenue(estilo), Color.White, fontSize = letra, fontWeight = FontWeight.Black, style = SombraTenue)
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .padding(tamano * 0.083f)
@@ -224,8 +255,10 @@ fun ActionButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
+        TextoConIcono(
+            texto = text,
+            icono = icono,
+            emoji = text,
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp

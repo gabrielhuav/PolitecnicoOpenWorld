@@ -75,9 +75,11 @@ class WantedManager {
     /**
      * Fija el nivel directamente (policía de campaña 1/0, restaurar guardado). Se coacciona al
      * rango válido; StateFlow no reemite si el valor no cambia (idempotente → sustituye a los
-     * `if (wantedLevel != 1)` de la policía de campaña).
+     * `if (wantedLevel != 1)` de la policía de campaña). Con [now] cuenta como un delito de ese momento: una partida
+     * guardada con estrellas las conserva el tiempo de gracia, en vez de perder una en el primer tick.
      */
-    fun setWantedLevel(level: Int) {
+    fun setWantedLevel(level: Int, now: Long? = null) {
+        if (now != null) lastCrimeTime = now
         _state.update { it.copy(wantedLevel = level.coerceIn(0, MAX_WANTED_LEVEL)) }
     }
 

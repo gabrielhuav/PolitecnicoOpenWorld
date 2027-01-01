@@ -93,8 +93,8 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 2 · "La mochila" (al terminar de hablar con Prankedy → fase 5) ──────
     // Se reproduce cuando la Misión 2 pasa a la fase MOCHILA: explica que hay que ir al salón y
-    // usar la LATA APESTOSA. 🆕 Paneles PLACEHOLDER en assets/STORY/INTRO/IntroPOW16..18.webp
-    // (imágenes horizontales con recuadro blanco para el texto — SUSTITÚYELAS por el arte real).
+    // usar la LATA APESTOSA. El 16 cambia según la skin (Girl/Robot). El arte no trae recuadro:
+    // deja libre y clara la franja del 79 % al 97 % del alto, que es donde se escribe el diálogo.
     const val MISSION2_BACKPACK_INTRO_ID = "mission2_backpack_intro"
 
     private val mission2BackpackIntro = listOf(
@@ -111,7 +111,7 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 3 · "Regreso a la ENCB" (al completar la Misión 2) ─────────────────
     // Se reproduce al recuperar la mochila (M2 completada): la broma escaló a un brote en la ENCB,
-    // ahora acordonada; hay que colarse. 🆕 Paneles PLACEHOLDER IntroPOW19..22.webp — SUSTITÚYELOS.
+    // ahora acordonada; hay que colarse. Como en la M2, el arte deja libre y clara la franja del diálogo.
     const val MISSION3_INTRO_ID = "mission3_intro"
 
     private val mission3Intro = listOf(
@@ -131,7 +131,7 @@ object StoryComicCatalog {
 
     // ─── MISIÓN 3 · CIERRE (al recuperar la evidencia y salir de la ENCB) ──────────
     // La prueba está en la mano… pero ¿a quién se la llevas? Gancho directo a la M4.
-    // 🆕 Paneles PLACEHOLDER IntroPOW23..24.webp — SUSTITÚYELOS por el arte real.
+    // El 23 va en primera persona y cambia según la skin (Girl/Robot): el frasco lo lleva el jugador.
     const val MISSION3_OUTRO_ID = "mission3_outro"
 
     private val mission3Outro = listOf(
@@ -144,8 +144,8 @@ object StoryComicCatalog {
     )
 
     // ─── MISIÓN 4 · "Código Rojo en Zacatenco" (PLANEADA — aún sin misión jugable) ──
-    // Secuencias LISTAS en el catálogo con paneles PLACEHOLDER (IntroPOW25..30.webp) para que el
-    // arte y el cableo no bloqueen el diseño de la M4. CABLEAR al crear la misión (mismo patrón
+    // Secuencias LISTAS en el catálogo, con su arte final (IntroPOW25..30.webp).
+    // CABLEAR al crear la misión (mismo patrón
     // bandera→LaunchedEffect→ruta que MISSION3_INTRO). Guion: nadie les cree la evidencia → la
     // radio médica confirma mordidas → primera HORDA en Av. IPN → la paramédica jefa recluta al
     // jugador (evacuación). El outro siembra la M5: un evacuado viene mordido.

@@ -165,6 +165,19 @@ class NpcAiManager {
     internal val nodeToWays = PowRef<Map<Long, List<MapWay>>>(emptyMap())
 
     val pendingDespawns = PowListaConcurrente<String>()
+
+    /**
+     * Los que este ciclo quedaron lejos del jugador. NO es lo mismo que [pendingDespawns]: aquellos dejaron de existir y se
+     * avisa a los demás jugadores; estos solo los olvida este teléfono. Avisarlos vaciaba la calle de quien sí estaba ahí.
+     */
+    @Volatile var lejanos: List<String> = emptyList()
+        private set
+
+    /**
+     * Coches del jugador (los que dejó y el que maneja): el mapa los pone antes de cada [updateNpcs]. Nada automático los quita,
+     * los mueve ni reusa su id; lo que se pide a propósito (subirse, desarmarlos, [clearParkedCarsNear]) sí.
+     */
+    @Volatile var cochesProtegidos: Set<String> = emptySet()
     val pendingPoliceShots = PowListaConcurrente<Pair<GeoPoint, GeoPoint>>()
     /** Zombis que la policía caza-zombis acaba de matar (t18): el ViewModel los vacía y los cuenta como bajas de su zona. */
     val pendingPoliceKills = PowListaConcurrente<GeoPoint>()
@@ -189,24 +202,41 @@ class NpcAiManager {
     // FIX "se generan muchos NPCs": topes base BAJOS (10 activos / 22 totales, antes 18/38)
     // para una densidad más realista al caminar; siguen escalando por popFactor (gama +
     // ciudad + ajuste del usuario), así que NO se hardcodea la densidad final.
-    private val maxActiveNpcs get() = ((if (globalZombieMode) 45 else 10) * popFactor).toInt().coerceIn(4, 120)
-    private val maxTotalNpcs  get() = ((if (globalZombieMode) 90 else 22) * popFactor).toInt().coerceIn(8, 240)
+    private val maxActiveNpcs get() = ((if (globalZombieMode) 45f else if (en3d) 28f * densidad3d else 10f) * popFactor).toInt().coerceIn(4, 120)
+    internal val maxTotalNpcs  get() = ((if (globalZombieMode) 90f else if (en3d) 46f * densidad3d else 22f) * popFactor).toInt().coerceIn(8, 240)
+
+    // MUNDO 3D: se ve hasta 300 m, así que la gente aparece más lejos, más seguido y nunca enfrente de la cámara. Lo fija
+    // el ViewModel en cada tick; con densidad3d = 0 (los demás mapas) todo queda como siempre.
+    @Volatile var densidad3d = 0f
+    /** ¿El jugador vería aparecer a alguien en este punto (lat, lon)? */
+    @Volatile var aLaVista: ((Double, Double) -> Boolean)? = null
+    /** Grados desde el centro de la calle hasta la mitad de su banqueta, por id de vía; `null` = los peatones van por el centro. */
+    @Volatile var banquetaDe: ((Long) -> Double)? = null
+    /** Calles por donde no pasan coches aunque el mapa diga que sí: las que quedaron dentro de un campus 3D cruzarían bardas y pasto. */
+    @Volatile var sinCoches: Set<Long> = emptySet()
+    internal fun leToca(tipo: NpcType, w: MapWay): Boolean = (tipo == NpcType.CAR && w.isForCars && w.id !in sinCoches) || (tipo == NpcType.PERSON && w.isForPeople)
+    private val en3d get() = densidad3d > 0f
+    /** En 3D casi todos son coches de diario; los mapas planos siguen con su sorteo parejo. */
+    private fun otroCoche(): CarModel = if (en3d) Trafico3d.modelo(kotlin.random.Random.nextInt()) else CarModel.entries.random()
+    /** Estacionamientos del campus 3D cargado; `null` en los demás mapas. Al cambiarlo se quitan los coches del anterior. */
+    @Volatile var cajones3d: Cajones3d? = null
+    private var cajonesPuestos: Cajones3d? = null
     // Peatones del campus: tope PROPIO (están excluidos de los cupos de arriba; sin él se acumulaban sin límite).
-    private val maxCampusPeds get() = campusPedestrianCap(popFactor)
+    internal val maxCampusPeds get() = campusPedestrianCap(popFactor)
 
     // Cadencia de aparición más lenta (antes 500 ms): los NPCs entran de a pocos, no en masa.
-    private val SPAWN_SCAN_MS = 900L
+    private val SPAWN_SCAN_MS get() = if (en3d) 280L else 900L
     @Volatile private var lastSpawnScanMs = 0L
-    private val simRadius      = 0.0010
+    private val simRadius get() = if (en3d) 0.0018 else 0.0010
 
     /** Un zombi fuera del radio de simulación sigue activo si oye un ruido (modo supervivencia): así el ruido llega más allá de su vista. */
     private fun zombieHearsNoise(npc: Npc): Boolean =
         survivalNoiseEnabled && npc.type == NpcType.ZOMBIE &&
             strongestSurvivalNoise(npc.location.latitude, npc.location.longitude, survivalNoiseNowMs) != null
-    private val despawnDistance = 0.0028
-    private val spawnDistance   = 0.0012
-    private val spawnRingMin = 0.0004
-    private val spawnRingMax = 0.00068
+    private val despawnDistance get() = if (en3d) 0.0024 else 0.0028
+    private val spawnDistance get() = if (en3d) 0.0018 else 0.0012
+    private val spawnRingMin get() = if (en3d) 0.00018 else 0.0004
+    private val spawnRingMax get() = if (en3d) 0.0015 else 0.00068
 
     private val carPopulationRatio: Float
         get() = if (globalZombieMode) 0f else (0.35f * urbanFactor).coerceIn(0.2f, 0.6f)
@@ -458,6 +488,7 @@ class NpcAiManager {
     }
 
     suspend fun updateNpcs(playerLocation: GeoPoint, amIHost: Boolean) {
+        lejanos = emptyList()
         if (!networkIsReady || !amIHost) return
 
         aggroPlayerLat = playerLocation.latitude
@@ -465,6 +496,7 @@ class NpcAiManager {
 
         val currentNetwork = cachedRoadNetwork.get()
         if (currentNetwork.isEmpty()) return
+        val protegidos = cochesProtegidos
 
         withContext(Dispatchers.Default) {
             val toRemove = serverNpcs.filter {
@@ -479,33 +511,39 @@ class NpcAiManager {
                         calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) > despawnDistance
             }
             serverNpcs.removeAll(toRemove)
+            // El mapa vuelve a mandar a la IA todo lo que no olvide, y los lejanos se acumulaban sin fin (619 tras 2.5 km).
+            // No se olvidan: los de otro jugador (los limpia el servidor), los zombis de la misión secundaria 2 (se daría por
+            // cumplida al alejarse) ni los alumnos mientras el campus siga poblado (se siembran una sola vez, desde 1.1 km).
+            val (alumnos, otros) = toRemove.filter { !it.isRemote && it.id !in protegidos && !it.id.startsWith(SIDE_ZOMBIE_PREFIX) }.partition { it.id.startsWith(CAMPUS_PED_PREFIX) }
+            val esperan = alumnos
+                .map { it to calculateDistance(it.location.latitude, it.location.longitude, playerLocation.latitude, playerLocation.longitude) }
+                .filter { it.second < 0.02 }.sortedBy { it.second }.take(maxCampusPeds).mapTo(HashSet()) { it.first.id }
+            lejanos = otros.map { it.id } + alumnos.map { it.id }.filterNot { it in esperan }
 
             val pLat0 = playerLocation.latitude
             val pLon0 = playerLocation.longitude
+            // Los NPCs de la ruta de campaña NO cuentan para el cupo (son escenografía exenta).
+            // Los AUTOS ESTACIONADOS (PARKED) tampoco: son escenografía del campus. Si contaran,
+            // 81 cajones (> maxTotalNpcs) saturaban el cupo y BLOQUEABAN peatones y tráfico
+            // ("no aparecen NPCs"). Por eso se excluyen del cupo aquí y en los gates de spawn.
+            // Ni los coches del jugador: el que dejó en la calle solía ser el más lejano y el recorte lo borraba.
+            fun ocupaCupo(n: Npc) = n.displayName.isNullOrEmpty() && !n.id.startsWith(ROUTE_NPC_PREFIX) &&
+                !n.id.startsWith("CAMPUS_PED_") && n.id !in protegidos &&
+                n.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED
             var activeCount = 0
             var totalCount = 0
             for (n in serverNpcs) {
-                // Los NPCs de la ruta de campaña NO cuentan para el cupo (son escenografía exenta).
-                // Los AUTOS ESTACIONADOS (PARKED) tampoco: son escenografía del campus. Si contaran,
-                // 81 cajones (> maxTotalNpcs) saturaban el cupo y BLOQUEABAN peatones y tráfico
-                // ("no aparecen NPCs"). Por eso se excluyen del cupo aquí y en los gates de spawn.
-                if (n.displayName.isNullOrEmpty() && !n.id.startsWith(ROUTE_NPC_PREFIX) &&
-                    !n.id.startsWith("CAMPUS_PED_") &&
-                    n.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED) {
+                if (ocupaCupo(n)) {
                     totalCount++
                     if (calculateDistance(n.location.latitude, n.location.longitude, pLat0, pLon0) <= simRadius) activeCount++
                 }
             }
             // Cupo de NPCs vivos NO estacionados (los PARKED son escenografía exenta, como la ruta).
-            fun nonParkedAlive() = serverNpcs.count {
-                it.displayName.isNullOrEmpty() && !it.id.startsWith(ROUTE_NPC_PREFIX) &&
-                    !it.id.startsWith("CAMPUS_PED_") &&
-                    it.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED
-            }
+            fun nonParkedAlive() = serverNpcs.count { ocupaCupo(it) }
 
             if (totalCount > maxTotalNpcs) {
                 val excess = totalCount - maxTotalNpcs
-                val farthest = serverNpcs.filter { it.displayName.isNullOrEmpty() && it.navState != ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED && !it.id.startsWith(ROUTE_NPC_PREFIX) && !it.id.startsWith("CAMPUS_PED_") }
+                val farthest = serverNpcs.filter { ocupaCupo(it) }
                     .sortedByDescending { calculateDistance(it.location.latitude, it.location.longitude, pLat0, pLon0) }
                     .take(excess)
                 serverNpcs.removeAll(farthest)
@@ -614,16 +652,34 @@ class NpcAiManager {
                   }
                 } else if (dist >= 0.02) {
                     populatedLandmarks.remove(landmark.id.toString())
-                    // Al SALIR del campus sí limpia los carros estacionados y peatones de este landmark (evita
-                    // acumularlos). Se vuelven a poblar al regresar.
+                    // Al SALIR del campus sí limpia los carros estacionados, peatones, gatos y vendedores (PARKED) de este
+                    // landmark (evita acumularlos). Se vuelven a poblar al regresar.
                     val parkedHere = serverNpcs.filter {
-                        (it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED || it.id.startsWith("CAMPUS_PED_")) && it.currentLandmark?.id == landmark.id
+                        (it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED || it.id.startsWith("CAMPUS_PED_") || it.type == NpcType.CAT) && it.currentLandmark?.id == landmark.id
                     }
                     if (parkedHere.isNotEmpty()) {
                         serverNpcs.removeAll(parkedHere)
                         parkedHere.forEach { pendingDespawns.add(it.id) }
                     }
                 }
+            }
+
+            val cajones = cajones3d
+            if (cajones !== cajonesPuestos) {
+                cajonesPuestos = cajones
+                val viejos = serverNpcs.filter { it.id.startsWith(PREFIJO_CAJON) && it.id !in protegidos }
+                serverNpcs.removeAll(viejos); viejos.forEach { pendingDespawns.add(it.id) }
+            }
+            if (cajones != null) {
+                cajones.protegidos = protegidos
+                val (nuevos, fuera) = cajones.actualizar(playerLocation, serverNpcs.toList(), densidad3d, aLaVista)
+                if (fuera.isNotEmpty()) {
+                    // Con lista y no con condición: `removeAll { }` borra con el iterador y esta lista no lo permite.
+                    // Solo los que siguen en su cajón: el que te llevaste conserva su id (y dentro de ESCOM también queda PARKED).
+                    val quitar = serverNpcs.filter { it.id in fuera && it.id !in protegidos && it.navState == ovh.gabrielhuav.pow.domain.models.map.NpcNavState.PARKED }
+                    serverNpcs.removeAll(quitar); quitar.forEach { pendingDespawns.add(it.id) }
+                }
+                serverNpcs.addAll(nuevos)
             }
 
             val nowSpawn = ahoraMs()
@@ -658,16 +714,21 @@ class NpcAiManager {
                     val carQuotaFull = activeCarCount >=
                         (maxActiveNpcs * carPopulationRatio).toInt().coerceAtLeast(2)
                     // Máx 2 por escaneo (antes 4): aparición gradual, no en bloque.
-                    val numToSpawn = minOf(2, maxActiveNpcs - activeCount)
+                    val numToSpawn = minOf(if (en3d) 3 else 2, maxActiveNpcs - activeCount)
+                    // Solo planteles donde estás (mismo umbral con el que se pueblan): el de ESCOM siempre está en la
+                    // lista, y desde la UAM la mitad de las apariciones se gastaba en alumnos a 4 km.
+                    val cercanos = activeLandmarks.filter { calculateDistance(pLat, pLon, it.location.latitude, it.location.longitude) < 0.01 }
                     for (i in 0 until numToSpawn) {
                         var spawnedStudent = false
 
-                        if (activeLandmarks.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
-                            val targetLandmark = activeLandmarks.random()
-                            val pedestrianWays = walkableLocalWays(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
-                            if (pedestrianWays.isNotEmpty()) {
-                                val pWay = pedestrianWays.random()
-                                val pNode = pWay.nodes.random()
+                        if (cercanos.isNotEmpty() && !globalZombieMode && Random.nextFloat() < 0.50f) {
+                            val targetLandmark = cercanos.random()
+                            val pWay = randomFreeLocalWay(targetLandmark, targetLandmark.navGraph?.ways?.filter { it.id >= 200 } ?: emptyList())
+                            val pNode = pWay?.nodes?.randomOrNull()
+                            // Un alumno más lejos que eso se quitaría en el siguiente ciclo: mejor gastar el intento en la calle.
+                            val alcanza = pNode != null && targetLandmark.toGlobalGeoPoint(pNode.localX, pNode.localY)
+                                .let { calculateDistance(it.latitude, it.longitude, pLat, pLon) < despawnDistance }
+                            if (pWay != null && pNode != null && alcanza) {
                                 val groupSize = Random.nextInt(1, 4)
                                 for (g in 0 until groupSize) {
                                     if (campusPedAlive() < maxCampusPeds) {
@@ -680,8 +741,8 @@ class NpcAiManager {
 
                         if (!spawnedStudent && closeWays.isNotEmpty()) {
                             var targetWays = closeWays
-                            if (activeLandmarks.isNotEmpty() && Random.nextFloat() < 0.25f) {
-                                val targetLandmark = activeLandmarks.random()
+                            if (cercanos.isNotEmpty() && Random.nextFloat() < 0.25f) {
+                                val targetLandmark = cercanos.random()
                                 val waysNearLandmark = closeWays.filter { way ->
                                     way.nodes.any { node ->
                                         calculateDistance(node.lat, node.lon, targetLandmark.location.latitude, targetLandmark.location.longitude) < 0.002
@@ -825,7 +886,8 @@ class NpcAiManager {
                         pendingDespawns.add(npc.id)
                     }
                     moved
-                } else if (!npc.displayName.isNullOrEmpty()) {
+                } else if (!npc.displayName.isNullOrEmpty() || npc.id in protegidos) {
+                    // El coche que dejaste tampoco se conduce: sin calle cerca se borraba, y si no, giraba hacia ella.
                     npc
                 } else if (calculateDistance(npc.location.latitude, npc.location.longitude, pLat0, pLon0) > simRadius &&
                     !zombieHearsNoise(npc)) {
@@ -923,7 +985,7 @@ class NpcAiManager {
         val dLon = globalPos.longitude - globalPrev.longitude
         val dLat = globalPos.latitude - globalPrev.latitude
         val angle = -((atan2(dLat, dLon)) * 180.0 / PI).toFloat()
-        val carModel = CarModel.entries.random()
+        val carModel = otroCoche()
         if (!canPlaceVehicleWithoutCoveringPoint(
                 center = globalPos,
                 headingDegrees = (angle + 90f) % 360f,
@@ -1076,7 +1138,7 @@ class NpcAiManager {
         val speed   = if (npcType == NpcType.CAR) carSpeed else personSpeed
 
         val validWays = closeWays.filter { way ->
-            val matchType = (npcType == NpcType.CAR && way.isForCars) || (npcType == NpcType.PERSON && way.isForPeople)
+            val matchType = leToca(npcType, way)
             matchType && !isNativeWayOverlappingCustom(way, activeLandmarks)
         }
 
@@ -1089,7 +1151,7 @@ class NpcAiManager {
             for (idx in w.nodes.indices) {
                 val n = w.nodes[idx]
                 val d = calculateDistance(n.lat, n.lon, pLat, pLon)
-                if (d in spawnRingMin..spawnRingMax) candidates.add(w to idx)
+                if (d in spawnRingMin..spawnRingMax && aLaVista?.invoke(n.lat, n.lon) != true) candidates.add(w to idx)
             }
         }
         if (candidates.isEmpty()) return null
@@ -1118,12 +1180,12 @@ class NpcAiManager {
             targetNodeIndex = startIndex + dir,
             moveDirection = dir,
             carColor = ovh.gabrielhuav.pow.domain.models.map.CarPaints.pick(Random.nextInt()),
-            carModel = CarModel.entries.random(),
+            carModel = otroCoche(),
             isRemote = false,
             visualConfig = visualConfig,
             trait = rollTrait(),
             speedVariation = if (npcType == NpcType.CAR) 0.8f + Random.nextFloat() * 0.4f else 1.0f
-        )
+        ).let { if (porBanqueta(it, selectedWay)) it.copy(location = orillaDe(selectedWay, startIndex, it.id)) else it }
     }
 
     // (moveLocalNpc movido a NpcAiManagerTraffic.kt — extensión.)

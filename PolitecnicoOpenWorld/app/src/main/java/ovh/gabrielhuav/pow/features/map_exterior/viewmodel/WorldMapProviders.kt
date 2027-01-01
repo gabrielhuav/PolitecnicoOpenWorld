@@ -31,9 +31,15 @@ fun WorldMapViewModel.setMapProvider(requested: MapProvider) {
     }
     _uiState.update {
         it.copy(mapProvider = provider, tileSource = ts, zoomLevel = newZoom,
-            isUserPanningMap = if (provider == MapProvider.ISOMETRIC) false else it.isUserPanningMap)
+            isUserPanningMap = if (provider.isLocalWorld) false else it.isUserPanningMap)
     }
-    if (provider == MapProvider.ISOMETRIC) ensureCampusFootprintsLoaded()
+    if (provider.isLocalWorld) ensureCampusFootprintsLoaded()
+    // La ciudad 3D tarda unos segundos en armarse: con la pantalla de carga no se ve un llano vacío.
+    val aqui = _uiState.value.currentLocation
+    if (provider == MapProvider.WORLD_3D && aqui != null && _uiState.value.isMapReady && !motor3d.listoEn(aqui)) {
+        _uiState.update { it.copy(isMapReady = false) }
+        gateMapDownloadAfterTeleport()
+    }
 }
 
 /**
@@ -82,6 +88,7 @@ fun WorldMapViewModel.cancelPendingProvider() {
 
 /** Calienta tiles/conexión del nuevo proveedor para que el cambio sea fluido. */
 internal suspend fun WorldMapViewModel.preloadProvider(provider: MapProvider): Boolean = withContext(Dispatchers.IO) {
+    if (provider == MapProvider.WORLD_3D) { motor3d.cargarRecursos(); return@withContext true }
     if (!provider.isWebProvider) { delay(400); return@withContext true } // nativo/local
     val loc = _uiState.value.currentLocation ?: run { delay(400); return@withContext false }
     val z = minOf(ZOOM_GAMEPLAY_WEB.toInt(), provider.tileMaxNativeZoom)
@@ -101,7 +108,7 @@ internal suspend fun WorldMapViewModel.preloadProvider(provider: MapProvider): B
 }
 
 internal fun WorldMapViewModel.tileUrlFor(provider: MapProvider, z: Int, x: Int, y: Int): String? {
-    if (provider == MapProvider.ISOMETRIC) return null
+    if (provider.isLocalWorld) return null
     val template = provider.webTileTemplate
     return template.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString())
 }
@@ -135,7 +142,8 @@ fun WorldMapViewModel.prepareMapForEntry() {
     mapPrepStarted = true
     viewModelScope.launch {
         val provider = _uiState.value.mapProvider
-        if (provider == MapProvider.ISOMETRIC) {
+        if (provider.isLocalWorld) {
+            if (provider == MapProvider.WORLD_3D) esperarMundo3d()
             _uiState.update { it.copy(mapLoadProgress = 1f, isMapReady = true) }
             return@launch
         }
@@ -205,7 +213,8 @@ internal fun WorldMapViewModel.gateMapDownloadAfterTeleport() {
 internal suspend fun WorldMapViewModel.downloadGateTiles() = withContext(Dispatchers.IO) {
     val loc = _uiState.value.currentLocation ?: return@withContext
     val provider = _uiState.value.mapProvider
-    if (provider == MapProvider.ISOMETRIC) return@withContext
+    if (provider == MapProvider.WORLD_3D) esperarMundo3d()
+    if (provider.isLocalWorld) return@withContext
     if (provider == MapProvider.GOOGLE_MAPS_NATIVE) {
         // Mapa nativo de Google: las teselas las gestiona el SDK; solo simulamos
         // un breve progreso para mostrar la compuerta de forma consistente.

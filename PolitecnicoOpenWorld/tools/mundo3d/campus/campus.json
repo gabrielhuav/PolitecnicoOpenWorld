@@ -1,0 +1,21 @@
+{
+  "nota": "De dónde se lee cada campus de Salones y nada más: sin colores, materiales ni reglas por nombre de pieza. `ref` es la rama; --ref y --commit la cambian sin tocar este archivo. PENDIENTE DEL DUEÑO: qué rama de la UAM manda (gh-pages, revision/xyz-cuatro-unidades o main). `encuadreEn` solo hace falta cuando la georreferencia no trae el encuadre. `aparicion` y `puntos` son del juego, no de Salones: metros del mundo o [lat, lon].",
+  "repos": { "ipn": { "carpeta": "Salones-IPN" }, "uam": { "carpeta": "navegacion-uam-equipo-00" } },
+  "campus": {
+    "escom": {
+      "nombre": "ESCOM", "repo": "ipn", "ref": "main",
+      "glb": "campus-escom/ESCOM_IPN.glb", "geo": "campus-escom/georreferencia.json", "rutas": "campus-escom/rutas.json",
+      "aparicion": { "x": 2.25, "z": -21.25, "yaw": 0 },
+      "puntos": { "puerta": [19.5049, -99.14674], "bajarse": [19.505, -99.14596], "busqueda": [19.5048, -99.1466], "rumor": [19.50412, -99.147], "brote": [19.50396, -99.14614], "prankedy": [19.50422, -99.14652], "reintento": [19.504603, -99.145985], "multitud": [19.50512, -99.14625], "persecucion": [19.50484, -99.14561], "centro": [19.5042, -99.14674] }
+    },
+    "uam_azc": {
+      "nombre": "UAM Azcapotzalco", "repo": "uam", "ref": "gh-pages",
+      "glb": "mapas/ios/azcapotzalco/modelo.glb", "geo": "mapas/ios/azcapotzalco/georreferencia.json", "rutas": "mapas/ios/azcapotzalco/rutas.json", "encuadreEn": "mapas/azcapotzalco/index.html",
+      "aparicion": { "x": 39.87, "z": -65.56, "yaw": -9 }
+    },
+    "upiip": {
+      "nombre": "UPIIP Palenque", "repo": "ipn", "ref": "main",
+      "glb": "campus-upiip/UPIIP_Palenque_IPN_sin_marca.glb", "geo": "campus-upiip/georreferencia.json"
+    }
+  }
+}

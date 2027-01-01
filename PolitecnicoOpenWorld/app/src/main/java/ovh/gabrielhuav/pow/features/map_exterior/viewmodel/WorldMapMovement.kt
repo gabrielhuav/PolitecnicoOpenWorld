@@ -15,6 +15,7 @@ import ovh.gabrielhuav.pow.domain.models.map.NpcType
 import ovh.gabrielhuav.pow.domain.models.map.VehicleDimensions
 import ovh.gabrielhuav.pow.domain.models.map.VehicleFootprint
 import ovh.gabrielhuav.pow.domain.models.map.firstVehicleCircleContact
+import ovh.gabrielhuav.pow.domain.models.map.isWithinBox
 import ovh.gabrielhuav.pow.domain.models.map.obstacleAt
 import ovh.gabrielhuav.pow.domain.models.map.resolveCirclePath
 import ovh.gabrielhuav.pow.domain.models.map.resolveVehiclePath
@@ -44,10 +45,16 @@ internal fun WorldMapViewModel.isCollisionDetected(oldLat: Double, oldLon: Doubl
     ).reachedTarget
 }
 
-/** Los coches son sólidos para el jugador a pie; civiles siguen siendo atravesables. */
-internal fun WorldMapViewModel.worldVehicleColliders(): List<DynamicVehicleCollider> =
+/** Lo más lejos (m) que puede estar el centro de un coche y aún tocar un paso a pie: medio autobús, el cuerpo y el paso. */
+private const val VEHICLE_REACH_METERS = 10.0
+
+/**
+ * Los coches son sólidos para el jugador a pie; civiles siguen siendo atravesables. Con [cerca] solo se arman los que
+ * alcanzan ese punto: se pide varias veces por paso y armar los de toda la zona era casi toda la basura de memoria.
+ */
+internal fun WorldMapViewModel.worldVehicleColliders(cerca: GeoPoint? = null): List<DynamicVehicleCollider> =
     (remoteEntities.values + policeManager.activeUnits())
-        .filter { it.type.usesVehicleFootprint() }
+        .filter { it.type.usesVehicleFootprint() && (cerca == null || cerca.isWithinBox(it.location, VEHICLE_REACH_METERS)) }
         .map { npc ->
             DynamicVehicleCollider(
                 id = npc.id,
@@ -60,8 +67,11 @@ internal fun WorldMapViewModel.worldVehicleColliders(): List<DynamicVehicleColli
             )
         }
 
-/** Conserva el mismo orden de resolución para botones y joystick: estático y después tráfico. */
-private fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint): Boolean {
+/**
+ * Conserva el mismo orden de resolución para botones y joystick: estático y después tráfico. [coches] evita volver a
+ * armar la lista cuando un mismo paso prueba varias direcciones.
+ */
+internal fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint, coches: List<DynamicVehicleCollider>? = null): Boolean {
     val staticResolution = exteriorCollisions?.resolveCirclePath(
         from = from,
         to = target,
@@ -78,7 +88,7 @@ private fun WorldMapViewModel.isFootMoveBlocked(from: GeoPoint, target: GeoPoint
         return true
     }
     if (synchronized(fences) { fences.values.any { FenceRules.blocks(from.latitude, from.longitude, target.latitude, target.longitude, it.first, it.second) } }) return true
-    val contact = firstVehicleCircleContact(from, target, PLAYER_FOOT_COLLIDER.radiusMeters, worldVehicleColliders())
+    val contact = firstVehicleCircleContact(from, target, PLAYER_FOOT_COLLIDER.radiusMeters, coches ?: worldVehicleColliders(from))
     if (contact != null) {
         if (BuildConfig.DEBUG) Log.d("WorldCollision", "actor=player-foot collider=circle reason=traffic id=${contact.id} blocked=$target")
         return true
@@ -125,6 +135,7 @@ internal fun ExteriorCollisionsConfig?.resolveVehicleDrivingStep(
 }
 
 internal fun WorldMapViewModel.moveCharacter(direction: Direction) {
+        if (_uiState.value.isDriving) return
         if (_uiState.value.showWastedScreen || _uiState.value.showMissionFailed) return // muerto/misión fallida: sin movimiento
         // Si el mapa está descentrado (exploración), el primer toque de los controles
         // de movimiento (izquierda) recentra en el jugador (SIN cambiar el zoom) en vez
@@ -211,11 +222,14 @@ internal fun WorldMapViewModel.rescueIfStuckOffNetwork(loc: GeoPoint, step: Doub
     }
 
 internal fun WorldMapViewModel.moveCharacterByAngle(angleRad: Double) {
+        if (_uiState.value.isDriving) return // el mando de a pie puede dar un último aviso al subirse a un coche
         if (_uiState.value.showWastedScreen || _uiState.value.showMissionFailed) return // muerto/misión fallida
         // Igual que moveCharacter: con el mapa descentrado, recentrar en el jugador (sin zoom).
         if (_uiState.value.isUserPanningMap) { centerOnPlayer(); return }
         val loc = _uiState.value.currentLocation ?: return
         if (!_uiState.value.isRoadNetworkReady || roadNetwork.isEmpty()) return
+
+        if (en3d) { caminar3d(loc, angleRad); return } // a la altura de los ojos: paso real y dirección libre (WorldMap3d.kt)
 
         // En la vista isométrica el lado visible sale del eje X de pantalla (este - norte), no del mundo.
         val dx = if (_uiState.value.mapProvider == MapProvider.ISOMETRIC) cos(angleRad) - sin(angleRad) else cos(angleRad)

@@ -42,14 +42,14 @@ autoritativos del servidor** (`MultiplayerInteriores/`); **offline: simulación 
 > final** cuyo `targetRoomId` es el sentinela **`EXIT_TO_STORY_OUTRO`**: `goToRoom` lo intercepta (igual que
 > `EXIT_TO_WORLD`), pone `isExitingToStoryOutro=true` y `ZombieGameScreen` invoca `onPlayStoryOutro()` →
 > `MainActivity` navega a `story_outro` (cómic `ENCB_OUTRO`, ver 07). **NINGUNA** sala tiene puerta `TO_WORLD`
-> → sin flechas/marcadores de escape (flujo "atrapado"; la única salida directa al mapa es
-> el menú de Opciones → "Salir al mapa"). Mano zombi, fondo apocalíptico, prompt "Mano Misteriosa" y horda están
+> → sin flechas/marcadores de escape (flujo "atrapado"; en la M1 solo se sale al mapa con el
+> menú de Opciones → "Salir al mapa" del Modo Desarrollador). En el asalto de la M3, `activeDoors` añade una salida en `encb_lobby` y `assaultCheckpoint` hace que morir devuelva ahí. **Botón Atrás** (`onSystemBack`): en cualquier sala pregunta y detiene el juego; al confirmar sale al mapa por la salida normal o, en la ENCB de la M1, guarda y vuelve al menú (`backLeadsToMap`). Mano zombi, fondo apocalíptico, prompt "Mano Misteriosa" y horda están
 > **gateados a `LOBBY_ID`/`BUILDING`**, así que en estas salas no aparecen. Se entra tras la intro con
 > `interiores_zombies?startRoom=encb_lobby` (en `MainActivity`, ruta `encb_lobby`); las transiciones internas
 > ocurren dentro del mismo `ZombieGameScreen` (mismo VM). El banner **"Objetivo: Investiga qué pasó"** se pinta
 > cuando `room.id in ZombieRoomCatalog.ENCB_STORY_ROOM_IDS`. Ver 06/07.
 > **🆕 SALÓN DE LA MISIÓN 2 (`ESCOM_SALON_M2_ID="escom_salon_m2"`, 2026-07-03 / rev 2026-07-13):** sala
-> tipo `LOBBY` (fondo reusa `INTERIORS/ENCB/ENCB_salon1.webp`, `playerScaleMul=3f` — 🆕 el multiplicador
+> tipo `LOBBY` (fondo propio `INTERIORS/ESCOM/z_salon_2009.webp`, `playerScaleMul=3f` — 🆕 el multiplicador
 > aplica también a los NPCs ambientales vía `rpSize`, antes se veían diminutos). 🆕 Se entra por el
 > **flujo NORMAL de interiores**: lobby ESCOM → **Edificio Principal** (`za_edificio`, puerta
 > "Salón 2009" arriba-centro, solo ese edificio) → salón; su ÚNICA puerta REGRESA al edificio (ya no

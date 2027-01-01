@@ -95,7 +95,11 @@ internal fun WorldMapViewModel.triggerWastedSequence() {
             wantedManager.clearWanted()
             // RESPAWN EN ESCOM: Al morir, el jugador es llevado de vuelta a la ESCOM.
             val respawn = GeoPoint(19.504603, -99.145985)
-            _uiState.update { it.copy(currentLocation = respawn, showWastedScreen = false, wastedIsBusted = false) }
+            if (en3d) {
+                // En 3D se vuelve a la UAM, con pantalla de carga: escribir la posición a secas dejaba un llano sin calles.
+                _uiState.update { it.copy(showWastedScreen = false, wastedIsBusted = false) }
+                volverAlInicio3d()
+            } else _uiState.update { it.copy(currentLocation = respawn, showWastedScreen = false, wastedIsBusted = false) }
             playerHealth = maxPlayerHealth
             survivalManager.clearConditions()   // t32: sin infección ni sangrado al reaparecer
             npcAiManager.clearParkedCarsNear(respawn)   // y sin coches estacionados encima del punto de reaparición

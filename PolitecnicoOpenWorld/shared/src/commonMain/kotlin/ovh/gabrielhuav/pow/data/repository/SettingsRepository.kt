@@ -98,6 +98,17 @@ class SettingsRepository(
         return runCatching { PlayerSkin.valueOf(saved) }.getOrElse { PlayerSkin.LAZARO }
     }
 
+    /**
+     * CARGAR PARTIDA: el personaje guardado pasa a ser el elegido, y se devuelve. Se persiste porque el mapa
+     * (`refreshSkin`), los interiores y el cómic lo leen de aquí. Si el guardado no trae personaje, o trae uno
+     * que ya no existe, se conserva el actual.
+     */
+    fun restorePlayerSkin(savedName: String?): PlayerSkin {
+        val skin = PlayerSkin.entries.firstOrNull { it.name == savedName } ?: return getPlayerSkin()
+        savePlayerSkin(skin)
+        return skin
+    }
+
     // ─── Red vial ────────────────────────────────────────────────────────
 
     fun saveShowRoadNetwork(show: Boolean) {

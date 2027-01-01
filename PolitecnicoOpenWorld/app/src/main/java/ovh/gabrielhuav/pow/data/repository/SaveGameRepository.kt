@@ -92,6 +92,8 @@ data class GameSaveData(
     val survivalGrime: Double = 0.0,
     // Gasolina y salud de los coches estacionados (`CarStateRules.encode`).
     val survivalCarStates: String = "",
+    // Ids de los últimos coches que dejaste, en cualquier modo; null en guardados antiguos.
+    val cochesDejados: List<String>? = null,
     // Comida cruda y agua sucia de la mochila.
     val survivalRaw: Int = 0,
     val survivalDirty: Int = 0,

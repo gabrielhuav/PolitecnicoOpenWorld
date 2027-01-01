@@ -80,8 +80,8 @@ private fun NpcAiManager.pushTo(npcs: MutableList<Npc>, index: Int, fromLat: Dou
 
 /** Lo máximo que se mueve un coche por tick al separarlo de otro (evita saltos visibles). */
 internal const val CAR_SEPARATION_MAX_STEP_METERS = 0.5
-/** Dos coches a más de esto (m) en latitud no pueden solaparse: descarta rápido sin construir rectángulos. */
-private const val CAR_COARSE_METERS = 8.0
+/** Dos coches a más de esto (m) a lo largo o a lo ancho no pueden solaparse, ni siquiera dos autobuses en fila (11.01 m). */
+private const val CAR_COARSE_METERS = 11.5
 
 private fun Npc.isTrafficCar(): Boolean = type == NpcType.CAR && displayName.isNullOrEmpty() && !isDying
 
@@ -93,6 +93,8 @@ private fun Npc.footprint() = VehicleFootprint(location, (rotationAngle + 90f) %
  * y un empujón que metería al coche en un edificio se descarta. Modifica la lista en su sitio.
  */
 internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
+    val lonScale = METERS_PER_DEGREE_LAT * cos((npcs.firstOrNull() ?: return).location.latitude * kotlin.math.PI / 180.0)
+    val tuyos = cochesProtegidos   // el que dejaste en la calle no cede: el tráfico lo iba empujando
     for (i in npcs.indices) {
         if (!npcs[i].isTrafficCar()) continue
         for (j in i + 1 until npcs.size) {
@@ -101,12 +103,14 @@ internal fun NpcAiManager.separateCars(npcs: MutableList<Npc>) {
             if (!b.isTrafficCar()) continue
             val dy = (b.location.latitude - a.location.latitude) * METERS_PER_DEGREE_LAT
             if (dy > CAR_COARSE_METERS || dy < -CAR_COARSE_METERS) continue
+            val dx = (b.location.longitude - a.location.longitude) * lonScale
+            if (dx > CAR_COARSE_METERS || dx < -CAR_COARSE_METERS) continue
+            val aFixed = a.navState == NpcNavState.PARKED || a.id in tuyos
+            val bFixed = b.navState == NpcNavState.PARKED || b.id in tuyos
+            if (aFixed && bFixed) continue
             val fa = a.footprint()
             val fb = b.footprint()
             if (!fa.intersects(fb)) continue
-            val aFixed = a.navState == NpcNavState.PARKED
-            val bFixed = b.navState == NpcNavState.PARKED
-            if (aFixed && bFixed) continue
             val exitA = fa.separatingOffsetFrom(fb)
             val share = if (aFixed || bFixed) 1.0 else 0.5
             if (!aFixed) moveCar(npcs, i, exitA.northMeters * share, exitA.eastMeters * share)

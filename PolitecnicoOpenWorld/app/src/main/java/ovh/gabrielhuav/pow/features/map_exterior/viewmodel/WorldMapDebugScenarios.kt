@@ -44,7 +44,8 @@ internal fun WorldMapViewModel.applyDebugScenario(name: String, extras: Map<Stri
         "steal_parked" -> debugStealParked()
         "overlay" -> debugOverlay(extras)
         "footprints" -> debugFootprints(extras)
-        else -> "escenario desconocido: $name (controls, drive_open, board_facing_building, steal_parked, overlay, footprints)"
+        "mundo3d" -> debugMundo3d(extras)
+        else -> "escenario desconocido: $name (controls, drive_open, board_facing_building, steal_parked, overlay, footprints, mundo3d)"
     }
     applyDebugControls(extras)
     extras["trace"]?.toIntOrNull()?.let { traceDriving(it) }
@@ -159,4 +160,54 @@ private fun WorldMapViewModel.debugFootprints(extras: Map<String, String>): Stri
     val on = extras["on"] != "0"
     setCampusFootprints(on)
     return "huellas del campus ${if (on) "activadas" else "desactivadas"}"
+}
+
+/**
+ * Mundo 3D: vista=tercera|primera|chinatown, mirar=<grados, 0 norte>, pitch=<grados>, hora=<0..24|-1 para soltarla>,
+ * x/z=<metros desde el centro del campus> o lat/lon, coche=<CarModel>|no, estrellas=<0..5>, calidad=baja|media|alta, lineas=<alto de la imagen interna; 0 = la de la calidad>.
+ */
+private fun WorldMapViewModel.debugMundo3d(extras: Map<String, String>): String {
+    val motor = motor3d
+    val mundo = motor.mundo ?: return "el mundo 3D no está cargado"
+    val x = extras["x"]?.toFloatOrNull(); val z = extras["z"]?.toFloatOrNull()
+    val lat = extras["lat"]?.toDoubleOrNull() ?: z?.let { mundo.proy.lat(it) }
+    val lon = extras["lon"]?.toDoubleOrNull() ?: x?.let { mundo.proy.lon(it) }
+    if (lat != null && lon != null) _uiState.update { it.copy(currentLocation = GeoPoint(lat, lon), vehicleSpeed = 0.0) }
+    extras["mirar"]?.toDoubleOrNull()?.let { g ->
+        motor.camara.mirarA(Math.toRadians(g).toFloat())
+        _uiState.update { it.copy(playerMoveAngle = Math.toRadians(90.0 - g).toFloat(), vehicleRotation = ((g + 360.0) % 360.0).toFloat()) }
+    }
+    extras["vista"]?.let { v ->
+        ovh.gabrielhuav.pow.features.map_exterior.world3d.Vista3d.entries.firstOrNull { it.name.equals(v, true) }?.let(motor.camara::cambiarVista)
+    }
+    extras["pitch"]?.toDoubleOrNull()?.let { motor.camara.girar(0f, Math.toRadians(it).toFloat()) }
+    extras["hora"]?.toFloatOrNull()?.let { motor.horaFija = it }
+    extras["clima"]?.let { c -> motor.climaFijo = ovh.gabrielhuav.pow.domain.models.survival.Weather.entries.firstOrNull { it.name.equals(c, true) } }
+    extras["lineas"]?.toIntOrNull()?.let { motor.lineasPrueba = it }
+    extras["calidad"]?.let { c ->
+        ovh.gabrielhuav.pow.features.map_exterior.world3d.Calidad3d.entries.firstOrNull { it.name.equals(c, true) }?.let { motor.calidad = it }
+    }
+    extras["coche"]?.let { c ->
+        val modelo = CarModel.entries.firstOrNull { it.name.equals(c, true) }
+        _uiState.update {
+            it.copy(isDriving = modelo != null, currentVehicleModel = modelo ?: it.currentVehicleModel, currentVehicleColor = 0xFFC62828.toInt(), vehicleSpeed = 0.0, vehicleIsFirstTimeBoarded = false)
+        }
+    }
+    // atropellar=<metros>: sube al jugador a un coche a esa distancia de la persona más cercana, apuntándole.
+    extras["atropellar"]?.toDoubleOrNull()?.let { m ->
+        val yo = _uiState.value.currentLocation ?: return "sin ubicación"
+        val gente = remoteEntities.values.filter { it.type == NpcType.PERSON && it.health > 0f }.minByOrNull { it.location.distanceMetersTo(yo) } ?: return "no hay nadie"
+        motor.camara.mirarA(0f)
+        _uiState.update {
+            it.copy(currentLocation = gente.location.offsetMeters(north = -m, east = 0.0), isDriving = true, currentVehicleModel = CarModel.SEDAN, vehicleRotation = 0f, vehicleSpeed = MAX_SPEED / 20)
+        }
+        return "atropellar a ${gente.id} a $m m, vida ${gente.health}"
+    }
+    extras["persona"]?.let { id -> return "persona $id vida ${remoteEntities[id]?.health}" }
+    extras["estrellas"]?.toIntOrNull()?.let { wantedManager.setWantedLevel(it.coerceIn(0, 5), System.currentTimeMillis()) }
+    val aqui = _uiState.value.currentLocation
+    val px = aqui?.let { mundo.proy.x(it.longitude) }; val pz = aqui?.let { mundo.proy.z(it.latitude) }
+    val policias = policeManager.activeUnits()
+    if (policias.isNotEmpty() && aqui != null) Log.d(TAG, "policía: " + policias.joinToString { "${it.type} a ${it.location.distanceMetersTo(aqui).toInt()} m${if (it.isMoving) "" else " parada"}" })
+    return "vista ${motor.camara.vista} en x=$px z=$pz fps=${motor.fps} calidad=${motor.calidad}"
 }

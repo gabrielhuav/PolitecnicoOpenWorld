@@ -49,6 +49,7 @@ internal fun WorldMapViewModel.damageVehicle(speed: Double, againstWall: Boolean
     }
     if (VehicleHealthRules.isWrecked(after) && !vehicleWreckAnnounced) {
         vehicleWreckAnnounced = true
+        sonarMotorMuerto()
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_wrecked)) }
     }
 }
@@ -80,6 +81,7 @@ internal fun WorldMapViewModel.damageVehicleRunOver(speed: Double) {
     vehicleHealth = after
     if (VehicleHealthRules.isWrecked(after) && !vehicleWreckAnnounced) {
         vehicleWreckAnnounced = true
+        sonarMotorMuerto()
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_car_wrecked)) }
     }
 }
@@ -114,6 +116,7 @@ internal fun WorldMapViewModel.stepBattery(speed: Double) {
     vehicleBattery = BatteryRules.step(vehicleBattery, speed, MAX_SPEED)
     if (BatteryRules.isDead(vehicleBattery) && !batteryDeadAnnounced) {
         batteryDeadAnnounced = true
+        sonarMotorMuerto()
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_battery_dead)) }
     }
 }
@@ -135,6 +138,7 @@ internal fun WorldMapViewModel.burnFuel(speed: Double) {
     fuelTank = FuelRules.burn(fuelTank, speed, MAX_SPEED)
     if (FuelRules.isEmpty(fuelTank) && !fuelEmptyAnnounced) {
         fuelEmptyAnnounced = true
+        sonarMotorMuerto()
         viewModelScope.launch { showSurvivalPrompt(getString(Res.string.survival_fuel_empty)) }
     }
 }

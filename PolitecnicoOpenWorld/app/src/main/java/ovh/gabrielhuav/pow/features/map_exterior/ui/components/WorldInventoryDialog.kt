@@ -5,15 +5,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +56,8 @@ import ovh.gabrielhuav.pow.domain.models.survival.SurvivalPack
 import ovh.gabrielhuav.pow.domain.models.survival.WeaponCatalog
 import ovh.gabrielhuav.pow.domain.models.survival.WeaponKind
 import ovh.gabrielhuav.pow.domain.models.zombie.KeyDrop
+import ovh.gabrielhuav.pow.ui.components.IconoPow
+import ovh.gabrielhuav.pow.ui.components.TextoConIcono
 
 // ─── INVENTARIO EN EL MAPA GLOBAL (🆕 2026-07-13, mantener Y a pie) ───────────
 // Panel de SOLO LECTURA: muestra los mismos objetos que el inventario de interiores
@@ -165,7 +170,7 @@ fun WorldInventoryDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             when {
-                                !unlocked -> Text("🔒", fontSize = 24.sp)
+                                !unlocked -> TextoConIcono("🔒", IconoPow.CANDADO, "🔒", fontSize = 24.sp)
                                 held != null -> WorldInventoryItemIcon(
                                     KeyDrop.entryAsset(held), modifier = Modifier.size(46.dp)
                                 )
@@ -183,9 +188,9 @@ fun WorldInventoryDialog(
                 // Mochila de supervivencia (solo con el modo encendido): guarda lo que no servía al recogerlo.
                 if (survivalPack != null) {
                     Text(stringResource(R.string.pack_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
+                    TextoConIcono(
                         stringResource(R.string.pack_counts, survivalPack.pizza, survivalPack.refresco, survivalPack.botiquin),
-                        color = Color.White, fontSize = 14.sp,
+                        IconoPow.BOTIQUIN, "🩹", color = Color.White, fontSize = 14.sp, otros = ComidaDeLaMochila,
                     )
                     if (survivalPack.cruda > 0 || survivalPack.sucia > 0) {
                         Text(stringResource(R.string.pack_raw_counts, survivalPack.cruda, survivalPack.sucia), color = Color.White, fontSize = 14.sp)
@@ -195,9 +200,9 @@ fun WorldInventoryDialog(
                         color = if (SurvivalCrafting.weightOf(survivalPack) >= SurvivalCrafting.maxWeightOf(survivalPack)) Color(0xFFE57373) else Color(0xFFB0BEC5), fontSize = 12.sp,
                     )
                     if (survivalPack.mochila != BackpackKind.NINGUNA) {
-                        Text(
+                        TextoConIcono(
                             stringResource(R.string.pack_backpack, stringResource(backpackNameRes(survivalPack.mochila))),
-                            color = Color(0xFFB0BEC5), fontSize = 12.sp,
+                            IconoPow.MOCHILA, "🎒", color = Color(0xFFB0BEC5), fontSize = 12.sp,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -214,17 +219,20 @@ fun WorldInventoryDialog(
                             ) { Text(stringResource(label), fontSize = 12.sp) }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Con letra grande no caben los dos en una pantalla angosta: el segundo baja entero en vez de partirse en tres renglones.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = onCraftKit,
+                            contentPadding = MargenBotonConIcono,
                             enabled = SurvivalCrafting.canCraftKit(survivalPack),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B1C3A), contentColor = Color.White),
-                        ) { Text(stringResource(R.string.pack_craft_kit), fontSize = 12.sp) }
+                        ) { TextoConIcono(stringResource(R.string.pack_craft_kit), IconoPow.BOTIQUIN, fontSize = 12.sp, otros = ComidaDeLaMochila) }
                         Button(
                             onClick = onUseKit,
+                            contentPadding = MargenBotonConIcono,
                             enabled = survivalPack.botiquin > 0,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
-                        ) { Text(stringResource(R.string.pack_use_kit), fontSize = 12.sp) }
+                        ) { TextoConIcono(stringResource(R.string.pack_use_kit), IconoPow.BOTIQUIN, fontSize = 12.sp) }
                     }
                     Button(
                         onClick = onCraftNailBat,
@@ -247,13 +255,13 @@ fun WorldInventoryDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_craft_splint), fontSize = 12.sp) }
                     if (coat) Text(stringResource(R.string.pack_coat_on), color = Color(0xFF80CBC4), fontSize = 12.sp)
-                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.CABEZA)) Text(stringResource(R.string.pack_gear_head), color = Color(0xFF80CBC4), fontSize = 12.sp)
+                    if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.CABEZA)) TextoConIcono(stringResource(R.string.pack_gear_head), IconoPow.CASCO, "🧢", color = Color(0xFF80CBC4), fontSize = 12.sp)
                     if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.MANOS)) Text(stringResource(R.string.pack_gear_hands), color = Color(0xFF80CBC4), fontSize = 12.sp)
                     if (gear.has(ovh.gabrielhuav.pow.domain.models.survival.ClothingRules.BiteZone.PIES)) Text(stringResource(R.string.pack_gear_feet), color = Color(0xFF80CBC4), fontSize = 12.sp)
                 }
                 // Libro de recetas (t16): qué se puede hacer y con qué; las que piden estufa o fogata se hacen con X.
                 if (survivalPack != null) {
-                    Text(stringResource(R.string.recipes_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    TextoConIcono(stringResource(R.string.recipes_title), IconoPow.LIBRO, "📖", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(stringResource(R.string.recipes_body), color = Color(0xFFCFD8DC), fontSize = 12.sp)
                     // Cómo jugar (t81): controles y sistemas de supervivencia en un solo lugar.
                     Text(stringResource(R.string.howto_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -263,9 +271,10 @@ fun WorldInventoryDialog(
                     Text(stringResource(R.string.car_health_counts, carHealth.toInt(), boards), color = Color.White, fontSize = 14.sp)
                     Button(
                         onClick = onRepairCar,
+                        contentPadding = MargenBotonConIcono,
                         enabled = boards > 0 && carHealth < 100.0,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_repair_car), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_repair_car), IconoPow.LLAVE_INGLESA, fontSize = 12.sp) }
                     Button(
                         onClick = onReplaceBattery,
                         enabled = ovh.gabrielhuav.pow.domain.models.survival.BatteryRules.canReplace(carBattery, survivalPack.refacciones),
@@ -273,9 +282,10 @@ fun WorldInventoryDialog(
                     ) { Text(stringResource(R.string.pack_replace_battery, carBattery.toInt()), fontSize = 12.sp) }
                     Button(
                         onClick = onRepairWithPart,
+                        contentPadding = MargenBotonConIcono,
                         enabled = survivalPack.refacciones > 0 && carHealth < 100.0,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_repair_part, survivalPack.refacciones), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_repair_part, survivalPack.refacciones), IconoPow.LLAVE_INGLESA, fontSize = 12.sp) }
                     Button(
                         onClick = onPlant,
                         enabled = survivalPack.semillas > 0,
@@ -292,8 +302,9 @@ fun WorldInventoryDialog(
                     ) { Text(stringResource(R.string.pack_dismantle_car), fontSize = 12.sp) }
                     Button(
                         onClick = onReadMap,
+                        contentPadding = MargenBotonConIcono,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_read_map), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_read_map), IconoPow.MAPA, fontSize = 12.sp) }
                     Button(
                         onClick = onBuildFence,
                         enabled = boards >= ovh.gabrielhuav.pow.domain.models.survival.FenceRules.BOARD_COST,
@@ -301,9 +312,10 @@ fun WorldInventoryDialog(
                     ) { Text(stringResource(R.string.pack_build_fence), fontSize = 12.sp) }
                     Button(
                         onClick = onToggleRadio,
+                        contentPadding = MargenBotonConIcono,
                         enabled = radioOn || ovh.gabrielhuav.pow.domain.models.survival.RadioRules.canTurnOn(survivalPack.pilas),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF546E7A), contentColor = Color.White),
-                    ) { Text(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(if (radioOn) R.string.pack_radio_off else R.string.pack_radio_on, survivalPack.pilas), IconoPow.RADIO, fontSize = 12.sp) }
                     Button(
                         onClick = onToggleSneak,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
@@ -332,26 +344,29 @@ fun WorldInventoryDialog(
                     }
                     Button(
                         onClick = onToggleFlashlight,
+                        contentPadding = MargenBotonConIcono,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64), contentColor = Color.White),
-                    ) { Text(stringResource(if (flashlightOn) R.string.pack_flashlight_off else R.string.pack_flashlight_on, flashlightCharge.toInt()), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(if (flashlightOn) R.string.pack_flashlight_off else R.string.pack_flashlight_on, flashlightCharge.toInt()), IconoPow.LINTERNA, fontSize = 12.sp) }
                     Button(
                         onClick = onSwapBatteries,
+                        contentPadding = MargenBotonConIcono,
                         enabled = ovh.gabrielhuav.pow.domain.models.survival.FlashlightRules.canSwap(survivalPack.pilas, flashlightCharge),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_swap_batteries, survivalPack.pilas), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_swap_batteries, survivalPack.pilas), IconoPow.PILA, fontSize = 12.sp) }
                     Button(
                         onClick = onLightTorch,
                         enabled = boards >= 1 && !torchLit,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF6C00), contentColor = Color.White),
                     ) { Text(stringResource(R.string.pack_light_torch), fontSize = 12.sp) }
-                    Text(stringResource(R.string.bandage_counts, survivalPack.vendas), color = Color.White, fontSize = 14.sp)
+                    TextoConIcono(stringResource(R.string.bandage_counts, survivalPack.vendas), IconoPow.VENDAS, "🩹", color = Color.White, fontSize = 14.sp)
                     Button(
                         onClick = onUseBandage,
+                        contentPadding = MargenBotonConIcono,
                         enabled = survivalPack.vendas > 0 && bleeding,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E1B1B), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_use_bandage), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_use_bandage), IconoPow.VENDAS, fontSize = 12.sp) }
                     Text(stringResource(R.string.antiseptic_counts, survivalPack.antisepticos, woundDirt.toInt()), color = Color.White, fontSize = 14.sp)
-                    Text(stringResource(R.string.padlock_counts, survivalPack.candados), color = Color.White, fontSize = 14.sp)
+                    TextoConIcono(stringResource(R.string.padlock_counts, survivalPack.candados), IconoPow.CANDADO, "🔒", color = Color.White, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
                             onClick = onDisinfect,
@@ -366,14 +381,15 @@ fun WorldInventoryDialog(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6A1B9A), contentColor = Color.White),
                         ) { Text(stringResource(R.string.pack_suture), fontSize = 12.sp) }
                     }
-                    Text(stringResource(R.string.fuel_counts, survivalPack.bidones, fuel.toInt()), color = Color.White, fontSize = 14.sp)
+                    TextoConIcono(stringResource(R.string.fuel_counts, survivalPack.bidones, fuel.toInt()), IconoPow.GASOLINA, "⛽", color = Color.White, fontSize = 14.sp)
                     Text(stringResource(R.string.plates_count, survivalPack.chapas), color = Color.White, fontSize = 14.sp)
-                    Text(stringResource(R.string.keys_count, survivalPack.llaves), color = Color.White, fontSize = 14.sp)
+                    TextoConIcono(stringResource(R.string.keys_count, survivalPack.llaves), IconoPow.LLAVE_COCHE, "🔑", color = Color.White, fontSize = 14.sp)
                     Button(
                         onClick = onUseFuelCan,
+                        contentPadding = MargenBotonConIcono,
                         enabled = survivalPack.bidones > 0 && fuel < 100.0,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B4A1C), contentColor = Color.White),
-                    ) { Text(stringResource(R.string.pack_use_fuel), fontSize = 12.sp) }
+                    ) { TextoConIcono(stringResource(R.string.pack_use_fuel), IconoPow.GASOLINA, fontSize = 12.sp) }
                     Button(
                         onClick = onSleep,
                         enabled = energy < SleepRules.TOO_RESTED_AT,
@@ -396,7 +412,7 @@ fun WorldInventoryDialog(
                             enabled = survivalPack.libros > 0,
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6D4C41), contentColor = Color.White),
-                        ) { Text(stringResource(R.string.pack_read_book, survivalPack.libros), fontSize = 12.sp) }
+                        ) { TextoConIcono(stringResource(R.string.pack_read_book, survivalPack.libros), IconoPow.LIBRO, fontSize = 12.sp) }
                     }
                     // Habilidades y oficio (t15): suben con el uso; el oficio se elige una sola vez.
                     Text(stringResource(R.string.skills_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -423,7 +439,7 @@ fun WorldInventoryDialog(
                                     onClick = { onChooseOccupation(option) },
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F), contentColor = Color.White),
-                                ) { Text(stringResource(occupationNameRes(option)), fontSize = 12.sp) }
+                                ) { TextoConIcono(stringResource(occupationNameRes(option)), dibujoDe(option), fontSize = 12.sp) }
                             }
                         }
                     } else {
@@ -434,7 +450,7 @@ fun WorldInventoryDialog(
                 if (arsenal != null) {
                     Text(stringResource(R.string.weapons_title), color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(stringResource(R.string.weapons_ammo, arsenal.balas, arsenal.cartuchos), color = Color.White, fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (kind in listOf(WeaponKind.PUNOS) + arsenal.weapons.map { it.kind }) {
                             val uses = arsenal.weapons.firstOrNull { it.kind == kind }?.uses ?: 0
                             val name = stringResource(weaponNameRes(kind))
@@ -445,7 +461,13 @@ fun WorldInventoryDialog(
                                     containerColor = if (kind == arsenal.equipped) Color(0xFFD4AF37) else Color(0xFF3A3A44),
                                     contentColor = if (kind == arsenal.equipped) Color.Black else Color.White,
                                 ),
-                            ) { Text(if (WeaponCatalog.of(kind).durability > 0) "$name $uses" else name, fontSize = 12.sp) }
+                            ) {
+                                TextoConIcono(
+                                    if (WeaponCatalog.of(kind).durability > 0) "$name $uses" else name,
+                                    dibujoDe(kind),
+                                    fontSize = 12.sp,
+                                )
+                            }
                         }
                     }
                     if (arsenal.equipped != WeaponKind.PUNOS) Button(
@@ -467,6 +489,25 @@ fun WorldInventoryDialog(
             ) { Text("✕", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+/** El icono ocupa unos 16 dp: con 16 dp por lado en vez de 24, el botón conserva su ancho. */
+private val MargenBotonConIcono = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+/** Lo que se come y se bebe de la mochila, con el emoji que llevan sus textos. */
+private val ComidaDeLaMochila = mapOf("🍕" to IconoPow.PIZZA, "🥤" to IconoPow.REFRESCO)
+
+/** Dibujo propio del arma; las que no tienen uno se quedan con su nombre. */
+private fun dibujoDe(kind: WeaponKind): IconoPow? = when (kind) {
+    WeaponKind.BATE -> IconoPow.BATE
+    WeaponKind.MARTILLO -> IconoPow.MARTILLO
+    else -> null
+}
+
+private fun dibujoDe(occupation: Occupation): IconoPow? = when (occupation) {
+    Occupation.BOXEADOR -> IconoPow.GUANTES_BOX
+    Occupation.CARPINTERO -> IconoPow.MARTILLO
+    else -> null
 }
 
 private fun backpackNameRes(kind: BackpackKind): Int = when (kind) {
