@@ -6,7 +6,7 @@
 | | Hace | No hace |
 |---|---|---|
 | **Dueño** | Escribe desde su celular a Claude (control remoto de la app de Claude) y decide el diseño | |
-| **Claude** | Código, pruebas, documentos, commits y push al PR #216. Le pide a Astra el arte y el audio, e integra lo que entrega. Apaga la PC al final | Unir PR, publicar, decidir diseño |
+| **Claude** | Código, pruebas, documentos, commits y push al PR #216. Le pide a Astra el arte y el audio, e integra lo que entrega. Apaga la PC solo cuando el dueño lo pida | Unir PR, publicar, decidir diseño |
 | **Astra** (ChatGPT) | Genera imágenes y audio en `tools/mundo3d/fuentes_gpt/` | Código, commits, ramas, apagar la PC |
 
 ## Cómo le pide Claude algo a Astra
@@ -31,11 +31,11 @@ Rutas desde la carpeta del proyecto: `.claude/worktrees/fix-campana-hito0-salon2
 | Titulación por Combate | `README for IAS/SF/` y `app/src/main/assets/STREETFIGHTER/` |
 | Campaña | `README for IAS/MUNDO/CAMPAIGN/` |
 
-## Apagado al final
-1. Lo hace Claude cuando terminen su lista y el pedido de Astra (o Astra se quede sin límite).
+## Apagado: solo con la palabra del dueño
+1. **En pausa desde el 31 dic, 21:20 («no apagues la PC todavía»).** Claude no la apaga aunque termine todo: espera a que el dueño lo pida.
 2. Antes: agentes detenidos, todo en el PR y Astra sin nada a medias. Avisa al dueño con 10 minutos; si contesta `no apagues`, no se apaga.
 3. Se bloquea el Xiaomi, si sigue conectado, y se apaga la PC. Nadie puede prenderla a distancia.
-4. La PC se mantiene despierta hasta las 4:00. Si a las 3:45 queda algo a medias, se guarda lo que funcione, se anota el resto en el 11 y se apaga.
+4. La PC se mantiene despierta hasta las 16:00 del 1 de enero.
 
 ## Si algo falla
 - **Claude se quedó sin límite o no contesta:** el dueño puede escribirle a Astra. Astra sigue con sus pedidos, sin tocar el código.

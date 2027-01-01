@@ -56,7 +56,7 @@
    puesto. Un modelo nuevo de puesto solo necesita su línea en `StreetFoodRules`; una comida nueva, además, su icono, su texto ES/EN y `nameRes`.
    Los iconos salen de `tools/mundo3d/lote_iconos.py` y se copian a mano a `SPRITES/ICONS`; tienen su propia caché (`PowIconoCache`).
 0h. **La gente sale según el lugar y la hora** (decisión del dueño, 31 dic). Campus: alumnos y profesores. Puestos: su vendedor (taquero, tamalera,
-   elotero, florista…). Avenidas: oficina, repartidores, barrenderos, policía de tránsito, niños y mayores. Plazas y fines de semana: mariachi,
+   elotero, florista…). Avenidas: oficina, repartidores, barrenderos, policía de tránsito y mayores. Plazas y fines de semana: mariachi,
    danzante, organillero y sonidero. Los dos zombis nuevos, solo como zombis. Las listas con sus pesos están en `world3d/ReglasGente.kt`; para
    cambiar quién sale basta con cambiar un número. Las usa `Escena3d.kt`, que recuerda el modelo de cada quien mientras exista.
    - Un modelo nuevo necesita su línea en una lista: `GenteRealTest` falla si uno de `gente.p3d` no se usa o si un nombre no existe.
@@ -65,7 +65,7 @@
    - El juego no tiene días de la semana: cada 48 min del reloj del teléfono es un día y dos de cada siete son fin de semana.
    - Si `gente.p3d` o su textura no cargan, todos se ven como antes. **Falta** verlo en el
      teléfono: el aspecto, los fps y la memoria (10.7 MB de tarjeta gráfica y 8 de mapa de bits en ALTA; 2.7 y 2 en MEDIA y BAJA).
-   - **Decide el dueño:** si puede haber niños entre la gente a la que el jugador puede golpear, disparar o atropellar. Hoy no salen (`ReglasGente.CON_NINOS = false`); con `true` saldrían de día en calles, avenidas y plazas, y los que se asusten correrían como los demás.
+   - **Decidido por el dueño (31 dic): sin niños en la calle**, porque ahí se puede golpear, disparar o atropellar. Se queda `ReglasGente.CON_NINOS = false`.
 0e. **Disco de la PC del dueño**: quedan unos 85 GB en C:. No bajar de 70 GB; medir antes de generar o compilar en serie y borrar solo lo propio.
 1. **Meter el arte del pedido 02** (`tools/mundo3d/pedidos_gpt/02_todo.md`; originales en `fuentes_gpt/02/`, fuera de git por peso):
    - `cd tools/mundo3d`; si falta `salida/atlas.png`, `python -B atlas_ps1.py --sin-cielo`; luego
